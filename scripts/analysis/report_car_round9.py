@@ -339,7 +339,35 @@ def report_text(data, figure_paths, narrative=None):
         lines.append(f"| {endpoint['arm']} | {endpoint['epoch']} | " + " | ".join(values) + " |")
     lines.extend(["", "A is attraction, R is positive separation, and S = A − R is the fair score. The PDF figures show the paired changes from SOURCE, including their intervals. PH finite/essential leaves, Scale blocks, and mean-error/spread decompositions are retained in the evidence readout.", "",
         "The unoptimized cross-field correlation-error changes are shown by field pair and fixed spectral-basis band on the second morphology page at the latest common age. These bands are not physical wavelengths. Their full signed and absolute, bandwise paired intervals and power context remain in the evidence readout; no aggregate relation verdict is inferred.", "",
-        "## Training, fixed probe and cost", ""])
+        "## Observed time to quality", ""])
+    quality = data.get("time_to_quality", {"status": "unavailable"})
+    if quality["status"] == "completed":
+        lines.extend(["The preregistered morphology point rule requires all five field ratios at most 1.10, at least 5% lower PH fair score than SOURCE, and nonworsening direct PH attraction. The broader rule additionally requires nonworsening State and complete expanded Scale fair scores; position is reported separately above.", "",
+            "| Arm | Benchmark | Qualifying observed ages | First observed / censor | Persists at later observed ages | Measured training-time lower bound |", "|---|---|---|---|---|---|"])
+        missing_notes = []
+        for arm, item in sorted(quality["arms"].items()):
+            for name, label in (("morphology", "Morphology"), ("broader_SSS", "Broader SSS")):
+                benchmark = item["benchmarks"][name]
+                first = benchmark["first_observed_age"]
+                disposition = (str(first) if first is not None else
+                    f"right-censored at {benchmark['right_censored_at_age']}" if benchmark["status"] == "right_censored" else
+                    f"indeterminate at {benchmark['time_observation_age']}")
+                persistence = benchmark["persists_at_all_later_observed_ages"]
+                persistence = ("yes" if persistence is True else "no" if persistence is False else
+                               "indeterminate" if benchmark["later_observed_ages"] else "no later observation")
+                seconds = benchmark["measured_training_seconds_lower_bound"]
+                timing = (f"at least {_format(seconds/3600)} h ({benchmark['timed_complete_epochs']} recorded epochs)"
+                          if seconds is not None else "unavailable")
+                observed = ", ".join(map(str, benchmark["qualifying_observed_ages"])) or "none"
+                lines.append(f"| {arm} | {label} | {observed} | {disposition} | {persistence} | {timing} |")
+            if item["unobserved_scheduled_ages"]:
+                missing_notes.append(f"{arm} has unobserved scheduled ages {item['unobserved_scheduled_ages']} through its latest assessment.")
+        for note in missing_notes:
+            lines.extend(["", note])
+        lines.extend(["", "These are observed point thresholds on reused development VALIDATION, not population noninferiority claims. No crossing or persistence is inferred between observed checkpoints. Time sums only saved complete-epoch wall durations through the first qualifying or censoring age; it is a lower bound that excludes diagnosis, evaluation and unknown historical work. Inclusive whole-campaign charges are reported separately below.", ""])
+    else:
+        lines.extend(["The preregistered time-to-quality readout is unavailable.", ""])
+    lines.extend(["## Training, fixed probe and cost", ""])
     for arm, history in sorted(data["histories"].items()):
         lines.append(f"{arm}: {history['objective_condition_visits']:,} accepted objective-bearing condition visits ({_format(history['dataset_pass_equivalents'])} dataset-pass equivalents); {history['timed_complete_epochs']} complete-epoch time records totaling {_format(history['complete_epoch_wall_seconds']/3600)} hours. Latest segment's recorded device: {history.get('latest_lease_device') or 'unavailable'}; the full history can span earlier devices. The complete action and epoch histories remain in the recorded run.")
         lines.append("")

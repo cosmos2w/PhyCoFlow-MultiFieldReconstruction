@@ -510,6 +510,88 @@ def trajectory_inputs(paths, campaign):
     return assessments, probes, tasks
 
 
+def quality_benchmarks(endpoints, histories, decision_path, scheduled_ages):
+    """Describe observed point benchmarks and measured complete-epoch lower bounds."""
+    decision_path = Path(decision_path)
+    if not decision_path.is_file():
+        return {"status": "unavailable", "reason": "preregistered startup decision is unavailable"}
+    decision = load(decision_path)
+    definition = decision.get("time_to_quality_benchmarks", {})
+    if (decision.get("schema") != "car_round9_startup_decision_v1" or decision.get("test_locked") is not True
+            or decision.get("final_relative_allowance") != 0.1
+            or definition.get("morphology") != "all five point member ratios<=1.10, PH fair improves>=5%, directPH nonworsening"
+            or definition.get("broader_SSS") != "morphology benchmark plus nonworsening State and complete expanded Scale fair scores; position reported separately"):
+        raise ValueError("startup decision differs from the implemented quality benchmarks")
+    scheduled = sorted(set(scheduled_ages))
+    if not scheduled or any(type(age) is not int or age <= 0 for age in scheduled):
+        raise ValueError("positive scheduled assessment ages required")
+    by_arm = defaultdict(list)
+    for endpoint in endpoints:
+        metrics = endpoint["metrics"]
+        ratios = [float(field["member_ratio"]) for field in metrics["field"]]
+        families = metrics["families"]
+        ph_source, ph_child = (families["PH Shape"][side] for side in ("source_mean", "candidate_mean"))
+        state_source, state_child = (families["State"][side] for side in ("source_mean", "candidate_mean"))
+        scale_source, scale_child = (families["Complete expanded Scale"][side] for side in ("source_mean", "candidate_mean"))
+        values = ratios + [ph_source[0], ph_source[2], ph_child[0], ph_child[2],
+                           state_source[2], state_child[2], scale_source[2], scale_child[2]]
+        if (len(ratios) != 5 or any(not math.isfinite(float(value)) for value in values)
+                or endpoint["epoch"] not in scheduled):
+            raise ValueError("five finite field ratios and scheduled finite A/R/S values required")
+        fidelity = all(value <= 1.1 for value in ratios)
+        direct_ph = ph_child[0] <= ph_source[0]
+        fair_ph = ph_child[2] <= .95 * ph_source[2] if ph_source[2] > 0 else None
+        state = state_child[2] <= state_source[2]
+        scale = scale_child[2] <= scale_source[2]
+        def conjunction(flags):
+            return False if False in flags else None if None in flags else True
+        morphology = conjunction([fidelity, direct_ph, fair_ph])
+        broader = conjunction([morphology, state, scale])
+        by_arm[endpoint["arm"]].append({"epoch": endpoint["epoch"], "morphology": morphology,
+            "broader_SSS": broader, "criteria": {"all_five_field_ratios_at_most_1_10": fidelity,
+            "ph_fair_improvement_at_least_5_percent": fair_ph, "direct_ph_nonworsening": direct_ph,
+            "state_fair_nonworsening": state, "complete_scale_fair_nonworsening": scale}})
+    results = {}
+    for arm, observations in sorted(by_arm.items()):
+        observations.sort(key=lambda item: item["epoch"])
+        ages = [item["epoch"] for item in observations]
+        if len(set(ages)) != len(ages) or arm not in histories:
+            raise ValueError("one endpoint per arm and age and its training history are required")
+        missing = [age for age in scheduled if age <= ages[-1] and age not in ages]
+        benchmarks = {}
+        for name in ("morphology", "broader_SSS"):
+            qualifying = [item["epoch"] for item in observations if item[name] is True]
+            first = qualifying[0] if qualifying else None
+            later = [item for item in observations if first is not None and item["epoch"] > first]
+            if not later:
+                persists = None
+            elif any(item[name] is False for item in later):
+                persists = False
+            elif any(item[name] is None for item in later):
+                persists = None
+            else:
+                persists = True
+            unavailable = not qualifying and any(item[name] is None for item in observations)
+            observation_age = first if first is not None else ages[-1]
+            times = [float(row["wall_seconds"]) for row in histories[arm]["complete_epoch_times"]
+                     if row["epoch"] <= observation_age]
+            if any(not math.isfinite(value) or value <= 0 for value in times):
+                raise ValueError("invalid saved complete-epoch timing")
+            benchmarks[name] = {"qualifying_observed_ages": qualifying, "first_observed_age": first,
+                "right_censored_at_age": ages[-1] if first is None and not unavailable else None,
+                "status": "observed" if first is not None else "indeterminate" if unavailable else "right_censored",
+                "later_observed_ages": [item["epoch"] for item in later],
+                "persists_at_all_later_observed_ages": persists,
+                "time_observation_age": observation_age,
+                "measured_training_seconds_lower_bound": sum(times) if times else None,
+                "timed_complete_epochs": len(times)}
+        results[arm] = {"observed_ages": ages, "unobserved_scheduled_ages": missing,
+                        "observations": observations, "benchmarks": benchmarks}
+    return {"status": "completed", "startup_decision": ref(decision_path), "definitions": definition,
+        "scheduled_ages": scheduled, "arms": results,
+        "scope": "Observed point rules on reused development VALIDATION; gaps are unobserved. Complete-epoch wall seconds are only a lower bound, excluding diagnosis, evaluation and unknown historical work. Not a population noninferiority claim."}
+
+
 def build(receipts, *, campaign, probes=(), tasks=(), engineering=()):
     endpoints = [load_endpoint(path) for path in receipts]
     if not endpoints:
@@ -545,6 +627,9 @@ def build(receipts, *, campaign, probes=(), tasks=(), engineering=()):
                 comparisons.append({"kind": "spatial_minus_base", "epoch": age, "left": left, "right": right,
                                     "metrics": _contrast(measured[(left, age)], measured[(right, age)], indices)})
     histories = {arm: training_history(endpoint) for arm, endpoint in latest.items()}
+    matrix_path = Path(campaign) / "configs/run_matrix.json"
+    scheduled_ages = load(matrix_path)["checkpoint_ages"] if matrix_path.is_file() else [100, 200, 300, 400, 500]
+    quality = quality_benchmarks(summaries, histories, Path(campaign) / "operations/startup_decision.json", scheduled_ages)
     task_results = []
     for path in tasks:
         task = load(path)
@@ -562,7 +647,7 @@ def build(receipts, *, campaign, probes=(), tasks=(), engineering=()):
             "example_selection": first["member"]["example_selection"],
             "bootstrap": {"replicates": REPLICATES, "seed": BOOTSTRAP_SEED, "unit": "paired condition; frames share one trajectory"},
             "interpretation": "Reused development VALIDATION; field limits are point rules, not population certification."},
-        "endpoints": summaries, "comparisons": comparisons, "histories": histories,
+        "endpoints": summaries, "comparisons": comparisons, "histories": histories, "time_to_quality": quality,
         "train64": probe_summary(probes, fields, histories), "online_early_area": online_early_area(histories),
         "tasks": task_results, "cost": cost_summary(campaign, receipts, tasks),
         "engineering": engineering_summary(engineering),

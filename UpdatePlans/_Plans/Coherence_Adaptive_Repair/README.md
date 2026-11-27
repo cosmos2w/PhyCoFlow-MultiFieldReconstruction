@@ -1,6 +1,10 @@
 # Coherence Adaptive Repair plans
 
-This is the reading collection for Coherence Adaptive Repair. [Round 8](_bk/Round_8/README.md) is closed after the matched member-MSE/Shape review at epoch 100; neither arm was extended and SOURCE/C8 remains the operational model. Round 7 is closed and its qualified factored static-feature executor remains adopted in its measured scope. Original source identities and reading-copy relocations are recorded in the [source identity index](SOURCE_INDEX.md).
+This is the reading collection for Coherence Adaptive Repair. Round 9 is the active bounded study. [Round 8](_bk/Round_8/README.md) closed after the matched member-MSE/Shape review at epoch 100; neither arm was extended and SOURCE/C8 was retained. Round 7 is closed and its qualified factored static-feature executor remains adopted in its measured scope. Original source identities and reading-copy relocations are recorded in the [source identity index](SOURCE_INDEX.md).
+
+## Round 9 active study
+
+The [workplan](Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md) and [execution commands](Round_9/EXECUTION_COMMANDS.md) describe the bounded study of sustained coherence refinement with protected early fidelity. Primary trajectories are bounded at 500 cumulative epochs, the second-seed pair at 300 epochs, and the inclusive limits are 2,630 additional epoch exposures and 72 summed GPU-hours. TEST remains locked; the study has no final disposition yet.
 
 ## Round 8 closed execution
 
@@ -16,19 +20,19 @@ This is the reading collection for Coherence Adaptive Repair. [Round 8](_bk/Roun
 
 ## Completed Scale supplement
 
-The user authorized a [Scale definition alignment followup](Round_6/SCALE_ALIGNMENT_FOLLOWUP.md) on 25 November, with a separate 30 GPU-hour budget, a new 100-epoch learning review and conditional maximum 500 epochs including that review. It first separates definition, query and split effects and checks a saved-Adam action; any changed objective/update uses a same-start unchanged continuation control. GPU0 performed substantive learning. The [final supplement](../../_Reports/Coherence_Adaptive_Repair/Round_6/Scale_Alignment_Followup/report.md) now closes this continuation at selected phase225: late component gains did not qualify a replacement, so SOURCE/C8 remains retained. The continuation is nested inside Round 6 and used 13.941/30 separately authorized GPU-hours. Original results remain preserved.
+The user authorized a [Scale definition alignment followup](_bk/Round_6/SCALE_ALIGNMENT_FOLLOWUP.md) on 25 November, with a separate 30 GPU-hour budget, a new 100-epoch learning review and conditional maximum 500 epochs including that review. It first separates definition, query and split effects and checks a saved-Adam action; any changed objective/update uses a same-start unchanged continuation control. GPU0 performed substantive learning. The [final supplement](../../_Reports/Coherence_Adaptive_Repair/Round_6/Scale_Alignment_Followup/report.md) now closes this continuation at selected phase225: late component gains did not qualify a replacement, so SOURCE/C8 remains retained. The continuation is nested inside Round 6 and used 13.941/30 separately authorized GPU-hours. Original results remain preserved.
 
 ## Round 6 closed execution and retained planning record
 
-- [Workplan](Round_6/WORKPLAN.md), [review and decisions](Round_6/REVIEW_AND_DECISIONS.md), [historical audit](Round_6/evidence/HISTORICAL_AUDIT.md), and [execution prompt](Round_6/EXECUTION_PROMPT.md).
-- [Execution record](Round_6/EXECUTION_STATUS.md), [original 500-epoch endpoint report](../../_Reports/Coherence_Adaptive_Repair/Round_6/report.md), and [PDF master](../../_Reports/Coherence_Adaptive_Repair/Round_6/report.pdf). The completed original experiment charged 25.227 GPU-hours, including conservative charges for missing timers; TEST remained locked. Its Round 6 Scale-alignment supplement is closed at selected phase225, with the stopped tail preserved and separately charged.
-- [Resumption decisions](Round_6/RESUMPTION_DECISIONS.md) authorized the measured positive-feedback probe and substantive learning test after the earlier zero-gain stop. The superseded [preparation report](../../_Reports/Coherence_Adaptive_Repair/_bk/Round_6_Preparation_20261123/report.md) remains preserved in the archive.
-- [Method and change ledger](Round_6/METHOD_AND_CHANGE_LEDGER.md) connects the completed mechanism audit, controller qualification and terminal model/engineering decisions. Retain optional batched fresh VJPs and eight query groups within their measured scopes; the combined selected package has no net speedup claim.
+- [Workplan](_bk/Round_6/WORKPLAN.md), [review and decisions](_bk/Round_6/REVIEW_AND_DECISIONS.md), [historical audit](_bk/Round_6/evidence/HISTORICAL_AUDIT.md), and [execution prompt](_bk/Round_6/EXECUTION_PROMPT.md).
+- [Execution record](_bk/Round_6/EXECUTION_STATUS.md), [original 500-epoch endpoint report](../../_Reports/Coherence_Adaptive_Repair/Round_6/report.md), and [PDF master](../../_Reports/Coherence_Adaptive_Repair/Round_6/report.pdf). The completed original experiment charged 25.227 GPU-hours, including conservative charges for missing timers; TEST remained locked. Its Round 6 Scale-alignment supplement is closed at selected phase225, with the stopped tail preserved and separately charged.
+- [Resumption decisions](_bk/Round_6/RESUMPTION_DECISIONS.md) authorized the measured positive-feedback probe and substantive learning test after the earlier zero-gain stop. The superseded [preparation report](../../_Reports/Coherence_Adaptive_Repair/_bk/Round_6_Preparation_20261123/report.md) remains preserved in the archive.
+- [Method and change ledger](_bk/Round_6/METHOD_AND_CHANGE_LEDGER.md) connects the completed mechanism audit, controller qualification and terminal model/engineering decisions. Retain optional batched fresh VJPs and eight query groups within their measured scopes; the combined selected package has no net speedup claim.
 - Round 5 rejected native supervision plus SSS plus local filtering. It did not test a repaired Lagrangian mainline. SOURCE/C8 remains retained.
 
 ## Round 5 closeout and planning snapshot
 
-- [Workplan](Round_5/WORKPLAN.md), [design discussion](Round_5/DESIGN_REVIEW.md), [saved-history audit](Round_5/evidence/HISTORY_AUDIT.md), and [execution prompt](Round_5/EXECUTION_PROMPT.md).
+- [Workplan](_bk/Round_5/WORKPLAN.md), [design discussion](_bk/Round_5/DESIGN_REVIEW.md), [saved-history audit](_bk/Round_5/evidence/HISTORY_AUDIT.md), and [execution prompt](_bk/Round_5/EXECUTION_PROMPT.md).
 - [Round 5 final report](../../_Reports/Coherence_Adaptive_Repair/Round_5/report.md) and [PDF master](../../_Reports/Coherence_Adaptive_Repair/Round_5/report.pdf): both continuation recipes failed the field-retention and Scale guards at the 100-epoch review; SOURCE/C8 was retained.
 
 ## Closed rounds

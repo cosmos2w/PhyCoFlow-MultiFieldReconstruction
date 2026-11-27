@@ -138,6 +138,60 @@ def test_stopped_trajectory_reuses_hash_bound_completed_stages(tmp_path):
         readout.trajectory_inputs([first], campaign)
 
 
+def test_quality_benchmark_observed_crossings_censoring_and_lower_bounds(tmp_path):
+    import json
+    decision = tmp_path / "startup_decision.json"
+    decision.write_text(json.dumps({"schema": "car_round9_startup_decision_v1", "test_locked": True,
+        "final_relative_allowance": 0.1, "time_to_quality_benchmarks": {
+            "morphology": "all five point member ratios<=1.10, PH fair improves>=5%, directPH nonworsening",
+            "broader_SSS": "morphology benchmark plus nonworsening State and complete expanded Scale fair scores; position reported separately"}}))
+
+    def endpoint(arm, age, *, ratio=1.1, ph_direct=12., ph_fair=9.5, source_ph_fair=10.,
+                 state_fair=3., scale_fair=4.):
+        def triplet(attraction, score):
+            return [attraction, attraction-score, score]
+        return {"arm": arm, "epoch": age, "metrics": {
+            "field": [{"member_ratio": ratio}] * 5,
+            "families": {"PH Shape": {"source_mean": triplet(12., source_ph_fair),
+                                       "candidate_mean": triplet(ph_direct, ph_fair)},
+                         "State": {"source_mean": triplet(4., 3.), "candidate_mean": triplet(4., state_fair)},
+                         "Complete expanded Scale": {"source_mean": triplet(5., 4.),
+                                                     "candidate_mean": triplet(5., scale_fair)}}}}
+    endpoints = [endpoint("Base", 100), endpoint("Base", 200, ph_direct=12.1, ph_fair=9.),
+                 endpoint("Base", 300, state_fair=3.1),
+                 endpoint("Spatial", 100, ratio=1.10001), endpoint("Spatial", 300, ph_fair=9.51),
+                 endpoint("Single", 200), endpoint("Zero", 100, ph_fair=0., source_ph_fair=0.)]
+    histories = {arm: {"complete_epoch_times": [{"epoch": 1, "wall_seconds": 10.},
+                                                 {"epoch": 100, "wall_seconds": 20.},
+                                                 {"epoch": 200, "wall_seconds": 30.},
+                                                 {"epoch": 300, "wall_seconds": 40.}]}
+                 for arm in ("Base", "Spatial", "Single", "Zero")}
+    result = readout.quality_benchmarks(endpoints, histories, decision, [100, 200, 300, 400, 500])
+    base = result["arms"]["Base"]["benchmarks"]
+    assert base["morphology"]["qualifying_observed_ages"] == [100, 300]
+    assert base["morphology"]["first_observed_age"] == 100
+    assert base["morphology"]["persists_at_all_later_observed_ages"] is False
+    assert base["morphology"]["measured_training_seconds_lower_bound"] == 30
+    assert base["morphology"]["timed_complete_epochs"] == 2
+    assert base["broader_SSS"]["qualifying_observed_ages"] == [100]
+    spatial = result["arms"]["Spatial"]
+    assert spatial["unobserved_scheduled_ages"] == [200]
+    assert spatial["benchmarks"]["morphology"]["right_censored_at_age"] == 300
+    assert spatial["benchmarks"]["morphology"]["measured_training_seconds_lower_bound"] == 100
+    assert result["arms"]["Single"]["unobserved_scheduled_ages"] == [100]
+    assert result["arms"]["Single"]["benchmarks"]["morphology"]["persists_at_all_later_observed_ages"] is None
+    assert result["arms"]["Zero"]["benchmarks"]["morphology"]["status"] == "indeterminate"
+    from scripts.analysis import report_car_round9
+    report_data = {"engineering": {"qualifications": [], "round8_executor_benchmark": None},
+        "validation": {"field_order": ["one", "two", "three", "four", "five"]}, "endpoints": [],
+        "histories": {}, "time_to_quality": result, "train64": {"arms": {}}, "online_early_area": {},
+        "cost": {}, "tasks": []}
+    text = report_car_round9.report_text(report_data, [f"figure_{index}.pdf" for index in range(5)])
+    assert "right-censored at 300" in text and "unobserved scheduled ages [200]" in text
+    assert "no later observation" in text and "at least 0.008333 h" in text
+    assert "excludes diagnosis, evaluation and unknown historical work" in text
+
+
 def test_actual_age100_cached_controls_and_reconstructed_action_means(tmp_path, monkeypatch):
     campaign = Path("cases/turbulent_combustion/runs/coherence_adaptive_repair/round_9")
     if not campaign.exists():

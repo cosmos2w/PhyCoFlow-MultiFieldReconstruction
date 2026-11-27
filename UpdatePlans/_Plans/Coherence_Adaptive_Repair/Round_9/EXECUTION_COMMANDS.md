@@ -6,7 +6,13 @@ Run these commands from the repository root after the startup decision, the curr
 conda activate phycoflow_env
 ROUND9=cases/turbulent_combustion/runs/coherence_adaptive_repair/round_9
 ROUND9_BASELINE="$ROUND9/assessment/TRAIN64_NativeFields_SOURCE_BaseShape100_v2/result.json"
+ROUND9_CODE="$ROUND9/operations/code/740cdcf3f016e8b5bb68f45e86e7697a7b35b82277fbe81cdc0ae84400f5e34b"
+export CAR_REPO_ROOT="$PWD"
+export KEOPS_CACHE_FOLDER="$PWD/$ROUND9/cache/keops/user_cpu"
+mkdir -p "$KEOPS_CACHE_FOLDER"
 ```
+
+`ROUND9_CODE` identifies the immutable code snapshot used by the actual main trajectories; `operations/execution_code.json` records its provenance. The explicit environment below selects the repository for relative data paths and preserves the tested CUBLAS and thread settings. Device selection remains in the runtime JSON.
 
 Create the unchanged BaseShape control copy once; use `StaticBudget_SpatialShape` for the other historical control. This copies the completed Round 8 state into a new Round 9 run.
 
@@ -19,21 +25,23 @@ Launch the BaseShape pair in detached tmux sessions on independently selected ru
 
 ```bash
 tmux new-session -d -s phycoflow_r9_static_base -e "PATH=$PATH" -c "$PWD" \
-  python scripts/posttraining/lease_car_round9.py \
+  env CAR_REPO_ROOT="$PWD" CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
+  python "$ROUND9_CODE/scripts/posttraining/lease_car_round9.py" \
   --campaign "$ROUND9" --runtime "$ROUND9/operations/runtime_gpu0.json" \
   --phase learning --label StaticBudget_BaseShape_Main --max-seconds 39000 --epoch-exposures 400 \
   --exposure-receipt "$ROUND9/operations/trajectories/StaticBudget_BaseShape/StaticMain_v1/receipt.json" -- \
-  python scripts/posttraining/run_car_round9.py trajectory \
+  python "$ROUND9_CODE/scripts/posttraining/run_car_round9.py" trajectory \
   --campaign "$ROUND9" --arm StaticBudget_BaseShape --stop-epoch 500 \
   --resume "$ROUND9/runs/formal/StaticBudget_BaseShape/Round8_Epoch100_Continuation" \
   --source-baseline "$ROUND9_BASELINE" --name StaticMain_v1
 
 tmux new-session -d -s phycoflow_r9_progressive_base -e "PATH=$PATH" -c "$PWD" \
-  python scripts/posttraining/lease_car_round9.py \
+  env CAR_REPO_ROOT="$PWD" CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
+  python "$ROUND9_CODE/scripts/posttraining/lease_car_round9.py" \
   --campaign "$ROUND9" --runtime "$ROUND9/operations/runtime_gpu1.json" \
   --phase learning --label ProgressiveBudget_BaseShape_Main --max-seconds 48500 --epoch-exposures 500 \
   --exposure-receipt "$ROUND9/operations/trajectories/ProgressiveBudget_BaseShape/ProgressiveMain_v1/receipt.json" -- \
-  python scripts/posttraining/run_car_round9.py trajectory \
+  python "$ROUND9_CODE/scripts/posttraining/run_car_round9.py" trajectory \
   --campaign "$ROUND9" --arm ProgressiveBudget_BaseShape --stop-epoch 500 \
   --source-baseline "$ROUND9_BASELINE" --name ProgressiveMain_v1
 ```
@@ -53,12 +61,13 @@ Resume from the previous trajectory receipt with a fresh execution name and an e
 ```bash
 ROUND9_REMAINING_EPOCHS=200
 tmux new-session -d -s phycoflow_r9_static_base_resume -e "PATH=$PATH" -c "$PWD" \
-  python scripts/posttraining/lease_car_round9.py \
+  env CAR_REPO_ROOT="$PWD" CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
+  python "$ROUND9_CODE/scripts/posttraining/lease_car_round9.py" \
   --campaign "$ROUND9" --runtime "$ROUND9/operations/runtime_gpu0.json" \
   --phase learning --label StaticBudget_BaseShape_Resume --max-seconds 21000 \
   --epoch-exposures "$ROUND9_REMAINING_EPOCHS" \
   --exposure-receipt "$ROUND9/operations/trajectories/StaticBudget_BaseShape/StaticResume_v1/receipt.json" -- \
-  python scripts/posttraining/run_car_round9.py trajectory \
+  python "$ROUND9_CODE/scripts/posttraining/run_car_round9.py" trajectory \
   --campaign "$ROUND9" --arm StaticBudget_BaseShape --stop-epoch 500 \
   --continue-from "$ROUND9/operations/trajectories/StaticBudget_BaseShape/StaticMain_v1/receipt.json" \
   --source-baseline "$ROUND9_BASELINE" --name StaticResume_v1
@@ -69,14 +78,14 @@ The remaining-epoch number above is an example for a saved age of 300; set it fr
 Cached evaluation can be checked again without model inference. For example, after the Progressive BaseShape age-100 bank exists:
 
 ```bash
-python scripts/posttraining/assess_car_round9.py score \
+python "$ROUND9_CODE/scripts/posttraining/assess_car_round9.py" score \
   --attempt "$ROUND9/assessment/ProgressiveBudget_BaseShape_Epoch100_ProgressiveMain_v1" --threads 2
 ```
 
 After the matched age-300 review, save the predeclared Shape selection and reason in `operations/second_seed_review.json` with `matched_age: 300`, `selected_shape`, `reason` and `test_locked: true`, then prepare the separate second-seed matrix. This does not modify the primary matrix.
 
 ```bash
-python scripts/posttraining/run_car_round9.py prepare-second-seed \
+python "$ROUND9_CODE/scripts/posttraining/run_car_round9.py" prepare-second-seed \
   --campaign "$ROUND9" --review "$ROUND9/operations/second_seed_review.json" --seed 1729
 ```
 
@@ -84,11 +93,12 @@ For a BaseShape selection, the following starts its static second-seed arm from 
 
 ```bash
 tmux new-session -d -s phycoflow_r9_second_static_base -e "PATH=$PATH" -c "$PWD" \
-  python scripts/posttraining/lease_car_round9.py \
+  env CAR_REPO_ROOT="$PWD" CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
+  python "$ROUND9_CODE/scripts/posttraining/lease_car_round9.py" \
   --campaign "$ROUND9" --runtime "$ROUND9/operations/runtime_gpu0.json" \
   --phase learning --label SecondSeed_StaticBudget_BaseShape --max-seconds 29500 --epoch-exposures 300 \
   --exposure-receipt "$ROUND9/operations/trajectories/SecondSeed_StaticBudget_BaseShape/SecondSeedStatic_v1/receipt.json" -- \
-  python scripts/posttraining/run_car_round9.py trajectory \
+  python "$ROUND9_CODE/scripts/posttraining/run_car_round9.py" trajectory \
   --campaign "$ROUND9" --arm SecondSeed_StaticBudget_BaseShape --stop-epoch 300 \
   --source-baseline "$ROUND9_BASELINE" --name SecondSeedStatic_v1
 ```

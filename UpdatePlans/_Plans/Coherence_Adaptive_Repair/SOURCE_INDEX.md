@@ -23,7 +23,9 @@ The closed Round 8 reading files below map from the former `Round_8/` path to `_
 
 Round 7's [workplan](_bk/Round_7/WORKPLAN.md), [design review](_bk/Round_7/DESIGN_REVIEW.md), [execution prompt](_bk/Round_7/EXECUTION_PROMPT.md) and [cached evidence audit](_bk/Round_7/evidence/SCALE_AND_COST_AUDIT.md) are archived reading copies of the original planning documents reviewed against branch HEAD `b5bbf8f`. Round 7 is closed: the exact executor is adopted in its qualified scope, the tested joint-anchor recipe is closed, and SOURCE/C8 is retained. Before relocation, the original four documents were copied and hash-verified under the DATA2 campaign `operations/Plan_Archive_Round7_v1/source_copy/`; the archived Markdown copies rebase relative links while preserving historical prose and literal provenance. The relocation and per-file source hashes are recorded in that operation's `relocation_map.json`.
 
-Round 6's admitted planning material and evidence identities remain in `Round_6/evidence/HISTORICAL_AUDIT.md`; it is not a historical reading copy. The [execution record](Round_6/EXECUTION_STATUS.md) documents the completed 500-epoch decision and superseded preparation stop while preserving the admitted workplan and review bytes.
+The former `Round_5/` and `Round_6/` reading trees now reside at [_bk/Round_5/](_bk/Round_5/) and [_bk/Round_6/](_bk/Round_6/), with their archived document bytes and relative file names preserved. Literal original-source paths in the table and historical paths or links within archived documents remain provenance records; they are not rewritten navigation links.
+
+Round 6's admitted planning material and evidence identities remain in `Round_6/evidence/HISTORICAL_AUDIT.md`, now available at [the archived audit](_bk/Round_6/evidence/HISTORICAL_AUDIT.md); it was the admitted record, not a newly authored historical reading copy. The [execution record](_bk/Round_6/EXECUTION_STATUS.md) documents the completed 500-epoch decision and superseded preparation stop while preserving the admitted workplan and review bytes.
 
 This index identifies the exact source bytes used for the portable Markdown reading copies. SHA-256 hashes describe the original files; earlier reading copies add status banners and rebase Markdown links, while Round 8 only rebases relative Markdown links that leave its bundle. They do not alter scientific statements, fenced commands or literal historical paths.
 
@@ -53,9 +55,9 @@ The **original source** entries are literal local-only provenance paths relative
 | [_bk/Round_4/IMPLEMENTATION_REVIEW.md](_bk/Round_4/IMPLEMENTATION_REVIEW.md) | `../../Coherence_Adaptive_Repair/Round_4/IMPLEMENTATION_REVIEW.md` | `72935709eee4cc8de209b4a804bde7a8728e86f8259c0f551c09e573d5e0ed24` |
 | [_bk/Round_4/RESUME.md](_bk/Round_4/RESUME.md) | `../../Coherence_Adaptive_Repair/Round_4/RESUME.md` | `d75f2dc52b104121b3268bda280c4fe7e27fedd3f3159a26e2a430cc366d59b4` |
 | [_bk/Round_4/WORKPLAN.md](_bk/Round_4/WORKPLAN.md) | `../../Coherence_Adaptive_Repair/Round_4/WORKPLAN.md` | `15ff45edbf9eeddb4622fe0f8c953d8bc3172e32d7af487ef88f137c9ed123af` |
-| [Round_5/DESIGN_REVIEW.md](Round_5/DESIGN_REVIEW.md) | `../../Coherence_Adaptive_Repair/Round_5/DESIGN_REVIEW.md` | `a6cb6f3620e2af2bf47208452a1934c07aec4717b8817b130c2d39fe58958d93` |
-| [Round_5/EXECUTION_PROMPT.md](Round_5/EXECUTION_PROMPT.md) | `../../Coherence_Adaptive_Repair/Round_5/EXECUTION_PROMPT.md` | `759ca1fb30f460b5a919af52c63509565eb59b0dd6a1bf688cc72f739e0a190f` |
-| [Round_5/WORKPLAN.md](Round_5/WORKPLAN.md) | `../../Coherence_Adaptive_Repair/Round_5/WORKPLAN.md` | `b6c31581c511888e82d40932a13d322f70388a0e7079c718e6dfdc2e4f116f45` |
-| [Round_5/evidence/HISTORY_AUDIT.md](Round_5/evidence/HISTORY_AUDIT.md) | `../../Coherence_Adaptive_Repair/Round_5/evidence/HISTORY_AUDIT.md` | `8dc838aa294c1182a5e2484b31d6c45bab1be1ee63387a50b1d23086a3b420a1` |
+| [_bk/Round_5/DESIGN_REVIEW.md](_bk/Round_5/DESIGN_REVIEW.md) | `../../Coherence_Adaptive_Repair/Round_5/DESIGN_REVIEW.md` | `a6cb6f3620e2af2bf47208452a1934c07aec4717b8817b130c2d39fe58958d93` |
+| [_bk/Round_5/EXECUTION_PROMPT.md](_bk/Round_5/EXECUTION_PROMPT.md) | `../../Coherence_Adaptive_Repair/Round_5/EXECUTION_PROMPT.md` | `759ca1fb30f460b5a919af52c63509565eb59b0dd6a1bf688cc72f739e0a190f` |
+| [_bk/Round_5/WORKPLAN.md](_bk/Round_5/WORKPLAN.md) | `../../Coherence_Adaptive_Repair/Round_5/WORKPLAN.md` | `b6c31581c511888e82d40932a13d322f70388a0e7079c718e6dfdc2e4f116f45` |
+| [_bk/Round_5/evidence/HISTORY_AUDIT.md](_bk/Round_5/evidence/HISTORY_AUDIT.md) | `../../Coherence_Adaptive_Repair/Round_5/evidence/HISTORY_AUDIT.md` | `8dc838aa294c1182a5e2484b31d6c45bab1be1ee63387a50b1d23086a3b420a1` |
 
 The navigation [README](README.md) is newly organized from the `../../Coherence_Adaptive_Repair/README.md`, source SHA-256 `dfe6a1731ce1bbab6bc53c907808b7af82c0989dc0def38d406db2df6674e4dd`. Its status summaries are navigation, not new scientific conclusions.
