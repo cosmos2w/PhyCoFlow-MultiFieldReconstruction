@@ -413,6 +413,7 @@ class LazyPooledShape:
         additional_members=(),
         empirical=False,
         return_components=False,
+        capture_score_components=False,
     ):
         if mode not in {"paired", "conditional"} or (mode == "paired") != (second is None):
             raise ValueError(
@@ -437,15 +438,26 @@ class LazyPooledShape:
         shape = (len(queries), len(first), len(self.dimensions), 2)
         if mode == "conditional" and len(banks) == 2 and not empirical:
             # Retain the historical arithmetic order and its tie gradients.
-            raw = (self._distance(banks[0], t, norm) + self._distance(banks[1], t, norm)
-                   - self._distance(banks[0], banks[1], norm)) / 2
+            first_distance = self._distance(banks[0], t, norm)
+            second_distance = self._distance(banks[1], t, norm)
+            pair_distance = self._distance(banks[0], banks[1], norm)
+            raw = (first_distance + second_distance - pair_distance) / 2
+            if capture_score_components:
+                attraction = (first_distance.detach() + second_distance.detach()) / 2
+                separation = pair_distance.detach() / 2
         else:
             raw = sum(self._distance(bank, t, norm) for bank in banks) / len(banks)
+            if capture_score_components:
+                attraction = raw.detach()
             if mode == "conditional":
                 count = len(banks)
                 separation = sum(self._distance(banks[i], banks[j], norm)
                                  for i in range(count) for j in range(i + 1, count))
                 raw = raw - separation / (count * (count if empirical else count - 1))
+                if capture_score_components:
+                    separation = separation.detach() / (count * (count if empirical else count - 1))
+            elif capture_score_components:
+                separation = torch.zeros_like(attraction)
         raw = raw.reshape(shape)
         scales = torch.stack([self.scales[q[0]] for q in queries]).to(raw)
         leaf = raw / scales[:, None]
@@ -454,12 +466,19 @@ class LazyPooledShape:
         if self.position is not None:
             features = [item[1] for item in endpoints]
             location = sum(self.position.distance(value, target_features) for value in features) / len(features)
+            if capture_score_components:
+                position_attraction = location.detach()
             if mode == "conditional":
                 count = len(features)
-                location = location - sum(
+                position_separation = sum(
                     self.position.distance(features[i], features[j])
                     for i in range(count) for j in range(i + 1, count)
                 ) / (count * (count if empirical else count - 1))
+                location = location - position_separation
+                if capture_score_components:
+                    position_separation = position_separation.detach()
+            elif capture_score_components:
+                position_separation = torch.zeros_like(position_attraction)
             component_values = {"ph": 0.5 * values, "position": 0.5 * location / self.position.unit}
             values = component_values["ph"] + component_values["position"]
         weights = values.new_tensor([q[4] for q in queries])
@@ -473,6 +492,7 @@ class LazyPooledShape:
                 ).sum(0)
             else:
                 totals[kind] = first.new_zeros(len(first))
+        return_components = return_components or capture_score_components
         if not return_leaves and not return_components:
             return totals
         components = None
@@ -484,6 +504,28 @@ class LazyPooledShape:
                 )
                 for label, part in component_values.items() for kind in ("self", "mutual")
             }
+            if capture_score_components:
+                ph_factor = 0.5 if self.position is not None else 1.0
+                for label, part in (("attraction", attraction), ("separation", separation),
+                                    ("score", raw.detach())):
+                    normalized = part.reshape(shape) / scales[:, None]
+                    for kind in ("self", "mutual"):
+                        for index, category, factor in ((0, "finite", 0.9), (1, "essential", 0.1)):
+                            components[f"{kind}.ph.{category}.{label}"] = sum(
+                                (ph_factor * factor * normalized[i, ..., index].mean(-1) * weights[i]
+                                 for i, query in enumerate(queries) if query[0][0] == kind),
+                                start=values.new_zeros(len(first)),
+                            ).detach()
+                if self.position is not None:
+                    for label, part in (("attraction", position_attraction),
+                                        ("separation", position_separation),
+                                        ("score", location.detach())):
+                        for kind in ("self", "mutual"):
+                            components[f"{kind}.position.{label}"] = sum(
+                                (0.5 * part[i] / self.position.unit * weights[i]
+                                 for i, query in enumerate(queries) if query[0][0] == kind),
+                                start=values.new_zeros(len(first)),
+                            ).detach()
         if not return_leaves:
             return totals, components
         leaves = {"self": {}, "pair": {}}

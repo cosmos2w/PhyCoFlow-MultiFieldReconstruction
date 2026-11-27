@@ -393,6 +393,16 @@ class TrainingMonitor:
                     units, meaning = "configuration", "Selected risk, sampled physical quadrature and genuine member count for the accepted training action."
                 elif self._member_mse_recording and key in {"field_risk", "field_member_mse", "field_reference_risk", "field_upper_bound"}:
                     units, meaning = "model_field_units_squared", "Field-ordered pooled member MSE on the training batch, frozen SOURCE reference, or accepted bound as named; structured values retain the last accepted action."
+                elif self._member_mse_recording and key == "field_control_upper_bound":
+                    units, meaning = "model_field_units_squared", "Field-ordered temporary controller bound for the last accepted action; the separate frozen upper bound remains the final fidelity allowance."
+                elif self._member_mse_recording and key == "field_control_violation":
+                    units, meaning = "normalized_field_risk", "Field-ordered member-MSE excess over the temporary controller bound divided by the declared positive field scale for the last accepted batch."
+                elif self._member_mse_recording and key == "field_measured_risk_drift":
+                    units, meaning = "normalized_field_risk", "Field-ordered sampled member-MSE difference from the SOURCE reference divided by the declared positive field scale for the last accepted batch."
+                elif self._member_mse_recording and key == "fidelity_control_epoch":
+                    units, meaning = "reporting_epochs", "Mean absolute pre-action reporting age used by the fidelity-control schedule over accepted updates in this epoch."
+                elif self._member_mse_recording and key == "fidelity_control_fraction":
+                    units, meaning = "fraction", "Mean released fraction of the final relative fidelity allowance over accepted updates in this epoch."
                 elif self._member_mse_recording and key == "field_signed_mean_risk":
                     units, meaning = "model_field_units_squared", "Field-ordered signed mean-risk diagnostic from the last accepted batch, unavailable for a single member."
                 elif self._member_mse_recording and key == "field_violation":

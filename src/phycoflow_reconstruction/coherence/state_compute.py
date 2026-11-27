@@ -292,6 +292,7 @@ def score_family(
     mode="conditional",
     compiled_reference=None,
     empirical=False,
+    capture_score_components=False,
 ):
     """FamilyResult and exact autograd semantic channel probe tensors.
 
@@ -349,11 +350,25 @@ def score_family(
     attract = [pair(e, ref) for e in embeddings]
     separate = [pair(embeddings[i], embeddings[k]) for i in range(j) for k in range(i + 1, j)]
     vals = [sum((p[n] for p in attract), torch.zeros_like(attract[0][n])) / j for n in range(3)]
+    attraction = vals[0].detach() if capture_score_components else None
     if mode == "conditional":
-        vals = [
-            v - sum((p[n] for p in separate), torch.zeros_like(v)) / (j * (j if empirical else j - 1))
-            for n, v in enumerate(vals)
-        ]
+        if capture_score_components:
+            scored = []
+            for n, value in enumerate(vals):
+                repulsion = sum((p[n] for p in separate), torch.zeros_like(value)) / (
+                    j * (j if empirical else j - 1)
+                )
+                scored.append(value - repulsion)
+                if n == 0:
+                    separation = repulsion.detach()
+            vals = scored
+        else:
+            vals = [
+                v - sum((p[n] for p in separate), torch.zeros_like(v)) / (j * (j if empirical else j - 1))
+                for n, v in enumerate(vals)
+            ]
+    elif capture_score_components:
+        separation = torch.zeros_like(attraction)
     score = vals[0]
     result = FamilyResult(
         {
@@ -372,6 +387,14 @@ def score_family(
             "conditional_draws": j,
         },
     )
+    if capture_score_components:
+        result.diagnostics["score_breakdown"] = {
+            "state.total": {
+                "attraction": attraction.mean(),
+                "separation": separation.mean(),
+                "score": score.detach().mean(),
+            }
+        }
     return result, {
         "state.marginal": vals[1].mean(),
         "state.mixed": vals[2].mean() if bank["mixed_active"] else None,
@@ -386,7 +409,7 @@ def state_channel_contribution(channel_squared, common_squared, weight):
     return factor * channel_squared
 
 
-def group_projection_scores(members, reference, member_weights, reference_weights, directions, *, empirical=False):
+def group_projection_scores(members, reference, member_weights, reference_weights, directions, *, empirical=False, capture_score_components=False):
     """Complete per-projection W2 energy leaves [B,P], outside the C8 norm.
 
     Members are [J,B,N,C], reference is [B,N,C]; masses are [N] or [B,N].
@@ -398,7 +421,10 @@ def group_projection_scores(members, reference, member_weights, reference_weight
     if d.ndim != 2 or d.shape[1] != members.shape[-1] or not torch.isfinite(d).all():
         raise ValueError("invalid projection directions")
     if len(d) == 0:
-        return members.new_empty((members.shape[1], 0))
+        empty = members.new_empty((members.shape[1], 0))
+        if capture_score_components:
+            return empty, {key: empty.detach() for key in ("attraction", "separation", "score")}
+        return empty
     if (d.norm(dim=1) == 0).any():
         raise ValueError("projection direction must be nonzero")
     # Preserve the original per-direction matrix multiplication (including its
@@ -428,9 +454,16 @@ def group_projection_scores(members, reference, member_weights, reference_weight
     def distance(a, b):
         return torch.linalg.vector_norm(a - b, dim=-1)
     attraction = torch.stack([distance(v, vectors[-1]) for v in vectors[:-1]]).mean(0)
+    score = attraction
     if len(members) > 1:
-        attraction = attraction - sum(
+        separation = sum(
             (distance(vectors[i], vectors[k]) for i in range(len(members)) for k in range(i + 1, len(members))),
             torch.zeros_like(attraction),
         ) / (len(members) * (len(members) if empirical else len(members) - 1))
-    return attraction
+        score = attraction - separation
+    elif capture_score_components:
+        separation = torch.zeros_like(attraction)
+    if capture_score_components:
+        return score, {"attraction": attraction.detach(), "separation": separation.detach(),
+                       "score": score.detach()}
+    return score

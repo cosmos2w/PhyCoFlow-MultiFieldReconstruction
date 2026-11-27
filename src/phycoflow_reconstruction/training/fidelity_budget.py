@@ -318,7 +318,8 @@ class ExternalPolicy:
     """Build one external objective and apply one model backward/optimizer step."""
 
     def __init__(
-        self, settings: Mapping[str, Any], reference: FidelityBudget | Mapping[str, Any], device: torch.device | str
+        self, settings: Mapping[str, Any], reference: FidelityBudget | Mapping[str, Any], device: torch.device | str,
+        *, model_lr_warmup_epochs: float | None = None,
     ) -> None:
         self.settings = dict(settings)
         self.method = self.settings["method"]
@@ -335,6 +336,19 @@ class ExternalPolicy:
         self._penalty_interval_updates = 1
         self._pi = None
         self._pi_z = None
+        self._control_schedule = None
+        lagrangian = self.settings.get("lagrangian", {})
+        schedule = lagrangian.get("control_schedule") if isinstance(lagrangian, Mapping) else None
+        if schedule is not None:
+            if self.method != "lagrangian" or schedule != "lr_warmup_smoothstep":
+                raise ValueError("unsupported fidelity control schedule")
+            if not isinstance(self.reference, FidelityBudget) or lagrangian.get("epoch_calibrated_pi") is None:
+                raise ValueError("fidelity control schedule requires a member-MSE budget and epoch-calibrated PI")
+            if (isinstance(model_lr_warmup_epochs, bool)
+                    or not isinstance(model_lr_warmup_epochs, (int, float))
+                    or not math.isfinite(model_lr_warmup_epochs) or model_lr_warmup_epochs <= 0):
+                raise ValueError("fidelity control schedule requires positive resolved LR warmup epochs")
+            self._control_schedule = {"kind": schedule, "warmup_epochs": float(model_lr_warmup_epochs)}
         if self.method == "lagrangian":
             self._init_lagrangian()
         elif self.method == "extended_log_barrier":
@@ -372,7 +386,8 @@ class ExternalPolicy:
                 raise ValueError("invalid epoch_calibrated_pi parameters or penalty interval")
             self._pi = dict(pi)
             source = torch.tensor(self.reference.reference_risks, dtype=torch.float64, device=self.device)
-            self._pi_z = self.reference.violations(source).detach()
+            self._pi_z = (torch.zeros_like(source) if self._control_schedule is not None
+                          else self.reference.violations(source).detach())
         zeros = torch.zeros(len(self.reference.field_names), dtype=torch.float64, device=self.device)
         self._multiplier = DenseMultiplier(
             num_constraints=len(self.reference.field_names), init=zeros, device=self.device, dtype=torch.float64
@@ -394,6 +409,7 @@ class ExternalPolicy:
     ) -> dict[str, Any]:
         primary_value = reduce_primary(primary)
         violations = self.reference.violations(risks)
+        control_violations, measured_drift, control_diagnostics = self._control_values(risks, violations)
         if primary_value.device != violations.device:
             raise ValueError("primary objective and risks must share a device")
         scaled_primary = primary_value / self.reference.objective_scale
@@ -403,7 +419,7 @@ class ExternalPolicy:
             diagnostics["multipliers_before"] = self._multipliers()
             objective = scaled_primary
             if diagnostics["fidelity_penalty_active"]:
-                objective = self._lagrangian_objective(scaled_primary, violations)
+                objective = self._lagrangian_objective(scaled_primary, control_violations)
         elif self.method == "rectify":
             objective, diagnostics = self._rectify_objective(scaled_primary, violations)
         else:
@@ -436,7 +452,7 @@ class ExternalPolicy:
         if not _all_finite(parameters):
             raise FloatingPointError("model optimizer produced non-finite parameters")
         if self.method == "lagrangian":
-            self._commit_feedback(violations, dual_prepared=self._pi is None)
+            self._commit_feedback(control_violations, dual_prepared=self._pi is None, measured_drift=measured_drift)
             diagnostics["multipliers_after"] = self._multipliers()
         self.completed_updates += 1
         diagnostics.update(
@@ -455,6 +471,7 @@ class ExternalPolicy:
             completed_updates=self.completed_updates,
             update_accepted=True,
         )
+        diagnostics.update(control_diagnostics)
         return diagnostics
 
     def update_with_coherence_aggregation(
@@ -487,6 +504,7 @@ class ExternalPolicy:
         if not bool(torch.isfinite(coherence_value.detach()).all()):
             raise FloatingPointError("scientific coherence sum is non-finite")
         violations = self.reference.violations(risks)
+        control_violations, measured_drift, control_diagnostics = self._control_values(risks, violations)
         parameters = _model_optimizer_parameters(model, optimizer)
         model_device = parameters[0].device
         if any(parameter.device != model_device for parameter in parameters):
@@ -600,7 +618,7 @@ class ExternalPolicy:
                     value != 0.0 for value in policy_diagnostics["multipliers_before"]
                 ):
                     contribution = self._lagrangian_objective(
-                        coherence_value.new_zeros(()), violations
+                        coherence_value.new_zeros(()), control_violations
                     )
                     constraint_gradient = (
                         endpoint_boundary.rows([contribution], parameters, chunk_size=1,
@@ -691,7 +709,7 @@ class ExternalPolicy:
         if self.method == "lagrangian":
             # Cooper's dual term detaches violations; prepare it only after the model
             # update has succeeded so dual state cannot advance on a rejected step.
-            self._commit_feedback(violations)
+            self._commit_feedback(control_violations, measured_drift=measured_drift)
             policy_diagnostics["multipliers_after"] = self._multipliers()
 
         self.completed_updates += 1
@@ -749,9 +767,44 @@ class ExternalPolicy:
                 {f"rectify_repair_field/{name}": name == repair_field for name in self.reference.field_names}
             )
         diagnostics.update(policy_diagnostics)
+        diagnostics.update(control_diagnostics)
         if getattr(self, "periodic_config", None) is not None:
             self.periodic_config.advance()
         return diagnostics
+
+    def _control_values(self, risks: Tensor, final_violations: Tensor) -> tuple[Tensor, Tensor | None, dict[str, Any]]:
+        """Return the scheduled control excess and detached measured risk drift.
+
+        ``completed_updates`` is the absolute number of successful actions, so
+        it also defines the pre-action fractional reporting age after recovery.
+        The frozen final violation remains the public field-violation record.
+        """
+        if self._control_schedule is None:
+            return final_violations, None, {}
+        epoch = self.completed_updates / self._pi["steps_per_epoch"]
+        position = min(1.0, max(0.0, epoch / self._control_schedule["warmup_epochs"]))
+        fraction = position * position * (3.0 - 2.0 * position)
+        source = final_violations.new_tensor(self.reference.reference_risks)
+        denominator = final_violations.new_tensor(self.reference.denominators)
+        if fraction == 1.0:
+            control_bound = final_violations.new_tensor(self.reference.upper_bounds)
+            control_violations = final_violations
+        else:
+            relative = final_violations.new_tensor(self.reference.relative_increase)
+            allowance = final_violations.new_tensor(self.reference.absolute_allowance)
+            control_bound = (1.0 + fraction * relative) * source + allowance
+            control_violations = (risks.reshape(-1).to(torch.float64) - control_bound) / denominator
+        measured_drift = (risks.detach().reshape(-1).to(torch.float64) - source) / denominator
+        values = torch.cat((control_bound.detach(), control_violations.detach(), measured_drift)).cpu().tolist()
+        count = len(self.reference.field_names)
+        diagnostics = {
+            "fidelity_control_epoch": epoch,
+            "fidelity_control_fraction": fraction,
+            "field_control_upper_bound": dict(zip(self.reference.field_names, values[:count])),
+            "field_control_violation": dict(zip(self.reference.field_names, values[count:2 * count])),
+            "field_measured_risk_drift": dict(zip(self.reference.field_names, values[2 * count:])),
+        }
+        return control_violations, measured_drift, diagnostics
 
     def _penalty_diagnostics(self) -> dict[str, Any]:
         # Default 1 retains every-update penalties. Deriving the next position
@@ -778,7 +831,8 @@ class ExternalPolicy:
         if gradient is None or not bool(torch.isfinite(gradient).all()):
             raise FloatingPointError("Cooper dual gradient is missing or non-finite")
 
-    def _commit_feedback(self, violations: Tensor, *, dual_prepared: bool = False) -> None:
+    def _commit_feedback(self, violations: Tensor, *, dual_prepared: bool = False,
+                         measured_drift: Tensor | None = None) -> None:
         if self._pi is None:
             if not dual_prepared:
                 self._prepare_dual_gradient(violations.detach())
@@ -786,9 +840,15 @@ class ExternalPolicy:
             self._multiplier.post_step_()
             return
         error = violations.detach().to(device=self.device, dtype=torch.float64)
+        if self._control_schedule is not None:
+            if measured_drift is None:
+                raise ValueError("scheduled PI feedback requires measured SOURCE-relative risk drift")
+            filtered_input = measured_drift.detach().to(device=self.device, dtype=torch.float64)
+        else:
+            filtered_input = error
         delta = 1.0 / self._pi["steps_per_epoch"]
         nu = math.exp(-delta / self._pi["tau_epochs"])
-        new_z = nu * self._pi_z + (1.0 - nu) * error
+        new_z = nu * self._pi_z + (1.0 - nu) * filtered_input
         integral_gain = self._pi["gamma"] * 0.0012
         increment = integral_gain * delta * error + self._pi["horizon_epochs"] * integral_gain * (new_z - self._pi_z)
         new_multiplier = torch.clamp(self._multiplier.weight.detach() + increment, min=0.0)
@@ -830,6 +890,12 @@ class ExternalPolicy:
             state["periodic_config"] = self.periodic_config.state_dict()
         if self._pi is not None:
             state["epoch_calibrated_pi"] = {"field_names": list(self.reference.field_names), "z": self._pi_z.cpu().tolist(), "epoch": self.completed_updates / self._pi["steps_per_epoch"]}
+            if self._control_schedule is not None:
+                state["epoch_calibrated_pi"].update(
+                    filter_kind="normalized_measured_risk_drift_v1",
+                    dtype="float64",
+                    control_schedule=dict(self._control_schedule),
+                )
         return state
 
     def load_state_dict(self, state: Mapping[str, Any]) -> None:
@@ -847,6 +913,13 @@ class ExternalPolicy:
         if (pi_state is not None) != (self._pi is not None):
             raise ValueError("PI controller state/configuration mismatch")
         if self._pi is not None:
+            if self._control_schedule is not None:
+                if (pi_state.get("filter_kind") != "normalized_measured_risk_drift_v1"
+                        or pi_state.get("dtype") != "float64"
+                        or pi_state.get("control_schedule") != self._control_schedule):
+                    raise ValueError("scheduled PI filter type or control schedule differs from checkpoint")
+            elif any(key in pi_state for key in ("filter_kind", "dtype", "control_schedule")):
+                raise ValueError("scheduled PI state cannot be loaded by a static controller")
             if pi_state.get("field_names") != list(self.reference.field_names) or pi_state.get("epoch") != updates / self._pi["steps_per_epoch"]:
                 raise ValueError("PI field order or epoch clock mismatch")
             z = torch.as_tensor(pi_state.get("z"), dtype=torch.float64, device=self.device)

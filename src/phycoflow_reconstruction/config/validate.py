@@ -576,9 +576,14 @@ def _validate_external_policy(multitask: Mapping[str, Any]) -> None:
     defaults, integer_keys = parameter_defaults[method]
     _reject_unknown(
         parameters,
-        set(defaults) | ({"epoch_calibrated_pi"} if method == "lagrangian" else set()),
+        set(defaults) | ({"epoch_calibrated_pi", "control_schedule"} if method == "lagrangian" else set()),
         f"optimization.multitask.external_policy.{parameter_key}",
     )
+    if method == "lagrangian" and "control_schedule" in parameters:
+        if parameters["control_schedule"] != "lr_warmup_smoothstep":
+            raise ValueError("unsupported fidelity control_schedule")
+        if parameters.get("epoch_calibrated_pi") is None:
+            raise ValueError("fidelity control_schedule requires epoch_calibrated_pi")
     if method == "lagrangian" and "epoch_calibrated_pi" in parameters:
         pi = parameters["epoch_calibrated_pi"]
         if not isinstance(pi, Mapping) or set(pi) != {"gamma", "tau_epochs", "horizon_epochs", "steps_per_epoch"}:
@@ -788,6 +793,13 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
             raise ValueError("external_policy cannot be combined with legacy gradient_balance")
         _validate_external_policy(multitask)
         _validate_fidelity_budget(multitask)
+        lagrangian = multitask["external_policy"].get("lagrangian", {})
+        if lagrangian.get("control_schedule") is not None:
+            if multitask.get("fidelity_budget", {}).get("metric") != "physical_member_mse_model_units":
+                raise ValueError("fidelity control_schedule requires physical_member_mse_model_units")
+            warmup = optimization.get("lr_warmup", {})
+            if not isinstance(warmup, Mapping) or not warmup.get("enabled", False) or "epochs" not in warmup:
+                raise ValueError("fidelity control_schedule requires enabled lr_warmup.epochs")
     else:
         _validate_multitask_interface(
             multitask,

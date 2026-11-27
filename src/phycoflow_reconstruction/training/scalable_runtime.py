@@ -211,6 +211,7 @@ class ScalableRuntime:
             mixed_coefficient=coefficients["state.mixed"],
             mode="paired" if self.scoring_mode == "deterministic" else "conditional",
             empirical=bool(context.get("_empirical_teacher")),
+            capture_score_components=bool(context.get("_capture_score_components", False)),
         )
         return result, blocks
 
@@ -243,8 +244,10 @@ class ScalableRuntime:
                 mass / mass.sum(-1, keepdim=True), expected.expand_as(mass), rtol=1e-5, atol=1e-7
             ):
                 raise ValueError("adaptive bank physical support mismatch")
+        capture = bool(context.get("_capture_score_components", False))
         if name == "global_distribution":
-            leaves = group_projection_scores(members, reference, left, right, bank[spec], empirical=bool(context.get("_empirical_teacher")))
+            leaves = group_projection_scores(members, reference, left, right, bank[spec],
+                empirical=bool(context.get("_empirical_teacher")), capture_score_components=capture)
         else:
             scale_family = self.families["multiscale_spectrum"]
             shared = context.get("_expanded_scale_coefficients")
@@ -261,16 +264,26 @@ class ScalableRuntime:
                 bank["region_masses"],
                 bank["triple_scales"],
                 empirical=bool(context.get("_empirical_teacher")),
+                capture_score_components=capture,
             )
+        if capture:
+            leaves, parts = leaves
         weights = torch.as_tensor(
             bank["target_weights"][key], device=leaves.device, dtype=leaves.dtype
         )
+        if capture:
+            context.setdefault("_expanded_score_breakdown", {})[key] = {
+                quantity: (value * weights).sum(-1).mean() * self.coefficients[key]
+                for quantity, value in parts.items()
+            }
         return key, (leaves * weights).sum(-1)
 
     def _score(self, name, family, prediction, reference, coordinates, context, batch):
         coefficients = self.coefficients
         context = {**context, "scoring_mode": self.scoring_mode, "field_order": self.fields,
                    "score_all_conditional_draws": True}
+        if getattr(self, "capture_score_components", False):
+            context["_capture_score_components"] = True
         if name == "topology" and getattr(self, "capture_shape_components", False):
             context["_shape_capture_components"] = True
         joint_only = name == "multiscale_spectrum" and self.scale_objective == "joint_anchor"
@@ -302,6 +315,8 @@ class ScalableRuntime:
                 "bank_sha256": self.bank["sha256"],
                 "coefficient": coefficients[key],
             }
+            if key in context.get("_expanded_score_breakdown", {}):
+                result.diagnostics.setdefault("score_breakdown", {})[key] = context["_expanded_score_breakdown"][key]
         return result, blocks, difficulties
 
     def observe_gradient_cost(self, *, self_measurements=None, pair_measurements=None):

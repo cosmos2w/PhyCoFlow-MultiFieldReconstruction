@@ -2126,6 +2126,7 @@ def run_post_training(
     scalable_expected_provenance=None,
     budget_stop_requested=None,
     prepare_only: bool = False,
+    capture_score_components: bool = False,
 ) -> Path:
     """Create or resume one immutable child post-training run."""
     if (
@@ -2462,6 +2463,9 @@ def run_post_training(
             scale_objective=scalable_settings.get("scale_objective", "composite"),
             scale_joint_kappa=scalable_settings.get("scale_joint_kappa", 1.0),
         )
+        # Observational capture has a separate append contract, so an unchanged
+        # historical run retains its exact saved epoch columns and RNG streams.
+        scalable_runtime.capture_score_components = bool(capture_score_components)
         prefit_declaration = scalable_settings.get("common_prefit")
         if prefit_declaration is not None:
             prefit_path = Path(prefit_declaration["path"])
@@ -2553,6 +2557,9 @@ def run_post_training(
             raise ValueError("resume checkpoint family scales differ from calibration artifact")
     family_scales = {name: float(calibration["resolved_scales"][name]) for name in families}
     if external_settings is not None:
+        schedule_kwargs = {}
+        if external_settings.get("lagrangian", {}).get("control_schedule") is not None:
+            schedule_kwargs["model_lr_warmup_epochs"] = config["optimization"]["lr_warmup"]["epochs"]
         pi = external_settings.get("lagrangian", {}).get("epoch_calibrated_pi")
         if pi is not None and pi["steps_per_epoch"] != post_training_steps_per_epoch(config, len(train_dataset)):
             raise ValueError("epoch_calibrated_pi steps_per_epoch differs from resolved reporting clock")
@@ -2575,7 +2582,7 @@ def run_post_training(
                 if reference_binding is not None:
                     reference_report["binding"] = reference_binding
             store.write_json("artifacts/fidelity_budget_reference.json", reference_report)
-            policy = ExternalPolicy(external_settings, reference, device)
+            policy = ExternalPolicy(external_settings, reference, device, **schedule_kwargs)
         else:
             saved_policy = checkpoint["external_policy"]
             reference = _budget_from_state(saved_policy["reference"])
@@ -2587,7 +2594,7 @@ def run_post_training(
                     shared, _ = _load_shared_fidelity_reference(declaration, reference_binding)
                     if shared.state_dict() != reference.state_dict():
                         raise ValueError("resumed shared fidelity reference differs")
-            policy = ExternalPolicy(external_settings, reference, device)
+            policy = ExternalPolicy(external_settings, reference, device, **schedule_kwargs)
         if int(fast_settings.get("coefficient_interval", 1)) > 1:
             from .periodic_config import PeriodicConfigState
 
@@ -2597,6 +2604,8 @@ def run_post_training(
             )
         if checkpoint is not None:
             policy.load_state_dict(saved_policy)
+            if schedule_kwargs and policy.completed_updates != start_step:
+                raise ValueError("scheduled fidelity recovery PI cursor differs from accepted model updates")
         if ordered_settings is not None:
             from .lpc_ordered import LPCOrderedReference, LPCOrderedState
 
@@ -2927,6 +2936,13 @@ def run_post_training(
         origin_step=origin_step,
     )
     train_dataset.training_monitor = monitor
+    component_recorder = None
+    if capture_score_components:
+        if scalable_runtime is None:
+            raise ValueError("sampled A/R/S capture requires the existing scalable executor")
+        from .score_component_recording import ScoreComponentRecorder
+        component_recorder = ScoreComponentRecorder(store.run_dir, start_step=start_step,
+                                                    steps_per_epoch=steps_per_epoch)
     if origin_step:
         train_dataset.fork_origin = fork_origin
     preview = TrainingReconstructionPreview(
@@ -3535,8 +3551,21 @@ def run_post_training(
                 row["round7_active_field_row"] = bool(gradient["constraint_gradient_evaluations"])
             if policy is not None and policy._pi is not None:
                 pi_state = policy.state_dict()["epoch_calibrated_pi"]
+                pi_record = {"step": global_step + 1, "epoch": epoch,
+                    "field_violation": gradient["field_violation"],
+                    "multipliers_before": gradient["multipliers_before"],
+                    "multipliers_after": gradient["multipliers_after"], "z_after": pi_state["z"],
+                    "action_family_products": gradient["action_family_products"],
+                    "action_constraint_product": gradient["action_constraint_product"],
+                    "action_displacement_norm": gradient["action_displacement_norm"]}
+                for key in ("fidelity_control_epoch", "fidelity_control_fraction", "field_control_upper_bound",
+                            "field_control_violation", "field_measured_risk_drift"):
+                    if key in gradient:
+                        pi_record[key] = gradient[key]
+                if "filter_kind" in pi_state:
+                    pi_record["filter_kind"] = pi_state["filter_kind"]
                 with (store.run_dir / "logs" / "epoch_calibrated_pi_updates.jsonl").open("a", encoding="utf-8") as stream:
-                    stream.write(json.dumps({"step": global_step + 1, "epoch": epoch, "field_violation": gradient["field_violation"], "multipliers_before": gradient["multipliers_before"], "multipliers_after": gradient["multipliers_after"], "z_after": pi_state["z"], "action_family_products": gradient["action_family_products"], "action_constraint_product": gradient["action_constraint_product"], "action_displacement_norm": gradient["action_displacement_norm"]}, allow_nan=False) + "\n")
+                    stream.write(json.dumps(pi_record, allow_nan=False) + "\n")
             if "lpc_ordered" in gradient:
                 row["objective_semantics"] = "T_over_T0_with_dense_A_B_and_endpoint_constraints"
                 with (store.run_dir / "metrics/lpc_ordered_updates.jsonl").open("a") as handle:
@@ -3601,6 +3630,8 @@ def run_post_training(
                         + "\n"
                     )
             last_coherence_loss = row["coherence_loss"]
+            if component_recorder is not None:
+                component_recorder.record(result, step=global_step + 1)
             # The final report needs a scalar, not a retained rollout graph.
             # Release it before the next rollout or large validation panel.
             del result, coherence_loss, coherence_objectives
