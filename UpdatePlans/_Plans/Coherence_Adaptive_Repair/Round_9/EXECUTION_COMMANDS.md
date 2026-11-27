@@ -1,6 +1,6 @@
 # Round 9 execution commands
 
-Use this reference from the repository root with `phycoflow_env`. The BaseShape main trajectories and Progressive SpatialShape have already been launched; the historical launch commands below record what was used and must not be rerun. Future examples apply only to an authorized, ready arm or a stopped trajectory. The learning matrix remains bounded by 500 cumulative epochs for each primary trajectory, 300 epochs for each second-seed trajectory, 2,630 additional epoch exposures and 72 summed GPU-hours. Never launch or queue a full 5000-epoch job. TEST stays locked. The driver records the current execution environment separately and leaves the copied Round 8 configuration, history and environment files intact.
+Use this reference from the repository root with `phycoflow_env`. The BaseShape and SpatialShape main trajectories have already been launched; the historical launch commands below record what was used and must not be rerun. Future examples apply only to an authorized, ready arm or a stopped trajectory. The learning matrix remains bounded by 500 cumulative epochs for each primary trajectory, 300 epochs for each second-seed trajectory, 2,630 additional epoch exposures and 72 summed GPU-hours. Never launch or queue a full 5000-epoch job. TEST stays locked. The driver records the current execution environment separately and leaves the copied Round 8 configuration, history and environment files intact.
 
 ```bash
 conda activate phycoflow_env
@@ -46,9 +46,28 @@ tmux new-session -d -s phycoflow_r9_progressive_spatial -e "PATH=$PATH" -c "$PWD
   --source-baseline "$ROUND9_BASELINE" --name ProgressiveSpatialMain_v1
 ```
 
+The `ProgressiveBudget_BaseShape` lease closed successfully at 18:10:11 UTC on November 27 at age 500, with 500 actual additional epochs. Luna's completion and device-release notification followed at approximately 18:15 UTC. The closed receipt is `operations/completions/2920f4a3b7c04a8e9785a7ddd5ecd416.json`.
+
+The following `StaticBudget_SpatialShape` command was launched on November 27 at 18:17:03.16 UTC in tmux session `phycoflow_r9_static_spatial`, using the GPU1 runtime selection and the copied Round 8 age-100 state through age 500 with a 39,000-second, 400-exposure lease. This is historical evidence and must not be rerun. The recorded request is `operations/StaticBudget_SpatialShape_StaticSpatialMain_v1_launch_request.json`.
+
+```bash
+tmux new-session -d -s phycoflow_r9_static_spatial -e "PATH=$PATH" -c "$PWD" \
+  env CAR_REPO_ROOT="$PWD" CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
+  python "$ROUND9_CODE/scripts/posttraining/lease_car_round9.py" \
+  --campaign "$ROUND9" --runtime "$ROUND9/operations/runtime_gpu1.json" \
+  --phase learning --label StaticBudget_SpatialShape_Main --max-seconds 39000 --epoch-exposures 400 \
+  --exposure-receipt "$ROUND9/operations/trajectories/StaticBudget_SpatialShape/StaticSpatialMain_v1/receipt.json" -- \
+  python "$ROUND9_CODE/scripts/posttraining/run_car_round9.py" trajectory \
+  --campaign "$ROUND9" --arm StaticBudget_SpatialShape --stop-epoch 500 \
+  --source-baseline "$ROUND9_BASELINE" --name StaticSpatialMain_v1 \
+  --resume "$ROUND9/runs/formal/StaticBudget_SpatialShape/Round8_Epoch100_Continuation"
+```
+
+At this saved launch preflight, the forecast including already committed work and all remaining maximum grants was 63.3624 GPU-hours and 2,418 additional epoch exposures. This is a budget forecast, not a measurement of final GPU occupation.
+
 The trajectory runs the fixed TRAIN64 field probe at epochs 25, 50, 75 and 100 and every 50 epochs thereafter. The historical BaseShape age-100 probe reuses the shared baseline only if checkpoint, saved configuration and matched bindings agree exactly; otherwise it runs the probe. It assesses the matched VALIDATION100/J4 endpoints at ages 100, 200, 300, 400 and 500, reuses the historical control's age-100 validation, and runs the terminal tasks from cached predictions. The second-seed pair follows the same cadence through age 300 and runs its task readout there. There is one writer per arm, including across devices.
 
-For ongoing monitoring, follow the [mandatory monitoring policy](../../../../AGENTS.md). `operations/Execution_Handoff_BasePair_v9.json` records the earlier BaseShape review, and `operations/Execution_Handoff_SpatialPhase_v1.json` records the subsequent `round9_monitor` schedule using `gpt-6-luna` with low reasoning and push notifications. The November 27 schedule places the Progressive SpatialShape startup check at 16:03:32 UTC, age 100 around 18:40 UTC, age 200 around 21:15 UTC and age 300 around 23:50 UTC; its age-500 completion estimate is around 04:15 UTC on November 28. The Progressive BaseShape completion estimate remains around 18:16 UTC on November 27. These are saved schedule times and estimates, not live status. Revise later times from a scheduled observation; do not poll per epoch.
+For ongoing monitoring, follow the [mandatory monitoring policy](../../../../AGENTS.md). `operations/Execution_Handoff_SpatialPhase_v1.json` and `operations/Execution_Handoff_SpatialPhase_v2.json` record the `round9_monitor` schedule using `gpt-6-luna` with low reasoning and push notifications. The November 27 Progressive SpatialShape schedule places its startup check at 16:03:32 UTC, age 100 around 18:40 UTC, age 200 around 21:15 UTC and age 300 around 23:50 UTC; its age-500 completion estimate is around 04:15 UTC on November 28. The Static SpatialShape schedule places its startup check at 18:20:04 UTC, age 200 around 20:57 UTC and age 300 around 23:32 UTC on November 27; age 400 is around 02:07 UTC and age 500 around 04:02 UTC on November 28. These are saved schedule times and estimates, not live status. Revise later times from a scheduled observation; do not poll per epoch.
 
 To request a graceful stop, send Ctrl-C to the selected tmux session. The lease forwards the signal and waits for its child to finish saving; the available cleanup grace is inside its granted time. Wait for the delegated monitor to report completion before resuming, and keep the receipt and saved checkpoint.
 
