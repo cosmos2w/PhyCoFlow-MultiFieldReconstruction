@@ -5,8 +5,33 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from pathlib import Path
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
+
+
+def _configure_cli_export_cache(argv):
+    """Set plotting/import caches before scientific modules load in PDF mode."""
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--pdf", action="store_true")
+    parser.add_argument("--pdf-cache-dir", type=Path)
+    options, _ = parser.parse_known_args(argv)
+    if options.pdf and options.pdf_cache_dir is not None:
+        root = options.pdf_cache_dir.resolve()
+        for key, name in (("MPLCONFIGDIR", "matplotlib"), ("XDG_CACHE_HOME", "driver-cache"),
+                          ("KEOPS_CACHE_FOLDER", "keops")):
+            path = root / name
+            path.mkdir(parents=True, exist_ok=True)
+            os.environ[key] = str(path)
+
+
+if __name__ == "__main__":
+    _configure_cli_export_cache(sys.argv[1:])
+
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
@@ -448,14 +473,103 @@ def render(readout_path, output, *, narrative=None):
     return output / "ROUND9_REPORT.md"
 
 
+def _typesetting_markdown(text):
+    """Allocate table width to the complete arm names without changing values."""
+    lines = []
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped.startswith("|") and stripped.endswith("|"):
+            cells = [part.strip() for part in stripped[1:-1].split("|")]
+            if len(cells) >= 3 and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
+                widths = [24, 6] + [14] * (len(cells) - 2)
+                cells = [(":" if cell.startswith(":") else "") + "-" * width
+                         + (":" if cell.endswith(":") else "") for cell, width in zip(cells, widths, strict=True)]
+                line = "|" + "|".join(cells) + "|\n"
+        lines.append(line)
+    return "".join(lines)
+
+
+def export_main_pdf(markdown, *, cache_dir):
+    """Export the canonical report; keep linked PDF masters separate."""
+    markdown = Path(markdown).resolve(strict=True)
+    output = markdown.parent / "report.pdf"
+    receipt = markdown.parent / "pdf_render_receipt.json"
+    for path in (output, receipt):
+        if path.exists():
+            raise FileExistsError(path)
+    cache_dir = Path(cache_dir).resolve()
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    build = Path(tempfile.mkdtemp(prefix="round9_pdf_export_", dir=cache_dir))
+    env = os.environ.copy()
+    for key, folder in (("TMPDIR", "tmp"), ("XDG_CACHE_HOME", "xdg-cache"),
+                        ("XDG_CONFIG_HOME", "xdg-config"), ("TEXMFHOME", "texmf-home"),
+                        ("TEXMFVAR", "texmf-var"), ("TEXMFCONFIG", "texmf-config"),
+                        ("TEXMFCACHE", "texmf-cache"), ("TEXMFOUTPUT", "texmf-output")):
+        path = build / folder
+        path.mkdir()
+        env[key] = str(path)
+    header = build / "table_layout.tex"
+    header.write_text("\\usepackage{etoolbox}\n"
+                      "\\AtBeginEnvironment{longtable}{\\footnotesize\\setlength{\\tabcolsep}{3pt}}\n"
+                      "\\setlength{\\emergencystretch}{3em}\n"
+                      "\\let\\roundnineunderscore\\_\n"
+                      "\\renewcommand{\\_}{\\roundnineunderscore\\allowbreak{}}\n"
+                      "\\pdfglyphtounicode{Delta}{0394}\n"
+                      "\\pdfglyphtounicode{increment}{0394}\n"
+                      "\\DeclareUnicodeCharacter{2212}{\\ensuremath{-}}\n"
+                      "\\DeclareUnicodeCharacter{0394}{\\ensuremath{\\Delta}}\n"
+                      "\\DeclareUnicodeCharacter{2264}{\\ensuremath{\\leq}}\n"
+                      "\\DeclareUnicodeCharacter{2265}{\\ensuremath{\\geq}}\n"
+                      "\\DeclareUnicodeCharacter{2248}{\\ensuremath{\\approx}}\n")
+    temporary_pdf = build / "report.pdf"
+    typeset_source = build / "typeset_report.md"
+    original_text = markdown.read_text()
+    typeset_source.write_text(_typesetting_markdown(original_text))
+    heading = re.search(r"^#\s+(.+?)\s*$", original_text, re.MULTILINE)
+    title = (heading.group(1) if heading else "Round 9") + " - main report"
+    command = ["pandoc", "--verbose", "--from=markdown", "--standalone", "--pdf-engine=pdflatex",
+               "--pdf-engine-opt=-halt-on-error", "--pdf-engine-opt=-interaction=nonstopmode",
+               "--variable=classoption:landscape", "--variable=geometry:margin=12mm",
+               "--variable=fontsize:10pt", "--variable=colorlinks", "--metadata", f"title-meta:{title}",
+               "--include-in-header", str(header),
+               "--resource-path", str(markdown.parent), "--output", str(temporary_pdf), str(typeset_source)]
+    try:
+        result = subprocess.run(command, cwd=markdown.parent, env=env, text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+        (build / "pandoc.log").write_text(result.stdout)
+        if result.returncode:
+            raise RuntimeError(f"Round 9 PDF export failed; see {build / 'pandoc.log'}")
+        if not temporary_pdf.is_file():
+            raise RuntimeError(f"Round 9 PDF export produced no PDF; see {build / 'pandoc.log'}")
+        with temporary_pdf.open("rb") as source, output.open("xb") as destination:
+            shutil.copyfileobj(source, destination)
+        receipt.write_text(json.dumps({"schema": "car_round9_pdf_render_v1", "status": "completed",
+            "renderer": "pandoc", "pdf_engine": "pdflatex", "source_markdown": {"path": markdown.name,
+            "sha256": ref(markdown)["sha256"]}, "main_pdf": {"path": output.name, "sha256": ref(output)["sha256"]},
+            "build_log": os.path.relpath(build / "pandoc.log", markdown.parent),
+            "figures": "separate linked PDF masters"}, indent=2) + "\n")
+    except subprocess.TimeoutExpired as exc:
+        log = exc.stdout or ""
+        (build / "pandoc.log").write_text(log.decode(errors="replace") if isinstance(log, bytes) else log)
+        raise RuntimeError(f"Round 9 PDF export timed out; see {build / 'pandoc.log'}") from exc
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--readout", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--narrative", type=Path, help="reviewed decision and interpretation in English Markdown")
+    parser.add_argument("--pdf", action="store_true", help="also export the linked-figure main report as PDF")
+    parser.add_argument("--pdf-cache-dir", type=Path, help="campaign cache directory for TeX, fonts and export logs")
     args = parser.parse_args()
+    if args.pdf != (args.pdf_cache_dir is not None):
+        parser.error("--pdf and --pdf-cache-dir must be supplied together")
     narrative = args.narrative.read_text() if args.narrative else None
-    print(render(args.readout, args.output, narrative=narrative), flush=True)
+    report = render(args.readout, args.output, narrative=narrative)
+    print(report, flush=True)
+    if args.pdf:
+        print(export_main_pdf(report, cache_dir=args.pdf_cache_dir), flush=True)
 
 
 if __name__ == "__main__":
