@@ -161,6 +161,11 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
         if command in {"train-base", "post-train", "train-direct"}:
             subparser.add_argument("--max-steps", type=int)
             subparser.add_argument("--resume", type=Path)
+        if command == "post-train":
+            subparser.add_argument(
+                "--capture-score-components", action="store_true",
+                help="record detached coherence score components during post-training",
+            )
 
     evaluator = subparsers.add_parser("evaluate-run")
     evaluator.add_argument("--run", type=Path, required=True)
@@ -427,6 +432,8 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
 
     if args.command == "post-train":
         if "physics" in config and "coherence" not in config:
+            if args.capture_score_components:
+                parser.error("--capture-score-components is unsupported for physics-only post-training")
             from .training.physics_post_training import run_physics_post_training
 
             run_dir = run_physics_post_training(
@@ -443,6 +450,7 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
                 case_dir=case_dir,
                 max_steps=args.max_steps,
                 resume=args.resume,
+                capture_score_components=args.capture_score_components,
             )
         print(run_dir)
         return 0
