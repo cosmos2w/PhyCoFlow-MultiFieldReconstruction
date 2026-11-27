@@ -40,6 +40,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.lines import Line2D
 import numpy as np
 
 from scripts.analysis.car_round8_cached_summary import checked_ref, ref
@@ -110,6 +111,69 @@ def _ars_page(data, keys, title):
     return fig
 
 
+def _component_page(data, group, rows, title, description):
+    """Plot saved component differences at observed ages, with paired intervals."""
+    arms = _arms(data)
+    markers = ("o", "s", "^", "D", "v", "P", "X", "<")
+    fig, axes = plt.subplots(len(rows), 3, figsize=(14, 2.35 * len(rows) + 2), squeeze=False, sharex=True)
+    legend_rows = max(1, math.ceil(len(arms) / 2))
+    top = .82 - .025 * (legend_rows - 1)
+    fig.subplots_adjust(left=.135, right=.985, bottom=.07, top=top, hspace=.45, wspace=.3)
+    fig.suptitle(title, fontsize=13, y=.985)
+    handles = [Line2D([], [], color=_color(index), marker=markers[index % len(markers)],
+                      linestyle="none", markersize=5, label=arm) for index, arm in enumerate(arms)]
+    if handles:
+        fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.5, .96),
+                   ncol=2, fontsize=7, frameon=False)
+    fig.text(.5, top + .045, description, ha="center", va="bottom", fontsize=8)
+    observed_ages = sorted({row["epoch"] for row in data["endpoints"]})
+    spacing = min(np.diff(observed_ages)) if len(observed_ages) > 1 else 50
+    offsets = np.linspace(-.06 * spacing, .06 * spacing, len(arms)) if len(arms) > 1 else [0]
+    for row_index, (key, label) in enumerate(rows):
+        for column, term in enumerate(TERMS):
+            ax = axes[row_index, column]
+            found = False
+            for arm_index, arm in enumerate(arms):
+                values = [(row["epoch"], row["metrics"].get("components", {}).get(group, {}).get(key))
+                          for row in _endpoint_series(data, arm)]
+                values = [(age, item["candidate_minus_source"]) for age, item in values if item is not None]
+                if not values:
+                    continue
+                found = True
+                means = np.asarray([item["mean"][column] for _, item in values])
+                intervals = np.asarray([item["interval_95"] for _, item in values])
+                ax.errorbar([age + offsets[arm_index] for age, _ in values], means,
+                    yerr=np.maximum(0, np.stack((means - intervals[:, 0, column], intervals[:, 1, column] - means))),
+                    linestyle="none", color=_color(arm_index), marker=markers[arm_index % len(markers)],
+                    markersize=4, capsize=2, linewidth=.9)
+            ax.axhline(0, color="0.55", linewidth=.7)
+            if not found:
+                ax.text(.5, .5, "Unavailable in saved records", ha="center", va="center",
+                        transform=ax.transAxes, fontsize=8, color="0.4")
+            if column == 0:
+                ax.set_ylabel(label + "\nΔ vs SOURCE", fontsize=9)
+            if row_index == 0:
+                ax.set_title(term)
+            if row_index == len(rows) - 1:
+                ax.set_xlabel("Observed reporting epoch")
+            if observed_ages:
+                ax.set_xticks(observed_ages)
+                if len(observed_ages) == 1:
+                    ax.set_xlim(observed_ages[0] - 25, observed_ages[0] + 25)
+            ax.tick_params(labelsize=8)
+    return fig
+
+
+def _scale_factors(data):
+    factors = [row["metrics"].get("component_metadata", {}).get("Scale blocks", {}).get("fixed_aggregation_factors")
+               for row in data["endpoints"]]
+    if not factors or any(value is None for value in factors):
+        return None
+    if any(value != factors[0] for value in factors[1:]):
+        raise ValueError("matched Scale aggregation factors differ")
+    return factors[0]
+
+
 def score_figures(data, morphology_path, state_scale_path):
     morphology = [
         ("PH self", lambda metrics: metrics["components"]["PH Shape components"]["self.total"]),
@@ -151,8 +215,29 @@ def score_figures(data, morphology_path, state_scale_path):
             fig.colorbar(panel, ax=axes[:, 0], label="Change in mean absolute correlation error")
             fig.suptitle(f"Unoptimized cross-field correlations at matched age {age}: candidate minus SOURCE")
             pdf.savefig(fig); plt.close(fig)
-    fig = _ars_page(data, state_scale, "Matched State and Scale: candidate minus SOURCE")
-    fig.savefig(state_scale_path); plt.close(fig)
+        fig = _component_page(data, "PH Shape components",
+            [("self.finite", "PH self: finite"), ("self.essential", "PH self: essential"),
+             ("mutual.finite", "PH mutual: finite"), ("mutual.essential", "PH mutual: essential")],
+            "PH leaves: candidate minus SOURCE",
+            "Saved leaves, paired condition 95% intervals; symbols offset by arm at each observed age.")
+        pdf.savefig(fig); plt.close(fig)
+    with PdfPages(state_scale_path) as pdf:
+        fig = _ars_page(data, state_scale, "Matched State and Scale: candidate minus SOURCE")
+        pdf.savefig(fig); plt.close(fig)
+        fig = _component_page(data, "State groups", [("marginal", "Marginal"), ("mixed", "Mixed")],
+            "State subspaces: candidate minus SOURCE",
+            "Nonadditive weighted root distances; paired 95% intervals; symbols offset by arm at each observed age.")
+        pdf.savefig(fig); plt.close(fig)
+        factors = _scale_factors(data)
+        blocks = [("signed", "Signed"), ("joint", "Joint"), ("log_power_self", "Log-power self"),
+                  ("rho", "Rho"), ("third_order", "Third order")]
+        if factors is not None:
+            blocks = [(key, f"{label}\naggregate factor {factors[key]:.4g}") for key, label in blocks]
+        fig = _component_page(data, "Scale blocks", blocks, "Scale blocks: candidate minus SOURCE",
+            "Raw normalized A/R/S; joint factor includes 1/4; paired 95% intervals; symbols offset by arm."
+            if factors is not None else
+            "Raw normalized A/R/S; aggregate factors unavailable; paired 95% intervals; symbols offset by arm.")
+        pdf.savefig(fig); plt.close(fig)
 
 
 def training_figure(data, path):
@@ -366,8 +451,29 @@ def report_text(data, figure_paths, narrative=None):
                  metrics["position_by_kind"]["self"], metrics["position_by_kind"]["mutual"]]
         values = [" / ".join(_format(value) for value in item["candidate_mean"]) for item in items]
         lines.append(f"| {endpoint['arm']} | {endpoint['epoch']} | " + " | ".join(values) + " |")
-    lines.extend(["", "A is attraction, R is positive separation, and S = A − R is the fair score. The PDF figures show the paired changes from SOURCE, including their intervals. PH finite/essential leaves, Scale blocks, and mean-error/spread decompositions are retained in the evidence readout.", "",
-        "The unoptimized cross-field correlation-error changes are shown by field pair and fixed spectral-basis band on the second morphology page at the latest common age. These bands are not physical wavelengths. Their full signed and absolute, bandwise paired intervals and power context remain in the evidence readout; no aggregate relation verdict is inferred.", "",
+    lines.extend(["", "A is attraction, R is positive separation, and S = A − R is the fair score. The PDF figures show paired changes from SOURCE and their condition intervals, including the PH finite/essential leaves and Scale blocks. Mean-error/spread decompositions remain in the evidence readout.", "",
+        "State marginal and mixed views are weighted root-distance subspaces on the existing common embedding. Their A/R/S values are nonadditive: they do not sum to total State. The plots retain the saved raw subspace values without dividing them again by the frozen TRAIN unit.", ""])
+    state_metadata = [row["metrics"].get("component_metadata", {}).get("State groups", {})
+                      for row in data["endpoints"]]
+    available = [item for item in state_metadata if item.get("status") == "available"]
+    if available:
+        bindings = [(item["frozen_group_weights"], item["frozen_train_unit"]) for item in available]
+        if any(value != bindings[0] for value in bindings[1:]):
+            raise ValueError("matched State subspace weights or TRAIN unit differ")
+        weights, unit = bindings[0]
+        lines.extend([f"The frozen State subspace weights are marginal {_format(weights['marginal'])} and mixed {_format(weights['mixed'])}; the saved TRAIN unit is {_format(unit)}.", ""])
+    missing = [f"{row['arm']} at {row['epoch']}" for row in data["endpoints"]
+               if not all(key in row["metrics"].get("components", {}).get("State groups", {})
+                          for key in ("marginal", "mixed"))]
+    if missing:
+        lines.extend(["State marginal/mixed detail is unavailable in the saved readout for " + ", ".join(missing) + ".", ""])
+    factors = _scale_factors(data)
+    if factors is not None:
+        factor_text = ", ".join(f"{key}: {_format(factors[key])}" for key in ("signed", "joint", "log_power_self", "rho", "third_order"))
+        lines.extend([f"Scale block curves are the saved raw normalized block A/R/S. The fixed aggregate factors are {factor_text}; the joint factor already includes one quarter. The curves themselves are not reweighted or renormalized.", ""])
+    else:
+        lines.extend(["Scale block curves retain the saved raw normalized A/R/S; fixed aggregate factors are unavailable in this readout.", ""])
+    lines.extend(["The unoptimized cross-field correlation-error changes are shown by field pair and fixed spectral-basis band on the second morphology page at the latest common age. These bands are not physical wavelengths. Their full signed and absolute, bandwise paired intervals and power context remain in the evidence readout; no aggregate relation verdict is inferred.", "",
         "## Observed time to quality", ""])
     quality = data.get("time_to_quality", {"status": "unavailable"})
     if quality["status"] == "completed":
@@ -439,8 +545,8 @@ def report_text(data, figure_paths, narrative=None):
     lines.extend(["## Figures", ""])
     captions = [
         "Fieldwise SOURCE-relative member MSE at matched endpoint ages, with paired condition intervals.",
-        "PH self/mutual and position attraction, separation and fair-score changes from SOURCE, followed by unoptimized cross-field correlation-error changes by band and field pair.",
-        "State and complete expanded Scale attraction, separation and fair-score changes from SOURCE.",
+        "PH self/mutual and position attraction, separation and fair-score changes from SOURCE, followed by unoptimized cross-field correlation-error changes and the PH self/mutual finite/essential leaves.",
+        "State and complete expanded Scale attraction, separation and fair-score changes from SOURCE, followed by nonadditive State marginal/mixed views and raw normalized Scale blocks with fixed aggregate factors.",
         "Sampled training histories, PI feedback and actual learning rate; faint raw epochs and causal 50-epoch means are distinct from held-out metrics. The final page separates GPU occupation and CPU work.",
         "SOURCE-selected representative and difficult native-field examples at one common age. Each reconstructed J4 ensemble-mean panel reports physically weighted RMSE against the displayed reference. Fieldwise color limits use reference and SOURCE values, with shared numerical colorbars; candidate values outside that range saturate. Coordinates are stretched for readability. Errors and values use dataset units; physical unit metadata are unavailable where the inherited unit is unknown. These ensemble-mean errors differ from the primary member-MSE budget.",
     ]

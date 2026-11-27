@@ -16,7 +16,7 @@ import numpy as np
 import yaml
 
 from scripts.analysis.car_round8_cached_summary import checked_ref, paired_interval, ref
-from scripts.analysis.car_round8_learning_summary import check_common, component_arrays, family_arrays
+from scripts.analysis.car_round8_learning_summary import check_common, component_arrays, detail_comparison, family_arrays
 from scripts.posttraining.assess_car_round8 import context
 
 REPLICATES = 2000
@@ -102,17 +102,63 @@ def _triplet_summary(source, child, indices):
             "candidate_minus_source": paired_interval(child - source, indices)}
 
 
+def state_group_components(endpoint, indices):
+    """Read saved weighted State subspaces; they are not additive total-State terms."""
+    relation = endpoint["relation"]
+    records = relation.get("records", [])
+    weights = relation.get("state_group_weights")
+    train_unit = relation.get("state_frozen_train_unit")
+    metadata = {"definition": relation.get("definitions", {}).get("state_groups"),
+                "frozen_group_weights": weights, "frozen_train_unit": train_unit,
+                "units": "raw weighted root distances; no division by the frozen TRAIN unit",
+                "nonadditive_to_total_state": True}
+    arrays = {"SOURCE": {}, "candidate": {}}
+    presence = ["state_groups" in row.get("models", {}).get(side, {})
+                for row in records for side in arrays]
+    if not presence or not any(presence):
+        metadata.update(status="unavailable", reason="saved State-group companion is absent")
+        return arrays, {}, metadata
+    if not all(presence):
+        raise ValueError("incomplete saved State-group companion")
+    if not isinstance(train_unit, (int, float)) or not math.isfinite(train_unit) or train_unit <= 0:
+        raise ValueError("invalid saved State TRAIN unit")
+    if not isinstance(metadata["definition"], str) or not metadata["definition"]:
+        raise ValueError("missing saved State-group definition")
+    try:
+        detail = detail_comparison({endpoint["arm"]: endpoint}, indices)["state_groups"]
+    except KeyError as error:
+        raise ValueError(f"incomplete saved State-group companion: {error}") from error
+    for side in arrays:
+        arrays[side] = {group: np.asarray([row["models"][side]["state_groups"][group]
+                                          for row in records], dtype=float)
+                        for group in ("marginal", "mixed")}
+    metadata["status"] = "available"
+    summaries = {group: {"source_mean": detail[group]["SOURCE_mean"],
+                 "candidate_mean": detail[group][endpoint["arm"] + "_mean"],
+                 "candidate_minus_source": detail[group][endpoint["arm"] + "_minus_SOURCE"]}
+                 for group in ("marginal", "mixed")}
+    return arrays, summaries, metadata
+
+
 def endpoint_metrics(endpoint, indices):
-    families, _ = family_arrays(endpoint)
+    families, scale_weights = family_arrays(endpoint)
     components = component_arrays(endpoint)
+    state_arrays, state_summaries, state_metadata = state_group_components(endpoint, indices)
+    for side in ("SOURCE", "candidate"):
+        components[side]["State groups"] = state_arrays[side]
     source, candidate = (_risk_arrays(endpoint, side) for side in ("SOURCE", "candidate"))
     metrics = {"field": endpoint["member"]["fields"], "families": {}, "components": {},
-               "risk_decomposition": {}}
+               "risk_decomposition": {}, "component_metadata": {"State groups": state_metadata,
+               "Scale blocks": {"fixed_aggregation_factors": scale_weights,
+                                "units": "saved raw normalized block A/R/S; factors apply only in the complete expanded Scale aggregate"}}}
     for name in families["SOURCE"]:
         metrics["families"][name] = _triplet_summary(families["SOURCE"][name], families["candidate"][name], indices)
-    for group in components["SOURCE"]:
+    for group in ("Scale blocks", "PH Shape components"):
         metrics["components"][group] = {name: _triplet_summary(values, components["candidate"][group][name], indices)
                                         for name, values in components["SOURCE"][group].items()}
+    for name, factor in scale_weights.items():
+        metrics["components"]["Scale blocks"][name]["fixed_contribution_factor"] = factor
+    metrics["components"]["State groups"] = state_summaries
     for kind in ("self", "mutual"):
         source_total = sum(components["SOURCE"]["PH Shape components"][f"{kind}.{category}"]
                            for category in ("finite", "essential"))
@@ -254,11 +300,25 @@ def _contrast(left, right, indices):
               for key in lf["candidate"]}
     components = {group: {key: paired_interval(value - rc["candidate"][group][key], indices)
                           for key, value in lc["candidate"][group].items()}
-                  for group in lc["candidate"]}
+                  for group in ("Scale blocks", "PH Shape components")}
+    components["State groups"] = {}
+    unavailable = {}
+    left_relation, right_relation = left["endpoint"]["relation"], right["endpoint"]["relation"]
+    if lc["candidate"]["State groups"] and rc["candidate"]["State groups"]:
+        if (left_relation["definitions"]["state_groups"] != right_relation["definitions"]["state_groups"]
+                or left_relation["state_frozen_train_unit"] != right_relation["state_frozen_train_unit"]):
+            raise ValueError("matched State-group definition or TRAIN unit differs")
+        left_endpoint, right_endpoint = left["endpoint"], right["endpoint"]
+        detail = detail_comparison({right_endpoint["arm"]: right_endpoint,
+                                    left_endpoint["arm"]: left_endpoint}, indices)["state_groups"]
+        components["State groups"] = {group: detail[group]["paired_contrast"] for group in ("marginal", "mixed")}
+    else:
+        unavailable = {group: "saved State-group companion absent at one or both endpoints"
+                       for group in ("marginal", "mixed")}
     return {"field_member_mse_difference": paired_interval(diff, indices),
         "field_difference_over_source": {"mean": (diff.mean(0) / source.mean(0)).tolist(),
                                          "interval_95": np.quantile(ratios, [.025, .975], axis=0).tolist()},
-        "families": family, "components": components}
+        "families": family, "components": components, "state_group_contrast_unavailable": unavailable}
 
 
 def probe_summary(items, fields, histories=None):
