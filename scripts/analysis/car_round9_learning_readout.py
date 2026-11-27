@@ -592,7 +592,167 @@ def quality_benchmarks(endpoints, histories, decision_path, scheduled_ages):
         "scope": "Observed point rules on reused development VALIDATION; gaps are unobserved. Complete-epoch wall seconds are only a lower bound, excluding diagnosis, evaluation and unknown historical work. Not a population noninferiority claim."}
 
 
-def build(receipts, *, campaign, probes=(), tasks=(), engineering=()):
+def attributable_quality_costs(quality, endpoints, trajectory_paths, campaign):
+    """Bound recorded GPU occupation through the exact saved assessment stage."""
+    if quality.get("status") != "completed":
+        return
+    unavailable = lambda reason: {"status": "unavailable", "reason": reason}
+    endpoint_refs = {(row["arm"], row["epoch"]): row["receipt"] for row in endpoints}
+    for item in quality["arms"].values():
+        for benchmark in item["benchmarks"].values():
+            benchmark["attributable_gpu_occupation"] = unavailable("stopped trajectory evidence not supplied")
+    if not trajectory_paths:
+        return
+    try:
+        campaign = Path(campaign).resolve(strict=True)
+        ledger = load(campaign / "operations/gpu_ledger.json")
+        closed = ledger["closed"]
+        learning = [row for row in closed if row.get("phase") == "learning"]
+        if not learning or any(not isinstance(row.get("start_unix"), (int, float))
+                               or not math.isfinite(row["start_unix"]) for row in learning):
+            raise ValueError("first closed learning lease is unavailable")
+        first_learning = min(row["start_unix"] for row in learning)
+        nonlearning = [row for row in closed if row.get("phase") != "learning"]
+        if any(not isinstance(row.get("end_unix"), (int, float)) or not math.isfinite(row["end_unix"])
+               for row in nonlearning):
+            raise ValueError("non-learning lease completion time is unavailable")
+        shared = _ledger_cost([row for row in nonlearning if row["end_unix"] <= first_learning])
+        ledger_by_token = defaultdict(list)
+        for row in closed:
+            ledger_by_token[row.get("token")].append(row)
+        matrix = load(campaign / "configs/run_matrix.json")
+    except (AttributeError, KeyError, ValueError, TypeError, OSError, IndexError) as error:
+        for item in quality["arms"].values():
+            for benchmark in item["benchmarks"].values():
+                benchmark["attributable_gpu_occupation"] = unavailable(str(error))
+        return
+
+    root = (campaign / "operations/trajectories").resolve()
+    for arm, item in quality["arms"].items():
+        try:
+            candidates = []
+            for raw_path in trajectory_paths:
+                path = Path(raw_path).resolve(strict=True)
+                if path.is_relative_to(root / arm):
+                    candidates.append(path)
+            if not candidates:
+                raise ValueError("stopped trajectory evidence not supplied for arm")
+            chains = []
+            for path in candidates:
+                chain, seen = [], set()
+                while path is not None:
+                    if path in seen or not path.is_relative_to(root / arm):
+                        raise ValueError("invalid previous-trajectory chain")
+                    seen.add(path)
+                    attempt = load(path)
+                    if (attempt.get("schema") != "car_round9_trajectory_v2" or attempt.get("arm") != arm
+                            or attempt.get("status") not in {"completed", "failed_or_paused"}
+                            or attempt.get("test_locked") is not True):
+                        raise ValueError("trajectory attempt is not stopped and arm-bound")
+                    chain.append((path, attempt))
+                    previous = attempt.get("previous_trajectory")
+                    path = checked_ref(previous) if previous else None
+                chains.append(list(reversed(chain)))
+            chain = max(chains, key=len)
+            if any(path not in {entry[0] for entry in chain} for path in candidates):
+                raise ValueError("supplied trajectory attempts do not share one immutable chain")
+            token_stages = defaultdict(float)
+            tokens = []
+            for _, attempt in chain:
+                token = attempt.get("lease_token")
+                rows = ledger_by_token.get(token, [])
+                if not token or len(rows) != 1 or rows[0].get("phase") != "learning":
+                    raise ValueError("trajectory's closed learning lease is unavailable")
+                tokens.append(token)
+                for stage in attempt.get("stages", []):
+                    seconds = stage.get("seconds")
+                    if not isinstance(seconds, (int, float)) or not math.isfinite(seconds) or seconds < 0:
+                        raise ValueError("trajectory stage duration is unavailable")
+                    token_stages[token] += seconds
+            # A reused token must remain contiguous; otherwise lease nesting and
+            # the order of its unrecorded work cannot be established here.
+            for token in set(tokens):
+                positions = [index for index, value in enumerate(tokens) if value == token]
+                if positions != list(range(positions[0], positions[-1] + 1)):
+                    raise ValueError("noncontiguous shared lease ownership")
+                for first, second in zip(positions, positions[1:]):
+                    end = chain[first][1].get("end_unix")
+                    start = chain[second][1].get("start_unix")
+                    if (not isinstance(end, (int, float)) or not isinstance(start, (int, float))
+                            or not math.isfinite(end) or not math.isfinite(start)):
+                        raise ValueError("shared-lease attempt order is unavailable")
+                    if end > start:
+                        raise ValueError("shared-lease attempts overlap; stage wall cannot be added")
+                row_cost = _ledger_cost(ledger_by_token[token])
+                if token_stages[token] > row_cost["upper"]:
+                    raise ValueError("recorded stages exceed the closed lease bound")
+            historical = {"lower": 0., "upper": 0.}
+            declaration = matrix.get("arms", {}).get(arm, {})
+            if declaration.get("initial_age", 0) > 0:
+                parent = load(checked_ref(declaration["parent_result"]))
+                prior = campaign.parent.parent / "round_8" if campaign.parent.name == "_payloads" else campaign.parent / "round_8"
+                prior_rows = load(prior / "operations/gpu_ledger.json")["closed"]
+                prior_matches = [row for row in prior_rows if row.get("token") == parent.get("lease_token")]
+                if len(prior_matches) != 1:
+                    raise ValueError("historical control parent closed lease is unavailable")
+                historical = _ledger_cost(prior_matches)
+        except (AttributeError, KeyError, ValueError, TypeError, OSError, IndexError) as error:
+            for benchmark in item["benchmarks"].values():
+                benchmark["attributable_gpu_occupation"] = unavailable(str(error))
+            continue
+
+        for benchmark in item["benchmarks"].values():
+            if benchmark["status"] == "indeterminate":
+                benchmark["attributable_gpu_occupation"] = unavailable("quality observation is indeterminate")
+                continue
+            try:
+                age = benchmark["time_observation_age"]
+                expected = endpoint_refs[(arm, age)]
+                milestone = chain[-1][1]["milestones"][str(age)]["assessment"]
+                if milestone != expected:
+                    raise ValueError("trajectory milestone differs from assessed endpoint")
+                target = checked_ref(milestone)
+                owner = None
+                for attempt_index, (_, attempt) in enumerate(chain):
+                    for stage_index, stage in enumerate(attempt.get("stages", [])):
+                        command = stage.get("command", [])
+                        if (stage.get("exit_code") != 0 or len(command) < 2
+                                or Path(command[0]).name != "assess_car_round9.py"
+                                or command[1] not in {"score", "reuse-control"} or "--attempt" not in command):
+                            continue
+                        option = command.index("--attempt")
+                        if option + 1 >= len(command):
+                            continue
+                        filename = "round9_assessment.json" if command[1] == "score" else "reused_control.json"
+                        if (Path(command[option + 1]) / filename).resolve() == target:
+                            owner = (attempt_index, stage_index)
+                            break
+                    if owner is not None:
+                        break
+                if owner is None:
+                    raise ValueError("successful assessment stage for milestone is unavailable")
+                attempt_index, stage_index = owner
+                owner_token = tokens[attempt_index]
+                prior_tokens = set(tokens[:attempt_index]) - {owner_token}
+                prior_cost = _ledger_cost([ledger_by_token[token][0] for token in prior_tokens])
+                prefix = sum(stage["seconds"] for index, (_, attempt) in enumerate(chain[:attempt_index + 1])
+                             if tokens[index] == owner_token
+                             for stage in (attempt["stages"] if index < attempt_index else attempt["stages"][:stage_index + 1]))
+                owner_cost = _ledger_cost(ledger_by_token[owner_token])
+                slack = owner_cost["upper"] - token_stages[owner_token]
+                benchmark["attributable_gpu_occupation"] = {"status": "bounded",
+                    "lower_seconds": shared["lower"] + historical["lower"] + prior_cost["lower"] + prefix,
+                    "upper_seconds": shared["upper"] + historical["upper"] + prior_cost["upper"] + prefix + slack,
+                    "shared_preparation_lower_seconds": shared["lower"], "shared_preparation_upper_seconds": shared["upper"],
+                    "historical_parent_lower_seconds": historical["lower"], "historical_parent_upper_seconds": historical["upper"],
+                    "owner_lease_token": owner_token, "owner_stage_index": stage_index,
+                    "unknown_costs": ["SOURCE pretraining", "older preparation", "older assessment"],
+                    "scope": "Recorded attributable GPU occupation only; shared preparation is included for each arm and must not be summed across arms."}
+            except (AttributeError, KeyError, ValueError, TypeError, OSError, IndexError) as error:
+                benchmark["attributable_gpu_occupation"] = unavailable(str(error))
+
+
+def build(receipts, *, campaign, probes=(), tasks=(), engineering=(), trajectory_paths=()):
     endpoints = [load_endpoint(path) for path in receipts]
     if not endpoints:
         raise ValueError("at least one completed matched assessment is required")
@@ -630,6 +790,7 @@ def build(receipts, *, campaign, probes=(), tasks=(), engineering=()):
     matrix_path = Path(campaign) / "configs/run_matrix.json"
     scheduled_ages = load(matrix_path)["checkpoint_ages"] if matrix_path.is_file() else [100, 200, 300, 400, 500]
     quality = quality_benchmarks(summaries, histories, Path(campaign) / "operations/startup_decision.json", scheduled_ages)
+    attributable_quality_costs(quality, summaries, trajectory_paths, campaign)
     task_results = []
     for path in tasks:
         task = load(path)
@@ -676,7 +837,8 @@ def main():
     if not assessments:
         parser.error("at least one scored --assessment or --trajectory is required")
     data = build(assessments, campaign=args.campaign, probes=[*trajectory_probes, *probes],
-                 tasks=[*trajectory_tasks, *args.task], engineering=args.engineering)
+                 tasks=[*trajectory_tasks, *args.task], engineering=args.engineering,
+                 trajectory_paths=args.trajectory)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x") as stream:
         json.dump(data, stream, indent=2, allow_nan=False)

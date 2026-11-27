@@ -181,6 +181,8 @@ def test_quality_benchmark_observed_crossings_censoring_and_lower_bounds(tmp_pat
     assert result["arms"]["Single"]["unobserved_scheduled_ages"] == [100]
     assert result["arms"]["Single"]["benchmarks"]["morphology"]["persists_at_all_later_observed_ages"] is None
     assert result["arms"]["Zero"]["benchmarks"]["morphology"]["status"] == "indeterminate"
+    base["morphology"]["attributable_gpu_occupation"] = {"status": "bounded", "lower_seconds": 3600,
+                                                       "upper_seconds": 7200}
     from scripts.analysis import report_car_round9
     report_data = {"engineering": {"qualifications": [], "round8_executor_benchmark": None},
         "validation": {"field_order": ["one", "two", "three", "four", "five"]}, "endpoints": [],
@@ -190,6 +192,118 @@ def test_quality_benchmark_observed_crossings_censoring_and_lower_bounds(tmp_pat
     assert "right-censored at 300" in text and "unobserved scheduled ages [200]" in text
     assert "no later observation" in text and "at least 0.008333 h" in text
     assert "excludes diagnosis, evaluation and unknown historical work" in text
+    assert "| 1–2 h |" in text and "must not be added across arms" in text
+
+
+def test_attributable_quality_bounds_include_failed_attempts_and_shared_leases(tmp_path):
+    import json
+    campaign, prior = tmp_path / "round_9", tmp_path / "round_8"
+    def write(path, data):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data))
+        return path
+    def stage(action, seconds, attempt=None, exit_code=0):
+        command = ["assess_car_round9.py", action] if attempt else ["other.py", action]
+        if attempt: command += ["--attempt", str(attempt)]
+        return {"command": command, "seconds": seconds, "exit_code": exit_code}
+    def attempt(arm, name, token, stages, milestones, *, previous=None, start=100, end=110, status="completed"):
+        path = campaign / "operations/trajectories" / arm / name / "receipt.json"
+        return write(path, {"schema": "car_round9_trajectory_v2", "arm": arm, "lease_token": token,
+            "status": status, "test_locked": True, "start_unix": start, "end_unix": end, "stages": stages,
+            "milestones": milestones, "previous_trajectory": readout.ref(previous) if previous else None})
+    def assessment(arm, age, *, reused=False):
+        folder = campaign / "assessment" / f"{arm}_{age}"
+        path = write(folder / ("reused_control.json" if reused else "round9_assessment.json"),
+                     {"arm": arm, "epoch": age})
+        return folder, readout.ref(path)
+    base, spatial, static = "ProgressiveBudget_BaseShape", "ProgressiveBudget_SpatialShape", "StaticBudget_BaseShape"
+    parent = write(prior / "parent.json", {"lease_token": "historical"})
+    write(prior / "operations/gpu_ledger.json", {"closed": [{"token": "historical", "seconds": 12,
+        "cost_lower_bound_seconds": 9, "cost_upper_bound_seconds": 12}]})
+    write(campaign / "configs/run_matrix.json", {"arms": {base: {"initial_age": 0}, spatial: {"initial_age": 0},
+        static: {"initial_age": 100, "parent_result": readout.ref(parent)}}})
+    ledger_path = write(campaign / "operations/gpu_ledger.json", {"closed": [
+        {"token": "prep", "phase": "preparation", "seconds": 8, "cost_lower_bound_seconds": 4,
+         "cost_upper_bound_seconds": 8, "end_unix": 90},
+        {"token": "later", "phase": "assessment", "seconds": 50, "end_unix": 120},
+        {"token": "failed", "phase": "learning", "seconds": 20, "start_unix": 100},
+        {"token": "owner", "phase": "learning", "seconds": 40, "start_unix": 120},
+        {"token": "shared", "phase": "learning", "seconds": 20, "start_unix": 130},
+        {"token": "static", "phase": "learning", "seconds": 20, "start_unix": 150}]})
+    first, first_ref = assessment(base, 100)
+    second, second_ref = assessment(base, 200)
+    milestones = {"100": {"assessment": first_ref}, "200": {"assessment": second_ref}}
+    failed = attempt(base, "Failed", "failed", [stage("train", 10), stage("generate", 5, exit_code=1)], {},
+                     status="failed_or_paused")
+    base_path = attempt(base, "Recovered", "owner", [stage("train", 3), stage("score", 7, first),
+        stage("probe", 5), stage("train", 4), stage("score", 8, second), stage("probe", 2)],
+        milestones, previous=failed)
+    spatial_dir, spatial_ref = assessment(spatial, 100)
+    shared_old = attempt(spatial, "Failed", "shared", [stage("train", 3)], {}, start=130, end=132,
+                         status="failed_or_paused")
+    spatial_path = attempt(spatial, "Recovered", "shared", [stage("score", 5, spatial_dir), stage("probe", 2)],
+        {"100": {"assessment": spatial_ref}}, previous=shared_old, start=133, end=139)
+    static_dir, static_ref = assessment(static, 100, reused=True)
+    static_path = attempt(static, "Control", "static", [stage("probe", 6), stage("reuse-control", 4, static_dir),
+        stage("probe", 5)], {"100": {"assessment": static_ref}})
+    def benchmark(age, status="observed"):
+        return {"time_observation_age": age, "status": status}
+    quality = {"status": "completed", "arms": {
+        base: {"benchmarks": {"morphology": benchmark(100), "broader_SSS": benchmark(200, "right_censored")}},
+        spatial: {"benchmarks": {"morphology": benchmark(100)}}, static: {"benchmarks": {"morphology": benchmark(100)}}}}
+    endpoints = [{"arm": base, "epoch": 100, "receipt": first_ref}, {"arm": base, "epoch": 200, "receipt": second_ref},
+                 {"arm": spatial, "epoch": 100, "receipt": spatial_ref}, {"arm": static, "epoch": 100, "receipt": static_ref}]
+    paths = [base_path, spatial_path, static_path]
+    readout.attributable_quality_costs(quality, endpoints, paths, campaign)
+    def bounds(arm, name="morphology"):
+        value = quality["arms"][arm]["benchmarks"][name]["attributable_gpu_occupation"]
+        return value["lower_seconds"], value["upper_seconds"]
+    assert bounds(base) == (34, 49)
+    assert bounds(base, "broader_SSS") == (51, 66)
+    assert bounds(spatial) == (12, 26)  # one shared lease, never charge it twice
+    assert bounds(static) == (23, 35)  # includes bounded historical parent lease
+    bounded = quality["arms"][static]["benchmarks"]["morphology"]["attributable_gpu_occupation"]
+    assert "SOURCE pretraining" in bounded["unknown_costs"]
+    assert "must not be summed across arms" in bounded["scope"]
+
+    # A missing successful stage prevents an attributed milestone; later
+    # independently recorded endpoints remain available.
+    base_receipt = json.loads(base_path.read_text())
+    base_receipt["stages"][1]["exit_code"] = 1
+    write(base_path, base_receipt)
+    readout.attributable_quality_costs(quality, endpoints, paths, campaign)
+    assert quality["arms"][base]["benchmarks"]["morphology"]["attributable_gpu_occupation"]["status"] == "unavailable"
+    assert bounds(base, "broader_SSS") == (51, 66)
+    base_receipt["stages"][1]["exit_code"] = 0
+    write(base_path, base_receipt)
+
+    # Aggregate stage wall cannot be added across overlapping attempts.
+    spatial_receipt = json.loads(spatial_path.read_text())
+    spatial_receipt["start_unix"] = 131
+    write(spatial_path, spatial_receipt)
+    readout.attributable_quality_costs(quality, endpoints, paths, campaign)
+    assert quality["arms"][spatial]["benchmarks"]["morphology"]["attributable_gpu_occupation"]["status"] == "unavailable"
+    spatial_receipt["start_unix"] = 133
+    write(spatial_path, spatial_receipt)
+
+    ledger = json.loads(ledger_path.read_text())
+    owner = next(row for row in ledger["closed"] if row["token"] == "owner")
+    # Do not inflate a closed lease's upper bound with invented clock slack.
+    owner["seconds"] = 28.5
+    write(ledger_path, ledger)
+    readout.attributable_quality_costs(quality, endpoints, paths, campaign)
+    assert quality["arms"][base]["benchmarks"]["morphology"]["attributable_gpu_occupation"]["status"] == "unavailable"
+    owner["seconds"] = 40
+    write(ledger_path, ledger)
+
+    # Missing closed evidence invalidates cost attribution, not the observed benchmark.
+    ledger["closed"] = [row for row in ledger["closed"] if row["token"] != "owner"]
+    write(ledger_path, ledger)
+    readout.attributable_quality_costs(quality, endpoints, paths, campaign)
+    base_benchmark = quality["arms"][base]["benchmarks"]["morphology"]
+    assert base_benchmark["status"] == "observed"
+    assert base_benchmark["attributable_gpu_occupation"]["status"] == "unavailable"
+    assert bounds(spatial) == (12, 26)
 
 
 def test_actual_age100_cached_controls_and_reconstructed_action_means(tmp_path, monkeypatch):

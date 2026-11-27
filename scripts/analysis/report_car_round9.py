@@ -270,18 +270,22 @@ def example_figure(data, path):
             for field_index, field in enumerate(fields):
                 values = np.concatenate((truth[:, field_index], models[0][1][:, field_index]))
                 limits = (float(values.min()), float(values.max()))
+                unit = "dataset units" if units[field_index] == "unknown" else units[field_index]
                 panels = [("Reference", truth[:, field_index]), *[(label, value[:, field_index]) for label, value in models]]
                 for column, (label, values) in enumerate(panels):
                     ax = axes[field_index, column]
-                    ax.imshow(values[order].reshape(shape), origin="lower", extent=extent, cmap="viridis", vmin=limits[0], vmax=limits[1], aspect="auto")
+                    panel = ax.imshow(values[order].reshape(shape), origin="lower", extent=extent, cmap="viridis", vmin=limits[0], vmax=limits[1], aspect="auto")
                     if column:
                         error = physical_rmse(values, truth[:, field_index], mass)
-                        ax.set_title(f"{label}\nRMSE {error:.3g} [{units[field_index]}]", fontsize=8)
+                        ax.set_title(f"{label} mean\nRMSE {error:.3g} [{unit}]", fontsize=8)
                     else:
                         ax.set_title("Reference", fontsize=8)
                         ax.set_ylabel(field)
                     ax.set_xticks([]); ax.set_yticks([])
-            fig.suptitle(f"{policy.replace('_', ' ').title()}: {sample_id}; age {age}; native physical-mask weighted RMSE")
+                colorbar = fig.colorbar(panel, ax=axes[field_index, :], fraction=.018, pad=.015)
+                colorbar.set_label(f"{field} [{unit}]", fontsize=8)
+                colorbar.ax.tick_params(labelsize=7)
+            fig.suptitle(f"{policy.replace('_', ' ').title()}: {sample_id}; age {age}; J4 ensemble means\nNative physical-mask weighted RMSE; shared reference/SOURCE color limits")
             pdf.savefig(fig); plt.close(fig)
 
 
@@ -343,7 +347,7 @@ def report_text(data, figure_paths, narrative=None):
     quality = data.get("time_to_quality", {"status": "unavailable"})
     if quality["status"] == "completed":
         lines.extend(["The preregistered morphology point rule requires all five field ratios at most 1.10, at least 5% lower PH fair score than SOURCE, and nonworsening direct PH attraction. The broader rule additionally requires nonworsening State and complete expanded Scale fair scores; position is reported separately above.", "",
-            "| Arm | Benchmark | Qualifying observed ages | First observed / censor | Persists at later observed ages | Measured training-time lower bound |", "|---|---|---|---|---|---|"])
+            "| Arm | Benchmark | Qualifying observed ages | First observed / censor | Persists at later observed ages | Training-time lower bound | Recorded attributable GPU occupation |", "|---|---|---|---|---|---|---|"])
         missing_notes = []
         for arm, item in sorted(quality["arms"].items()):
             for name, label in (("morphology", "Morphology"), ("broader_SSS", "Broader SSS")):
@@ -358,13 +362,17 @@ def report_text(data, figure_paths, narrative=None):
                 seconds = benchmark["measured_training_seconds_lower_bound"]
                 timing = (f"at least {_format(seconds/3600)} h ({benchmark['timed_complete_epochs']} recorded epochs)"
                           if seconds is not None else "unavailable")
+                attribution = benchmark.get("attributable_gpu_occupation", {"status": "unavailable"})
+                inclusive = (f"{_format(attribution['lower_seconds']/3600)}–{_format(attribution['upper_seconds']/3600)} h"
+                             if attribution["status"] == "bounded" else "unavailable")
                 observed = ", ".join(map(str, benchmark["qualifying_observed_ages"])) or "none"
-                lines.append(f"| {arm} | {label} | {observed} | {disposition} | {persistence} | {timing} |")
+                lines.append(f"| {arm} | {label} | {observed} | {disposition} | {persistence} | {timing} | {inclusive} |")
             if item["unobserved_scheduled_ages"]:
                 missing_notes.append(f"{arm} has unobserved scheduled ages {item['unobserved_scheduled_ages']} through its latest assessment.")
         for note in missing_notes:
             lines.extend(["", note])
-        lines.extend(["", "These are observed point thresholds on reused development VALIDATION, not population noninferiority claims. No crossing or persistence is inferred between observed checkpoints. Time sums only saved complete-epoch wall durations through the first qualifying or censoring age; it is a lower bound that excludes diagnosis, evaluation and unknown historical work. Inclusive whole-campaign charges are reported separately below.", ""])
+        lines.extend(["", "These are observed point thresholds on reused development VALIDATION, not population noninferiority claims. No crossing or persistence is inferred between observed checkpoints. Training time sums only saved complete-epoch wall durations through the first qualifying or censoring age; it is a lower bound that excludes diagnosis, evaluation and unknown historical work.", "",
+            "Recorded attributable GPU-occupation bounds include closed shared preparation before learning, earlier trajectory attempts, and the observed assessment prefix; reused static controls also include their available historical parent lease. Shared preparation is included for each arm and must not be added across arms. SOURCE pretraining and older preparation and assessment costs are unavailable, so these bounds do not cover the complete end-to-end cost. Whole-campaign charges are reported separately below.", ""])
     else:
         lines.extend(["The preregistered time-to-quality readout is unavailable.", ""])
     lines.extend(["## Training, fixed probe and cost", ""])
@@ -409,7 +417,7 @@ def report_text(data, figure_paths, narrative=None):
         "PH self/mutual and position attraction, separation and fair-score changes from SOURCE, followed by unoptimized cross-field correlation-error changes by band and field pair.",
         "State and complete expanded Scale attraction, separation and fair-score changes from SOURCE.",
         "Sampled training histories, PI feedback and actual learning rate; faint raw epochs and causal 50-epoch means are distinct from held-out metrics. The final page separates GPU occupation and CPU work.",
-        "SOURCE-selected representative and difficult native-field examples at one common age. Each reconstructed panel reports RMSE on the displayed prediction, reference, physical mask and declared dataset units.",
+        "SOURCE-selected representative and difficult native-field examples at one common age. Each reconstructed J4 ensemble-mean panel reports physically weighted RMSE against the displayed reference. Fieldwise color limits use reference and SOURCE values, with shared numerical colorbars; candidate values outside that range saturate. Coordinates are stretched for readability. Errors and values use dataset units; physical unit metadata are unavailable where the inherited unit is unknown. These ensemble-mean errors differ from the primary member-MSE budget.",
     ]
     for index, (path, caption) in enumerate(zip(figure_paths, captions, strict=True), 1):
         lines.extend([f"[Figure {index}: PDF master]({path})", "", caption, ""])
