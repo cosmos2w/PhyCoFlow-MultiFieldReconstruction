@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Qualify real B64/J2 scheduled feedback, recording and fresh-process recovery.
+"""Qualify real B64/J2 feedback, recording and fresh-process recovery.
 
-Two scheduled trajectories cover two epochs each, one resumed after epoch one.
+Two trajectories cover two epochs each, one resumed after epoch one.
 An additional one-epoch sibling omits component capture to test observational
 noninterference. Run under a Round 9 lease; this does not assess models or TEST.
 """
@@ -30,9 +30,11 @@ from scripts.qualification.car_round8_production_resume import (
 )
 
 
-def validate_recipe(config):
+def validate_recipe(config, budget_mode="progressive"):
     from phycoflow_reconstruction.config.validate import validate_config
 
+    if budget_mode not in {"progressive", "static"}:
+        raise ValueError("budget mode must be progressive or static")
     validate_qualification_horizon(config)
     validate_config(config)
     optimization = config["optimization"]
@@ -51,9 +53,12 @@ def validate_recipe(config):
             or budget.get("absolute_allowance", 0.0) != 0.0
             or budget.get("rotating_complement") is None):
         raise ValueError("production qualification requires the 10% SOURCE-relative member-MSE budget")
-    if (lagrangian.get("control_schedule") != "lr_warmup_smoothstep"
-            or lagrangian.get("epoch_calibrated_pi") is None):
-        raise ValueError("production qualification requires the scheduled epoch-calibrated PI")
+    if lagrangian.get("epoch_calibrated_pi") is None:
+        raise ValueError("production qualification requires the epoch-calibrated PI")
+    if budget_mode == "progressive" and lagrangian.get("control_schedule") != "lr_warmup_smoothstep":
+        raise ValueError("progressive qualification requires the lr_warmup_smoothstep control schedule")
+    if budget_mode == "static" and "control_schedule" in lagrangian:
+        raise ValueError("static qualification requires control_schedule to be absent")
     if aggregation.get("method") != "torchjd_config" or aggregation.get("family_vjp") != "factored":
         raise ValueError("production qualification requires fresh ConFIG with factored VJP")
 
@@ -69,7 +74,7 @@ def worker(args):
     torch.set_num_threads(4)
     path = args.resume / "resolved_config.yaml" if args.resume else args.config
     config = yaml.safe_load(path.read_text())
-    validate_recipe(config)
+    validate_recipe(config, args.budget_mode)
     if args.device is not None:
         config["runtime"]["device"] = args.device
     if args.resume is None:
@@ -92,6 +97,7 @@ def worker(args):
     atomic_json(args.output, {"run_dir": str(run), "pid": os.getpid(), "config": str(path),
         "resume": str(args.resume) if args.resume else None, "stop_action": args.stop_action,
         "actual_step": actual_step, "capture_score_components": not args.no_capture,
+        "budget_mode": args.budget_mode, "declared_horizon_epochs": int(config["optimization"]["epochs"]),
         "start_unix": started, "end_unix": time.time(), "peak_allocated_bytes": peak,
         "peak_scope": "entire fresh worker, including model/artifact setup and training",
         "numerical_runtime": {"strict_requested": requested_strict,
@@ -177,12 +183,13 @@ def orchestrate(args):
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]+", args.name):
         raise ValueError("use a descriptive qualification name")
     config = yaml.safe_load(args.config.read_text())
-    validate_recipe(config)
+    validate_recipe(config, args.budget_mode)
     steps = config["optimization"]["multitask"]["external_policy"]["lagrangian"]["epoch_calibrated_pi"]["steps_per_epoch"]
     args.output.mkdir(parents=True, exist_ok=False)
     started = time.time()
     receipt = {"schema": "car_round9_production_resume_v1", "status": "failed",
-               "config_sha256": digest(args.config), "members": 2, "start_unix": started}
+               "config_sha256": digest(args.config), "members": 2, "start_unix": started,
+               "budget_mode": args.budget_mode, "declared_horizon_epochs": int(config["optimization"]["epochs"])}
     processes = []
     try:
         for label, stop, resume, no_capture in (("continuous", 2 * steps, False, False),
@@ -193,7 +200,8 @@ def orchestrate(args):
                     processes[1]["run_dir"], processes[2]["run_dir"], steps_per_epoch=steps)
             output = args.output / f"{label}.json"
             command = [sys.executable, str(Path(__file__).resolve()), "--worker", "--name", args.name,
-                       "--config", str(args.config), "--output", str(output), "--stop-action", str(stop)]
+                       "--config", str(args.config), "--output", str(output), "--stop-action", str(stop),
+                       "--budget-mode", args.budget_mode]
             if args.device is not None:
                 command += ["--device", args.device]
             if no_capture:
@@ -229,6 +237,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--name", required=True)
     parser.add_argument("--device", help="runtime device override")
+    parser.add_argument("--budget-mode", choices=("progressive", "static"), default="progressive",
+                        help="validate the corresponding fidelity control recipe (default: progressive)")
     parser.add_argument("--worker", action="store_true")
     parser.add_argument("--stop-action", type=int)
     parser.add_argument("--resume", type=Path)
