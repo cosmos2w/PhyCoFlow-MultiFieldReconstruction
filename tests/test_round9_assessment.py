@@ -35,10 +35,13 @@ def test_prepare_binds_one_immutable_epoch_to_the_existing_panel(tmp_path, monke
     prepared.write_text(yaml.safe_dump(config))
     checkpoint = run / "checkpoints" / checkpoint_name
     checkpoint.write_bytes(b"immutable model state")
-    matrix_path = campaign / "configs/run_matrix.json"
-    matrix_path.write_text("{}")
-    matrix = {"steps_per_epoch": 12, "checkpoint_ages": [100, 200, 300, 400, 500]}
+    matrix_name = "run_matrix_second_seed_v2.json" if arm.startswith("SecondSeed_") else "run_matrix.json"
+    matrix_path = campaign / "configs" / matrix_name
     declaration = {"config": adapter.ref(prepared), "shape": "BaseShape", "initial_age": 0, "final_age": 500}
+    matrix = {"schema": "car_round9_run_matrix_v1", "test_locked": True, "validation_count": 100,
+              "validation_members": 4, "arms": {arm: declaration}, "steps_per_epoch": 12,
+              "checkpoint_ages": [100, 200, 300, 400, 500]}
+    matrix_path.write_text(json.dumps(matrix))
     result = {"schema": "car_round9_training_result_v1", "arm": arm, "target_epoch": 200,
         "reporting_epoch": 200.0, "target_reached": True, "disposition": "target_reached",
         "test_locked": True, "prepared_config": declaration["config"], "matrix": adapter.ref(matrix_path),
@@ -53,7 +56,6 @@ def test_prepare_binds_one_immutable_epoch_to_the_existing_panel(tmp_path, monke
     old_spec = {"split": "validation", "source_checkpoint": {"sha256": "source"},
                 "source_native_receipt": {"sha256": "native"}}
     panel = {"sample_ids": list(range(100))}
-    monkeypatch.setattr(adapter, "_matrix", lambda *_: (matrix_path, matrix, declaration))
     monkeypatch.setattr(adapter, "_validate_observer_binding", lambda *_: None)
     monkeypatch.setattr(adapter, "_source_observers", lambda *_: {})
     monkeypatch.setattr(adapter.previous, "context", lambda *_: (old_plan, old_spec, panel, {}))
@@ -69,9 +71,24 @@ def test_prepare_binds_one_immutable_epoch_to_the_existing_panel(tmp_path, monke
     plan = adapter.load(attempt / "plan.json")
     spec = adapter.load(attempt / "validation_spec.json")
     assert plan["arm"] == arm and plan["epoch"] == 200
+    assert plan["prepared"] == adapter.ref(matrix_path)
     assert plan["checkpoint"]["sha256"] == adapter.ref(checkpoint)["sha256"]
     assert spec["checkpoint"] == plan["checkpoint"] and spec["run_config"] == adapter.ref(saved)
     assert spec["campaign_root"] == str(campaign)
+    if arm == "SecondSeed_ProgressiveBudget_BaseShape" and checkpoint_name == "epoch_200.pt" and not explicit:
+        wrong_matrix = campaign / "configs/run_matrix_second_seed.json"
+        wrong_matrix.write_text(json.dumps({**matrix, "arms": {arm: {**declaration, "config": adapter.ref(saved)}}}))
+        wrong_result = {**result, "matrix": adapter.ref(wrong_matrix)}
+        wrong_result_path = campaign / "operations/wrong_matrix.json"
+        _write(wrong_result_path, wrong_result)
+        with pytest.raises(ValueError, match="completed, prepared"):
+            adapter.prepare(SimpleNamespace(campaign=campaign, training_result=wrong_result_path,
+                attempt=campaign / "assessment/wrong_matrix", epoch=None, checkpoint=None))
+        wrong_result["matrix"] = {**result["matrix"], "sha256": "f" * 64}
+        _write(wrong_result_path, wrong_result)
+        with pytest.raises(ValueError, match="hash mismatch"):
+            adapter.prepare(SimpleNamespace(campaign=campaign, training_result=wrong_result_path,
+                attempt=campaign / "assessment/changed_matrix", epoch=None, checkpoint=None))
     checkpoint.write_bytes(b"later rolling checkpoint")
     assert adapter.checked(plan["checkpoint"]).read_bytes() == b"immutable model state"
     if explicit:

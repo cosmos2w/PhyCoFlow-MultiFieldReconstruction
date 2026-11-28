@@ -21,7 +21,7 @@ CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
 
 from scripts.posttraining import assess_car_round8 as previous
-from scripts.posttraining.run_car_round9 import ARMS
+from scripts.posttraining.run_car_round9 import ARMS, matrix_path_for_arm
 
 checked, load, ref, write = previous.checked, previous.load, previous.ref, previous.write
 
@@ -53,9 +53,10 @@ def _source_observers(campaign):
     }
 
 
-def _matrix(campaign, arm):
-    name = "run_matrix_second_seed.json" if isinstance(arm, str) and arm.startswith("SecondSeed_") else "run_matrix.json"
-    path = Path(campaign).resolve(strict=True) / "configs" / name
+def _matrix(campaign, arm, requested=None):
+    if arm not in ARMS:
+        raise ValueError("declared Round 9 arm and matched VALIDATION100/J4 matrix required")
+    path = matrix_path_for_arm(Path(campaign).resolve(strict=True), arm, requested)
     matrix = load(path)
     if (matrix.get("schema") != "car_round9_run_matrix_v1" or matrix.get("test_locked") is not True
             or matrix.get("validation_count") != 100 or matrix.get("validation_members") != 4
@@ -86,7 +87,7 @@ def prepare(args):
     campaign = args.campaign.resolve(strict=True)
     result = load(args.training_result)
     arm = result.get("arm")
-    matrix_path, matrix, declaration = _matrix(campaign, arm)
+    matrix_path, matrix, declaration = _matrix(campaign, arm, checked(result["matrix"]))
     if (result.get("schema") != "car_round9_training_result_v1" or result.get("test_locked") is not True
             or result.get("disposition") != "target_reached" or result.get("target_reached") is not True
             or result.get("prepared_config") != declaration["config"]
