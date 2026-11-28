@@ -1,18 +1,19 @@
 # Round 9 execution commands
 
-Use this reference from the repository root with `phycoflow_env`. The BaseShape and SpatialShape main trajectories have already been launched; the historical launch commands below record what was used and must not be rerun. Future examples apply only to an authorized, ready arm or a stopped trajectory. The learning matrix remains bounded by 500 cumulative epochs for each primary trajectory, 300 epochs for each second-seed trajectory, 2,630 additional epoch exposures and 72 summed GPU-hours. Never launch or queue a full 5000-epoch job. TEST stays locked. The driver records the current execution environment separately and leaves the copied Round 8 configuration, history and environment files intact.
+Use this reference from the repository root with `phycoflow_env`. The BaseShape and SpatialShape main trajectories and the corrected second-seed pair have already been launched; the historical launch commands below record what was used and must not be rerun. Future examples apply only to an authorized, ready arm or a stopped trajectory. The learning matrix remains bounded by 500 cumulative epochs for each primary trajectory, 300 epochs for each second-seed trajectory, 2,630 additional epoch exposures and 72 summed GPU-hours. Never launch or queue a full 5000-epoch job. TEST stays locked. The driver records the current execution environment separately and leaves the copied Round 8 configuration, history and environment files intact.
 
 ```bash
 conda activate phycoflow_env
 ROUND9=cases/turbulent_combustion/runs/coherence_adaptive_repair/round_9
 ROUND9_BASELINE="$ROUND9/assessment/TRAIN64_NativeFields_SOURCE_BaseShape100_v2/result.json"
 ROUND9_CODE="$ROUND9/operations/code/740cdcf3f016e8b5bb68f45e86e7697a7b35b82277fbe81cdc0ae84400f5e34b"
+ROUND9_SEED_CODE="$ROUND9/operations/code/c26d84f64f17b233592b1571049da40e02ee0eb69d9545115c585458fe369e64"
 export CAR_REPO_ROOT="$PWD"
 export KEOPS_CACHE_FOLDER="$PWD/$ROUND9/cache/keops/user_cpu"
 mkdir -p "$KEOPS_CACHE_FOLDER"
 ```
 
-`ROUND9_CODE` identifies the immutable code snapshot used by the actual main trajectories; `operations/execution_code.json` records its provenance. The explicit environment below selects the repository for relative data paths and preserves the tested CUBLAS and thread settings. Device selection remains in the runtime JSON.
+`ROUND9_CODE` identifies the immutable code snapshot used by the actual main trajectories; `operations/execution_code.json` records its provenance. `ROUND9_SEED_CODE` identifies the separate corrected second-seed executor, bound in `operations/execution_code_second_seed_v2.json`. The explicit environment below selects the repository for relative data paths and preserves the tested CUBLAS and thread settings. Device selection remains in the runtime JSON.
 
 The BaseShape and SpatialShape static-control copies and immutable age-100 rolling snapshots were already prepared; do not repeat `fork-control` for them. `operations/Control_Rolling_Snapshot_Preparation_v1.json` records their step-1,200 identities.
 
@@ -84,12 +85,12 @@ tmux new-session -d -s phycoflow_r9_static_spatial_resume -e "PATH=$PATH" -c "$P
 
 The trajectory runs the fixed TRAIN64 field probe at epochs 25, 50, 75 and 100 and every 50 epochs thereafter. The historical BaseShape age-100 probe reuses the shared baseline only if checkpoint, saved configuration and matched bindings agree exactly; otherwise it runs the probe. It assesses the matched VALIDATION100/J4 endpoints at ages 100, 200, 300, 400 and 500, reuses the historical control's age-100 validation, and runs the terminal tasks from cached predictions. The second-seed pair follows the same cadence through age 300 and runs its task readout there. There is one writer per arm, including across devices.
 
-For ongoing monitoring, follow the [mandatory monitoring policy](../../../../AGENTS.md). The saved handoff `operations/Execution_Handoff_SpatialPhase_v8.json` records `round9_monitor` using `gpt-6-luna` with low reasoning and push notifications. On November 28 it schedules the progressive resume startup check at 05:34 UTC, completion around 06:12 UTC and the hard lease end around 07:31 UTC if needed; the static resume completion check is around 06:16 UTC. These are scheduled checks and estimates, not live status. Consult delegated notifications and do not poll per epoch. If a main lease ends before its endpoint, use an ordinary bounded stopped-receipt continuation.
+For ongoing monitoring, follow the [mandatory monitoring policy](../../../../AGENTS.md). The saved handoff `operations/Execution_Handoff_SecondSeedPhase_v2.json`, SHA-256 `c46e78c9588f74a66bcce7e30fb3bb6a10b44426e1ec308a2b9e3ba22d44ad60`, records `round9_monitor` using `gpt-6-luna` with low reasoning and push notifications. Its November 28 schedule sets a static startup check at 06:40:15 UTC and a joint age-100 check around 09:25 UTC; later age-200 and age-300 checks are to be revised from recorded rates. If both arms are healthy at age 100, continue them through age 300. These are scheduled checks and estimates, not live status. Consult delegated notifications and do not poll per epoch. For historical Spatial resume scheduling, see `operations/Execution_Handoff_SpatialPhase_v8.json`.
 
 To request a graceful stop, send Ctrl-C to the selected tmux session. The lease forwards the signal and waits for its child to finish saving; the available cleanup grace is inside its granted time. Wait for the delegated monitor to report completion before resuming, and keep the receipt and saved checkpoint.
 
 ```bash
-tmux send-keys -t phycoflow_r9_progressive_spatial_resume C-c
+tmux send-keys -t phycoflow_r9_second_progressive_base_v2 C-c
 ```
 
 For a stopped trajectory, resume from its receipt with a fresh execution name and an exposure reservation covering the remaining epochs. The receipt binds the saved checkpoint and any unfinished probe, bank generation, scoring or terminal task. Active leases reserve their full exposure; after exit, a verified saved-step chain is charged for actual progress, while unknown progress retains the full reservation. Failed or replayed updates remain charged. Check the remaining budget before choosing the new reservation. If two consecutive fixed-panel field checks triggered the emergency review, provide a review JSON with `continue`, `reason` and `test_locked` before resuming.
@@ -120,7 +121,7 @@ python "$ROUND9_CODE/scripts/posttraining/assess_car_round9.py" score \
   --attempt "$ROUND9/assessment/ProgressiveBudget_BaseShape_Epoch100_ProgressiveMain_v1" --threads 2
 ```
 
-The all-four matched age-300 review nominated BaseShape for independent-seed replication, not final adoption. `operations/second_seed_review.json` records the selection. Both seed-1729 arms start from the original SOURCE and stop at age 300. The primary matrix is unchanged; the separate `configs/run_matrix_second_seed.json` has SHA-256 `de3c129478a57a80473020060e89179802a4a3429edb861bc056812d92e06745`. Relative to the selected main configurations, only seed 47 to 1729, the 300-epoch horizon, checkpoint list and output paths changed.
+The all-four matched age-300 review nominated BaseShape for independent-seed replication, not final adoption. `operations/second_seed_review.json` records the selection. Both seed-1729 arms start from the original SOURCE with fresh optimizer and controller state and stop at age 300. The primary matrix is unchanged; the original separate `configs/run_matrix_second_seed.json` has SHA-256 `de3c129478a57a80473020060e89179802a4a3429edb861bc056812d92e06745`. Relative to the selected main configurations, that original preparation changed the training seed from 47 to 1729, the horizon to 300 epochs, the checkpoint list and output paths.
 
 The following preparation command already succeeded on CPU and is recorded in `operations/SecondSeed_Config_Preparation_v1.json`. It is historical evidence and must not be rerun: the separate manifest already exists.
 
@@ -129,34 +130,40 @@ python "$ROUND9_CODE/scripts/posttraining/run_car_round9.py" prepare-second-seed
   --campaign "$ROUND9" --review "$ROUND9/operations/second_seed_review.json" --seed 1729
 ```
 
-The whole-path planning forecast is recorded in `operations/Prospective_Forecast_v4.json`. It includes assessment work and allows ordinary stopped-receipt continuations for the main leases if needed. Its rates and resource envelope are forecasts, not guarantees; recompute the remaining 72-GPU-hour and 2,630-exposure budgets before each actual launch.
+Both original second-seed v1 attempts failed during reference initialization before any optimizer updates: the changed training seed also changed the derived reference-panel selection, which no longer matched the frozen panel. Their original configs, matrix, receipts and failed stores remain unchanged. The reconciliation `operations/lease_recovery/SecondSeed_Initialization_v1.json` retains 19.2779 seconds of occupied time and records zero additional epoch exposures.
 
-The following second-seed launches are syntax-checked examples only and have not been launched or queued. Each requests a provisional 35,000-second grant and 300 exposures. The intended runtime assignment reverses the first BaseShape pair: static on GPU1 and progressive on GPU0. Launch only after the delegated monitor confirms the respective device release, ownership and budget checks permit it, and fresh session and attempt names are available. Assign a Luna monitoring schedule when each launch actually occurs; do not prequeue either arm.
+The corrected configs retain training seed 1729, explicitly bind reference seed 47, and place new output under each arm's `ReferenceFixed_v2` directory. The operator prepared and verified these immutable configs separately; the historical `prepare-second-seed` command above did not create the corrected nested outputs. The separate `configs/run_matrix_second_seed_v2.json` has SHA-256 `5148ba27b145e8f5a2ce6dc076d5ece30c47a66f247b83ccc9ddfc34c8d22da9`; `operations/SecondSeed_ReferenceFixed_Config_Preparation_v2.json` binds both config identities and their exact changes. The static `configs/SecondSeed_StaticBudget_BaseShape_ReferenceFixed_v2.yaml` has SHA-256 `140b2806e2513cf5b73fc14844150a89e98cb273a749155502f384f3f0e3492c`; the progressive `configs/SecondSeed_ProgressiveBudget_BaseShape_ReferenceFixed_v2.yaml` has SHA-256 `8cc8788e47d51bb5faa812dfa556f117cb5cd6933e64c01a173a27dad2027733`.
 
-```bash
-tmux new-session -d -s phycoflow_r9_second_static_base -e "PATH=$PATH" -c "$PWD" \
-  env CAR_REPO_ROOT="$PWD" CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
-  python "$ROUND9_CODE/scripts/posttraining/lease_car_round9.py" \
-  --campaign "$ROUND9" --runtime "$ROUND9/operations/runtime_gpu1.json" \
-  --phase learning --label SecondSeed_StaticBudget_BaseShape --max-seconds 35000 --epoch-exposures 300 \
-  --exposure-receipt "$ROUND9/operations/trajectories/SecondSeed_StaticBudget_BaseShape/SecondSeedStatic_v1/receipt.json" -- \
-  python "$ROUND9_CODE/scripts/posttraining/run_car_round9.py" trajectory \
-  --campaign "$ROUND9" --arm SecondSeed_StaticBudget_BaseShape --stop-epoch 300 \
-  --source-baseline "$ROUND9_BASELINE" --name SecondSeedStatic_v1
-```
+The repair passed 54 CPU tests, recorded in `operations/ReferenceSeed_CPU_Verification_v1/receipt.json`, SHA-256 `d0c5d100f29ff4306b872bd57d38eb6e2d8e06f208a927b4d5fa53e618f1c616`. A separate strict CPU initialization qualification using the actual bound configs and saved SOURCE panel verified the common observer, panel, member streams and training RNG, stopped before the optimizer loop and added no inference or optimizer updates; its receipt is `operations/qualifications/SecondSeed_ReferenceSeed_CPU_Qualification_v1/receipt.json`, SHA-256 `1901c3dc247fd5e00594247068bdea9345c4e12b3adea89f4e265cab1f7ca0ff`.
 
-The progressive example uses the separately released GPU0:
+The corrected progressive arm was launched on November 28 at 06:32:15 UTC in tmux session `phycoflow_r9_second_progressive_base_v2` on GPU0, with a 35,000-second, 300-exposure lease. The following historical command records the request in `operations/SecondSeed_ProgressiveBudget_BaseShape_SecondSeedProgressive_ReferenceFixed_v2_launch_request.json`; do not rerun it.
 
 ```bash
-tmux new-session -d -s phycoflow_r9_second_progressive_base -e "PATH=$PATH" -c "$PWD" \
+tmux new-session -d -s phycoflow_r9_second_progressive_base_v2 -e "PATH=$PATH" -c "$PWD" \
   env CAR_REPO_ROOT="$PWD" CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
-  python "$ROUND9_CODE/scripts/posttraining/lease_car_round9.py" \
+  python "$ROUND9_SEED_CODE/scripts/posttraining/lease_car_round9.py" \
   --campaign "$ROUND9" --runtime "$ROUND9/operations/runtime_gpu0.json" \
   --phase learning --label SecondSeed_ProgressiveBudget_BaseShape --max-seconds 35000 --epoch-exposures 300 \
-  --exposure-receipt "$ROUND9/operations/trajectories/SecondSeed_ProgressiveBudget_BaseShape/SecondSeedProgressive_v1/receipt.json" -- \
-  python "$ROUND9_CODE/scripts/posttraining/run_car_round9.py" trajectory \
-  --campaign "$ROUND9" --arm SecondSeed_ProgressiveBudget_BaseShape --stop-epoch 300 \
-  --source-baseline "$ROUND9_BASELINE" --name SecondSeedProgressive_v1
+  --exposure-receipt "$ROUND9/operations/trajectories/SecondSeed_ProgressiveBudget_BaseShape/SecondSeedProgressive_ReferenceFixed_v2/receipt.json" -- \
+  python "$ROUND9_SEED_CODE/scripts/posttraining/run_car_round9.py" trajectory \
+  --campaign "$ROUND9" --arm SecondSeed_ProgressiveBudget_BaseShape \
+  --matrix "$ROUND9/configs/run_matrix_second_seed_v2.json" --stop-epoch 300 \
+  --source-baseline "$ROUND9_BASELINE" --name SecondSeedProgressive_ReferenceFixed_v2
 ```
 
-The monitor, budget and recovery rules above also apply to both second-seed arms.
+The corrected static arm was launched on November 28 at 06:36:59 UTC in tmux session `phycoflow_r9_second_static_base_v2` on GPU1, with the same 35,000-second, 300-exposure lease. The following historical command records the request in `operations/SecondSeed_StaticBudget_BaseShape_SecondSeedStatic_ReferenceFixed_v2_launch_request.json`; do not rerun it.
+
+```bash
+tmux new-session -d -s phycoflow_r9_second_static_base_v2 -e "PATH=$PATH" -c "$PWD" \
+  env CAR_REPO_ROOT="$PWD" CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
+  python "$ROUND9_SEED_CODE/scripts/posttraining/lease_car_round9.py" \
+  --campaign "$ROUND9" --runtime "$ROUND9/operations/runtime_gpu1.json" \
+  --phase learning --label SecondSeed_StaticBudget_BaseShape --max-seconds 35000 --epoch-exposures 300 \
+  --exposure-receipt "$ROUND9/operations/trajectories/SecondSeed_StaticBudget_BaseShape/SecondSeedStatic_ReferenceFixed_v2/receipt.json" -- \
+  python "$ROUND9_SEED_CODE/scripts/posttraining/run_car_round9.py" trajectory \
+  --campaign "$ROUND9" --arm SecondSeed_StaticBudget_BaseShape \
+  --matrix "$ROUND9/configs/run_matrix_second_seed_v2.json" --stop-epoch 300 \
+  --source-baseline "$ROUND9_BASELINE" --name SecondSeedStatic_ReferenceFixed_v2
+```
+
+The whole-path planning forecast is recorded in `operations/Prospective_Forecast_v4.json`; the second-seed launch handoff updates the maximum-grant planning envelope to 67.5315 GPU-hours and 2,418 exposures, including the selected follow-up qualification allowance. These remain forecasts rather than final actual costs. The monitor, budget and recovery rules above also apply to both second-seed arms.
