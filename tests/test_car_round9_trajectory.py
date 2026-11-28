@@ -22,9 +22,19 @@ def write(path, value):
 
 
 def fixture_campaign(tmp_path, monkeypatch, arm="ProgressiveBudget_BaseShape", *, final_age=500, initial_age=0):
+    import yaml
+
     campaign = tmp_path / "round_9"
     campaign.mkdir()
-    matrix = {"schema": "car_round9_run_matrix_v1", "arms": {arm: {"initial_age": initial_age, "final_age": final_age}},
+    alias = tmp_path / "cases/turbulent_combustion/runs/coherence_adaptive_repair/round_9"
+    alias.parent.mkdir(parents=True)
+    alias.symlink_to(campaign)
+    monkeypatch.setattr(driver, "ROOT", tmp_path)
+    monkeypatch.setenv("CAR_REPO_ROOT", str(tmp_path))
+    config = campaign / "configs" / f"{arm}.yaml"
+    config.parent.mkdir()
+    config.write_text(yaml.safe_dump({"output": {"experiment_name": f"coherence_adaptive_repair/round_9/runs/formal/{arm}"}}))
+    matrix = {"schema": "car_round9_run_matrix_v1", "arms": {arm: {"initial_age": initial_age, "final_age": final_age, "config": driver.ref(config)}},
               "steps_per_epoch": 12, "checkpoint_ages": [100, 200, 300, 400, 500], "test_locked": True}
     name = "run_matrix_second_seed.json" if arm.startswith("SecondSeed_") else "run_matrix.json"
     write(campaign / "configs" / name, matrix)
@@ -61,9 +71,15 @@ class Workers:
             return command[command.index(name) + 1]
         result = 0
         if action == "train":
+            import yaml
             age = int(option("--stop-epoch"))
             arm = option("--arm")
-            run = Path(option("--resume")) if "--resume" in command else self.campaign / f"runs/formal/{arm}/run"
+            matrix_path = (Path(option("--matrix")) if "--matrix" in command
+                           else driver.matrix_path_for_arm(self.campaign, arm))
+            matrix = json.loads(matrix_path.read_text())
+            config = yaml.safe_load(driver.checked(matrix["arms"][arm]["config"]).read_text())
+            run = (Path(option("--resume")) if "--resume" in command
+                   else driver.configured_arm_output(self.campaign, arm, config) / "run")
             start_step = json.loads((run / "checkpoints/last.pt").read_text())["global_step"] if "--resume" in command else 0
             checkpoint = {"global_step": age * 12}
             write(run / "checkpoints/last.pt", checkpoint)
@@ -303,7 +319,8 @@ def test_training_result_binds_exact_rolling_snapshot_and_current_environment(tm
 
     arm = "ProgressiveBudget_BaseShape"
     campaign, _baseline = fixture_campaign(tmp_path, monkeypatch, arm)
-    config = {"runtime": {"device": "cuda:0"}, "optimization": {"epochs": 500}}
+    config = {"runtime": {"device": "cuda:0"}, "optimization": {"epochs": 500},
+              "output": {"experiment_name": f"coherence_adaptive_repair/round_9/runs/formal/{arm}"}}
     config_path = campaign / "configs/ProgressiveBudget_BaseShape.yaml"
     config_path.write_text(yaml.safe_dump(config))
     matrix_path = campaign / "configs/run_matrix.json"
@@ -371,7 +388,9 @@ def test_second_seed_matrix_does_not_rewrite_primary(tmp_path, monkeypatch):
         name = f"{budget}_BaseShape"
         path = campaign / f"configs/{name}.yaml"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(yaml.safe_dump({"runtime": {"seed": 3}, "optimization": {"epochs": 500},
+        coherence = ({"scalable_anchored_coherence": {"reference_seed": 11}}
+                     if budget == "StaticBudget" else {})
+        path.write_text(yaml.safe_dump({"runtime": {"seed": 47}, "coherence": coherence, "optimization": {"epochs": 500},
                                         "checkpointing": {}, "output": {}}))
         arms[name] = {"config": driver.ref(path), "initial_age": 100 if budget == "StaticBudget" else 0,
                       "final_age": 500, "historical_run": "historical", "parent_result": {}}
@@ -389,7 +408,127 @@ def test_second_seed_matrix_does_not_rewrite_primary(tmp_path, monkeypatch):
         entry = second["arms"][f"SecondSeed_{budget}_BaseShape"]
         assert entry["initial_age"] == 0 and entry["final_age"] == 300
         assert entry["historical_run"] is None and entry["parent_result"] is None
+        config = yaml.safe_load(driver.checked(entry["config"]).read_text())
+        assert config["runtime"]["seed"] == 1729
+        assert config["coherence"]["scalable_anchored_coherence"]["reference_seed"] == (11 if budget == "StaticBudget" else 47)
     assert second["primary_matrix"] == driver.ref(primary)
+    old_matrix = (campaign / "configs/run_matrix_second_seed.json").read_bytes()
+    old_configs = {budget: driver.checked(second["arms"][f"SecondSeed_{budget}_BaseShape"]["config"]).read_bytes()
+                   for budget in ("StaticBudget", "ProgressiveBudget")}
+    versioned = campaign / "configs/run_matrix_second_seed_v2.json"
+    driver.prepare_second_seed(argparse.Namespace(campaign=campaign, review=review, seed=1729, matrix=versioned))
+    updated = json.loads(versioned.read_text())
+    assert (campaign / "configs/run_matrix_second_seed.json").read_bytes() == old_matrix
+    for budget in ("StaticBudget", "ProgressiveBudget"):
+        name = f"SecondSeed_{budget}_BaseShape"
+        assert driver.checked(second["arms"][name]["config"]).read_bytes() == old_configs[budget]
+        assert driver.checked(updated["arms"][name]["config"]).name == f"{name}_v2.yaml"
+
+
+def test_versioned_matrix_propagates_and_retry_preserves_failed_store(tmp_path, monkeypatch):
+    import yaml
+
+    arm = "SecondSeed_ProgressiveBudget_BaseShape"
+    campaign, baseline = fixture_campaign(tmp_path, monkeypatch, arm, final_age=300)
+    old_matrix = campaign / "configs/run_matrix_second_seed.json"
+    versioned = campaign / "configs/run_matrix_second_seed_v2.json"
+    matrix = json.loads(old_matrix.read_text())
+    fixed = campaign / "configs/SecondSeed_ProgressiveBudget_BaseShape_ReferenceFixed_v2.yaml"
+    config = yaml.safe_load(driver.checked(matrix["arms"][arm]["config"]).read_text())
+    config["output"]["experiment_name"] += "/ReferenceFixed_v2"
+    fixed.write_text(yaml.safe_dump(config))
+    matrix["arms"][arm]["config"] = driver.ref(fixed)
+    write(versioned, matrix)
+    old_bytes = old_matrix.read_bytes()
+    failed = campaign / f"runs/formal/{arm}/failed-initialization"
+    failed.mkdir(parents=True)
+    (failed / "sentinel").write_text("preserved")
+    worker = Workers(campaign)
+    monkeypatch.setattr(driver.subprocess, "Popen", worker)
+    attempt = args(campaign, baseline, arm=arm, stop=25)
+    attempt.matrix = versioned
+    driver.trajectory(attempt)
+    saved = json.loads(receipt(campaign, arm, "Initial").read_text())
+    assert saved["matrix"] == driver.ref(versioned)
+    train_call = next(call[2] for call in worker.calls if call[1] == "train")
+    assert Path(train_call[train_call.index("--matrix") + 1]) == versioned
+    assert Path(saved["run_dir"]).is_relative_to(campaign / f"runs/formal/{arm}/ReferenceFixed_v2")
+    assert old_matrix.read_bytes() == old_bytes and (failed / "sentinel").read_text() == "preserved"
+    wrong_matrix = args(campaign, baseline, arm=arm, stop=50, name="WrongMatrix",
+                        previous=receipt(campaign, arm, "Initial"))
+    with pytest.raises(ValueError, match="matrix"):
+        driver.trajectory(wrong_matrix)
+    attempt.name = "Duplicate"
+    with pytest.raises(ValueError, match="already owns a run"):
+        driver.trajectory(attempt)
+
+
+def test_versioned_train_uses_configured_retry_output(tmp_path, monkeypatch):
+    import yaml
+    from phycoflow_reconstruction.training import post_training
+
+    arm = "SecondSeed_StaticBudget_BaseShape"
+    campaign, _ = fixture_campaign(tmp_path, monkeypatch, arm, final_age=300)
+    default = campaign / "configs/run_matrix_second_seed.json"
+    matrix = json.loads(default.read_text())
+    fixed = campaign / "configs/second_seed_reference_fixed.yaml"
+    config = yaml.safe_load(driver.checked(matrix["arms"][arm]["config"]).read_text())
+    config.update(runtime={"seed": 1729}, coherence={"scalable_anchored_coherence": {"reference_seed": 47}})
+    config["output"]["experiment_name"] += "/ReferenceFixed_v2"
+    fixed.write_text(yaml.safe_dump(config))
+    matrix["arms"][arm]["config"] = driver.ref(fixed)
+    versioned = campaign / "configs/run_matrix_second_seed_v2.json"
+    write(versioned, matrix)
+    failed = campaign / f"runs/formal/{arm}/failed-initialization/sentinel"
+    failed.parent.mkdir(parents=True)
+    failed.write_text("preserved")
+    write(campaign / "operations/startup_decision.json", {"test_locked": True, "schedule_admitted": True})
+    output = campaign / f"runs/formal/{arm}/ReferenceFixed_v2/run"
+    def training(config, **kwargs):
+        assert config["runtime"]["seed"] == 1729
+        assert config["coherence"]["scalable_anchored_coherence"]["reference_seed"] == 47
+        output.mkdir(parents=True)
+        (output / "resolved_config.yaml").write_text(yaml.safe_dump(config))
+        write(output / "checkpoints/last.pt", {"global_step": 300})
+        return output
+    monkeypatch.setattr(post_training, "run_post_training", training)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    train_args = argparse.Namespace(campaign=campaign, arm=arm, stop_epoch=25, resume=None,
+                                    result=campaign / "operations/train.json", device="cpu", matrix=versioned)
+    driver.train(train_args)
+    result = json.loads(train_args.result.read_text())
+    assert result["matrix"] == driver.ref(versioned) and failed.read_text() == "preserved"
+    with pytest.raises(ValueError, match="already owns a run"):
+        driver.train(train_args)
+
+
+@pytest.mark.parametrize("command", ["train", "trajectory"])
+def test_cli_accepts_explicit_matrix(command, monkeypatch):
+    captured = []
+    monkeypatch.setattr(driver, command, lambda value: captured.append(value.matrix))
+    arguments = ["run_car_round9.py", command, "--campaign", "campaign", "--arm",
+                 "SecondSeed_StaticBudget_BaseShape", "--stop-epoch", "25", "--matrix", "campaign/configs/run_matrix_second_seed_v2.json"]
+    arguments += (["--result", "result.json"] if command == "train" else
+                  ["--source-baseline", "baseline.json", "--name", "Retry"])
+    monkeypatch.setattr(sys, "argv", arguments)
+    driver.main()
+    assert captured == [Path("campaign/configs/run_matrix_second_seed_v2.json")]
+
+
+def test_matrix_and_output_paths_are_arm_scoped(tmp_path, monkeypatch):
+    arm = "SecondSeed_ProgressiveBudget_BaseShape"
+    campaign, _ = fixture_campaign(tmp_path, monkeypatch, arm, final_age=300)
+    outside = campaign / "operations/run_matrix_second_seed_v2.json"
+    write(outside, {})
+    with pytest.raises(ValueError, match="campaign configs"):
+        driver.matrix_path_for_arm(campaign, arm, outside)
+    link = campaign / "configs/run_matrix_second_seed_link.json"
+    link.symlink_to(outside)
+    with pytest.raises(ValueError, match="ordinary"):
+        driver.matrix_path_for_arm(campaign, arm, link)
+    for name in ("/tmp/outside", "coherence_adaptive_repair/round_9/runs/formal/other", "../escape"):
+        with pytest.raises(ValueError, match="inside this arm"):
+            driver.configured_arm_output(campaign, arm, {"output": {"experiment_name": name}})
 
 
 def test_one_arm_writer_is_enforced_across_processes(tmp_path):

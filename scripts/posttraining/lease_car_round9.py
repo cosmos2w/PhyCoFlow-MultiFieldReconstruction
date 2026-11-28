@@ -76,9 +76,14 @@ def actual_exposure(campaign, receipt_path, *, token, reservation):
             or receipt.get("status") not in {"completed", "failed_or_paused"}
             or receipt.get("training_in_flight") is not False):
         raise ValueError("trajectory identity or completed segment status is not established")
-    matrix_name = "run_matrix_second_seed.json" if arm.startswith("SecondSeed_") else "run_matrix.json"
     matrix_path = _checked_ref(receipt.get("matrix"))
-    if matrix_path != (campaign / "configs" / matrix_name).resolve(strict=True):
+    config_directory = (campaign / "configs").resolve(strict=True)
+    is_seed_matrix = (matrix_path.parent == config_directory
+                      and matrix_path.name.startswith("run_matrix_second_seed")
+                      and matrix_path.suffix == ".json")
+    if (arm.startswith("SecondSeed_") and not is_seed_matrix
+            or not arm.startswith("SecondSeed_")
+            and matrix_path != (config_directory / "run_matrix.json").resolve(strict=True)):
         raise ValueError("trajectory matrix differs from the arm's frozen matrix")
     matrix = json.loads(matrix_path.read_text())
     declaration = matrix["arms"][arm]

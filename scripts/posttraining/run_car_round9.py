@@ -96,6 +96,37 @@ def checked(item):
     return path
 
 
+def matrix_path_for_arm(campaign, arm, requested=None, *, output=False):
+    """Use only the campaign's ordinary, arm-appropriate frozen matrices."""
+    configs = (campaign / "configs").resolve(strict=True)
+    is_second_seed = arm.startswith("SecondSeed_")
+    default = "run_matrix_second_seed.json" if is_second_seed else "run_matrix.json"
+    path = Path(requested) if requested is not None else configs / default
+    name = path.name
+    valid_name = (name.startswith("run_matrix_second_seed") and path.suffix == ".json"
+                  if is_second_seed else name == "run_matrix.json")
+    if path.parent.resolve(strict=True) != configs or not valid_name or path.is_symlink():
+        raise ValueError("matrix must be an ordinary arm-appropriate JSON file in campaign configs")
+    if output:
+        if path.exists():
+            raise FileExistsError(path)
+    elif not path.is_file():
+        raise FileNotFoundError(path)
+    return configs / name
+
+
+def configured_arm_output(campaign, arm, config):
+    """Resolve the trainer's experiment directory inside its owned arm."""
+    name = config["output"]["experiment_name"]
+    if not isinstance(name, str) or not name or Path(name).is_absolute() or ".." in Path(name).parts:
+        raise ValueError("configured output must be a relative directory inside this arm")
+    output = (ROOT / "cases/turbulent_combustion/runs" / name).resolve()
+    arm_root = (campaign / "runs/formal" / arm).resolve()
+    if not output.is_relative_to(arm_root):
+        raise ValueError("configured output must be a relative directory inside this arm")
+    return output
+
+
 def reusable_historical_probe(baseline, arm, run, checkpoint):
     """Reuse only the actual matched BaseShape-100 result, by literal identity."""
     if arm != "StaticBudget_BaseShape":
@@ -243,9 +274,10 @@ def prepare_second_seed(args):
             or not review.get("reason") or review.get("test_locked") is not True):
         raise ValueError("the paired age300 evidence and Shape-package selection reason are required")
     primary_path = campaign / "configs/run_matrix.json"
-    matrix_path = campaign / "configs/run_matrix_second_seed.json"
-    if matrix_path.exists():
-        raise FileExistsError(matrix_path)
+    matrix_path = matrix_path_for_arm(campaign, "SecondSeed_", getattr(args, "matrix", None), output=True)
+    suffix = matrix_path.stem.removeprefix("run_matrix_second_seed")
+    if any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for character in suffix):
+        raise ValueError("second-seed matrix suffix must use letters, numbers, underscores or hyphens")
     matrix = json.loads(primary_path.read_text())
     matrix["primary_matrix"] = ref(primary_path)
     shape = review["selected_shape"]
@@ -257,12 +289,14 @@ def prepare_second_seed(args):
         cfg = yaml.safe_load(checked(matrix["arms"][primary]["config"]).read_text())
         if args.seed == cfg["runtime"]["seed"]:
             raise ValueError("second training seed must differ from the primary seed")
+        settings = cfg["coherence"].setdefault("scalable_anchored_coherence", {})
+        settings["reference_seed"] = settings.get("reference_seed", cfg["runtime"].get("seed", 42))
         cfg["runtime"]["seed"] = args.seed
         cfg["optimization"]["epochs"] = 300
         cfg["checkpointing"].update(every_epochs=25, epochs=[100, 200, 300], panel_milestones_only=True)
         cfg["output"]["experiment_name"] = f"coherence_adaptive_repair/round_9/runs/formal/{name}"
         validate_config(cfg)
-        path = campaign / f"configs/{name}.yaml"
+        path = campaign / f"configs/{name}{suffix}.yaml"
         with path.open("x") as stream:
             yaml.safe_dump(cfg, stream, sort_keys=False)
         matrix["arms"][name] = dict(matrix["arms"][primary], config=ref(path), initial_age=0,
@@ -331,8 +365,7 @@ def _train(args, campaign):
     token = os.environ.get("CAR_ROUND9_LEASE_TOKEN")
     if not token:
         raise ValueError("training requires an enclosing Round 9 resource lease")
-    matrix_path = campaign / ("configs/run_matrix_second_seed.json" if args.arm.startswith("SecondSeed_")
-                              else "configs/run_matrix.json")
+    matrix_path = matrix_path_for_arm(campaign, args.arm, getattr(args, "matrix", None))
     matrix = json.loads(matrix_path.read_text())
     declaration = matrix["arms"][args.arm]
     cfg = yaml.safe_load(checked(declaration["config"]).read_text())
@@ -353,8 +386,10 @@ def _train(args, campaign):
         start_step = int(load_project_checkpoint(resolved / "checkpoints/last.pt")["global_step"])
     elif declaration["initial_age"]:
         raise ValueError("unchanged controls must resume the copied Round 8 state")
-    elif (campaign / "runs/formal" / args.arm).is_dir() and any((campaign / "runs/formal" / args.arm).iterdir()):
-        raise ValueError("this arm already owns a run; resume its saved trajectory")
+    else:
+        output = configured_arm_output(campaign, args.arm, cfg)
+        if output.exists() and (not output.is_dir() or any(output.iterdir())):
+            raise ValueError("this arm already owns a run in the configured output; resume its saved trajectory")
     steps = matrix["steps_per_epoch"]
     if start_step >= args.stop_epoch * steps:
         raise ValueError("requested endpoint is already complete")
@@ -420,12 +455,13 @@ def trajectory(args):
 
 
 def _trajectory(args, campaign, lock_fd):
+    import yaml
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
 
     if not os.environ.get("CAR_ROUND9_LEASE_TOKEN"):
         raise ValueError("trajectory execution requires the inclusive Round 9 lease")
-    matrix = json.loads((campaign / ("configs/run_matrix_second_seed.json" if args.arm.startswith("SecondSeed_")
-                                   else "configs/run_matrix.json")).read_text())
+    matrix_path = matrix_path_for_arm(campaign, args.arm, getattr(args, "matrix", None))
+    matrix = json.loads(matrix_path.read_text())
     declaration = matrix["arms"][args.arm]
     if not 1 <= args.stop_epoch <= min(500, declaration["final_age"]):
         raise ValueError("trajectory target exceeds its declared maximum")
@@ -444,8 +480,9 @@ def _trajectory(args, campaign, lock_fd):
             raise ValueError("continuation receipt must belong to this arm")
         previous = json.loads(previous_path.read_text())
         if (previous.get("schema") != "car_round9_trajectory_v2" or previous.get("arm") != args.arm
-                or previous.get("source_baseline") != source_baseline or previous.get("test_locked") is not True):
-            raise ValueError("continuation receipt differs from the arm or matched SOURCE baseline")
+                or previous.get("source_baseline") != source_baseline or previous.get("matrix") != ref(matrix_path)
+                or previous.get("test_locked") is not True):
+            raise ValueError("continuation receipt differs from the arm, matrix or matched SOURCE baseline")
     prior_run = Path(previous["run_dir"]) if previous and previous.get("run_dir") else None
     resume = args.resume.resolve(strict=True) if args.resume else (prior_run.resolve(strict=True) if prior_run else None)
     if resume and (not resume.is_relative_to(campaign / "runs/formal" / args.arm)
@@ -453,9 +490,11 @@ def _trajectory(args, campaign, lock_fd):
         raise ValueError("continuation must use this arm's recorded Round 9 run")
     if declaration["initial_age"] and resume is None:
         raise ValueError("unchanged control requires its copied Round 8 state")
-    if (resume is None and (campaign / "runs/formal" / args.arm).is_dir()
-            and any((campaign / "runs/formal" / args.arm).iterdir())):
-        raise ValueError("this arm already owns a run; resume its saved trajectory")
+    if resume is None:
+        config = yaml.safe_load(checked(declaration["config"]).read_text())
+        output = configured_arm_output(campaign, args.arm, config)
+        if output.exists() and (not output.is_dir() or any(output.iterdir())):
+            raise ValueError("this arm already owns a run in the configured output; resume its saved trajectory")
     start_step = int(load_project_checkpoint(resume / "checkpoints/last.pt")["global_step"]) if resume else 0
     start_age = start_step / steps
     if (start_age < declaration["initial_age"] or start_age > args.stop_epoch
@@ -479,8 +518,7 @@ def _trajectory(args, campaign, lock_fd):
         target_age=args.stop_epoch, status="running", start_unix=started,
         lease_token=os.environ["CAR_ROUND9_LEASE_TOKEN"], stages=[], test_locked=True,
         start_step=start_step, steps_per_epoch=steps,
-        matrix=ref(campaign / ("configs/run_matrix_second_seed.json" if args.arm.startswith("SecondSeed_")
-                               else "configs/run_matrix.json")),
+        matrix=ref(matrix_path),
         training_in_flight=False, training_segments=[],
         source_baseline=source_baseline, previous_trajectory=ref(args.continue_from) if previous else None,
         milestones=deepcopy(previous.get("milestones", {})) if previous else {},
@@ -571,6 +609,8 @@ def _trajectory(args, campaign, lock_fd):
                                  if resume else 0)
                 command = [CODE / "scripts/posttraining/run_car_round9.py", "train", "--campaign", campaign,
                     "--arm", args.arm, "--stop-epoch", age, "--device", args.device, "--result", result]
+                if getattr(args, "matrix", None) is not None:
+                    command += ["--matrix", matrix_path]
                 if resume:
                     command += ["--resume", resume]
                 receipt.update(training_in_flight=True, pending_training_result=str(result))
@@ -719,12 +759,14 @@ def main():
     seed.add_argument("--campaign", type=Path, required=True)
     seed.add_argument("--review", type=Path, required=True)
     seed.add_argument("--seed", type=int, default=1729)
+    seed.add_argument("--matrix", type=Path, help="new second-seed matrix in campaign configs")
     fork = commands.add_parser("fork-control")
     fork.add_argument("--campaign", type=Path, required=True)
     fork.add_argument("--arm", choices=ARMS, required=True)
     fit = commands.add_parser("train")
     fit.add_argument("--campaign", type=Path, required=True)
     fit.add_argument("--arm", choices=ARMS, required=True)
+    fit.add_argument("--matrix", type=Path, help="frozen arm matrix in campaign configs")
     fit.add_argument("--stop-epoch", type=int, required=True)
     fit.add_argument("--resume", type=Path)
     fit.add_argument("--result", type=Path, required=True)
@@ -732,6 +774,7 @@ def main():
     execute = commands.add_parser("trajectory")
     execute.add_argument("--campaign", type=Path, required=True)
     execute.add_argument("--arm", choices=ARMS, required=True)
+    execute.add_argument("--matrix", type=Path, help="frozen arm matrix in campaign configs")
     execute.add_argument("--stop-epoch", type=int, required=True)
     execute.add_argument("--resume", type=Path)
     execute.add_argument("--source-baseline", type=Path, required=True)

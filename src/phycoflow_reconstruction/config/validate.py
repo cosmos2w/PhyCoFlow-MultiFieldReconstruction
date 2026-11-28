@@ -996,11 +996,15 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise TypeError("coherence.scalable_anchored_coherence must be a mapping")
     _reject_unknown(
         scalable,
-        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_joint_kappa"},
+        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_joint_kappa", "reference_seed"},
         "coherence.scalable_anchored_coherence",
     )
     if not isinstance(scalable.get("enabled", False), bool):
         raise TypeError("coherence.scalable_anchored_coherence.enabled must be boolean")
+    if "reference_seed" in scalable:
+        reference_seed = scalable["reference_seed"]
+        if isinstance(reference_seed, bool) or not isinstance(reference_seed, int) or reference_seed < 0:
+            raise ValueError("coherence.scalable_anchored_coherence.reference_seed must be a nonnegative integer")
     sensor_field = scalable.get("source_sensor_field")
     if sensor_field is not None and (not isinstance(sensor_field, str) or sensor_field not in config["observations"]["fields"]):
         raise ValueError("source_sensor_field must identify a declared observed field")

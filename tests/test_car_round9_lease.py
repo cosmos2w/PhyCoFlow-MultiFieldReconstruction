@@ -99,6 +99,42 @@ def test_partial_epoch_is_charged_exactly_and_replayed_steps_charge_again(tmp_pa
     assert first["charged_epoch_exposures"] + second["charged_epoch_exposures"] == pytest.approx(246 / 12)
 
 
+def test_versioned_seed_matrix_retains_exact_saved_exposure_accounting(tmp_path, monkeypatch):
+    campaign, path, record, segment, _last = exposure_fixture(tmp_path, monkeypatch)
+    old_arm = record["arm"]
+    seed_arm = "SecondSeed_ProgressiveBudget_BaseShape"
+    old_run = campaign / f"runs/formal/{old_arm}"
+    new_run = campaign / f"runs/formal/{seed_arm}"
+    old_run.rename(new_run)
+    output = campaign / f"operations/trajectories/{seed_arm}/Attempt"
+    output.parent.mkdir()
+    path.parent.rename(output)
+    path, segment = output / path.name, output / segment.name
+    run = new_run / "run"
+    matrix = campaign / "configs/run_matrix_second_seed_v2.json"
+    matrix.write_text(json.dumps({"schema": "car_round9_run_matrix_v1", "test_locked": True,
+                                 "steps_per_epoch": 12,
+                                 "arms": {seed_arm: {"initial_age": 0, "final_age": 300}}}))
+    value = json.loads(segment.read_text())
+    value.update(arm=seed_arm, run_dir=str(run),
+                 checkpoint=ref(run / "checkpoints/round9_epoch_100_rolling.pt"))
+    segment.write_text(json.dumps(value))
+    record.update(arm=seed_arm, run_dir=str(run), target_age=300, matrix=ref(matrix),
+                  latest_checkpoint=ref(run / "checkpoints/last.pt"), training_segments=[ref(segment)])
+    path.write_text(json.dumps(record))
+    result = exposure_closeout(campaign, path, token="lease-id", reservation=300)
+    assert result["charged_epoch_exposures"] == 100
+    assert result["exposure_accounting"] == "validated saved-step actual"
+
+    outside = campaign / "operations/run_matrix_second_seed_v2.json"
+    outside.write_bytes(matrix.read_bytes())
+    record["matrix"] = ref(outside)
+    path.write_text(json.dumps(record))
+    result = exposure_closeout(campaign, path, token="lease-id", reservation=300)
+    assert result["charged_epoch_exposures"] == 300
+    assert "frozen matrix" in result["exposure_validation_error"]
+
+
 @pytest.mark.parametrize("failure", ["wrong_token", "in_flight", "changed_checkpoint", "missing_segment",
                                       "changed_start", "too_small_reservation", "wrong_arm", "running",
                                       "unfrozen_segment"])

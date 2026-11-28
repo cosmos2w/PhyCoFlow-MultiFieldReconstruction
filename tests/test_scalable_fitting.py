@@ -92,7 +92,8 @@ def test_common_source_panel_requires_exact_stream_and_frozen_families(tmp_path)
     args = fixture(3)
     names = ("f0", "f1", "f2")
     samples = [FieldSample(values=args["reference"][i], coordinates=args["coordinates"][i], coordinates_raw=args["coordinates"][i], time=torch.tensor(0.), trajectory_id=f"s{i}", time_index=0, conditions=torch.empty(0), field_names=names, logical_shape=(3, 3)) for i in range(2)]
-    protocol = SensorProtocol(field_counts={"f0": 2}, seed=7)
+    reference_stream = 47 + 810001
+    protocol = SensorProtocol(field_counts={"f0": 2}, seed=reference_stream)
     query = torch.arange(9)
     batch = build_observation_batch(samples, protocol, query_indices=query)
     batch.metadata.setdefault("sample_context", {}).setdefault("auxiliary", {})["physical_weights"] = torch.ones(2, 9)
@@ -102,7 +103,7 @@ def test_common_source_panel_requires_exact_stream_and_frozen_families(tmp_path)
     model = torch.nn.Linear(1, 1)
     model.capabilities = SimpleNamespace(structured_grid_required=False, generative=True)
     model.source_weight_view_sha256 = "ema-view"
-    coupling = [{"sample_ids": list(batch.sample_ids), "observation_sha256": _digest([batch.obs_indices, batch.obs_values, batch.obs_field_ids, batch.obs_valid_mask]), "member_seeds": [_conditional_draw_seed(7, j) for j in range(4)]}]
+    coupling = [{"sample_ids": list(batch.sample_ids), "observation_sha256": _digest([batch.obs_indices, batch.obs_values, batch.obs_field_ids, batch.obs_valid_mask]), "member_seeds": [_conditional_draw_seed(reference_stream, j) for j in range(4)]}]
     panel = {"schema": "car_source_panel_v1", "provenance": parent["provenance"], "members": torch.cat((args["source"], args["source"] + 0.3), dim=1), "reference": batch.target_fields, "coordinates": batch.query_coords, "masses": torch.ones(2, 9), "query_indices": batch.metadata["query_indices"], "sample_indices": [0, 1], "sample_ids": list(batch.sample_ids), "observation_manifest": None, "coupling": coupling, "source_weight_view": "ema_materialized", "source_weight_view_sha256": "ema-view", "parameter_buffer_sha256": _digest(model.state_dict()), "members_count": 4, "sensor_count": None}
     artifact_dir = tmp_path / "parent" / "artifacts"
     artifact_dir.mkdir(parents=True)
@@ -117,22 +118,87 @@ def test_common_source_panel_requires_exact_stream_and_frozen_families(tmp_path)
         frozen[name] = {"path": str(path), "sha256": hashes[name]}
     (artifact_dir.parent / "run_manifest.json").write_text(json.dumps({"coherence_family_state_sha256s": hashes}))
     declaration = {"path": str(core_path), "sha256": file_sha256(core_path), "source_panel_path": str(panel_path), "source_panel_sha256": file_sha256(panel_path)}
-    config = {"source": {"weight_view": "ema_materialized"}, "rollout": {"steps": 4, "solver": "euler"}, "observations": {}, "observation_consistency": {"mode": "hard"}, "runtime": {"seed": 42}, "coherence": {"families": {name: {} for name in hashes}, "compute_budget": {"point_count": 9}, "frozen_family_artifacts": frozen}}
+    config = {"source": {"weight_view": "ema_materialized"}, "rollout": {"steps": 4, "solver": "euler"}, "observations": {}, "observation_consistency": {"mode": "hard"}, "runtime": {"seed": 47}, "coherence": {"families": {name: {} for name in hashes}, "compute_budget": {"point_count": 9}, "frozen_family_artifacts": frozen}}
     import yaml
     (artifact_dir.parent / "resolved_config.yaml").write_text(yaml.safe_dump(config))
     new_identity = {**parent["provenance"], "config_sha256": "e" * 64}
     kwargs = {"provenance": new_identity, "model": model, "config": config,
               "batch": batch, "indexes": [0, 1], "samples": samples, "query": query,
-              "protocol": protocol, "manifest_indices": None, "seed": 7,
+              "protocol": protocol, "manifest_indices": None, "seed": reference_stream,
               "members": 4, "sensor_count": None, "microbatch": 2}
-    _, reused, _ = _load_common_core(declaration, **kwargs)
+    core, reused, _ = _load_common_core(declaration, **kwargs)
     assert torch.equal(reused["members"], panel["members"])
+    assert core["sha256"] == parent["sha256"]
+    second_seed = copy.deepcopy(config)
+    second_seed["runtime"]["seed"] = 1729
+    second_seed["coherence"]["scalable_anchored_coherence"] = {"reference_seed": 47}
+    core, reused, _ = _load_common_core(declaration, **{**kwargs, "config": second_seed})
+    assert core["sha256"] == parent["sha256"]
+    assert torch.equal(reused["members"], panel["members"])
+    assert reused["coupling"] == panel["coupling"]
+    assert second_seed["runtime"]["seed"] == 1729
     with pytest.raises(ValueError, match="stream mismatch"):
-        _load_common_core(declaration, **{**kwargs, "seed": 8})
+        _load_common_core(declaration, **{**kwargs, "config": second_seed, "seed": reference_stream + 1})
+    different_reference = copy.deepcopy(second_seed)
+    different_reference["coherence"]["scalable_anchored_coherence"]["reference_seed"] = 48
+    with pytest.raises(ValueError, match="stream mismatch"):
+        _load_common_core(declaration, **{**kwargs, "config": different_reference, "seed": reference_stream + 1})
+    with pytest.raises(ValueError, match="seed configuration differs"):
+        _load_common_core(declaration, **{**kwargs, "config": different_reference})
     changed = copy.deepcopy(config)
     changed["rollout"]["steps"] = 2
     with pytest.raises(ValueError, match="rollout contract"):
         _load_common_core(declaration, **{**kwargs, "config": changed})
+
+
+def test_prefit_reference_selection_is_independent_of_training_stream(tmp_path, monkeypatch):
+    from phycoflow_reconstruction.data.sensor_protocols import SensorProtocol
+    from phycoflow_reconstruction.data.training_batches import fixed_query_indices
+    from phycoflow_reconstruction.training import scalable_prefit
+    from phycoflow_reconstruction.training.coherence_sampling import _coherence_query_seed
+
+    class Dataset:
+        split_name = "train"
+        selection = SimpleNamespace(split="train")
+        data_spec = SimpleNamespace(logical_shape=(10, 10))
+
+        def __len__(self):
+            return 80
+
+        def __getitem__(self, index):
+            return index
+
+    class Captured(Exception):
+        pass
+
+    captures = []
+    def capture(samples, protocol, *, query_indices, manifest_indices):
+        captures.append((list(samples), protocol.seed, query_indices.clone(), manifest_indices))
+        raise Captured
+
+    monkeypatch.setattr(scalable_prefit, "sensor_protocol_from_config", lambda config: SensorProtocol())
+    monkeypatch.setattr(scalable_prefit, "build_observation_batch", capture)
+    config = {"runtime": {"seed": 47}, "observations": {}, "coherence": {"compute_budget": {"point_count": 16}}}
+    second = copy.deepcopy(config)
+    second["runtime"]["seed"] = 1729
+    second["coherence"]["scalable_anchored_coherence"] = {"reference_seed": 47}
+    changed = copy.deepcopy(second)
+    changed["coherence"]["scalable_anchored_coherence"]["reference_seed"] = 48
+    state = torch.get_rng_state().clone()
+    for value in (config, second, changed):
+        with pytest.raises(Captured):
+            scalable_prefit.prepare_scalable_artifacts(None, Dataset(), {}, value,
+                source_sha256="fixture", device="cpu", artifact_path=tmp_path / "unused.pt")
+    assert captures[0][0] == torch.randperm(80, generator=torch.Generator().manual_seed(47 + 810001))[:8].tolist()
+    assert captures[0][1] == 47 + 810001
+    assert torch.equal(captures[0][2], fixed_query_indices(100, 16, seed=47 + 100003))
+    assert captures[0][0:2] == captures[1][0:2]
+    assert torch.equal(captures[0][2], captures[1][2])
+    assert captures[0][0] != captures[2][0] and captures[0][1] != captures[2][1]
+    assert not torch.equal(captures[0][2], captures[2][2])
+    assert second["runtime"]["seed"] == 1729
+    assert _coherence_query_seed(second) == 1729 + 100003
+    assert torch.equal(state, torch.get_rng_state())
 
 
 def fixture(fields):

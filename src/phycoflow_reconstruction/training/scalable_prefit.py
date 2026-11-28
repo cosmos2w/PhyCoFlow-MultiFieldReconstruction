@@ -23,6 +23,17 @@ from .run_store import file_sha256
 from .scalable_fitting import _digest, fit_scalable_artifacts, validate_scalable_artifacts
 
 
+def _reference_seed(config):
+    """Resolve the frozen prefit seed independently of the training stream."""
+    settings = config["coherence"].get("scalable_anchored_coherence", {})
+    if "reference_seed" in settings:
+        seed = settings["reference_seed"]
+        if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+            raise ValueError("coherence.scalable_anchored_coherence.reference_seed must be a nonnegative integer")
+        return seed
+    return int(config["runtime"].get("seed", 42))
+
+
 def _load_common_core(declaration, *, provenance, model, config, batch, indexes, samples, query, protocol, manifest_indices, seed, members, sensor_count, microbatch):
     if members != (4 if model.capabilities.generative else 1):
         raise ValueError("common SOURCE panel reuse requires native J4 law or J1 point bank")
@@ -58,7 +69,7 @@ def _load_common_core(declaration, *, provenance, model, config, batch, indexes,
     for key in ("rollout", "observations", "observation_consistency"):
         if parent_config[key] != config[key]:
             raise ValueError(f"common SOURCE {key} contract differs")
-    if parent_config["coherence"]["families"] != config["coherence"]["families"] or parent_config["coherence"]["compute_budget"] != config["coherence"]["compute_budget"] or parent_config["runtime"].get("seed", 42) != config["runtime"].get("seed", 42):
+    if parent_config["coherence"]["families"] != config["coherence"]["families"] or parent_config["coherence"]["compute_budget"] != config["coherence"]["compute_budget"] or _reference_seed(parent_config) != _reference_seed(config):
         raise ValueError("common core family, support or seed configuration differs")
     parent_settings = parent_config["coherence"].get("scalable_anchored_coherence", {})
     current_settings = config["coherence"].get("scalable_anchored_coherence", {})
@@ -132,7 +143,8 @@ def prepare_scalable_artifacts(
         raise ValueError("scalable fit requires TRAIN dataset")
     settings = config["coherence"].get("scalable_anchored_coherence", {})
     n = max(1, math.ceil(len(dataset) * 0.1))
-    seed = int(config["runtime"].get("seed", 42)) + 810001
+    reference_seed = _reference_seed(config)
+    seed = reference_seed + 810001
     indexes = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[
         :n
     ].tolist()
@@ -143,7 +155,7 @@ def prepare_scalable_artifacts(
             int(config["coherence"]["compute_budget"]["point_count"]),
             math.prod(dataset.data_spec.logical_shape),
         ),
-        seed=_coherence_query_seed(config),
+        seed=_coherence_query_seed({**config, "runtime": {**config["runtime"], "seed": reference_seed}}),
     )
     protocol = replace(sensor_protocol_from_config(config), seed=seed)
     sensor_count = settings.get("source_sensor_count")
