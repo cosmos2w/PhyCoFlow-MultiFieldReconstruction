@@ -63,11 +63,28 @@ tmux new-session -d -s phycoflow_r9_static_spatial -e "PATH=$PATH" -c "$PWD" \
   --resume "$ROUND9/runs/formal/StaticBudget_SpatialShape/Round8_Epoch100_Continuation"
 ```
 
-At this saved launch preflight, the forecast including already committed work and all remaining maximum grants was 63.3624 GPU-hours and 2,418 additional epoch exposures. This is a budget forecast, not a measurement of final GPU occupation.
+At the original Static SpatialShape launch preflight, the forecast including already committed work and all remaining maximum grants was 63.3624 GPU-hours and 2,418 additional epoch exposures. This was a budget forecast, not a measurement of final GPU occupation.
+
+The initial Static SpatialShape lease reached its time limit and its attempt was preserved. Its closed lease occupied 38,830.17 seconds and charged 372.4167 additional epoch exposures; the pause was an execution limit, with the scientific state preserved. On November 28 at 05:11:43 UTC, `StaticSpatialResume_v1` was launched on the GPU1 runtime from the stopped `StaticSpatialMain_v1` receipt, continuing the saved state and configuration to the same cumulative age-500 target. Its starting step was 5,669, or 472.4167 reporting epochs; 27.5833 actual epochs remained within a 28-exposure, 7,200-second reservation. The saved launch request is `operations/StaticBudget_SpatialShape_StaticSpatialResume_v1_launch_request.json`.
+
+The preserved prior receipt has SHA-256 `11a14eeb5a1bd561a730bc9ff57101caa01d0698ca57d40c10eb939e92a5fec9`. Its stopped training result binds the immutable `$ROUND9/runs/formal/StaticBudget_SpatialShape/Round8_Epoch100_Continuation/checkpoints/round9_paused_57c2c061204e4061_step_00005669_rolling.pt` to SHA-256 `fce9f5d0074c0d33a5205795d26cae4de367f7f597f7e4a32d01face0ef29c04`. The launch request records that same digest for the then-current `checkpoints/last.pt`; the rolling file can advance during continuation. The following is the recorded command and must not be rerun.
+
+```bash
+tmux new-session -d -s phycoflow_r9_static_spatial_resume -e "PATH=$PATH" -c "$PWD" \
+  env CAR_REPO_ROOT="$PWD" CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
+  python "$ROUND9_CODE/scripts/posttraining/lease_car_round9.py" \
+  --campaign "$ROUND9" --runtime "$ROUND9/operations/runtime_gpu1.json" \
+  --phase learning --label StaticBudget_SpatialShape_Resume --max-seconds 7200 --epoch-exposures 28 \
+  --exposure-receipt "$ROUND9/operations/trajectories/StaticBudget_SpatialShape/StaticSpatialResume_v1/receipt.json" -- \
+  python "$ROUND9_CODE/scripts/posttraining/run_car_round9.py" trajectory \
+  --campaign "$ROUND9" --arm StaticBudget_SpatialShape --stop-epoch 500 \
+  --source-baseline "$ROUND9_BASELINE" --name StaticSpatialResume_v1 \
+  --continue-from "$ROUND9/operations/trajectories/StaticBudget_SpatialShape/StaticSpatialMain_v1/receipt.json"
+```
 
 The trajectory runs the fixed TRAIN64 field probe at epochs 25, 50, 75 and 100 and every 50 epochs thereafter. The historical BaseShape age-100 probe reuses the shared baseline only if checkpoint, saved configuration and matched bindings agree exactly; otherwise it runs the probe. It assesses the matched VALIDATION100/J4 endpoints at ages 100, 200, 300, 400 and 500, reuses the historical control's age-100 validation, and runs the terminal tasks from cached predictions. The second-seed pair follows the same cadence through age 300 and runs its task readout there. There is one writer per arm, including across devices.
 
-For ongoing monitoring, follow the [mandatory monitoring policy](../../../../AGENTS.md). The current saved handoff is `operations/Execution_Handoff_SpatialPhase_v6.json`; its `round9_monitor` uses `gpt-6-luna` with low reasoning and push notifications. It schedules Static SpatialShape completion and device-release checking around 04:02 UTC on November 28 and Progressive SpatialShape around 04:15 UTC. These are saved estimates, not live status or guaranteed completion times. If a main lease ends before its endpoint, use an ordinary bounded stopped-receipt continuation. Revise later times from a scheduled observation; do not poll per epoch.
+For ongoing monitoring, follow the [mandatory monitoring policy](../../../../AGENTS.md). The saved handoff `operations/Execution_Handoff_SpatialPhase_v7.json` records `round9_monitor` using `gpt-6-luna` with low reasoning and push notifications. On November 28 it schedules the static resume startup check at 05:15 UTC, completion around 06:16 UTC and the hard lease end around 07:12 UTC if needed; the progressive owned-lease end check is around 05:29 UTC. These are scheduled checks and estimates, not live status. Consult delegated notifications and do not poll per epoch. If a main lease ends before its endpoint, use an ordinary bounded stopped-receipt continuation.
 
 To request a graceful stop, send Ctrl-C to the selected tmux session. The lease forwards the signal and waits for its child to finish saving; the available cleanup grace is inside its granted time. Wait for the delegated monitor to report completion before resuming, and keep the receipt and saved checkpoint.
 
