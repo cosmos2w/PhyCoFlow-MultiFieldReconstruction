@@ -1,10 +1,12 @@
 # Coherence Adaptive Repair plans
 
-This is the reading collection for Coherence Adaptive Repair. Round 9 is the active bounded study. [Round 8](_bk/Round_8/README.md) closed after the matched member-MSE/Shape review at epoch 100; neither arm was extended and SOURCE/C8 was retained. Round 7 is closed and its qualified factored static-feature executor remains adopted in its measured scope. Original source identities and reading-copy relocations are recorded in the [source identity index](SOURCE_INDEX.md).
+This is the reading collection for Coherence Adaptive Repair. Round 9 is complete; all earlier rounds remain closed. Round 7's qualified factored static-feature executor remains adopted in its measured scope. Original source identities and reading-copy relocations are recorded in the [source identity index](SOURCE_INDEX.md).
 
-## Round 9 active study
+## Round 9 closed execution
 
-The [workplan](Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md) and [execution commands](Round_9/EXECUTION_COMMANDS.md) describe the bounded study of sustained coherence refinement with protected early fidelity. Primary trajectories are bounded at 500 cumulative epochs, the second-seed pair at 300 epochs, and the inclusive limits are 2,630 additional epoch exposures and 72 summed GPU-hours. TEST remains locked; the study has no final disposition yet.
+The [archived workplan](_bk/Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md) and [historical execution sheet](_bk/Round_9/EXECUTION_COMMANDS.md) preserve the bounded study. Four primary trajectories reached 500 cumulative epochs and the independent-seed pair reached 300. The charge is 63.0986 GPU-hours and 2,423 additional epoch exposures, within the 72-hour and 2,630-exposure limits. TEST stayed locked; no 5,000-epoch run was launched or queued.
+
+The [final report](../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md) selects static BaseShape at 300 for PH-focused research, with about 13% PH fair-score gains and all five field point limits satisfied in both seeds. Progressive budgeting remains optional for reduced early drift. Position, Scale and task costs prevent a broad conditional-distribution or SOURCE-replacement claim. The [tested follow-up commands](../../_Reports/Coherence_Adaptive_Repair/Round_9/EXECUTION_COMMANDS.md) and prepared configurations require separate authorization for new learning.
 
 ## Round 8 closed execution
 

@@ -1,5 +1,14 @@
 # Coherence Adaptive Repair: source identity index
 
+## Round 9 frozen source and archived reading copy
+
+Round 9 is closed. Its original two reading documents were copied and hash-verified into the local DATA2 campaign `operations/Plan_Archive_Round9_v1/source_copy/` before relocation to `_bk/Round_9/`. The operation's `relocation_map.json` records original and archived paths and hashes. The workplan is byte-identical; only the historical execution sheet's actual relative policy link was rebased by one level. Scientific prose, command fences and literal historical paths remain unchanged. The [final report](../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md) records the disposition separately.
+
+| Archived reading file | Frozen source SHA-256 |
+| --- | --- |
+| [_bk/Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md](_bk/Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md) | `84f8b80db1f1c9d22897065b0dde4a1b90699428b8b43e803be9116d23dfc8f4` |
+| [_bk/Round_9/EXECUTION_COMMANDS.md](_bk/Round_9/EXECUTION_COMMANDS.md) | `7448dd7e55a4e5116eec5208c733e1e2eccc77b10995df7f5c33ee05a6f5d0cb` |
+
 ## Round 8 frozen source and archived reading copy
 
 The closed Round 8 reading files below map from the former `Round_8/` path to `_bk/Round_8/`, preserving the original relative file names. Their byte-identical originals and full source/reading-copy relocation map are preserved locally in the DATA2 campaign `operations/Plan_Archive_Round8_v1/`. The original planning prose and fenced historical commands remain unchanged; only actual relative Markdown destinations leaving the bundle are rebased. The scientific decision is recorded in the maintained navigation and final report, not substituted into the original plan.

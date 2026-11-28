@@ -2,6 +2,9 @@
 
 Reviewed publication snapshots preserve the reported findings and figures. Each evidence index identifies the immutable campaign sources and locally stored raw evidence. TEST remains locked as documented in each report.
 
+Round 9 selects static BaseShape at 300 epochs for PH-focused research, with about 13% PH fair-score gains and all field point limits satisfied in both seeds. Progressive budgeting reduces startup drift and remains optional. Position, Scale and task costs remain separate; this is not a general SOURCE-replacement result. All planned learning is closed within 63.0986 GPU-hours and 2,423 additional epoch exposures. Round 9 figures are PDF-only by explicit user instruction.
+
+- [Round 9: sustained PH refinement and protected startup fidelity](Round_9/ROUND9_REPORT.md) · [PDF](Round_9/report.pdf) · [tested commands](Round_9/EXECUTION_COMMANDS.md) · [evidence](Round_9/evidence/INDEX.md)
 - [Round 8: matched 100-epoch member-MSE and Shape review](Round_8/report.md) · [PDF](Round_8/report.pdf) · [evidence](Round_8/evidence/INDEX.md)
 - [Round 7: matched 100-epoch review and selected 500-epoch endpoint](Round_7/report.md) · [PDF](Round_7/report.pdf) · [evidence](Round_7/evidence/INDEX.md)
 - [Round 6 supplement: Scale alignment, matched100 review and selected225 endpoint](Round_6/Scale_Alignment_Followup/report.md) · [PDF](Round_6/Scale_Alignment_Followup/report.pdf) · [evidence](Round_6/Scale_Alignment_Followup/evidence/INDEX.md)

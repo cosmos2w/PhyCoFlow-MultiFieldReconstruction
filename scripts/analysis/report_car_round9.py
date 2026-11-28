@@ -69,7 +69,8 @@ def _endpoint_series(data, arm):
 
 def fidelity_figure(data, path):
     fields = data["validation"]["field_order"]
-    fig, axes = plt.subplots(len(fields), 1, figsize=(10, 2.0 * len(fields)), sharex=True, constrained_layout=True)
+    fig, axes = plt.subplots(len(fields), 1, figsize=(10, 2.0 * len(fields) + 1.2), sharex=True)
+    fig.subplots_adjust(left=.13, right=.97, bottom=.06, top=.87, hspace=.28)
     for index, field in enumerate(fields):
         ax = np.atleast_1d(axes)[index]
         for arm_index, arm in enumerate(_arms(data)):
@@ -83,14 +84,18 @@ def fidelity_figure(data, path):
         ax.axhline(1.1, color="#a33", linestyle="--", linewidth=.8)
         ax.axhline(1., color="0.55", linewidth=.7)
         ax.set_ylabel(f"{field}\nMSE / SOURCE")
-    np.atleast_1d(axes)[0].set_title("Matched VALIDATION100 member-MSE ratios; paired 95% intervals")
+    fig.suptitle("Matched VALIDATION100 member-MSE ratios; paired 95% intervals", y=.985)
     np.atleast_1d(axes)[-1].set_xlabel("Cumulative reporting epochs")
-    np.atleast_1d(axes)[0].legend(fontsize=7, ncol=2, frameon=False)
+    handles, labels = np.atleast_1d(axes)[0].get_legend_handles_labels()
+    fig.legend(handles, labels, fontsize=7, ncol=2, frameon=False, loc="upper center", bbox_to_anchor=(.5, .955))
     fig.savefig(path); plt.close(fig)
 
 
 def _ars_page(data, keys, title):
-    fig, axes = plt.subplots(len(keys), 3, figsize=(14, 3 * len(keys)), squeeze=False, sharex=True, constrained_layout=True)
+    height = 3 * len(keys) + 1
+    fig, axes = plt.subplots(len(keys), 3, figsize=(14, height), squeeze=False, sharex=True)
+    fig.subplots_adjust(left=.11, right=.985, bottom=.7 / height,
+                        top=1 - 1.7 / height, hspace=.42, wspace=.25)
     for row_index, (label, getter) in enumerate(keys):
         for column, term in enumerate(TERMS):
             ax = axes[row_index, column]
@@ -106,8 +111,10 @@ def _ars_page(data, keys, title):
             if column == 0: ax.set_ylabel(label + "\nΔ vs SOURCE")
             if row_index == 0: ax.set_title(term)
             if row_index == len(keys)-1: ax.set_xlabel("Cumulative reporting epochs")
-    axes[0, 0].legend(fontsize=7, frameon=False)
-    fig.suptitle(title)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, fontsize=7, ncol=2, frameon=False, loc="upper center",
+               bbox_to_anchor=(.5, 1 - .35 / height))
+    fig.suptitle(title, y=1 - .1 / height)
     return fig
 
 
@@ -257,7 +264,7 @@ def training_figure(data, path):
             axes[0, 1].set_title("Final-budget violation")
             axes[1, 0].set_title("Temporary control violation")
             axes[1, 1].set_title("PI multipliers")
-            axes[0, 0].legend(fontsize=7, ncol=3, frameon=False)
+            axes[0, 0].legend(fontsize=7, ncol=3, frameon=True, facecolor="white", framealpha=1.)
             probe = data["train64"]["arms"].get(arm)
             if probe:
                 for index, field in enumerate(history["fields"]):
@@ -277,7 +284,7 @@ def training_figure(data, path):
                     axes[3, 0].plot(ages, [row["scalars"].get(name, np.nan) for row in raw],
                                     color=line.get_color(), alpha=.22, linewidth=.7)
             axes[3, 0].set_title("Sampled family losses")
-            if axes[3, 0].lines: axes[3, 0].legend(fontsize=7, frameon=False)
+            if axes[3, 0].lines: axes[3, 0].legend(fontsize=7, frameon=True, facecolor="white", framealpha=1.)
             for name, values in trailing["sampled_components"].items():
                 if name.startswith("shape.") and name.endswith("/score/family_units"):
                     line = axes[3, 1].plot(ages, [np.nan if value is None else value for value in values],
@@ -285,11 +292,11 @@ def training_figure(data, path):
                     axes[3, 1].plot(ages, [(row["sampled_components"] or {}).get(name, np.nan) for row in raw],
                                     color=line.get_color(), alpha=.22, linewidth=.7)
             axes[3, 1].set_title("Sampled Shape components")
-            if axes[3, 1].lines: axes[3, 1].legend(fontsize=7, frameon=False)
+            if axes[3, 1].lines: axes[3, 1].legend(fontsize=7, frameon=True, facecolor="white", framealpha=1.)
             else: axes[3, 1].text(.5, .5, "No saved component prefix", ha="center", transform=axes[3, 1].transAxes)
             axes[3, 0].set_xlabel("Cumulative reporting epochs")
             axes[3, 1].set_xlabel("Cumulative reporting epochs")
-            fig.suptitle(f"{arm}: raw epochs faint; causal 50-epoch means solid")
+            fig.suptitle(f"{arm}\nRisk/loss: raw epochs faint, causal 50-epoch means solid; PI filter/LR: raw epoch means")
             pdf.savefig(fig); plt.close(fig)
             if trailing["sampled_components"]:
                 fig, axes = plt.subplots(3, 3, figsize=(15, 10), sharex=True, constrained_layout=True)
@@ -307,7 +314,7 @@ def training_figure(data, path):
                                     color=line.get_color(), alpha=.2, linewidth=.6)
                         if row_index == 0:
                             ax.set_title(group.rstrip(".").title())
-                            if names: ax.legend(fontsize=6, frameon=False)
+                            if names: ax.legend(fontsize=6, frameon=True, facecolor="white", framealpha=1.)
                         if column == 0: ax.set_ylabel(term.title())
                         if row_index == 2: ax.set_xlabel("Cumulative reporting epochs")
                 fig.suptitle(f"{arm}: sampled component A/R/S in family units; raw faint, trailing means solid")
@@ -333,7 +340,7 @@ def training_figure(data, path):
         if values:
             ax.barh(labels, values, color="#4f7792", xerr=[np.asarray(values)-lower, np.asarray(upper)-values],
                     error_kw={"capsize": 3})
-            ax.set_xlabel("Hours; whiskers show occupation bounds. Scopes overlap; do not add CPU to GPU wall.")
+            ax.set_xlabel("Hours; whiskers show occupation bounds.\nScopes overlap; do not add CPU to GPU wall.", fontsize=8)
         else:
             ax.text(.5, .5, "Cost records unavailable", ha="center", va="center", transform=ax.transAxes)
         ax.set_title("Recorded computation scope")
@@ -547,7 +554,7 @@ def report_text(data, figure_paths, narrative=None):
         "Fieldwise SOURCE-relative member MSE at matched endpoint ages, with paired condition intervals.",
         "PH self/mutual and position attraction, separation and fair-score changes from SOURCE, followed by unoptimized cross-field correlation-error changes and the PH self/mutual finite/essential leaves.",
         "State and complete expanded Scale attraction, separation and fair-score changes from SOURCE, followed by nonadditive State marginal/mixed views and raw normalized Scale blocks with fixed aggregate factors.",
-        "Sampled training histories, PI feedback and actual learning rate; faint raw epochs and causal 50-epoch means are distinct from held-out metrics. The final page separates GPU occupation and CPU work.",
+        "Sampled training risk/loss panels distinguish faint raw epochs and causal 50-epoch means; PI-filter and learning-rate panels show raw epoch means. These are distinct from held-out metrics. The final page separates GPU occupation and CPU work.",
         "SOURCE-selected representative and difficult native-field examples at one common age. Each reconstructed J4 ensemble-mean panel reports physically weighted RMSE against the displayed reference. Fieldwise color limits use reference and SOURCE values, with shared numerical colorbars; candidate values outside that range saturate. Coordinates are stretched for readability. Errors and values use dataset units; physical unit metadata are unavailable where the inherited unit is unknown. These ensemble-mean errors differ from the primary member-MSE budget.",
     ]
     for index, (path, caption) in enumerate(zip(figure_paths, captions, strict=True), 1):
@@ -582,15 +589,23 @@ def render(readout_path, output, *, narrative=None):
 def _typesetting_markdown(text):
     """Allocate table width to the complete arm names without changing values."""
     lines = []
+    header = []
     for line in text.splitlines(keepends=True):
         stripped = line.strip()
         if stripped.startswith("|") and stripped.endswith("|"):
             cells = [part.strip() for part in stripped[1:-1].split("|")]
             if len(cells) >= 3 and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
-                widths = [24, 6] + [14] * (len(cells) - 2)
+                if header == ["Outcome", "Measured finding", "Decision"]:
+                    widths = [14, 49, 37]
+                elif header and header[0] == "Selected static BaseShape":
+                    widths = [22, 48, 15, 15]
+                else:
+                    widths = [24, 6] + [14] * (len(cells) - 2)
                 cells = [(":" if cell.startswith(":") else "") + "-" * width
                          + (":" if cell.endswith(":") else "") for cell, width in zip(cells, widths, strict=True)]
                 line = "|" + "|".join(cells) + "|\n"
+            else:
+                header = cells
         lines.append(line)
     return "".join(lines)
 

@@ -1,0 +1,88 @@
+{
+  "schema": "car_round9_final_commands_cpu_verification_v1",
+  "status": "completed",
+  "created_utc": "2026-11-28T15:11:04.813092+00:00",
+  "draft": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/reports/Final_Commands_Draft_v1/EXECUTION_COMMANDS.md",
+    "sha256": "fc5d7577bcd3fcdce3de8d17d9e751771094c4025e716c189c97f677f36480b3"
+  },
+  "qualification_request": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/operations/Selected_StaticBudget_BaseShape_Recovery_v2_launch_request.json",
+    "sha256": "c9cb2bcf737deeec809b73ba6233342744af3d339bb8f9b5c77fcd905954a14e"
+  },
+  "qualification_helper": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/operations/code/0e8f868e36b878087cc2282681b3a2f30292e364ca9503f0a82a78f1b67e1d25/scripts/qualification/car_round9_production_resume.py",
+    "sha256": "7e2735e95b9086cb8422e1f52ccfbe3d58432e5396040202827e83cbae612e70"
+  },
+  "historical_cached_review_command": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/AllSix_Final_Review_v1/build_all_six.sh",
+    "sha256": "b1ed4a684c07f020bb6abcb94af20b90105f37a4ec4d939d865e43d60d943468"
+  },
+  "configs": {
+    "StaticBudget_BaseShape_Epoch300.yaml": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/configs/followup/StaticBudget_BaseShape_Epoch300.yaml",
+      "sha256": "06b3eed74046a7ddc37f18aba54ef596581214c75a79c1a327e848f1bdd9c7ac"
+    },
+    "ProgressiveBudget_BaseShape_Epoch300_Optional.yaml": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/configs/followup/ProgressiveBudget_BaseShape_Epoch300_Optional.yaml",
+      "sha256": "065c88c61b33071deafdd9826022c730ccbb82345bee4cf47422264adc6e5b0d"
+    },
+    "StaticBudget_BaseShape_Epoch5000_UNEXECUTED.yaml": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/configs/followup/StaticBudget_BaseShape_Epoch5000_UNEXECUTED.yaml",
+      "sha256": "f23e768e8a9d6026364170ed1378862c944170eba2cbcd2648ac921dcb486349"
+    }
+  },
+  "current_cli": {
+    "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/src/phycoflow_reconstruction/cli.py",
+    "sha256": "40932d151188fd3c53a06cb79a9438bbbc6a72eb04ce09bd32674e318ae18bca"
+  },
+  "frozen_qualification_cli": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/operations/code/0e8f868e36b878087cc2282681b3a2f30292e364ca9503f0a82a78f1b67e1d25/src/phycoflow_reconstruction/cli.py",
+    "sha256": "4c62f843884b17cccad63851b93d4c306723f931322e76afcd223c1b4ee32dce"
+  },
+  "current_trainer": {
+    "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/src/phycoflow_reconstruction/training/post_training.py",
+    "sha256": "8c912ff15de3fba043c78e2a28183fccead677859e2f1488320fbb7f06ef7cf2"
+  },
+  "frozen_qualification_trainer": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/operations/code/0e8f868e36b878087cc2282681b3a2f30292e364ca9503f0a82a78f1b67e1d25/src/phycoflow_reconstruction/training/post_training.py",
+    "sha256": "8c912ff15de3fba043c78e2a28183fccead677859e2f1488320fbb7f06ef7cf2"
+  },
+  "v1_parser_failure_log": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/operations/Selected_StaticBudget_BaseShape_Recovery_v1.launch.log",
+    "sha256": "3b05133416391fc17dd7dc066d899d4a596f83299f2e2a51bb86aec06d9bc718"
+  },
+  "loader_check_log": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/reports/Final_Commands_Draft_v1/loader_check.log",
+    "sha256": "799ca1e5951f6f7e01e54fbf35b1abbeb5c826a3c6e1b3dec8942b1cf97f878b"
+  },
+  "cli_help_log": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/reports/Final_Commands_Draft_v1/cli_help.log",
+    "sha256": "dd56ad6fc0be48fb94241b1ab972fdfe12851739647d97facd32eecf5e50b0c0"
+  },
+  "cli_forwarding_tests_log": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/reports/Final_Commands_Draft_v1/cli_forwarding_tests.log",
+    "sha256": "4d2df7a96ce4a667da3ccf295f2d16c728a65ed0e861a3baa919f7bb469b02b5"
+  },
+  "checks": {
+    "bash_block_count": 5,
+    "bash_syntax_all_passed": true,
+    "qualification_argv_matches_request_after_path_and_python_normalization": true,
+    "qualification_environment_matches_request": true,
+    "archived_cached_review_script_matches_actual_run_bytes": true,
+    "generic_cli_flags_and_5_forwarding_tests_passed": true,
+    "three_actual_configs_match_generic_loader": true,
+    "selected_config_matches_qualification_request": true,
+    "trainer_source_matches_frozen_qualification": true,
+    "case_cli_capture_forwarding_is_later_than_frozen_cli": true,
+    "no_5000_launch_command": true,
+    "data2_caches_or_task_owned_tmp_only": true,
+    "no_training_or_gpu_launched_by_this_check": true
+  },
+  "publication": {
+    "future_flat_config_directory": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/configs",
+    "requires_identical_ordinary_file_copies_before_execution": true,
+    "currently_exists": false
+  },
+  "notes": "The saved launch request is not a qualification outcome; follow the separate qualification receipt. No live qualification state was read."
+}

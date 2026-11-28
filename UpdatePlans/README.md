@@ -6,10 +6,10 @@ Use this index for current reading; historical source locations are provenance r
 | --- | --- |
 | Plans and handoffs | [Plan library](_Plans/README.md) |
 | Reports and figures | [Report library](_Reports/README.md) |
-| Active Adaptive Repair study | [Round 9 workplan](_Plans/Coherence_Adaptive_Repair/Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md) and [execution commands](_Plans/Coherence_Adaptive_Repair/Round_9/EXECUTION_COMMANDS.md); bounded study in progress, TEST locked |
-| Completed Adaptive Repair plan | [Round 8: coherent fidelity and spatial observations](_Plans/Coherence_Adaptive_Repair/_bk/Round_8/WORKPLAN.md), closed at the matched 100-epoch review |
-| Latest completed execution | [Round 8: matched member-MSE/Shape review](_Plans/Coherence_Adaptive_Repair/_bk/Round_8/WORKPLAN.md); both arms closed at epoch 100 and SOURCE/C8 was retained. [Round 7](_Plans/Coherence_Adaptive_Repair/_bk/Round_7/WORKPLAN.md) remains closed. |
-| Adaptive Repair publication | [Round 8 report](_Reports/Coherence_Adaptive_Repair/Round_8/report.md); [Round 7 report](_Reports/Coherence_Adaptive_Repair/Round_7/report.md); [Round 6 Scale alignment supplement](_Reports/Coherence_Adaptive_Repair/Round_6/Scale_Alignment_Followup/report.md) |
+| Latest Adaptive Repair result | [Round 9 report](_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md): static BaseShape at 300 epochs is selected for PH-focused research; progressive budgeting remains an optional startup safeguard. |
+| Completed Adaptive Repair plan | [Round 9 archived workplan](_Plans/Coherence_Adaptive_Repair/_bk/Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md), four primary trajectories complete at 500 epochs and the independent-seed pair at 300 |
+| Tested follow-up preparation | [Round 9 execution commands and configurations](_Reports/Coherence_Adaptive_Repair/Round_9/EXECUTION_COMMANDS.md); no 5,000-epoch run launched or queued, TEST locked |
+| Adaptive Repair publication | [Round 9 PDF](_Reports/Coherence_Adaptive_Repair/Round_9/report.pdf); [Round 8 report](_Reports/Coherence_Adaptive_Repair/Round_8/report.md); [all rounds](_Reports/Coherence_Adaptive_Repair/README.md) |
 | Project organization outcome | [Migration and management report](_Reports/Project_Organization/report.md) |
 | Storage ownership and physical map | [Storage map](../docs/Storage_Map.md) |
 | Authoritative management rules | [Experiment artifacts](../docs/Experiment_Artifacts.md) |
