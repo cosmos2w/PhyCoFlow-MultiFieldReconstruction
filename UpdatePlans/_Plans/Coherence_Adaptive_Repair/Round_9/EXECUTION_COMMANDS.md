@@ -84,32 +84,34 @@ tmux new-session -d -s phycoflow_r9_static_spatial_resume -e "PATH=$PATH" -c "$P
 
 The trajectory runs the fixed TRAIN64 field probe at epochs 25, 50, 75 and 100 and every 50 epochs thereafter. The historical BaseShape age-100 probe reuses the shared baseline only if checkpoint, saved configuration and matched bindings agree exactly; otherwise it runs the probe. It assesses the matched VALIDATION100/J4 endpoints at ages 100, 200, 300, 400 and 500, reuses the historical control's age-100 validation, and runs the terminal tasks from cached predictions. The second-seed pair follows the same cadence through age 300 and runs its task readout there. There is one writer per arm, including across devices.
 
-For ongoing monitoring, follow the [mandatory monitoring policy](../../../../AGENTS.md). The saved handoff `operations/Execution_Handoff_SpatialPhase_v7.json` records `round9_monitor` using `gpt-6-luna` with low reasoning and push notifications. On November 28 it schedules the static resume startup check at 05:15 UTC, completion around 06:16 UTC and the hard lease end around 07:12 UTC if needed; the progressive owned-lease end check is around 05:29 UTC. These are scheduled checks and estimates, not live status. Consult delegated notifications and do not poll per epoch. If a main lease ends before its endpoint, use an ordinary bounded stopped-receipt continuation.
+For ongoing monitoring, follow the [mandatory monitoring policy](../../../../AGENTS.md). The saved handoff `operations/Execution_Handoff_SpatialPhase_v8.json` records `round9_monitor` using `gpt-6-luna` with low reasoning and push notifications. On November 28 it schedules the progressive resume startup check at 05:34 UTC, completion around 06:12 UTC and the hard lease end around 07:31 UTC if needed; the static resume completion check is around 06:16 UTC. These are scheduled checks and estimates, not live status. Consult delegated notifications and do not poll per epoch. If a main lease ends before its endpoint, use an ordinary bounded stopped-receipt continuation.
 
 To request a graceful stop, send Ctrl-C to the selected tmux session. The lease forwards the signal and waits for its child to finish saving; the available cleanup grace is inside its granted time. Wait for the delegated monitor to report completion before resuming, and keep the receipt and saved checkpoint.
 
 ```bash
-tmux send-keys -t phycoflow_r9_progressive_spatial C-c
+tmux send-keys -t phycoflow_r9_progressive_spatial_resume C-c
 ```
 
-For a stopped trajectory, resume from its receipt with a fresh execution name and an exposure reservation covering the remaining epochs. The example below is syntax-checked only. The receipt binds the saved checkpoint and any unfinished probe, bank generation, scoring or terminal task. Active leases reserve their full exposure; after exit, a verified saved-step chain is charged for actual progress, while unknown progress retains the full reservation. Failed or replayed updates remain charged. Check the remaining budget before choosing the new reservation. If two consecutive fixed-panel field checks triggered the emergency review, provide a review JSON with `continue`, `reason` and `test_locked` before resuming.
+For a stopped trajectory, resume from its receipt with a fresh execution name and an exposure reservation covering the remaining epochs. The receipt binds the saved checkpoint and any unfinished probe, bank generation, scoring or terminal task. Active leases reserve their full exposure; after exit, a verified saved-step chain is charged for actual progress, while unknown progress retains the full reservation. Failed or replayed updates remain charged. Check the remaining budget before choosing the new reservation. If two consecutive fixed-panel field checks triggered the emergency review, provide a review JSON with `continue`, `reason` and `test_locked` before resuming.
+
+The initial Progressive SpatialShape lease reached its time limit and its attempt was preserved. Its closed lease occupied 48,329.6136 seconds and charged 483.8333 additional epoch exposures. On November 28 at 05:30:37 UTC, `ProgressiveSpatialResume_v1` was launched on the GPU0 runtime from the stopped `ProgressiveSpatialMain_v1` receipt, continuing the saved state and configuration to the same cumulative age-500 target. Its starting step was 5,806, or 483.8333 reporting epochs; 16.1667 actual epochs remained within a 17-exposure, 7,200-second reservation. The saved launch request is `operations/ProgressiveBudget_SpatialShape_ProgressiveSpatialResume_v1_launch_request.json`.
+
+The preserved prior receipt has SHA-256 `40afaec1dcbc4aa2b2ebc01739ae4afda20468dcc2df8767d2512a87fc92feb0`. Its stopped training result binds the immutable `$ROUND9/runs/formal/ProgressiveBudget_SpatialShape/20261127T160038Z_8e94db45/checkpoints/round9_paused_00d8f52f5fb2b464_step_00005806_rolling.pt` to SHA-256 `51e7d073ec24f9f9e818789a91b9be523477ddc2fab8fe24fd3b266d405179a3`. The launch request records that same digest for the then-current `checkpoints/last.pt`; the rolling file can advance during continuation. The following is the recorded command and must not be rerun.
 
 ```bash
-ROUND9_REMAINING_EPOCHS=200
 tmux new-session -d -s phycoflow_r9_progressive_spatial_resume -e "PATH=$PATH" -c "$PWD" \
   env CAR_REPO_ROOT="$PWD" CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
   python "$ROUND9_CODE/scripts/posttraining/lease_car_round9.py" \
   --campaign "$ROUND9" --runtime "$ROUND9/operations/runtime_gpu0.json" \
-  --phase learning --label ProgressiveBudget_SpatialShape_Resume --max-seconds 21000 \
-  --epoch-exposures "$ROUND9_REMAINING_EPOCHS" \
+  --phase learning --label ProgressiveBudget_SpatialShape_Resume --max-seconds 7200 --epoch-exposures 17 \
   --exposure-receipt "$ROUND9/operations/trajectories/ProgressiveBudget_SpatialShape/ProgressiveSpatialResume_v1/receipt.json" -- \
   python "$ROUND9_CODE/scripts/posttraining/run_car_round9.py" trajectory \
   --campaign "$ROUND9" --arm ProgressiveBudget_SpatialShape --stop-epoch 500 \
-  --continue-from "$ROUND9/operations/trajectories/ProgressiveBudget_SpatialShape/ProgressiveSpatialMain_v1/receipt.json" \
-  --source-baseline "$ROUND9_BASELINE" --name ProgressiveSpatialResume_v1
+  --source-baseline "$ROUND9_BASELINE" --name ProgressiveSpatialResume_v1 \
+  --continue-from "$ROUND9/operations/trajectories/ProgressiveBudget_SpatialShape/ProgressiveSpatialMain_v1/receipt.json"
 ```
 
-The remaining-epoch number above is a hypothetical example if Progressive SpatialShape stops at age 300; set it from the actual saved trajectory receipt after stopping. To continue after an emergency review, add `--review-decision "$ROUND9/operations/field_review.json"` to the trajectory command.
+To continue after an emergency review, add `--review-decision "$ROUND9/operations/field_review.json"` to the trajectory command.
 
 Cached evaluation can be checked again without model inference. For example, after the Progressive BaseShape age-100 bank exists:
 
