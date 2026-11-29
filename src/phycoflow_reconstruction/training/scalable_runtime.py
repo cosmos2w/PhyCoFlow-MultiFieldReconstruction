@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+from copy import deepcopy
 from collections.abc import Mapping
 from time import perf_counter
 
@@ -38,6 +39,7 @@ class ScalableRuntime:
         condition_query_groups=1,
         scale_objective="composite",
         scale_joint_kappa=1.0,
+        shape_mixture=None,
     ):
         validate_scalable_artifacts(artifacts, expected_provenance)
         if scoring_mode not in {"conditional", "deterministic"}:
@@ -49,6 +51,7 @@ class ScalableRuntime:
             raise ValueError("Scale joint kappa must be positive and finite")
         self.scale_objective = scale_objective
         self.scale_joint_kappa = float(scale_joint_kappa)
+        self.shape_mixture = deepcopy(shape_mixture)
         self.core_only = bool(core_only)
         if allocation_mode not in {None, "uniform", "qualified_fixed"} or isinstance(uniform_epochs, bool) or not isinstance(uniform_epochs, int) or uniform_epochs < 0:
             raise ValueError("invalid fixed-target allocation mode or initial uniform horizon")
@@ -95,6 +98,12 @@ class ScalableRuntime:
             raise ValueError("Shape artifact TRAIN/SOURCE identity mismatch")
         self.families = families
         self.adapter = ScalableQueryAdapter(families, artifacts["shape_artifact"])
+        if self.shape_mixture is not None:
+            from ..coherence.shape_compute import resolve_shape_mixture
+
+            mixture = resolve_shape_mixture(self.shape_mixture, step=0, steps_per_epoch=steps_per_epoch)
+            if mixture["location_coefficient"] > 0 and self.adapter.shape.position is None:
+                raise ValueError("Shape mixture requires a fitted positional observer")
         self.bank = None if self.core_only else artifacts.get("adaptive_bank")
         if self.scale_objective == "joint_anchor" and self.bank is None:
             raise ValueError("joint-anchor training requires the fixed adaptive bank and prefit")
@@ -282,6 +291,10 @@ class ScalableRuntime:
         coefficients = self.coefficients
         context = {**context, "scoring_mode": self.scoring_mode, "field_order": self.fields,
                    "score_all_conditional_draws": True}
+        if name == "topology" and self.shape_mixture is not None:
+            context.update(_shape_mixture=self.shape_mixture,
+                           _shape_reporting_step=self.step,
+                           _shape_steps_per_epoch=self.steps_per_epoch)
         if getattr(self, "capture_score_components", False):
             context["_capture_score_components"] = True
         if name == "topology" and getattr(self, "capture_shape_components", False):
@@ -539,6 +552,7 @@ class ScalableRuntime:
             "condition_query_groups": self.condition_query_groups,
             "scale_objective": self.scale_objective,
             "scale_joint_kappa": self.scale_joint_kappa,
+            **({"shape_mixture": deepcopy(self.shape_mixture)} if self.shape_mixture is not None else {}),
             "group_samplers": [sampler.state_dict() for sampler in self.group_samplers],
             "adaptive_bank_sha256": self.bank["sha256"] if self.bank is not None else None,
             "policy_seconds": self.policy_seconds,
@@ -565,6 +579,7 @@ class ScalableRuntime:
             or state.get("condition_query_groups", 1) != self.condition_query_groups
             or state.get("scale_objective", "composite") != self.scale_objective
             or state.get("scale_joint_kappa", 1.0) != self.scale_joint_kappa
+            or state.get("shape_mixture") != self.shape_mixture
             or state.get("adaptive_bank_sha256")
             != (self.bank["sha256"] if self.bank is not None else None)
         ):

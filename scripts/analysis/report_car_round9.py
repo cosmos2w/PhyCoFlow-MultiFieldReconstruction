@@ -181,7 +181,8 @@ def _scale_factors(data):
     return factors[0]
 
 
-def score_figures(data, morphology_path, state_scale_path):
+def score_figures(data, morphology_path, state_scale_path, *,
+                  correlation_colorbar_label="Change in mean absolute correlation error"):
     morphology = [
         ("PH self", lambda metrics: metrics["components"]["PH Shape components"]["self.total"]),
         ("PH mutual", lambda metrics: metrics["components"]["PH Shape components"]["mutual.total"]),
@@ -219,7 +220,7 @@ def score_figures(data, morphology_path, state_scale_path):
                 ax.set_title(arm)
                 ax.set_xticks(range(len(labels)), labels, rotation=35, ha="right")
                 ax.set_yticks(range(len(matrix)), [f"Band {index+1}" for index in range(len(matrix))])
-            fig.colorbar(panel, ax=axes[:, 0], label="Change in mean absolute correlation error")
+            fig.colorbar(panel, ax=axes[:, 0], label=correlation_colorbar_label)
             fig.suptitle(f"Unoptimized cross-field correlations at matched age {age}: candidate minus SOURCE")
             pdf.savefig(fig); plt.close(fig)
         fig = _component_page(data, "PH Shape components",
@@ -610,7 +611,7 @@ def _typesetting_markdown(text):
     return "".join(lines)
 
 
-def export_main_pdf(markdown, *, cache_dir):
+def export_main_pdf(markdown, *, cache_dir, typesetting_transform=None, markdown_format="markdown"):
     """Export the canonical report; keep linked PDF masters separate."""
     markdown = Path(markdown).resolve(strict=True)
     output = markdown.parent / "report.pdf"
@@ -645,10 +646,13 @@ def export_main_pdf(markdown, *, cache_dir):
     temporary_pdf = build / "report.pdf"
     typeset_source = build / "typeset_report.md"
     original_text = markdown.read_text()
-    typeset_source.write_text(_typesetting_markdown(original_text))
+    typeset_text = _typesetting_markdown(original_text)
+    if typesetting_transform is not None:
+        typeset_text = typesetting_transform(typeset_text)
+    typeset_source.write_text(typeset_text)
     heading = re.search(r"^#\s+(.+?)\s*$", original_text, re.MULTILINE)
     title = (heading.group(1) if heading else "Round 9") + " - main report"
-    command = ["pandoc", "--verbose", "--from=markdown", "--standalone", "--pdf-engine=pdflatex",
+    command = ["pandoc", "--verbose", f"--from={markdown_format}", "--standalone", "--pdf-engine=pdflatex",
                "--pdf-engine-opt=-halt-on-error", "--pdf-engine-opt=-interaction=nonstopmode",
                "--variable=classoption:landscape", "--variable=geometry:margin=12mm",
                "--variable=fontsize:10pt", "--variable=colorlinks", "--metadata", f"title-meta:{title}",

@@ -2,6 +2,8 @@
 
 The framework supports several opt-in ways to combine reconstruction fidelity and coherence objectives. This guide identifies the route boundaries and the portable Run 11f-style recipe; it makes no method-superiority or universal-fidelity claim. For measured outcomes, see [Posttraining results and protocol](Posttraining_Results.md), and for the detailed SOURCE-relative policy mathematics, see [Fidelity-budget post-training](Fidelity_Budget_Posttraining.md).
 
+For the recommended Scalable Anchored Coherence route, start with the [current profile guide](Scalable_Anchored_Coherence.md). Its `optimization.multitask.fidelity_budget.relative_increase: 0.10` sets the per-field TRAIN member-MSE allowance relative to SOURCE. This is separate from ConFIG's gradient aggregation. An optional PI controller determines how feedback responds, and an explicitly selected allowance schedule determines how the final tolerance is introduced; neither is enabled just by choosing 10%. See the [parameter roles and PI equations](Fidelity_Budget_Posttraining.md#allowance-pi-response-and-config-have-different-roles). The older Run 11f/endpoint-MSE examples in this guide retain their original 5% allowances and plain-dual settings. Do not mix their risk/reference definitions or gain settings with a current member-MSE/PI run. Online TRAIN feedback does not certify the separately evaluated VALIDATION limit.
+
 ## Choose a route
 
 | Route | Main selectors | What is combined |

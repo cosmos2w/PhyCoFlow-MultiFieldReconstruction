@@ -691,6 +691,9 @@ class TrainingMonitor:
         from .fidelity_history import render_fidelity_history
 
         render_fidelity_history(self.run_dir, pyplot=plt)
+        from .score_component_recording import render_score_component_history
+
+        render_score_component_history(self.run_dir, pyplot=plt)
 
     def _shown_loss_series(self, key: str) -> tuple[list[float], list[float]]:
         values = self._values[key]

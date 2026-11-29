@@ -1,5 +1,21 @@
 # Coherence Adaptive Repair: source identity index
 
+## Round 10 frozen source and archived reading copy
+
+The nine original Round 10 plan files, including the separate dual-1000 authorization, were preserved byte-for-byte in the DATA2 campaign `operations/Plan_Archive_Round10_1000_v1/source_copy/` before relocation from `Round_10/` to `_bk/Round_10/`. The operation’s `relocation_map.json` retains original literal paths and source/reading hashes. Reading copies rebase outgoing Markdown links and add dated-context notices; scientific prose, command text and literal historical paths are preserved.
+
+| Archived reading file | Frozen source SHA-256 |
+| --- | --- |
+| [_bk/Round_10/CONTINUATION_AUTHORIZATION_1000.md](_bk/Round_10/CONTINUATION_AUTHORIZATION_1000.md) | `06f65c360729015c43a70bd423d29f3e2c5467bb3dcd2e0faf5908f856dda53b` |
+| [_bk/Round_10/EXECUTION_PROMPT.md](_bk/Round_10/EXECUTION_PROMPT.md) | `a9eba197f55664cc1795828c45c28df7e5d7920a1acf40c4b1955f5ace19385f` |
+| [_bk/Round_10/README.md](_bk/Round_10/README.md) | `10ae251712564922323c2cff75d531a60beb33d8f3a48fea6096158f25e7880c` |
+| [_bk/Round_10/REVIEW_AND_DECISIONS.md](_bk/Round_10/REVIEW_AND_DECISIONS.md) | `01b7e6b18d5b6e6de9c53194ce4ff5b08a13e77656d3b5ce83c370569f9510de` |
+| [_bk/Round_10/WORKPLAN.md](_bk/Round_10/WORKPLAN.md) | `554481164ba3042dac6217d9396f2fad6ccec9299d5f47f635ee86b9801ca412` |
+| [_bk/Round_10/evidence/CONTROL_AND_FIDELITY_AUDIT.md](_bk/Round_10/evidence/CONTROL_AND_FIDELITY_AUDIT.md) | `a8aa3f7946a66d6e03deee4f44bba3124885e0e70f1d5181d08bc4d9bace1219` |
+| [_bk/Round_10/evidence/EVIDENCE_COST_AND_DESIGN_AUDIT.md](_bk/Round_10/evidence/EVIDENCE_COST_AND_DESIGN_AUDIT.md) | `7a873d8f673b6932b62c4ad0c699750082edccf6dfaafe510c5b4aaba55d051f` |
+| [_bk/Round_10/evidence/PLANNING_CHECKS.md](_bk/Round_10/evidence/PLANNING_CHECKS.md) | `6affed33b22eba6402350700dbedb528aea807c6e63c9849d4b155a26f2407f6` |
+| [_bk/Round_10/evidence/SPATIAL_AND_SCALE_AUDIT.md](_bk/Round_10/evidence/SPATIAL_AND_SCALE_AUDIT.md) | `de57e5fb0f4db7cf09d3fe1df75d9c688c5c98c5ee5fcfb0a16adda6f28a452f` |
+
 ## Round 9 frozen source and archived reading copy
 
 Round 9 is closed. Its original two reading documents were copied and hash-verified into the local DATA2 campaign `operations/Plan_Archive_Round9_v1/source_copy/` before relocation to `_bk/Round_9/`. The operation's `relocation_map.json` records original and archived paths and hashes. The workplan is byte-identical; only the historical execution sheet's actual relative policy link was rebased by one level. Scientific prose, command fences and literal historical paths remain unchanged. The [final report](../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md) records the disposition separately.

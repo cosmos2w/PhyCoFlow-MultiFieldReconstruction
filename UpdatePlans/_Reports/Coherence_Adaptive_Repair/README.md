@@ -2,8 +2,11 @@
 
 Reviewed publication snapshots preserve the reported findings and figures. Each evidence index identifies the immutable campaign sources and locally stored raw evidence. TEST remains locked as documented in each report.
 
+Round 10 completed both exact-state continuations to 1,000 epochs within 46.91758/64 occupied GPU-hours. Both endpoints pass the five VALIDATION point limits, but the measured PH, location, State/Scale and task tradeoff warrants no new long-training nomination. Retain SOURCE/C8 operationally and R9 static BaseShape300 for PH-focused research; existing static BaseShape500 remains an event-oriented alternative. The qualified schedule, Shape-mixture, recording and horizon-resume code is adopted separately.
+
 Round 9 selects static BaseShape at 300 epochs for PH-focused research, with about 13% PH fair-score gains and all field point limits satisfied in both seeds. Progressive budgeting reduces startup drift and remains optional. Position, Scale and task costs remain separate; this is not a general SOURCE-replacement result. All planned learning is closed within 63.0986 GPU-hours and 2,423 additional epoch exposures. Round 9 figures are PDF-only by explicit user instruction.
 
+- [Round 10: progressive fidelity and positional Shape through 1,000 epochs](Round_10/report.md) · [PDF](Round_10/report.pdf) · [supplementary PDF](Round_10/supplement.pdf) · [evidence and code](Round_10/Evidence_And_Code.md)
 - [Round 9: sustained PH refinement and protected startup fidelity](Round_9/ROUND9_REPORT.md) · [PDF](Round_9/report.pdf) · [tested commands](Round_9/EXECUTION_COMMANDS.md) · [evidence](Round_9/evidence/INDEX.md)
 - [Round 8: matched 100-epoch member-MSE and Shape review](Round_8/report.md) · [PDF](Round_8/report.pdf) · [evidence](Round_8/evidence/INDEX.md)
 - [Round 7: matched 100-epoch review and selected 500-epoch endpoint](Round_7/report.md) · [PDF](Round_7/report.pdf) · [evidence](Round_7/evidence/INDEX.md)

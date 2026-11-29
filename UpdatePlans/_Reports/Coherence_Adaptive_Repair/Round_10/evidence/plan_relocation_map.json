@@ -1,0 +1,310 @@
+{
+  "schema": "car_round10_1000_plan_reading_relocation_v1",
+  "status": "prepared; not installed",
+  "source_repository_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10",
+  "future_reading_repository_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_10",
+  "source_snapshot_campaign_path": "operations/Plan_Archive_Round10_1000_v1/source_copy",
+  "staged_reading_campaign_path": "operations/Plan_Archive_Round10_1000_v1/reading_copy",
+  "superseded_500_staging": "operations/Plan_Archive_Round10_v1/",
+  "file_count": 9,
+  "files": [
+    {
+      "relative_path": "CONTINUATION_AUTHORIZATION_1000.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/CONTINUATION_AUTHORIZATION_1000.md",
+      "sha256": "06f65c360729015c43a70bd423d29f3e2c5467bb3dcd2e0faf5908f856dda53b",
+      "bytes": 3276,
+      "reading_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_10/CONTINUATION_AUTHORIZATION_1000.md",
+      "reading_sha256": "736d255a0876060d1f5ce6c77e2293ff8a4969fcfc99650a7771aea22a012305",
+      "reading_bytes": 3550,
+      "rebased_links": [
+        {
+          "file": "CONTINUATION_AUTHORIZATION_1000.md",
+          "old_destination": "../../../../AGENTS.md",
+          "new_destination": "../../../../../AGENTS.md",
+          "normalized_original_target": "AGENTS.md",
+          "normalized_future_target": "AGENTS.md"
+        }
+      ],
+      "archive_context_added": true,
+      "reverse_navigation_reconstructs_source": true
+    },
+    {
+      "relative_path": "EXECUTION_PROMPT.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/EXECUTION_PROMPT.md",
+      "sha256": "a9eba197f55664cc1795828c45c28df7e5d7920a1acf40c4b1955f5ace19385f",
+      "bytes": 1056,
+      "reading_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_10/EXECUTION_PROMPT.md",
+      "reading_sha256": "a9eba197f55664cc1795828c45c28df7e5d7920a1acf40c4b1955f5ace19385f",
+      "reading_bytes": 1056,
+      "rebased_links": [],
+      "archive_context_added": false,
+      "reverse_navigation_reconstructs_source": true
+    },
+    {
+      "relative_path": "README.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/README.md",
+      "sha256": "10ae251712564922323c2cff75d531a60beb33d8f3a48fea6096158f25e7880c",
+      "bytes": 3056,
+      "reading_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_10/README.md",
+      "reading_sha256": "f7cd1e06371aa1630282f56ed555e275461873346f6e5e9ae06f866cb39b539e",
+      "reading_bytes": 3419,
+      "rebased_links": [
+        {
+          "file": "README.md",
+          "old_destination": "../../../_Reports/Coherence_Adaptive_Repair/Round_8/report.md",
+          "new_destination": "../../../../_Reports/Coherence_Adaptive_Repair/Round_8/report.md",
+          "normalized_original_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_8/report.md",
+          "normalized_future_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_8/report.md"
+        },
+        {
+          "file": "README.md",
+          "old_destination": "../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "new_destination": "../../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "normalized_original_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "normalized_future_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md"
+        },
+        {
+          "file": "README.md",
+          "old_destination": "../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_DIAGNOSIS.md",
+          "new_destination": "../../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_DIAGNOSIS.md",
+          "normalized_original_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_DIAGNOSIS.md",
+          "normalized_future_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_DIAGNOSIS.md"
+        },
+        {
+          "file": "README.md",
+          "old_destination": "../_bk/Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md",
+          "new_destination": "../Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md",
+          "normalized_original_target": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md",
+          "normalized_future_target": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md"
+        }
+      ],
+      "archive_context_added": true,
+      "reverse_navigation_reconstructs_source": true
+    },
+    {
+      "relative_path": "REVIEW_AND_DECISIONS.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/REVIEW_AND_DECISIONS.md",
+      "sha256": "01b7e6b18d5b6e6de9c53194ce4ff5b08a13e77656d3b5ce83c370569f9510de",
+      "bytes": 16865,
+      "reading_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_10/REVIEW_AND_DECISIONS.md",
+      "reading_sha256": "2b782d9dd1863da53c5386fee4d704c863a6dac0db359795d4d018ab39cb2ee2",
+      "reading_bytes": 16868,
+      "rebased_links": [
+        {
+          "file": "REVIEW_AND_DECISIONS.md",
+          "old_destination": "../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "new_destination": "../../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "normalized_original_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "normalized_future_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md"
+        }
+      ],
+      "archive_context_added": false,
+      "reverse_navigation_reconstructs_source": true
+    },
+    {
+      "relative_path": "WORKPLAN.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/WORKPLAN.md",
+      "sha256": "554481164ba3042dac6217d9396f2fad6ccec9299d5f47f635ee86b9801ca412",
+      "bytes": 30705,
+      "reading_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_10/WORKPLAN.md",
+      "reading_sha256": "d718294257ddac38f035a61abd17fbb4a6f3720268b7d6479d78e977b7e89f84",
+      "reading_bytes": 30711,
+      "rebased_links": [
+        {
+          "file": "WORKPLAN.md",
+          "old_destination": "../../../../AGENTS.md",
+          "new_destination": "../../../../../AGENTS.md",
+          "normalized_original_target": "AGENTS.md",
+          "normalized_future_target": "AGENTS.md"
+        },
+        {
+          "file": "WORKPLAN.md",
+          "old_destination": "../../../../docs/Experiment_Artifacts.md",
+          "new_destination": "../../../../../docs/Experiment_Artifacts.md",
+          "normalized_original_target": "docs/Experiment_Artifacts.md",
+          "normalized_future_target": "docs/Experiment_Artifacts.md"
+        }
+      ],
+      "archive_context_added": false,
+      "reverse_navigation_reconstructs_source": true
+    },
+    {
+      "relative_path": "evidence/CONTROL_AND_FIDELITY_AUDIT.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/evidence/CONTROL_AND_FIDELITY_AUDIT.md",
+      "sha256": "a8aa3f7946a66d6e03deee4f44bba3124885e0e70f1d5181d08bc4d9bace1219",
+      "bytes": 20150,
+      "reading_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_10/evidence/CONTROL_AND_FIDELITY_AUDIT.md",
+      "reading_sha256": "31c24e5219784f1ec3cd5ec4595e81deb2b130beb2d609b24dbb9ee0bded4eb5",
+      "reading_bytes": 20155,
+      "rebased_links": [
+        {
+          "file": "evidence/CONTROL_AND_FIDELITY_AUDIT.md",
+          "old_destination": "../../_bk/Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md",
+          "new_destination": "../../Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md",
+          "normalized_original_target": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md",
+          "normalized_future_target": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md"
+        },
+        {
+          "file": "evidence/CONTROL_AND_FIDELITY_AUDIT.md",
+          "old_destination": "../../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "new_destination": "../../../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "normalized_original_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "normalized_future_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md"
+        },
+        {
+          "file": "evidence/CONTROL_AND_FIDELITY_AUDIT.md",
+          "old_destination": "../../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_DIAGNOSIS.md",
+          "new_destination": "../../../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_DIAGNOSIS.md",
+          "normalized_original_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_DIAGNOSIS.md",
+          "normalized_future_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_DIAGNOSIS.md"
+        },
+        {
+          "file": "evidence/CONTROL_AND_FIDELITY_AUDIT.md",
+          "old_destination": "../../../../../AGENTS.md",
+          "new_destination": "../../../../../../AGENTS.md",
+          "normalized_original_target": "AGENTS.md",
+          "normalized_future_target": "AGENTS.md"
+        }
+      ],
+      "archive_context_added": false,
+      "reverse_navigation_reconstructs_source": true
+    },
+    {
+      "relative_path": "evidence/EVIDENCE_COST_AND_DESIGN_AUDIT.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/evidence/EVIDENCE_COST_AND_DESIGN_AUDIT.md",
+      "sha256": "7a873d8f673b6932b62c4ad0c699750082edccf6dfaafe510c5b4aaba55d051f",
+      "bytes": 35225,
+      "reading_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_10/evidence/EVIDENCE_COST_AND_DESIGN_AUDIT.md",
+      "reading_sha256": "7a873d8f673b6932b62c4ad0c699750082edccf6dfaafe510c5b4aaba55d051f",
+      "reading_bytes": 35225,
+      "rebased_links": [],
+      "archive_context_added": false,
+      "reverse_navigation_reconstructs_source": true
+    },
+    {
+      "relative_path": "evidence/PLANNING_CHECKS.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/evidence/PLANNING_CHECKS.md",
+      "sha256": "6affed33b22eba6402350700dbedb528aea807c6e63c9849d4b155a26f2407f6",
+      "bytes": 3859,
+      "reading_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_10/evidence/PLANNING_CHECKS.md",
+      "reading_sha256": "6affed33b22eba6402350700dbedb528aea807c6e63c9849d4b155a26f2407f6",
+      "reading_bytes": 3859,
+      "rebased_links": [],
+      "archive_context_added": false,
+      "reverse_navigation_reconstructs_source": true
+    },
+    {
+      "relative_path": "evidence/SPATIAL_AND_SCALE_AUDIT.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/evidence/SPATIAL_AND_SCALE_AUDIT.md",
+      "sha256": "de57e5fb0f4db7cf09d3fe1df75d9c688c5c98c5ee5fcfb0a16adda6f28a452f",
+      "bytes": 27547,
+      "reading_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_10/evidence/SPATIAL_AND_SCALE_AUDIT.md",
+      "reading_sha256": "c6593d19d8a03a7bcad696cd50fa71abecb7913911095a3c833a0ad1ccfc4126",
+      "reading_bytes": 27565,
+      "rebased_links": [
+        {
+          "file": "evidence/SPATIAL_AND_SCALE_AUDIT.md",
+          "old_destination": "../../../../_Reports/Coherence_Adaptive_Repair/Round_8/report.md",
+          "new_destination": "../../../../../_Reports/Coherence_Adaptive_Repair/Round_8/report.md",
+          "normalized_original_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_8/report.md",
+          "normalized_future_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_8/report.md"
+        },
+        {
+          "file": "evidence/SPATIAL_AND_SCALE_AUDIT.md",
+          "old_destination": "../../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "new_destination": "../../../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "normalized_original_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md",
+          "normalized_future_target": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md"
+        },
+        {
+          "file": "evidence/SPATIAL_AND_SCALE_AUDIT.md",
+          "old_destination": "../../../../../src/phycoflow_reconstruction/coherence/query_runtime.py",
+          "new_destination": "../../../../../../src/phycoflow_reconstruction/coherence/query_runtime.py",
+          "normalized_original_target": "src/phycoflow_reconstruction/coherence/query_runtime.py",
+          "normalized_future_target": "src/phycoflow_reconstruction/coherence/query_runtime.py"
+        },
+        {
+          "file": "evidence/SPATIAL_AND_SCALE_AUDIT.md",
+          "old_destination": "../../../../../src/phycoflow_reconstruction/coherence/shape_compute.py",
+          "new_destination": "../../../../../../src/phycoflow_reconstruction/coherence/shape_compute.py",
+          "normalized_original_target": "src/phycoflow_reconstruction/coherence/shape_compute.py",
+          "normalized_future_target": "src/phycoflow_reconstruction/coherence/shape_compute.py"
+        },
+        {
+          "file": "evidence/SPATIAL_AND_SCALE_AUDIT.md",
+          "old_destination": "../../../../../src/phycoflow_reconstruction/coherence/positional_shape.py",
+          "new_destination": "../../../../../../src/phycoflow_reconstruction/coherence/positional_shape.py",
+          "normalized_original_target": "src/phycoflow_reconstruction/coherence/positional_shape.py",
+          "normalized_future_target": "src/phycoflow_reconstruction/coherence/positional_shape.py"
+        },
+        {
+          "file": "evidence/SPATIAL_AND_SCALE_AUDIT.md",
+          "old_destination": "../../../../../AGENTS.md",
+          "new_destination": "../../../../../../AGENTS.md",
+          "normalized_original_target": "AGENTS.md",
+          "normalized_future_target": "AGENTS.md"
+        }
+      ],
+      "archive_context_added": false,
+      "reverse_navigation_reconstructs_source": true
+    }
+  ],
+  "rebased_outgoing_link_count": 18,
+  "previous_staging_comparison": {
+    "common_files": 8,
+    "matches": {
+      "EXECUTION_PROMPT.md": true,
+      "README.md": true,
+      "REVIEW_AND_DECISIONS.md": true,
+      "WORKPLAN.md": true,
+      "evidence/CONTROL_AND_FIDELITY_AUDIT.md": true,
+      "evidence/EVIDENCE_COST_AND_DESIGN_AUDIT.md": true,
+      "evidence/PLANNING_CHECKS.md": true,
+      "evidence/SPATIAL_AND_SCALE_AUDIT.md": true
+    },
+    "new_authorization_not_in_previous_source_copy": "CONTINUATION_AUTHORIZATION_1000.md"
+  },
+  "navigation": {
+    "source_paths_and_hashes": [
+      {
+        "path": "UpdatePlans/README.md",
+        "sha256": "4d03470f34248f99b89cb8125bc80f0c170d8fe1d0ed1b5f2d383765efbdfe99"
+      },
+      {
+        "path": "UpdatePlans/_Plans/README.md",
+        "sha256": "1572568ce84cd0a2680d759843c8418e32be3716a33c64475acd9d838cd04749"
+      },
+      {
+        "path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/README.md",
+        "sha256": "ee217bdea27b49a0b6111e522808cd5cc601d9b61d5b7f9f2620f8e6c4fdba6b"
+      },
+      {
+        "path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/SOURCE_INDEX.md",
+        "sha256": "89d740218fd66f7d88bb111c820649337c5dd4d6a40b773c4035c4fcc13538d7"
+      }
+    ],
+    "proposed_paths_and_hashes": [
+      {
+        "path": "UpdatePlans/README.md",
+        "sha256": "b2d736299a5850b8df652cf5d9ce036bb33fd11fd2a68126d33e991b79c3463a"
+      },
+      {
+        "path": "UpdatePlans/_Plans/README.md",
+        "sha256": "1ac4233b7e4351d94ccf88d08037bce12e0aa388e6edf3fd3a126e4407be53c5"
+      },
+      {
+        "path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/README.md",
+        "sha256": "e84ede849361398252abc4e30adbc11586f93fbc7e8a1a7c22920d76aebfc5aa"
+      },
+      {
+        "path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/SOURCE_INDEX.md",
+        "sha256": "87743b8713f7fa456f32b04df3b1edbb6b086c9d0a62165ca12e0ade6746900b"
+      }
+    ],
+    "three_readme_patch": "navigation/NAVIGATION_PROPOSAL.patch",
+    "source_index_patch": "navigation/SOURCE_INDEX_PROPOSAL.patch",
+    "future_report": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_10/report.md"
+  },
+  "installation": "Do not install, remove the current reading tree, or alter existing navigation before the final report and disposition are accepted.",
+  "scientific_disposition": "Not stated by this staging operation; the later accepted report owns the decision."
+}

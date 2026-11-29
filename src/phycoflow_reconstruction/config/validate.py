@@ -576,14 +576,19 @@ def _validate_external_policy(multitask: Mapping[str, Any]) -> None:
     defaults, integer_keys = parameter_defaults[method]
     _reject_unknown(
         parameters,
-        set(defaults) | ({"epoch_calibrated_pi", "control_schedule"} if method == "lagrangian" else set()),
+        set(defaults) | ({"epoch_calibrated_pi", "control_schedule", "control_release_epochs"} if method == "lagrangian" else set()),
         f"optimization.multitask.external_policy.{parameter_key}",
     )
-    if method == "lagrangian" and "control_schedule" in parameters:
-        if parameters["control_schedule"] != "lr_warmup_smoothstep":
+    if method == "lagrangian":
+        schedule = parameters.get("control_schedule")
+        if "control_schedule" in parameters and schedule not in ("lr_warmup_smoothstep", "epoch_smoothstep"):
             raise ValueError("unsupported fidelity control_schedule")
-        if parameters.get("epoch_calibrated_pi") is None:
+        if schedule is not None and parameters.get("epoch_calibrated_pi") is None:
             raise ValueError("fidelity control_schedule requires epoch_calibrated_pi")
+        if schedule == "epoch_smoothstep":
+            _method_parameter(parameters.get("control_release_epochs"), "control_release_epochs")
+        elif "control_release_epochs" in parameters:
+            raise ValueError("control_release_epochs requires fidelity control_schedule=epoch_smoothstep")
     if method == "lagrangian" and "epoch_calibrated_pi" in parameters:
         pi = parameters["epoch_calibrated_pi"]
         if not isinstance(pi, Mapping) or set(pi) != {"gamma", "tau_epochs", "horizon_epochs", "steps_per_epoch"}:
@@ -797,9 +802,10 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
         if lagrangian.get("control_schedule") is not None:
             if multitask.get("fidelity_budget", {}).get("metric") != "physical_member_mse_model_units":
                 raise ValueError("fidelity control_schedule requires physical_member_mse_model_units")
-            warmup = optimization.get("lr_warmup", {})
-            if not isinstance(warmup, Mapping) or not warmup.get("enabled", False) or "epochs" not in warmup:
-                raise ValueError("fidelity control_schedule requires enabled lr_warmup.epochs")
+            if lagrangian["control_schedule"] == "lr_warmup_smoothstep":
+                warmup = optimization.get("lr_warmup", {})
+                if not isinstance(warmup, Mapping) or not warmup.get("enabled", False) or "epochs" not in warmup:
+                    raise ValueError("fidelity control_schedule requires enabled lr_warmup.epochs")
     else:
         _validate_multitask_interface(
             multitask,
@@ -996,7 +1002,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise TypeError("coherence.scalable_anchored_coherence must be a mapping")
     _reject_unknown(
         scalable,
-        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_joint_kappa", "reference_seed"},
+        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_joint_kappa", "reference_seed", "shape_mixture"},
         "coherence.scalable_anchored_coherence",
     )
     if not isinstance(scalable.get("enabled", False), bool):
@@ -1032,12 +1038,28 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         if int(coherence["compute_budget"]["batch_size"]) != int(config["optimization"]["batch_size"]):
             raise ValueError("common prefit runs require coherence and optimization batch sizes to match")
     position = scalable.get("position_artifact")
-    if position is not None:
-        if (not isinstance(position, Mapping) or set(position) != {"path", "sha256"}
-                or not isinstance(position["path"], str) or not Path(position["path"]).is_absolute()
-                or not isinstance(position["sha256"], str) or len(position["sha256"]) != 64
-                or any(char not in "0123456789abcdef" for char in position["sha256"])):
-            raise ValueError("position_artifact requires absolute path and lowercase SHA-256")
+    if position is not None and (
+            not isinstance(position, Mapping) or set(position) != {"path", "sha256"}
+            or not isinstance(position["path"], str) or not Path(position["path"]).is_absolute()
+            or not isinstance(position["sha256"], str) or len(position["sha256"]) != 64
+            or any(char not in "0123456789abcdef" for char in position["sha256"])):
+        raise ValueError("position_artifact requires absolute path and lowercase SHA-256")
+    if "shape_mixture" in scalable:
+        mixture = scalable["shape_mixture"]
+        expected = {"version", "ph_coefficient", "location_coefficient", "ramp_epochs"}
+        if not isinstance(mixture, Mapping) or set(mixture) != expected:
+            raise ValueError("shape_mixture requires version, ph_coefficient, location_coefficient and ramp_epochs")
+        if mixture["version"] != "ph_location_epoch_smoothstep_v1":
+            raise ValueError("unsupported shape_mixture version")
+        _method_parameter(mixture["ph_coefficient"], "shape_mixture.ph_coefficient", allow_zero=True)
+        location_coefficient = _method_parameter(
+            mixture["location_coefficient"], "shape_mixture.location_coefficient", allow_zero=True
+        )
+        _method_parameter(mixture["ramp_epochs"], "shape_mixture.ramp_epochs")
+        if not scalable.get("enabled", False):
+            raise ValueError("shape_mixture requires enabled scalable coherence")
+        if location_coefficient > 0 and position is None:
+            raise ValueError("positive shape_mixture location_coefficient requires position_artifact")
     common = scalable.get("common_core")
     if common is not None:
         if not isinstance(common, Mapping) or set(common) != {"path", "sha256", "source_panel_path", "source_panel_sha256"}:

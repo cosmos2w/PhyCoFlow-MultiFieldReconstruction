@@ -1,0 +1,27 @@
+{
+  "schema": "car_round10_review1000_controller_receipt_v1",
+  "status": "completed",
+  "complete_epochs_per_arm": 1000,
+  "accepted_actions_per_arm": 12000,
+  "extension_actions_per_arm": 6000,
+  "exact_accepted_prefix_ages": [
+    100,
+    300,
+    500
+  ],
+  "metrics": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/controller_review_metrics.json",
+    "sha256": "e519d4baf9012fb146adb99cc16e3ac1c095257acffc45b579e86c7e911162bb",
+    "bytes": 64293
+  },
+  "analysis_source": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/controller_review.py",
+    "sha256": "5af53378d66dd2e67931df6e0dfcd5b2656c8012c7022c1df41f4af0684a9d69",
+    "bytes": 31740
+  },
+  "analysis_wall_seconds": 16.08482568571344,
+  "analysis_cpu_seconds": 16.083222413999998,
+  "cpu_inside_gpu_lease": false,
+  "additional_inference": false,
+  "test_locked": true
+}

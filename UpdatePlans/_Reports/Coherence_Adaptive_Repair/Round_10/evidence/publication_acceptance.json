@@ -1,0 +1,38 @@
+{
+  "schema": "car_round10_final1000_publication_acceptance_v1",
+  "status": "accepted",
+  "recorded_utc": "2026-11-29T19:32:28.168665+00:00",
+  "decision": "Adopt qualified code; no new long-training nominations. SOURCE/C8 operational; R9 StaticBudget_BaseShape300 PH-focused research incumbent; existing StaticBudget_BaseShape500 event-oriented alternative.",
+  "completed_reporting_epochs_per_recipe": 1000,
+  "accepted_actions_per_recipe": 12000,
+  "occupied_gpu_hours": 46.917576006584696,
+  "inclusive_cap_gpu_hours": 64,
+  "main_pdf": {
+    "sha256": "e6e1bf1fb0b3cd875666a7a8c8b0a02f65b8a893736a059832f86daa3d80466e",
+    "pages": 31,
+    "qa": "main_pdf_qa.json"
+  },
+  "supplement_pdf": {
+    "sha256": "106333ec3b57fa93d1dea16509f0da7e830f4841e6c5eff96e2ff0b190a4d6b2",
+    "pages": 17,
+    "qa": "supplement_pdf_qa.json",
+    "selection": "supplement_pdf_selection.json"
+  },
+  "figure_pairs": 28,
+  "main_figure_qa": "main_figure_qa.json",
+  "core_readout_sha256": "fe7aa979f54d02d69a5063ea5d852cc55608a32c8e1bdae80c21503687597535",
+  "scientific_source_files_matching_qualified_capsule": 211,
+  "source_audit": "final1000_scientific_code_audit.json",
+  "preserved_source_plan_files": 9,
+  "plan_archive_installation": "plan_archive_installation.json",
+  "portable_report_library_check": {
+    "documents": 34,
+    "local_links": 696,
+    "issues": 0
+  },
+  "workspace_layout_issues": 0,
+  "qualification_scope": "Existing 16-case CPU integration, 64-case assessment/report and8-case runtime-horizon CPU suites passed, plus both actual GPU fresh-process recoveries. Counts are separate scopes, not an additive unique test count. No numerical or scientific code changed after qualification. One trailing blank line was removed from an untracked extension-runner test for clean Git whitespace.",
+  "limits": "Matched approximately10percent development panels, one new training seed, panel intervals not seed variability; dataset physical-unit identities unavailable; process-CPU accounting is a lower bound. TEST locked.",
+  "clean_git_export_receipt": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Clean_Export_Validation_v1.json",
+  "test_locked": true
+}

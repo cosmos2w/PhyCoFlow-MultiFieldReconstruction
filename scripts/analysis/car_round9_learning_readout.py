@@ -39,10 +39,10 @@ def load_endpoint(path):
     wrapper = load(path)
     if wrapper.get("schema") == "car_round9_reused_control_assessment_v1":
         result_path = checked_ref(wrapper["historical_assessment"])
-    elif wrapper.get("schema") == "car_round9_validation_assessment_v1":
+    elif wrapper.get("schema") in {"car_round9_validation_assessment_v1", "car_round10_validation_assessment_v1"}:
         result_path = checked_ref(wrapper["assessment"])
     else:
-        raise ValueError("Round 9 scored or reused-control receipt required")
+        raise ValueError("completed scored or reused-control receipt required")
     if (wrapper.get("status") != "completed" or wrapper.get("split") != "validation"
             or wrapper.get("members") != 4 or wrapper.get("test_locked") is not True):
         raise ValueError("completed VALIDATION100/J4 endpoint required")
@@ -74,7 +74,7 @@ def load_endpoint(path):
                 or bank.get("checkpoint_sha256") != plan["checkpoint"]["sha256"]):
             raise ValueError("endpoint bank or checkpoint identity differs")
         banks[support] = {"path": bank_path, "receipt": bank, "ref": generation["banks"][support]}
-    training = load(checked_ref(plan.get("round9_training_result", plan["training_result"])))
+    training = load(checked_ref(plan.get("round10_training_result", plan.get("round9_training_result", plan["training_result"]))))
     source_path = checked_ref(assessment["source_native"])
     endpoint = {"arm": wrapper["arm"], "epoch": wrapper["epoch"], "wrapper": ref(path), "result": result,
         "plan": plan, "spec": spec, "panel": panel, "assessment": assessment, "member": member,

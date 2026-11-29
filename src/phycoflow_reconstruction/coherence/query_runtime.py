@@ -229,6 +229,22 @@ def score(
     elif name in ("topology", "shape"):
         f = original_family
         shape = coefficients["shape_object"]
+        declaration = (context or {}).get("_shape_mixture")
+        mixture = None
+        shape_weights = {}
+        if declaration is not None:
+            from .shape_compute import resolve_shape_mixture
+            mixture = resolve_shape_mixture(
+                declaration,
+                step=(context or {}).get("_shape_reporting_step"),
+                steps_per_epoch=(context or {}).get("_shape_steps_per_epoch"),
+            )
+            if mixture["location_coefficient"] > 0 and shape.position is None:
+                raise ValueError("Shape mixture requires a fitted positional observer")
+            shape_weights = {
+                "ph_coefficient": mixture["ph_coefficient"],
+                "location_coefficient": mixture["effective_location_coefficient"],
+            }
         if tuple(f.field_names) != tuple((context or {}).get("field_order", f.field_names)):
             raise ValueError("Shape field order differs from sampler")
         f._raster_map(coordinates)
@@ -240,7 +256,8 @@ def score(
             return _shape_grid(f, x, reference)
 
         capture_component_tensors = bool((context or {}).get("_shape_capture_components", False))
-        capture_components = capture_component_tensors or capture_score_components
+        capture_unweighted = bool((context or {}).get("_shape_capture_unweighted_components", False))
+        capture_components = capture_component_tensors or capture_score_components or capture_unweighted
         component_parts = None
         with torch.autocast(device_type=prediction.device.type, enabled=False):
             with torch.no_grad():
@@ -255,7 +272,9 @@ def score(
                     additional_members=tuple(value[sl] for value in grids[2:]),
                     empirical=bool(context.get("_empirical_teacher")),
                     return_components=capture_components,
-                    capture_score_components=capture_score_components)
+                    capture_score_components=capture_score_components,
+                    capture_unweighted_components=capture_unweighted,
+                    **shape_weights)
                     for sl, group in sampler_batch.slices(len(prediction))]
                 blocks = {key: torch.cat([p[0][key] for p in pieces]) for key in ("self", "mutual")}
                 leaves = {kind: {index: torch.cat([p[1][kind][index] for p in pieces if index in p[1][kind]])
@@ -276,6 +295,8 @@ def score(
                     empirical=bool(context.get("_empirical_teacher")),
                     return_components=capture_components,
                     capture_score_components=capture_score_components,
+                    capture_unweighted_components=capture_unweighted,
+                    **shape_weights,
                 )
                 blocks, leaves = output[:2]
                 if capture_components:
@@ -324,6 +345,11 @@ def score(
         result.diagnostics["shape_observation"] = (
             "ph_plus_fixed_position" if shape.position is not None else "ph_only"
         )
+        if mixture is not None:
+            result.diagnostics["shape_mixture"] = {
+                **mixture,
+                "location_unit": float(shape.position.unit) if shape.position is not None else None,
+            }
         result.diagnostics["scoring_mode"] = (
             "deterministic" if deterministic else ("empirical_v" if context.get("_empirical_teacher") else "conditional_fair")
         )
@@ -334,6 +360,12 @@ def score(
                            for kind in ("self", "mutual"))
                 for label in labels
             }
+        if capture_unweighted:
+            result.diagnostics["shape_unweighted_component_tensors"] = {
+                label: sum(component_parts[f"{kind}.unweighted.{label}"].mean() * weights[kind]
+                           for kind in ("self", "mutual"))
+                for label in ("ph", "position")
+            }
         if capture_score_components:
             categories = ("ph.finite", "ph.essential", "position") if shape.position is not None else ("ph.finite", "ph.essential")
             result.diagnostics["score_breakdown"] = {
@@ -343,6 +375,14 @@ def score(
                 }
                 for kind in ("self", "mutual") for category in categories
             }
+            if mixture is not None:
+                result.diagnostics["raw_score_breakdown"] = {
+                    f"shape.{kind}.{category}": {
+                        term: component_parts[f"{kind}.raw.{category}.{term}"].detach().mean()
+                        for term in ("attraction", "separation", "score")
+                    }
+                    for kind in ("self", "mutual") for category in categories
+                }
     elif capture_score_components:
         result.diagnostics["score_breakdown"] = {
             f"scale.{key}": {

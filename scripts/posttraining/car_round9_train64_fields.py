@@ -120,7 +120,8 @@ def fixed_rff_weights(model, selected, seed, first_state):
 
 
 @torch.no_grad()
-def evaluate(model, batch, dataset, cfg, seed, first_state, weights, *, condition_batch_size):
+def evaluate(model, batch, dataset, cfg, seed, first_state, weights, *, condition_batch_size,
+             prediction_path=None):
     device = batch.query_coords.device
     n, j, count = dataset.physical_weights.numel(), 2, len(batch.sample_ids)
     members, original_prior = [], model._sample_prior
@@ -146,6 +147,14 @@ def evaluate(model, batch, dataset, cfg, seed, first_state, weights, *, conditio
         model._sample_prior = original_prior
     members = torch.stack(members, dim=1)
     truth = batch.target_fields
+    if prediction_path is not None:
+        # Optional persistence reuses these same endpoints; it adds no draws,
+        # model calls or metric pass to the historical probe.
+        with Path(prediction_path).open("xb") as stream:
+            torch.save({"schema": "native_j2_training_law_prediction_bank_v1",
+                        "sample_ids": list(batch.sample_ids), "members": members.cpu(),
+                        "reference": truth.cpu(), "physical_weights": dataset.physical_weights.cpu(),
+                        "field_order": list(dataset.field_names), "units": "model_normalized_field_units"}, stream)
     mass = torch.as_tensor(dataset.physical_weights, dtype=members.dtype, device=device)
     member_mse = physical_ensemble_risk(members, truth, mass, metric="member_mse")
     mean_mse = physical_field_mse(members.mean(1), truth, mass)

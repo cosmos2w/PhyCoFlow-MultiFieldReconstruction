@@ -1,0 +1,545 @@
+{
+  "schema": "car_round10_final1000_publication_evidence_v1",
+  "scope": "Read-only binding of completed evidence; DATA2 paths are provenance locators, not Markdown portability dependencies. Scientific code audit excludes analysis, tests, and documentation. No new model inference, scientific scoring, training, or tests.",
+  "campaign_logical_path": "cases/turbulent_combustion/runs/coherence_adaptive_repair/round_10",
+  "campaign_physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10",
+  "decision": "Neither Round10 recipe nominated; SOURCE/C8 operational, R9 StaticBudget_BaseShape epoch300 PH-focused research incumbent, R9 static epoch500 available event-oriented alternative.",
+  "prior500_manifest_source_bindings_checked": 31,
+  "source_count": 68,
+  "sources": [
+    {
+      "label": "Separate dual-1000 authorization",
+      "campaign_relative_path": "operations/Both1000_Authorization_20261129_v1/AUTHORIZATION.md",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Both1000_Authorization_20261129_v1/AUTHORIZATION.md",
+      "sha256": "0922a4d3b52b688a28c5cf45a3625085fd0c266d0596a3ab8d7fc6843340b84a",
+      "bytes": 6657
+    },
+    {
+      "label": "Machine authorization",
+      "campaign_relative_path": "operations/Both1000_Authorization_20261129_v1/authorization.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Both1000_Authorization_20261129_v1/authorization.json",
+      "sha256": "f8c7d7cbd08ce83761775f388a924400049919d9cf3f03a5bab9373ea1374cdf",
+      "bytes": 5328
+    },
+    {
+      "label": "Population and SOURCE reference definitions",
+      "campaign_relative_path": "operations/Both1000_Authorization_20261129_v1/METRIC_POPULATIONS.md",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Both1000_Authorization_20261129_v1/METRIC_POPULATIONS.md",
+      "sha256": "a6eb66b2634a1ed05c9a96bc28a7595a78e752634753036023e31be3184f65d7",
+      "bytes": 3218
+    },
+    {
+      "label": "Machine population definitions",
+      "campaign_relative_path": "operations/Both1000_Authorization_20261129_v1/metric_populations.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Both1000_Authorization_20261129_v1/metric_populations.json",
+      "sha256": "75db595ca99cc05a2b414060c7d507b6ae1fed70ebde0b27ea83ff7c6f25033f",
+      "bytes": 4243
+    },
+    {
+      "label": "Continuation code disposition",
+      "campaign_relative_path": "operations/Extension1000_Code_Disposition_v1.md",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Extension1000_Code_Disposition_v1.md",
+      "sha256": "efb70d108a4de37d1c64ec847806325068b837dae48ad6f826e4eb68c5470243",
+      "bytes": 3280
+    },
+    {
+      "label": "Continuation implementation review",
+      "campaign_relative_path": "operations/Extension1000_Implementation_Review_v1.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Extension1000_Implementation_Review_v1.json",
+      "sha256": "1af373860e4efc5575fc0c319e728d452e3ef20e22ba26f3847c0d726fdcd5ca",
+      "bytes": 2179
+    },
+    {
+      "label": "Continuation recovery acceptance",
+      "campaign_relative_path": "operations/Horizon_Extension_Recovery_Acceptance_v1.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Horizon_Extension_Recovery_Acceptance_v1.json",
+      "sha256": "db64772a0ce8515897231fd8b3c7c02f78f0f995664aac54080c1122907e37b2",
+      "bytes": 7517
+    },
+    {
+      "label": "CPU resume acceptance",
+      "campaign_relative_path": "operations/Horizon_Execution_Override_CPU_NaXL8l/receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Horizon_Execution_Override_CPU_NaXL8l/receipt.json",
+      "sha256": "6409b47955ba38b35eae715a8d81ceabd4662f82d0eedd06a9e364e741860517",
+      "bytes": 2580
+    },
+    {
+      "label": "CPU actual parent review",
+      "campaign_relative_path": "operations/Horizon_Execution_Override_CPU_NaXL8l/actual_parent_review.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Horizon_Execution_Override_CPU_NaXL8l/actual_parent_review.json",
+      "sha256": "249028a02ae493fa3ef0f9571c700d393ca7dd2bff01f0f047014764d8caccf4",
+      "bytes": 5594
+    },
+    {
+      "label": "Pre-resume 500 artifact preservation",
+      "campaign_relative_path": "operations/Extension1000_PreResume_v1/receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Extension1000_PreResume_v1/receipt.json",
+      "sha256": "e731b504f35ee350687ac7a8ed9af2672d67cccaaff3c0cf96ba0a14d9d4bf1f",
+      "bytes": 870
+    },
+    {
+      "label": "Pre-resume 500 recording preservation",
+      "campaign_relative_path": "operations/Extension1000_PreResume_Recording_v1/receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Extension1000_PreResume_Recording_v1/receipt.json",
+      "sha256": "7714d498621a68fe38f82724422f6a94ae774cd44b0ba41cf3bb8698e4149670",
+      "bytes": 12452
+    },
+    {
+      "label": "Qualified continuation source capsule",
+      "campaign_relative_path": "sources/code/d35b473cace68d082a5d3bcc8d590f98aa0a1a52075b0840e9f33fd28daa9525/execution_receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/sources/code/d35b473cace68d082a5d3bcc8d590f98aa0a1a52075b0840e9f33fd28daa9525/execution_receipt.json",
+      "sha256": "7a67bd2aa91fe61339d0b1291d5ca27be76c38353390a14806465706fdf88d21",
+      "bytes": 52207
+    },
+    {
+      "label": "Final 1000 scientific code audit",
+      "campaign_relative_path": "operations/Final1000_Scientific_Code_Audit_v1.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Scientific_Code_Audit_v1.json",
+      "sha256": "0882b9b54ac491f6b661edd2d7ea3116bb6acc84e851f90b37e5a3e695880cdf",
+      "bytes": 1146
+    },
+    {
+      "label": "Original Round10 preparation acceptance",
+      "campaign_relative_path": "operations/Preparation_Acceptance_v1.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Preparation_Acceptance_v1.json",
+      "sha256": "2fb1c53ab14793336ad2bdf34e1c90c42e13d30d2227ff279ab228f65134a291",
+      "bytes": 5629
+    },
+    {
+      "label": "Original schedule and resume cross-review",
+      "campaign_relative_path": "operations/Fidelity_Schedule_And_Resume_Code_Review_v1.md",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Fidelity_Schedule_And_Resume_Code_Review_v1.md",
+      "sha256": "8b275394614e5ae8e8175183a736a1105d79018987b25e4ac5170156dd570bf6",
+      "bytes": 7171
+    },
+    {
+      "label": "Original Shape review",
+      "campaign_relative_path": "operations/Round10_Shape_Independent_Code_Review.md",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Round10_Shape_Independent_Code_Review.md",
+      "sha256": "68697e9b6b683e548e4f540846a3714124a4f60144e1957e3b83cb648ecdc035",
+      "bytes": 5356
+    },
+    {
+      "label": "Train-only location calibration",
+      "campaign_relative_path": "artifacts/PositionAlpha_Train800_v1/receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/artifacts/PositionAlpha_Train800_v1/receipt.json",
+      "sha256": "4ff048d0fd9ef7a7ede288e06d3190079b6ec7eb3d81bdd8f03c2d4eb116044e",
+      "bytes": 40730
+    },
+    {
+      "label": "Completed 1000 common readout",
+      "campaign_relative_path": "assessment/Review1000_v1/readout.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/readout.json",
+      "sha256": "fe7aa979f54d02d69a5063ea5d852cc55608a32c8e1bdae80c21503687597535",
+      "bytes": 45215371
+    },
+    {
+      "label": "Completed 1000 post-review receipt",
+      "campaign_relative_path": "assessment/Review1000_v1/post1000_receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/post1000_receipt.json",
+      "sha256": "45db58ae0eee36bcb8dbf876fc7def656fccf4a83dc67e09cb2e69bb8884c2fe",
+      "bytes": 8772
+    },
+    {
+      "label": "Completed 1000 population comparisons",
+      "campaign_relative_path": "assessment/Review1000_v1/population_comparisons.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/population_comparisons.json",
+      "sha256": "36433567b9e81c34927a48ac4ac6a4aa6f5397d3c6bb01fc417f1aae9c1dd44f",
+      "bytes": 67164
+    },
+    {
+      "label": "Completed task decomposition and separate CPU timer",
+      "campaign_relative_path": "assessment/Review1000_v1/task_decomposition.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/task_decomposition.json",
+      "sha256": "4edbc6b42d49053ef5bf1c86ba01c7230fa662507c52b9683c6476b6231139c3",
+      "bytes": 34591
+    },
+    {
+      "label": "Task decomposition preparation",
+      "campaign_relative_path": "assessment/Review1000_v1/task_decomposition_preparation_receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/task_decomposition_preparation_receipt.json",
+      "sha256": "69612046e5de5b01549f820e40a167598d5d90002907c7ad68ef895e34daf116",
+      "bytes": 1287
+    },
+    {
+      "label": "Cost supplement",
+      "campaign_relative_path": "assessment/Review1000_v1/cost_supplement.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/cost_supplement.json",
+      "sha256": "2dbbd670d2aa3449df0b93a8e83c8efd593a93f86111d5b49ee6f8e91093474c",
+      "bytes": 2037
+    },
+    {
+      "label": "Closed GPU ledger snapshot",
+      "campaign_relative_path": "assessment/Review1000_v1/gpu_ledger_snapshot.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/gpu_ledger_snapshot.json",
+      "sha256": "a1eb9d47f447fca74f80370ad22052f83fb39b3fe4c9a5b85c725168a93c311c",
+      "bytes": 7953
+    },
+    {
+      "label": "Closed GPU ledger snapshot receipt",
+      "campaign_relative_path": "assessment/Review1000_v1/gpu_ledger_snapshot_receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/gpu_ledger_snapshot_receipt.json",
+      "sha256": "266cba2a3f753e50b9255ab90ff1c7f7155fe21fc5e2fd221350ca0fe1aed94a",
+      "bytes": 656
+    },
+    {
+      "label": "Readout analysis timer",
+      "campaign_relative_path": "assessment/Review1000_v1/analysis_timing.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/analysis_timing.json",
+      "sha256": "d04687630065d3cce2bb59d1525dc2274b9565144b500fa61d957265377e1bf2",
+      "bytes": 1096
+    },
+    {
+      "label": "Controller receipt",
+      "campaign_relative_path": "assessment/Review1000_v1/controller_review_receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/controller_review_receipt.json",
+      "sha256": "e3a634335f9b364598a197c31f2b948aff88ae9cb2b1f59c229142b2d3c7d630",
+      "bytes": 1077
+    },
+    {
+      "label": "Controller metrics",
+      "campaign_relative_path": "assessment/Review1000_v1/controller_review_metrics.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/controller_review_metrics.json",
+      "sha256": "e519d4baf9012fb146adb99cc16e3ac1c095257acffc45b579e86c7e911162bb",
+      "bytes": 64293
+    },
+    {
+      "label": "Preserved prefix integrity",
+      "campaign_relative_path": "assessment/Review1000_v1/prefix_integrity.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/prefix_integrity.json",
+      "sha256": "6b19c2de90128fb7d79667afc8e64fe97aa5fd8731c27d1dc995da44e0f4e9e9",
+      "bytes": 9479
+    },
+    {
+      "label": "Concurrent user documentation preservation",
+      "campaign_relative_path": "operations/User_Documentation_20261129_v1/receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/User_Documentation_20261129_v1/receipt.json",
+      "sha256": "80ff9e042e33ae15703088d7206f8898146232d4604a782ec871314c03970cfa",
+      "bytes": 1942
+    },
+    {
+      "label": "Concurrent user documentation diff",
+      "campaign_relative_path": "operations/User_Documentation_20261129_v1/working_changes.patch",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/User_Documentation_20261129_v1/working_changes.patch",
+      "sha256": "87dffbac353e622190eefe583c53bb049211677f2d5c9cec79f23defe67986b0",
+      "bytes": 18055
+    },
+    {
+      "label": "Foundation documentation change receipt",
+      "campaign_relative_path": "operations/Documentation_Method_Status_20261128.md",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Documentation_Method_Status_20261128.md",
+      "sha256": "634fe77e190ecec70e1ca422581f381110b951f500765fe51a8f470ac94e4a87",
+      "bytes": 3649
+    },
+    {
+      "label": "Failed CPU fixture attempt: action products",
+      "campaign_relative_path": "operations/Horizon_Execution_Override_CPU_pdMa3E/pytest.xml",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Horizon_Execution_Override_CPU_pdMa3E/pytest.xml",
+      "sha256": "62b06d05b637bb4c08c7f1e0c32cc0eeba26eaa52c565c517688bc1f94131b75",
+      "bytes": 13564
+    },
+    {
+      "label": "Failed CPU fixture attempt: spectral sample count",
+      "campaign_relative_path": "operations/Horizon_Execution_Override_CPU_JHjIRt/pytest.xml",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Horizon_Execution_Override_CPU_JHjIRt/pytest.xml",
+      "sha256": "273710246fc5857e57f12eb766f4345a0d57d7464a3f2b755a847b602f7786b8",
+      "bytes": 7821
+    },
+    {
+      "label": "Failed CPU fixture attempt: recording definitions",
+      "campaign_relative_path": "operations/Horizon_Execution_Override_CPU_gjI9Zy/pytest.xml",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Horizon_Execution_Override_CPU_gjI9Zy/pytest.xml",
+      "sha256": "1044bb208a4fe2fd816e5a06841b12e16544932007fd2eadf8229a377d84e894",
+      "bytes": 4290
+    },
+    {
+      "label": "Accepted CPU fixture cases",
+      "campaign_relative_path": "operations/Horizon_Execution_Override_CPU_NaXL8l/pytest.xml",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Horizon_Execution_Override_CPU_NaXL8l/pytest.xml",
+      "sha256": "02e5f52e235ed408c482a6ae8738fc422251df5e91d4f19d75571ff31ffc9e67",
+      "bytes": 1345
+    },
+    {
+      "label": "Timed failed 100 review attempt",
+      "campaign_relative_path": "assessment/Review100_v1/analysis_timing_attempt01_failed.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review100_v1/analysis_timing_attempt01_failed.json",
+      "sha256": "430a9ed3612eb1f40c52e1ca68bea7b167826f2b19141fc1a58acd8f90af5829",
+      "bytes": 294
+    },
+    {
+      "label": "Completed 100 review analysis timer",
+      "campaign_relative_path": "assessment/Review100_v1/analysis_timing.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review100_v1/analysis_timing.json",
+      "sha256": "347feeffd6daecbdf3df3312ec77f200490f0769f673f22d085ab9d1fae63875",
+      "bytes": 272
+    },
+    {
+      "label": "Progressive100_BaseShape assessment",
+      "campaign_relative_path": "assessment/Progressive100_BaseShape_Epoch1000_Extension_v1/round10_assessment.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_BaseShape_Epoch1000_Extension_v1/round10_assessment.json",
+      "sha256": "6abf5fea459fc406743f00454f4a3c2ce4ed2d06b1ac507c80ca82f50ec56c46",
+      "bytes": 5347
+    },
+    {
+      "label": "Progressive100_BaseShape job_launch",
+      "campaign_relative_path": "operations/jobs/Progressive100_BaseShape_Epoch500_to_1000_v1/launch.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/jobs/Progressive100_BaseShape_Epoch500_to_1000_v1/launch.json",
+      "sha256": "dd057da15ae2f249a53e4dcb7df1642c24a126aaa744b72e03e5fcdad6b3249e",
+      "bytes": 13546
+    },
+    {
+      "label": "Progressive100_BaseShape job_receipt",
+      "campaign_relative_path": "operations/jobs/Progressive100_BaseShape_Epoch500_to_1000_v1/receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/jobs/Progressive100_BaseShape_Epoch500_to_1000_v1/receipt.json",
+      "sha256": "23b2c8458ae99a7400f1f94addbe6aec9cd5f472cce80338462a2486b75fe49f",
+      "bytes": 12347
+    },
+    {
+      "label": "Progressive100_BaseShape position",
+      "campaign_relative_path": "assessment/Transfer_Progressive100_BaseShape_Epoch1000_v1/position_readout.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Transfer_Progressive100_BaseShape_Epoch1000_v1/position_readout.json",
+      "sha256": "153f9bdfafe011219d6141c9f1a0d1e7401cd3db59f0e3eaf96a29ee43a5bddd",
+      "bytes": 3225551
+    },
+    {
+      "label": "Progressive100_BaseShape tasks",
+      "campaign_relative_path": "assessment/Progressive100_BaseShape_Epoch1000_Extension_v1/round10_tasks.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_BaseShape_Epoch1000_Extension_v1/round10_tasks.json",
+      "sha256": "202153c20761373fb0672ad27b9403e570eee08b74721dc295a156e54145e66b",
+      "bytes": 1302
+    },
+    {
+      "label": "Progressive100_BaseShape training_result",
+      "campaign_relative_path": "operations/continuations/Progressive100_BaseShape/Epoch500_to_1000_v1/training_epoch_1000.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/continuations/Progressive100_BaseShape/Epoch500_to_1000_v1/training_epoch_1000.json",
+      "sha256": "c0e99c3a9335a5368df2d012bea4c6f5cebddfd266f7b15031731fa4d5f0a627",
+      "bytes": 4238
+    },
+    {
+      "label": "Progressive100_BaseShape transfer",
+      "campaign_relative_path": "assessment/Transfer_Progressive100_BaseShape_Epoch1000_v1/transfer_result.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Transfer_Progressive100_BaseShape_Epoch1000_v1/transfer_result.json",
+      "sha256": "0745aaa8732c66247bb142382d88dc5a5aeae1e3a9c727dec70824da87f33c73",
+      "bytes": 26148
+    },
+    {
+      "label": "Progressive100_BaseShape closed epoch 1000 history",
+      "campaign_relative_path": "assessment/Review1000_v1/history/Progressive100_BaseShape_Epoch1000/capture_receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/history/Progressive100_BaseShape_Epoch1000/capture_receipt.json",
+      "sha256": "acdd80031c703bd79ec1a7aa40b3cda72f8145f3fbf57f528d63bd8fbaf4863f",
+      "bytes": 5867
+    },
+    {
+      "label": "Progressive100_BaseShape start_checkpoint",
+      "campaign_relative_path": "runs/formal/Progressive100_BaseShape/20261128T182254Z_a5d5770d/checkpoints/round10_epoch_500_rolling.pt",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/runs/formal/Progressive100_BaseShape/20261128T182254Z_a5d5770d/checkpoints/round10_epoch_500_rolling.pt",
+      "sha256": "b7ea316d4265eeb4b671f7926ce2549693bb4cd9308773a0c9332b7d3e1af7fb",
+      "bytes": 70849332
+    },
+    {
+      "label": "Progressive100_BaseShape checkpoint",
+      "campaign_relative_path": "runs/formal/Progressive100_BaseShape/20261128T182254Z_a5d5770d/checkpoints/round10_epoch_1000_rolling.pt",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/runs/formal/Progressive100_BaseShape/20261128T182254Z_a5d5770d/checkpoints/round10_epoch_1000_rolling.pt",
+      "sha256": "3a1b54721384f5e97c16a35f6b5e9908afacbd5fbbc31779eb9558cbaabbe72e",
+      "bytes": 70849268
+    },
+    {
+      "label": "Progressive100_BaseShape saved_config",
+      "campaign_relative_path": "runs/formal/Progressive100_BaseShape/20261128T182254Z_a5d5770d/resolved_config.yaml",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/runs/formal/Progressive100_BaseShape/20261128T182254Z_a5d5770d/resolved_config.yaml",
+      "sha256": "4cbdd61a91cb3e7205f42b06277da19279a62cb2a3d46ea1dda8e6a2449d9cbf",
+      "bytes": 12344
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape assessment",
+      "campaign_relative_path": "assessment/Progressive100_PH_Preserving_SpatialShape_Epoch1000_Extension_v1/round10_assessment.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_PH_Preserving_SpatialShape_Epoch1000_Extension_v1/round10_assessment.json",
+      "sha256": "dcc7b12df2b69b4ca3235d36527781ed1f500b1e364704fad9dfb85f499d45a3",
+      "bytes": 5465
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape job_launch",
+      "campaign_relative_path": "operations/jobs/Progressive100_PH_Preserving_SpatialShape_Epoch500_to_1000_v1/launch.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/jobs/Progressive100_PH_Preserving_SpatialShape_Epoch500_to_1000_v1/launch.json",
+      "sha256": "03d78ed242872f533743acf0efe8562ffc8947c872333f37fb2bedb153fff10e",
+      "bytes": 13971
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape job_receipt",
+      "campaign_relative_path": "operations/jobs/Progressive100_PH_Preserving_SpatialShape_Epoch500_to_1000_v1/receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/jobs/Progressive100_PH_Preserving_SpatialShape_Epoch500_to_1000_v1/receipt.json",
+      "sha256": "77830c6a897c64284f5acf69a324e0754700a9efcb855b2e162ab18964eb6f69",
+      "bytes": 12689
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape position",
+      "campaign_relative_path": "assessment/Transfer_Progressive100_PH_Preserving_SpatialShape_Epoch1000_v1/position_readout.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Transfer_Progressive100_PH_Preserving_SpatialShape_Epoch1000_v1/position_readout.json",
+      "sha256": "a256cb13c0bc5183833145ebae6f7a38f833d8b6f7c11ea2d98176c2bd5e3c5a",
+      "bytes": 3226254
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape tasks",
+      "campaign_relative_path": "assessment/Progressive100_PH_Preserving_SpatialShape_Epoch1000_Extension_v1/round10_tasks.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_PH_Preserving_SpatialShape_Epoch1000_Extension_v1/round10_tasks.json",
+      "sha256": "a0af16136b05695948365d1462742fe6f1ac7b2688aca0287a372ce015c7646f",
+      "bytes": 1346
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape training_result",
+      "campaign_relative_path": "operations/continuations/Progressive100_PH_Preserving_SpatialShape/Epoch500_to_1000_v1/training_epoch_1000.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/continuations/Progressive100_PH_Preserving_SpatialShape/Epoch500_to_1000_v1/training_epoch_1000.json",
+      "sha256": "f382ffde98bd0da5651a64cdebb1bf2320e13e58772a7fb8a17f6eb83ed12aa9",
+      "bytes": 4374
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape transfer",
+      "campaign_relative_path": "assessment/Transfer_Progressive100_PH_Preserving_SpatialShape_Epoch1000_v1/transfer_result.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Transfer_Progressive100_PH_Preserving_SpatialShape_Epoch1000_v1/transfer_result.json",
+      "sha256": "87fa8744a876ba81813568bd54eedd582ebba631f6f2e184c8329987301bfda7",
+      "bytes": 26250
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape closed epoch 1000 history",
+      "campaign_relative_path": "assessment/Review1000_v1/history/Progressive100_PH_Preserving_SpatialShape_Epoch1000/capture_receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/history/Progressive100_PH_Preserving_SpatialShape_Epoch1000/capture_receipt.json",
+      "sha256": "c53f647fd97cd7c8bd4045d9b54a3ae46e42dd00e6a5f92a9fe7c94619f1ad53",
+      "bytes": 6088
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape start_checkpoint",
+      "campaign_relative_path": "runs/formal/Progressive100_PH_Preserving_SpatialShape/20261128T183257Z_2583f389/checkpoints/round10_epoch_500_rolling.pt",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/runs/formal/Progressive100_PH_Preserving_SpatialShape/20261128T183257Z_2583f389/checkpoints/round10_epoch_500_rolling.pt",
+      "sha256": "099c5a02a6fec49f1f6fbbfb478a3311ec8db788de411572872474099a07ae1f",
+      "bytes": 70849332
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape checkpoint",
+      "campaign_relative_path": "runs/formal/Progressive100_PH_Preserving_SpatialShape/20261128T183257Z_2583f389/checkpoints/round10_epoch_1000_rolling.pt",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/runs/formal/Progressive100_PH_Preserving_SpatialShape/20261128T183257Z_2583f389/checkpoints/round10_epoch_1000_rolling.pt",
+      "sha256": "61a15d28d280e0f1c00c799f4f2eaa151f216f895a8f36c3cd25c559cce74295",
+      "bytes": 70849268
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape saved_config",
+      "campaign_relative_path": "runs/formal/Progressive100_PH_Preserving_SpatialShape/20261128T183257Z_2583f389/resolved_config.yaml",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/runs/formal/Progressive100_PH_Preserving_SpatialShape/20261128T183257Z_2583f389/resolved_config.yaml",
+      "sha256": "6ead52f5f516740ca6a496c2d7143154d07c80d458dc44611dc0c31b73325bc2",
+      "bytes": 12667
+    },
+    {
+      "label": "Progressive100_BaseShape original production recovery",
+      "campaign_relative_path": "operations/qualifications/Progressive100_BaseShape_Recovery_v1/receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/qualifications/Progressive100_BaseShape_Recovery_v1/receipt.json",
+      "sha256": "31fb106076367d5db4f3ac52d1ed76d9e467a56fc560706f46ae0cd906483f74",
+      "bytes": 7540
+    },
+    {
+      "label": "Progressive100_BaseShape horizon recovery",
+      "campaign_relative_path": "operations/qualifications/Progressive100_BaseShape_Horizon_Extension_Recovery_v1/receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/qualifications/Progressive100_BaseShape_Horizon_Extension_Recovery_v1/receipt.json",
+      "sha256": "57d8be52bd257a679c735926b1f030eb4f869dda150edbe9f81d2400cbc54ed9",
+      "bytes": 6959
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape original production recovery",
+      "campaign_relative_path": "operations/qualifications/Progressive100_PH_Preserving_SpatialShape_Recovery_v1/receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/qualifications/Progressive100_PH_Preserving_SpatialShape_Recovery_v1/receipt.json",
+      "sha256": "849bfe6a86e2a72d6f1793e5fefc4e067d034d00aea53cc119715e6d2c00930a",
+      "bytes": 7765
+    },
+    {
+      "label": "Progressive100_PH_Preserving_SpatialShape horizon recovery",
+      "campaign_relative_path": "operations/qualifications/Progressive100_PH_Preserving_SpatialShape_Horizon_Extension_Recovery_v1/receipt.json",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/qualifications/Progressive100_PH_Preserving_SpatialShape_Horizon_Extension_Recovery_v1/receipt.json",
+      "sha256": "a356152746affb7a050b3aee38d2f5c9dac0f93f3bb9169ba39aed88443dd2fb",
+      "bytes": 7148
+    },
+    {
+      "label": "Preserved concurrent user documentation README.md",
+      "campaign_relative_path": "operations/User_Documentation_20261129_v1/files/README.md",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/User_Documentation_20261129_v1/files/README.md",
+      "sha256": "45afdd561d3d65380a7585f1497456e68f80bf8655b0c56ca0689fc3da52c06b",
+      "bytes": 81280
+    },
+    {
+      "label": "Preserved concurrent user documentation docs/Fidelity_Budget_Posttraining.md",
+      "campaign_relative_path": "operations/User_Documentation_20261129_v1/files/docs/Fidelity_Budget_Posttraining.md",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/User_Documentation_20261129_v1/files/docs/Fidelity_Budget_Posttraining.md",
+      "sha256": "3e2521c59b512e7828fa93189f7273250170dded1bedda3a3cc9940e1ec0292d",
+      "bytes": 12876
+    },
+    {
+      "label": "Preserved concurrent user documentation docs/Posttraining_Strategies.md",
+      "campaign_relative_path": "operations/User_Documentation_20261129_v1/files/docs/Posttraining_Strategies.md",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/User_Documentation_20261129_v1/files/docs/Posttraining_Strategies.md",
+      "sha256": "4d89f8bd9048c5a043ef46d16db5b4e647b19e29abf493d875c2c306d13ea18f",
+      "bytes": 15081
+    },
+    {
+      "label": "Preserved concurrent user documentation docs/Scalable_Anchored_Coherence.md",
+      "campaign_relative_path": "operations/User_Documentation_20261129_v1/files/docs/Scalable_Anchored_Coherence.md",
+      "physical_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/User_Documentation_20261129_v1/files/docs/Scalable_Anchored_Coherence.md",
+      "sha256": "d075c5e972b64f1a2abfa8ba0ba5b507aba354c23026c81dc5e69044f2cec57f",
+      "bytes": 20300
+    }
+  ],
+  "publication_copies": [
+    {
+      "local_path": "Methods.md",
+      "source_campaign_relative_path": "reports/Final1000_Methods.md",
+      "sha256": "8b1c60170321a3536352f1491679b3a3c6d73667373548124a5299fd81b91d06"
+    },
+    {
+      "local_path": "evidence/method_documentation_changes.patch",
+      "source_campaign_relative_path": "reports/Final_Publication_Supplements_v1/evidence/method_documentation_changes.patch",
+      "sha256": "b6132ac03aff6c0a6364d0b3d3271432c36c1995e1e29008e3ebc4e545e2ec05"
+    },
+    {
+      "local_path": "evidence/method_documentation_manifest.json",
+      "source_campaign_relative_path": "reports/Final_Publication_Supplements_v1/evidence/method_documentation_manifest.json",
+      "sha256": "ae78fd3df4e5e69e36f0e301cab63c89f1cfb4bddb71386c0dd7cafdae632d26"
+    },
+    {
+      "local_path": "evidence/prior500_raw_evidence_manifest.json",
+      "source_campaign_relative_path": "reports/Final_Publication_Supplements_v1/evidence/raw_evidence_manifest.json",
+      "sha256": "d990fab26401e31d4d274e21557417508390bdf7e933e934f6f37784046cb0e1"
+    },
+    {
+      "local_path": "evidence/task_decomposition.json",
+      "source_campaign_relative_path": "assessment/Review1000_v1/task_decomposition.json",
+      "sha256": "4edbc6b42d49053ef5bf1c86ba01c7230fa662507c52b9683c6476b6231139c3"
+    },
+    {
+      "local_path": "evidence/population_comparisons.json",
+      "source_campaign_relative_path": "assessment/Review1000_v1/population_comparisons.json",
+      "sha256": "36433567b9e81c34927a48ac4ac6a4aa6f5397d3c6bb01fc417f1aae9c1dd44f"
+    },
+    {
+      "local_path": "evidence/final1000_postreceipt.json",
+      "source_campaign_relative_path": "assessment/Review1000_v1/post1000_receipt.json",
+      "sha256": "45db58ae0eee36bcb8dbf876fc7def656fccf4a83dc67e09cb2e69bb8884c2fe"
+    },
+    {
+      "local_path": "evidence/final1000_cost_supplement.json",
+      "source_campaign_relative_path": "assessment/Review1000_v1/cost_supplement.json",
+      "sha256": "2dbbd670d2aa3449df0b93a8e83c8efd593a93f86111d5b49ee6f8e91093474c"
+    },
+    {
+      "local_path": "evidence/final1000_scientific_code_audit.json",
+      "source_campaign_relative_path": "operations/Final1000_Scientific_Code_Audit_v1.json",
+      "sha256": "0882b9b54ac491f6b661edd2d7ea3116bb6acc84e851f90b37e5a3e695880cdf"
+    },
+    {
+      "local_path": "evidence/concurrent_user_documentation_receipt.json",
+      "source_campaign_relative_path": "operations/User_Documentation_20261129_v1/receipt.json",
+      "sha256": "80ff9e042e33ae15703088d7206f8898146232d4604a782ec871314c03970cfa"
+    },
+    {
+      "local_path": "evidence/concurrent_user_documentation_changes.patch",
+      "source_campaign_relative_path": "operations/User_Documentation_20261129_v1/working_changes.patch",
+      "sha256": "87dffbac353e622190eefe583c53bb049211677f2d5c9cec79f23defe67986b0"
+    }
+  ],
+  "test_locked": true
+}

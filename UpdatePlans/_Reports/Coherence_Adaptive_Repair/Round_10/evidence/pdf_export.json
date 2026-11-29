@@ -1,0 +1,19 @@
+{
+  "schema": "car_round10_final1000_pdf_export_v2",
+  "status": "completed",
+  "outputs": [
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Main_v1/report.pdf",
+      "sha256": "e6e1bf1fb0b3cd875666a7a8c8b0a02f65b8a893736a059832f86daa3d80466e"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Supplement_PDF_v2/report.pdf",
+      "sha256": "106333ec3b57fa93d1dea16509f0da7e830f4841e6c5eff96e2ff0b190a4d6b2"
+    }
+  ],
+  "wall_seconds": 6.825212717056274,
+  "cpu_seconds": 6.837370492000001,
+  "scope": "Reporting only; selected figure repair, PDF table widths and breakable SHA typesetting preserve values. Prior draft PDFs and render receipts retained. No inference or GPU occupation.",
+  "script_sha256": "d140dc3c298881fb0edbbb42f4620409940500c661523b55c89ca9737ddea600",
+  "test_locked": true
+}

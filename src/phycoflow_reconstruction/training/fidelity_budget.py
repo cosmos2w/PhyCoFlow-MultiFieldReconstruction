@@ -339,16 +339,31 @@ class ExternalPolicy:
         self._control_schedule = None
         lagrangian = self.settings.get("lagrangian", {})
         schedule = lagrangian.get("control_schedule") if isinstance(lagrangian, Mapping) else None
+        if (isinstance(lagrangian, Mapping) and "control_release_epochs" in lagrangian
+                and schedule != "epoch_smoothstep"):
+            raise ValueError("control_release_epochs requires fidelity control_schedule=epoch_smoothstep")
         if schedule is not None:
-            if self.method != "lagrangian" or schedule != "lr_warmup_smoothstep":
+            if self.method != "lagrangian" or schedule not in ("lr_warmup_smoothstep", "epoch_smoothstep"):
                 raise ValueError("unsupported fidelity control schedule")
             if not isinstance(self.reference, FidelityBudget) or lagrangian.get("epoch_calibrated_pi") is None:
                 raise ValueError("fidelity control schedule requires a member-MSE budget and epoch-calibrated PI")
-            if (isinstance(model_lr_warmup_epochs, bool)
-                    or not isinstance(model_lr_warmup_epochs, (int, float))
-                    or not math.isfinite(model_lr_warmup_epochs) or model_lr_warmup_epochs <= 0):
-                raise ValueError("fidelity control schedule requires positive resolved LR warmup epochs")
-            self._control_schedule = {"kind": schedule, "warmup_epochs": float(model_lr_warmup_epochs)}
+            if schedule == "lr_warmup_smoothstep":
+                horizon = model_lr_warmup_epochs
+                key = "warmup_epochs"
+                message = "fidelity control schedule requires positive resolved LR warmup epochs"
+            else:
+                horizon = lagrangian.get("control_release_epochs")
+                key = "release_epochs"
+                message = "epoch_smoothstep requires positive finite control_release_epochs"
+            if isinstance(horizon, bool) or not isinstance(horizon, (int, float)):
+                raise ValueError(message)
+            try:
+                horizon = float(horizon)
+            except OverflowError as error:
+                raise ValueError(message) from error
+            if not math.isfinite(horizon) or horizon <= 0:
+                raise ValueError(message)
+            self._control_schedule = {"kind": schedule, key: horizon}
         if self.method == "lagrangian":
             self._init_lagrangian()
         elif self.method == "extended_log_barrier":
@@ -782,7 +797,8 @@ class ExternalPolicy:
         if self._control_schedule is None:
             return final_violations, None, {}
         epoch = self.completed_updates / self._pi["steps_per_epoch"]
-        position = min(1.0, max(0.0, epoch / self._control_schedule["warmup_epochs"]))
+        horizon_key = "warmup_epochs" if self._control_schedule["kind"] == "lr_warmup_smoothstep" else "release_epochs"
+        position = min(1.0, max(0.0, epoch / self._control_schedule[horizon_key]))
         fraction = position * position * (3.0 - 2.0 * position)
         source = final_violations.new_tensor(self.reference.reference_risks)
         denominator = final_violations.new_tensor(self.reference.denominators)

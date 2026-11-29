@@ -1,0 +1,233 @@
+{
+  "schema": "car_round10_main_figure_qa_v1",
+  "status": "completed",
+  "disposition": "pass_after_recorded_layout_and_caption_repairs",
+  "created_utc": "2026-11-29T19:26:54.807395+00:00",
+  "scope": "All 23 completed main-report PNG/PDF figure pairs. Visual QA of both members, PNG decode, single-page PDF verification and source-index hash verification; no new inference or scoring and no ongoing jobs read.",
+  "figure_paths_relative_to": "reports/Final1000_Main_v1/",
+  "figure_pairs": [
+    {
+      "pdf": "figures/fidelity_01.pdf",
+      "png": "figures/fidelity_01.png",
+      "pdf_sha256": "af3944424a1870053bb2832738f7c0a626391a693384dc0ba56842f3b9730614",
+      "png_sha256": "16b48a9cfe21d079672b1b80713d26208729b54ad1397845472350f02084de59"
+    },
+    {
+      "pdf": "figures/morphology_01.pdf",
+      "png": "figures/morphology_01.png",
+      "pdf_sha256": "90a060ccbd392669519d02b669a86850719f90e067e02c889edc8149594196c1",
+      "png_sha256": "57a6b5bf2112016ce452f22e643b64d89f71c46481cf92080c225d935e8c8781"
+    },
+    {
+      "pdf": "figures/morphology_02.pdf",
+      "png": "figures/morphology_02.png",
+      "pdf_sha256": "e943557bbf8a9375df0f1a862a9814912be61eec5018d82dfe385b0ea523154b",
+      "png_sha256": "b10361895baea882e9d07df2cd7a5fa04654e7906f5cf9e491f4b7edd4af0465"
+    },
+    {
+      "pdf": "figures/morphology_03.pdf",
+      "png": "figures/morphology_03.png",
+      "pdf_sha256": "807c9b359dcdc0f54d0b26dc3805209768990585cf1fbd4cc02c26911e56d546",
+      "png_sha256": "896bb9c281e0e842c1e96dcbe48e88933f86faaf8273a3b3da71d1091198bf63"
+    },
+    {
+      "pdf": "figures/state_scale_01.pdf",
+      "png": "figures/state_scale_01.png",
+      "pdf_sha256": "4d7392060b04e86ad030a10beda5959e3c6520e697349d214492b2eff026837e",
+      "png_sha256": "d85d1e5ee4925aa8841204a5b0cecadad01e2d9831b61d1794a8bb216518b81f"
+    },
+    {
+      "pdf": "figures/state_scale_02.pdf",
+      "png": "figures/state_scale_02.png",
+      "pdf_sha256": "e26901ea87d6342218dedbafd46e78d4bc825cd205cf70d536d5c67ef9eb361b",
+      "png_sha256": "8503817dfea3aad73d526e14433e351b89ffb23fa6a38e41915b23fb66064d4e"
+    },
+    {
+      "pdf": "figures/state_scale_03.pdf",
+      "png": "figures/state_scale_03.png",
+      "pdf_sha256": "1c8dfa70aab6c8532880c715dbc2ed12146d445131c286ceea1ba71594362e1d",
+      "png_sha256": "1253b5825e8c0a184315f14d342155da23e890bd3481a5a412781b83217335c4"
+    },
+    {
+      "pdf": "figures/training_01.pdf",
+      "png": "figures/training_01.png",
+      "pdf_sha256": "b93e7c63f64c4d898f96715c8fa7afc277990d0f3f60653749936bd409a20cc8",
+      "png_sha256": "85433d5164e0e52f4590b6fb3bd26b3bacd7bea40080e095a927be56e88bc03a"
+    },
+    {
+      "pdf": "figures/training_02.pdf",
+      "png": "figures/training_02.png",
+      "pdf_sha256": "924a6c2d1d83bbbb4883a1d43b3c0b2a17171294cf22e249000a19b819ec3a90",
+      "png_sha256": "048b82a88f0bc10a6a71fa7ae9c706be316fb2b58e7750baaeecf0d7553636a5"
+    },
+    {
+      "pdf": "figures/training_03.pdf",
+      "png": "figures/training_03.png",
+      "pdf_sha256": "4e0890d4de96410bd0314f38716c189b151c1481c7a564bd250de2dee0efd429",
+      "png_sha256": "2242c8f26d6affe33879d880b03c475eb72539ebf92200de18eb6b05fdf2bb52"
+    },
+    {
+      "pdf": "figures/training_04.pdf",
+      "png": "figures/training_04.png",
+      "pdf_sha256": "d02ea71a9d6a7ae28b563650b72366e07325633c176fc11653b7a49fff5a4aa8",
+      "png_sha256": "bab69c3637c76d4b1b92b7db3f884ebf3e3497e6acc29e0cbf6f679d394571a4"
+    },
+    {
+      "pdf": "figures/startup_01.pdf",
+      "png": "figures/startup_01.png",
+      "pdf_sha256": "7202c4085d421d6c42036e03c8ab231a1e1ddba5e120a5ebc24a8e30dcfd9be5",
+      "png_sha256": "ff8200830cfae73c3079ce6a623481c8e22caf63f43ad6a8154520e6e0546603"
+    },
+    {
+      "pdf": "figures/mean_spread_01.pdf",
+      "png": "figures/mean_spread_01.png",
+      "pdf_sha256": "971c9bae66d3777a767db72e121627f1f2b9263d7cd653f3cc12d418f8458bca",
+      "png_sha256": "670b9d99a5ff5931090bd8aa6862a4cb20cdd685c2f456cd662706a09fde263b"
+    },
+    {
+      "pdf": "figures/physical_examples_01.pdf",
+      "png": "figures/physical_examples_01.png",
+      "pdf_sha256": "63f168115f0d8dce21e8bdfca208c8249f408d5f90afeefc8f15dc3ad2be343b",
+      "png_sha256": "06b285310545cf6e5758dd8edcbe6949dad2c3df875dab2fbc3ab4ee207f9ada"
+    },
+    {
+      "pdf": "figures/physical_examples_02.pdf",
+      "png": "figures/physical_examples_02.png",
+      "pdf_sha256": "4cbfc57ae80da6e5d0a6e37d1307c3f17ea6b4401ca49d8ca884ac9a05902d53",
+      "png_sha256": "e5238f02481e9bfc0e04bb4d7133b40ced6860699aad2ec3f332efa591f53f05"
+    },
+    {
+      "pdf": "figures/physical_examples_03.pdf",
+      "png": "figures/physical_examples_03.png",
+      "pdf_sha256": "ba48c855aba51299fa8d510de112cc9a7cd44aa0f52b917f682af2f380aaa442",
+      "png_sha256": "32b7d887cbe3b8ca7af01a783825909742851fc6aea6515951c97faafd891aca"
+    },
+    {
+      "pdf": "figures/physical_examples_04.pdf",
+      "png": "figures/physical_examples_04.png",
+      "pdf_sha256": "619363d77831d8f75b80ddeac80e248ce26d728fce1acb4f325f60e61f523d0d",
+      "png_sha256": "d1f969d7e14348734d9e35b4ece2c42a1971515bbe6741bc27a0288a621c9840"
+    },
+    {
+      "pdf": "figures/physical_examples_05.pdf",
+      "png": "figures/physical_examples_05.png",
+      "pdf_sha256": "883185c7970852591e67de7244607d0860e020703d93d4402cc2e33fe57d43db",
+      "png_sha256": "00895a175a40210881207144bd66d84d630d3cc15325a822d9b1d9233913d4f2"
+    },
+    {
+      "pdf": "figures/physical_examples_06.pdf",
+      "png": "figures/physical_examples_06.png",
+      "pdf_sha256": "aaf8aad0f2b21f399ae4f133f116f479e368dc5ae0b897121dbce86ba292a84a",
+      "png_sha256": "07ce533e589f5790f3a5bda6dd29b178708218bbec7f19bc64f9817bde2020fc"
+    },
+    {
+      "pdf": "figures/regional_excursion_01.pdf",
+      "png": "figures/regional_excursion_01.png",
+      "pdf_sha256": "5813eb093197ac6dbfb13cf65446bb44593300b6f35a0af40073d33fabc60901",
+      "png_sha256": "a88ebd37d36c227fa29fbf66f2d89053cfca663a19bfadc13a70036f45c78470"
+    },
+    {
+      "pdf": "figures/regional_excursion_02.pdf",
+      "png": "figures/regional_excursion_02.png",
+      "pdf_sha256": "a7b040c03dc8ce37ccad7290209598d338d3b00aab790ad3f6f6c0106a75ddfa",
+      "png_sha256": "65ccc5dc498e650bbffb18987879679da0bbaa50568e7db62f23f2883a2afe98"
+    },
+    {
+      "pdf": "figures/example_ph_scale_01.pdf",
+      "png": "figures/example_ph_scale_01.png",
+      "pdf_sha256": "85e191e725c8497ecb7a36c75e3f24d45a8032596ea05e00a6f7ac032fa31f82",
+      "png_sha256": "82f7cc5c8f9d1f69f28859f379c09af51791addeff3ba9418d19e61e29ab9e7b"
+    },
+    {
+      "pdf": "figures/example_ph_scale_02.pdf",
+      "png": "figures/example_ph_scale_02.png",
+      "pdf_sha256": "66843c356637a8f86519e00f00a4b308567bd2f9c8e885ae46f91122fcc9190f",
+      "png_sha256": "9640c3969ee32030f6bb992714ba0017acf90405a1ee6c764f8b567d68ec1122"
+    }
+  ],
+  "figure_pair_count": 23,
+  "current_figure_index": {
+    "path": "reports/Final1000_Main_v1/evidence/index.json",
+    "sha256": "2dc9bd3545034eb163e5649714ee83b4adeded5ac93b9b11199e914038ae8e82"
+  },
+  "report_caption_snapshot": {
+    "path": "reports/Final1000_Main_v1/report.md",
+    "sha256": "480a5b6a3ac83bd8efaaf169c55f18834d9ef790d32fea2443e45cd7066a5b38"
+  },
+  "findings": [
+    {
+      "figures": [
+        "training_02",
+        "training_04"
+      ],
+      "original_defect": "Fourth-row location titles collided and clipped at figure edges.",
+      "disposition": "Resolved by the selected layout repair; PNG and PDF masters reinspected."
+    },
+    {
+      "figures": [
+        "mean_spread_01"
+      ],
+      "original_defect": "Repeated per-field y-axis labels overlapped between panels.",
+      "disposition": "Resolved by a single shared y-axis label; PNG and PDF masters reinspected."
+    },
+    {
+      "figures": [
+        "physical_examples_01",
+        "physical_examples_02",
+        "physical_examples_03",
+        "physical_examples_04",
+        "physical_examples_05",
+        "physical_examples_06"
+      ],
+      "material_limit": "Physical unit identities are not supplied by the saved example evidence.",
+      "disposition": "All six captions explicitly state that the images and RMSE use decoded dataset values and that physical-unit identities are unavailable."
+    }
+  ],
+  "selected_three_pair_layout_repair": {
+    "status": "completed",
+    "receipt": "reports/Final1000_Main_v1/evidence/layout_repair_receipt.json",
+    "receipt_sha256": "56d9b5c653c0fa9d352bb587f4199f359bf1a3f8da12e6b113521959f512713f",
+    "preserved_original_index": "reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/original/index.json",
+    "original_six_files_hash_verified": true,
+    "repaired_six_files_hash_verified": true,
+    "numeric_artist_data_signatures_unchanged": true
+  },
+  "scientific_checks": {
+    "representative_sample_id": "trajectory_000000:8086",
+    "adverse_sample_id": "trajectory_000000:8049",
+    "selection_matches_prior500_task_decomposition": true,
+    "sample_endpoints": "Both Progressive100 recipes at epoch 1000; SOURCE mean is its frozen baseline.",
+    "physical_reconstruction_figures": 6,
+    "physical_mask_rmse_annotations_verified_against_saved_evidence": 30,
+    "field_order": [
+      "CH4",
+      "CO",
+      "T",
+      "U_1",
+      "p"
+    ],
+    "source_units": "dataset units; physical unit identities unknown in example_diagnostics.json",
+    "physical_unit_caption_clarification": "completed in all six physical-map captions",
+    "historical_cross_field_correlation": "morphology_02 explicitly states matched latest-common age 500.",
+    "other_panels": "Training curves specify sampled quantities and distinguish the absence of a scalar ConFIG objective. All other examined PNG previews and corresponding PDF rasters were readable and consistent at inspection size."
+  },
+  "rechecked_nondefects": [
+    {
+      "figures": [
+        "physical_examples_02",
+        "physical_examples_05"
+      ],
+      "result": "Case headings and IDs are present in both figure masters; earlier visual concern withdrawn after direct recheck."
+    },
+    {
+      "figures": [
+        "example_ph_scale_01",
+        "example_ph_scale_02"
+      ],
+      "result": "Candidate tick words wrap mid-name but are readable at the inspected image size; root will inspect report-page rendering."
+    }
+  ],
+  "additional_inference": false,
+  "test_locked": true,
+  "report_pdf_pages": "Not assessed here; parent owns complete main-report PDF assembly and page inspection."
+}

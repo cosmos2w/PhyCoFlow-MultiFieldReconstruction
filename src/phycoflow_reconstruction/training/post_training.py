@@ -2121,6 +2121,7 @@ def run_post_training(
     *,
     case_dir: str | Path,
     max_steps: int | None = None,
+    execution_end_epoch: int | None = None,
     resume: str | Path | None = None,
     scalable_artifacts=None,
     scalable_expected_provenance=None,
@@ -2128,7 +2129,12 @@ def run_post_training(
     prepare_only: bool = False,
     capture_score_components: bool = False,
 ) -> Path:
-    """Create or resume one immutable child post-training run."""
+    """Create or resume one child run, optionally extending its execution horizon.
+
+    ``execution_end_epoch`` is a run-relative reporting epoch and affects only
+    this invocation's execution limit. The saved scientific configuration,
+    including its original epoch count and all schedules, remains unchanged.
+    """
     if (
         "multitask" in config["optimization"]
         or config["optimization"].get("lpc_ordered") is not None
@@ -2146,6 +2152,12 @@ def run_post_training(
         raise ValueError("run_post_training accepts only stage=post_training")
     if max_steps is not None and max_steps < 0:
         raise ValueError("max_steps must be non-negative")
+    if execution_end_epoch is not None:
+        if (isinstance(execution_end_epoch, bool) or not isinstance(execution_end_epoch, int)
+                or execution_end_epoch <= 0):
+            raise ValueError("execution_end_epoch must be a positive integer")
+        if execution_end_epoch < int(config["optimization"].get("epochs", 1)):
+            raise ValueError("execution_end_epoch cannot shorten the configured epoch horizon")
     if prepare_only and resume is not None:
         raise ValueError("prepare_only requires a fresh immutable attempt")
     _configure_persistence_workers(config)
@@ -2462,6 +2474,7 @@ def run_post_training(
             condition_query_groups=int(scalable_settings.get("condition_query_groups", 1)),
             scale_objective=scalable_settings.get("scale_objective", "composite"),
             scale_joint_kappa=scalable_settings.get("scale_joint_kappa", 1.0),
+            shape_mixture=scalable_settings.get("shape_mixture"),
         )
         # Observational capture has a separate append contract, so an unchanged
         # historical run retains its exact saved epoch columns and RNG streams.
@@ -2558,7 +2571,7 @@ def run_post_training(
     family_scales = {name: float(calibration["resolved_scales"][name]) for name in families}
     if external_settings is not None:
         schedule_kwargs = {}
-        if external_settings.get("lagrangian", {}).get("control_schedule") is not None:
+        if external_settings.get("lagrangian", {}).get("control_schedule") == "lr_warmup_smoothstep":
             schedule_kwargs["model_lr_warmup_epochs"] = config["optimization"]["lr_warmup"]["epochs"]
         pi = external_settings.get("lagrangian", {}).get("epoch_calibrated_pi")
         if pi is not None and pi["steps_per_epoch"] != post_training_steps_per_epoch(config, len(train_dataset)):
@@ -2604,7 +2617,8 @@ def run_post_training(
             )
         if checkpoint is not None:
             policy.load_state_dict(saved_policy)
-            if schedule_kwargs and policy.completed_updates != start_step:
+            if (external_settings.get("lagrangian", {}).get("control_schedule") is not None
+                    and policy.completed_updates != start_step):
                 raise ValueError("scheduled fidelity recovery PI cursor differs from accepted model updates")
         if ordered_settings is not None:
             from .lpc_ordered import LPCOrderedReference, LPCOrderedState
@@ -2838,6 +2852,11 @@ def run_post_training(
         raise ValueError("optimization.train_fraction must lie in (0,1]")
     steps_per_epoch = post_training_steps_per_epoch(config, len(train_dataset))
     configured_steps = origin_step + epochs * steps_per_epoch
+    execution_steps = (configured_steps if execution_end_epoch is None else
+                       origin_step + execution_end_epoch * steps_per_epoch)
+    execution_metadata = ({} if execution_end_epoch is None else
+                          {"execution_end_epoch": execution_end_epoch,
+                           "execution_steps": execution_steps})
     execution_probe_batches = []
     if execution_runtime is not None:
         from .execution_strategy.audit import preserve_rng_and_modes
@@ -2861,13 +2880,13 @@ def run_post_training(
             finally:
                 probe_source.close()
     final_step = (
-        min(configured_steps, start_step + max_steps) if max_steps is not None else configured_steps
+        min(execution_steps, start_step + max_steps) if max_steps is not None else execution_steps
     )
     # A preemption can leave the terminal checkpoint intact but interrupt
     # reporting. Resuming that checkpoint must finish evaluation without
     # replaying an optimizer update or changing the configured training budget.
-    reporting_only = resume is not None and start_step == configured_steps
-    if start_step > configured_steps or (start_step >= final_step and not reporting_only):
+    reporting_only = resume is not None and start_step == execution_steps
+    if start_step > execution_steps or (start_step >= final_step and not reporting_only):
         raise ValueError("post-training would perform no optimizer steps")
     index_generator = torch.Generator(device="cpu").manual_seed(seed + 17)
     if checkpoint is not None:
@@ -2917,7 +2936,7 @@ def run_post_training(
         steps_per_epoch=steps_per_epoch,
         batches_per_dataset_pass=math.ceil(len(train_dataset) / batch_size),
     )
-    store.set_status("running", start_step=start_step, final_step=final_step)
+    store.set_status("running", start_step=start_step, final_step=final_step, **execution_metadata)
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
         torch.cuda.synchronize(device)
@@ -2927,7 +2946,7 @@ def run_post_training(
         store.run_dir,
         start_step=start_step,
         final_step=final_step,
-        configured_steps=configured_steps,
+        configured_steps=execution_steps,
         steps_per_epoch=steps_per_epoch,
         description=f"post:{config['model']['name']}",
         enabled=bool(config["runtime"].get("progress", True)),
@@ -3067,6 +3086,7 @@ def run_post_training(
             preview.close()
             store.set_status("budget_paused", global_step=start_step,
                              configured_steps=configured_steps, steps_per_epoch=steps_per_epoch,
+                             **execution_metadata,
                              reporting_epoch=(start_step-origin_step) / steps_per_epoch,
                              absolute_reporting_epoch=start_step / steps_per_epoch,
                              source_immutable_verified=True)
@@ -3810,6 +3830,7 @@ def run_post_training(
             store.set_status(
                 "budget_paused", global_step=global_step + 1,
                 configured_steps=configured_steps, steps_per_epoch=steps_per_epoch,
+                **execution_metadata,
                 reporting_epoch=(global_step + 1 - origin_step) / steps_per_epoch,
                 absolute_reporting_epoch=(global_step + 1) / steps_per_epoch,
                 source_immutable_verified=True,
@@ -3990,7 +4011,7 @@ def run_post_training(
     source_hashes_after = source_hashes(config)
     if source_hashes_after != source_hashes_before:
         raise RuntimeError("source run changed during child post-training")
-    status = "completed" if final_step >= configured_steps else "integration_truncated"
+    status = "completed" if final_step >= execution_steps else "integration_truncated"
     if scalable_runtime is not None and scalable_runtime.calibration.coefficients is None:
         status = "integration_truncated"
     if guard_failed:
@@ -4021,6 +4042,7 @@ def run_post_training(
         status,
         global_step=final_step,
         configured_steps=configured_steps,
+        **execution_metadata,
         segment_start_step=start_step,
         segment_steps=final_step - start_step,
         reporting_epoch=(final_step-origin_step)/steps_per_epoch,
