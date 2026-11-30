@@ -2,6 +2,8 @@
 
 These commands prepare or execute the reviewed `WORKPLAN.md`; they add no scientific variant. The user subsequently authorized parallel initial execution on GPU0/GPU1; the parallel handoff below supersedes the original serial launch instructions for this active campaign. Do not restart `InitialComparison_v1`. Run from the repository root in `phycoflow_env`. The initial recipes are already prepared under `cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/`. All commands below are examples for the execution coordinator; this command index launches nothing.
 
+The initial comparison is now complete. The [30 November execution decision](EXECUTION_STATUS.md) selects the 3% recipe for its active epoch-300→500 continuation on GPU1 and records its forecast and completion-action owner. Initial launch examples below are historical instructions and must not be replayed against the completed runs.
+
 ## Prepared identities and cost
 
 The ordinary campaign directory resolves through the existing case `runs/` alias to DATA2. `sources/inherited_inputs.json` binds SOURCE hash `2d1da713538f6e9613560f3a7eb4a9df2a95d1ad1f56dd11a1a8a4f9ef65050c`, the immutable R10 Base300 rolling checkpoint hash `183f4dec5a8b8c690a3f82e77f2fc8a1689ab5c4a04578912811807ea83e8e56`, both exact 10% panels, the original TRAIN800 startup draw manifest and existing SOURCE/R9/R10 banks. No historical checkpoint is resumed or written.
