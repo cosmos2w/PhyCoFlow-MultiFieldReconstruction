@@ -639,8 +639,13 @@ def _validate_coherence_aggregation(multitask: Mapping[str, Any]) -> None:
         raise ValueError(
             "optimization.multitask.coherence_aggregation.method must be torchjd_config"
         )
-    if aggregation.get("family_vjp", "separate") not in {"separate", "batched", "factored"}:
-        raise ValueError("coherence_aggregation.family_vjp must be separate, batched or factored")
+    if aggregation.get("family_vjp", "separate") not in {
+        "separate", "batched", "factored", "joint_selected_family_field"
+    }:
+        raise ValueError("coherence_aggregation.family_vjp must be separate, batched, factored or joint_selected_family_field")
+    if (aggregation.get("family_vjp") == "joint_selected_family_field"
+            and aggregation.get("vjp_chunk_size", 2) != 2):
+        raise ValueError("joint_selected_family_field requires vjp_chunk_size=2")
     if aggregation.get("vjp_chunk_size", 1) not in (1, 2, 3):
         raise ValueError("coherence_aggregation.vjp_chunk_size must be 1, 2 or 3")
 

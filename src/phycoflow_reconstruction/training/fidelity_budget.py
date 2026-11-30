@@ -562,7 +562,27 @@ class ExternalPolicy:
                 # reduce_primary already validated every family before backward.
                 if not loss.requires_grad:
                     raise FloatingPointError(f"ConFIG family {name!r} has no model gradient")
-            if aggregator.family_vjp == "factored":
+            if aggregator.family_vjp == "joint_selected_family_field":
+                if endpoint_boundary is None or self.method != "lagrangian":
+                    raise ValueError("joint selected VJP requires endpoint boundary and lagrangian policy")
+                if getattr(self, "periodic_config", None) is not None:
+                    raise ValueError("joint selected VJP requires fresh ConFIG")
+                # Prepare only Cooper's detached-multiplier primal scalar.
+                # Neither dual gradients nor PI state advance before acceptance.
+                policy_diagnostics.update(self._penalty_diagnostics())
+                policy_diagnostics["multipliers_before"] = self._multipliers()
+                contribution = None
+                if policy_diagnostics["fidelity_penalty_active"] and any(
+                    value != 0.0 for value in policy_diagnostics["multipliers_before"]
+                ):
+                    contribution = self._lagrangian_objective(
+                        coherence_value.new_zeros(()), control_violations
+                    )
+                gradient_matrix, constraint_gradient = endpoint_boundary.joint_selected_family_field_rows(
+                    list(ordered_losses.values()), parameters, field_loss=contribution,
+                )
+                constraint_gradient_evaluations = int(contribution is not None)
+            elif aggregator.family_vjp == "factored":
                 if endpoint_boundary is None or self.method != "lagrangian":
                     raise ValueError("factored VJP requires endpoint boundary and lagrangian policy")
                 gradient_matrix = endpoint_boundary.rows(
@@ -627,20 +647,21 @@ class ExternalPolicy:
             config_direction = config_direction / self.reference.objective_scale
 
             if self.method == "lagrangian":
-                policy_diagnostics.update(self._penalty_diagnostics())
-                policy_diagnostics["multipliers_before"] = self._multipliers()
-                if policy_diagnostics["fidelity_penalty_active"] and any(
-                    value != 0.0 for value in policy_diagnostics["multipliers_before"]
-                ):
-                    contribution = self._lagrangian_objective(
-                        coherence_value.new_zeros(()), control_violations
-                    )
-                    constraint_gradient = (
-                        endpoint_boundary.rows([contribution], parameters, chunk_size=1,
-                                               include_complement=True)[0]
-                        if aggregator.family_vjp == "factored" else _flat_gradient(contribution, parameters)
-                    )
-                    constraint_gradient_evaluations = 1
+                if aggregator.family_vjp != "joint_selected_family_field":
+                    policy_diagnostics.update(self._penalty_diagnostics())
+                    policy_diagnostics["multipliers_before"] = self._multipliers()
+                    if policy_diagnostics["fidelity_penalty_active"] and any(
+                        value != 0.0 for value in policy_diagnostics["multipliers_before"]
+                    ):
+                        contribution = self._lagrangian_objective(
+                            coherence_value.new_zeros(()), control_violations
+                        )
+                        constraint_gradient = (
+                            endpoint_boundary.rows([contribution], parameters, chunk_size=1,
+                                                   include_complement=True)[0]
+                            if aggregator.family_vjp == "factored" else _flat_gradient(contribution, parameters)
+                        )
+                        constraint_gradient_evaluations = 1
             elif self.method == "extended_log_barrier":
                 barrier_t = barrier_schedule(self.completed_updates, **self._barrier_settings)
                 barrier_values = extended_log_barrier(violations, barrier_t)

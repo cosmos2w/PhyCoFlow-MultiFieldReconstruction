@@ -6,6 +6,8 @@ import hashlib
 
 import torch
 
+from .member_pairs import member_pair_denominator, member_pair_indices
+
 VERSION = "round8_state_hard_diverse_hilbert_v1"
 PAIRED_VERSION = "scalable_state_paired_hilbert_v1"
 
@@ -134,8 +136,8 @@ def fair_score(
 
     attraction = torch.stack([distance(i, 0, True) for i in range(j)]).mean(0)
     separation = sum(
-        (distance(i, k) for i in range(j) for k in range(i + 1, j)), torch.zeros_like(attraction)
-    ) / (j * (j - 1))
+        (distance(i, k) for i, k in member_pair_indices(j)), torch.zeros_like(attraction)
+    ) / member_pair_denominator(j)
     return attraction - separation, attraction, separation
 
 
@@ -348,23 +350,21 @@ def score_family(
         )
 
     attract = [pair(e, ref) for e in embeddings]
-    separate = [pair(embeddings[i], embeddings[k]) for i in range(j) for k in range(i + 1, j)]
+    separate = [pair(embeddings[i], embeddings[k]) for i, k in member_pair_indices(j)]
     vals = [sum((p[n] for p in attract), torch.zeros_like(attract[0][n])) / j for n in range(3)]
     attraction = vals[0].detach() if capture_score_components else None
     if mode == "conditional":
         if capture_score_components:
             scored = []
             for n, value in enumerate(vals):
-                repulsion = sum((p[n] for p in separate), torch.zeros_like(value)) / (
-                    j * (j if empirical else j - 1)
-                )
+                repulsion = sum((p[n] for p in separate), torch.zeros_like(value)) / member_pair_denominator(j, empirical=empirical)
                 scored.append(value - repulsion)
                 if n == 0:
                     separation = repulsion.detach()
             vals = scored
         else:
             vals = [
-                v - sum((p[n] for p in separate), torch.zeros_like(v)) / (j * (j if empirical else j - 1))
+                v - sum((p[n] for p in separate), torch.zeros_like(v)) / member_pair_denominator(j, empirical=empirical)
                 for n, v in enumerate(vals)
             ]
     elif capture_score_components:
@@ -457,9 +457,9 @@ def group_projection_scores(members, reference, member_weights, reference_weight
     score = attraction
     if len(members) > 1:
         separation = sum(
-            (distance(vectors[i], vectors[k]) for i in range(len(members)) for k in range(i + 1, len(members))),
+            (distance(vectors[i], vectors[k]) for i, k in member_pair_indices(len(members))),
             torch.zeros_like(attraction),
-        ) / (len(members) * (len(members) if empirical else len(members) - 1))
+        ) / member_pair_denominator(len(members), empirical=empirical)
         score = attraction - separation
     elif capture_score_components:
         separation = torch.zeros_like(attraction)

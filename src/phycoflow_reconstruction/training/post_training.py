@@ -2263,7 +2263,12 @@ def run_post_training(
         fork_origin = json.loads((store.run_dir / "run_manifest.json").read_text()).get("fork_origin")
         origin_step = int(fork_origin["absolute_step"]) if fork_origin else 0
         checkpoint = store.load_checkpoint("last")
-        if fork_origin and (origin_step != 6000 or checkpoint.get("fork_origin") != fork_origin):
+        if fork_origin and (
+            origin_step < 0
+            or origin_step % post_training_steps_per_epoch(config, len(train_dataset)) != 0
+            or int(checkpoint["global_step"]) < origin_step
+            or checkpoint.get("fork_origin") != fork_origin
+        ):
             raise ValueError("fork parent binding or absolute origin differs from checkpoint")
         if (
             config["optimization"].get("fast_lagrangian") is not None
@@ -3180,7 +3185,9 @@ def run_post_training(
             step_context = {} if constrained else None
             endpoint_context = {} if policy is not None or scalable_runtime is not None else None
             endpoint_boundary = None
-            if coherence_aggregator is not None and coherence_aggregator.family_vjp == "factored":
+            if coherence_aggregator is not None and coherence_aggregator.family_vjp in {
+                "factored", "joint_selected_family_field"
+            }:
                 if policy is None or policy.method != "lagrangian" or constrained or retention_active or getattr(policy, "periodic_config", None) is not None:
                     raise ValueError("factored VJP requires fresh ConFIG, lagrangian feedback and endpoint-only objectives")
                 from .multitask import EndpointBoundary

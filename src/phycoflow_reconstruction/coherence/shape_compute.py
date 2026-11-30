@@ -9,13 +9,13 @@ from copy import deepcopy
 
 import torch
 
+from .member_pairs import member_pair_denominator, member_pair_indices
 from .families.topology.persistence import cubical_diagrams, sliced_diagram_distances
 from .query_sampling import LINE_WEIGHTS, PAIR_SIGNS, index_pair, pair_index
 
 VERSION = "round8_lazy_pooled_fair_shape_v1"
 PAIRED_VERSION = "scalable_lazy_pooled_paired_shape_v1"
 MIXTURE_VERSION = "ph_location_epoch_smoothstep_v1"
-_SIGNS = ((1, 1), (-1, -1), (1, -1), (-1, 1))
 _DIRECTIONS = (
     (1 / math.sqrt(2), 1 / math.sqrt(2)),
     (2 / math.sqrt(5), 1 / math.sqrt(5)),
@@ -74,6 +74,42 @@ def _mixture_coefficients(position, ph_coefficient, location_coefficient):
     if position is None and location_coefficient != 0:
         raise ValueError("a location coefficient requires a fitted positional observer")
     return float(ph_coefficient), float(location_coefficient)
+
+
+def _endpoint_score(endpoints, reference, distance, *, empirical=False):
+    """Common A-minus-R reduction; the direct historical J2 branch stays local."""
+    count = len(endpoints)
+    attraction = sum(distance(value, reference) for value in endpoints) / count
+    separation = torch.zeros_like(attraction)
+    if count > 1:
+        separation = sum(
+            distance(endpoints[left], endpoints[right])
+            for left, right in member_pair_indices(count)
+        ) / member_pair_denominator(count, empirical=empirical)
+        return attraction - separation, attraction, separation
+    return attraction, attraction, separation
+
+
+def _ph_component_sums(normalized, queries, weights, coefficient, *, include_raw=False):
+    """Keep finite/essential factors and ordered query accumulation identical.
+
+    Callers own their historical key names and whether components remain live.
+    """
+    for kind in ("self", "mutual"):
+        for index, category, factor in ((0, "finite", 0.9), (1, "essential", 0.1)):
+            weighted = sum(
+                (coefficient * factor * normalized[i, ..., index].mean(-1) * weights[i]
+                 for i, query in enumerate(queries) if query[0][0] == kind),
+                start=normalized.new_zeros(normalized.shape[1]),
+            )
+            raw = None
+            if include_raw:
+                raw = sum(
+                    (factor * normalized[i, ..., index].mean(-1) * weights[i]
+                     for i, query in enumerate(queries) if query[0][0] == kind),
+                    start=normalized.new_zeros(normalized.shape[1]),
+                )
+            yield kind, category, weighted, raw
 
 
 class LazyPooledShape:
@@ -184,7 +220,7 @@ class LazyPooledShape:
                 yield ("self", sign, None), (d.index,), (sign,), None, d.weight / 2
         for d in batch.pair_queries:
             a, b = index_pair(n, d.index)
-            for signs in _SIGNS:
+            for signs in PAIR_SIGNS:
                 for line, weight in enumerate(self.line_weights):
                     yield ("mutual", signs, line), (a, b), signs, line, d.weight * weight / 4
 
@@ -351,7 +387,7 @@ class LazyPooledShape:
             raise ValueError("unique TRAIN IDs and SOURCE sha256 required")
         required = {("self", s, None) for s in (1, -1)}
         if self.mean.numel() > 1:
-            required |= {("mutual", s, line) for s in _SIGNS for line in range(3)}
+            required |= {("mutual", s, line) for s in PAIR_SIGNS for line in range(3)}
         if set(self.sums) != required:
             raise ValueError("all pooled sign/line categories require calibration")
         self.scales = {
@@ -389,6 +425,13 @@ class LazyPooledShape:
         result = (diagrams, norm, tuple(reference.shape))
         return result if features is None else (*result, features)
 
+    def _normalized_ph(self, raw, queries, batch_size):
+        raw = raw.reshape(len(queries), batch_size, len(self.dimensions), 2)
+        scales = torch.stack([self.scales[query[0]] for query in queries]).to(raw)
+        leaf = raw / scales[:, None]
+        values = (0.9 * leaf[..., 0] + 0.1 * leaf[..., 1]).mean(-1)
+        return raw, scales, leaf, values
+
     def score_compiled(self, members, queries, compiled_reference, *, valid_mask=None,
                        include_components=False, ph_coefficient=None, location_coefficient=None):
         """All-member fair score with one diagram construction per endpoint.
@@ -413,38 +456,24 @@ class LazyPooledShape:
                                     position_grad=location_weight != 0)
                      for x in members]
         banks = [item[0] for item in endpoints]
-        j = len(banks)
-        attraction = sum(self._distance(x, target, norm) for x in banks) / j
-        raw = attraction
-        separation = torch.zeros_like(attraction)
-        if j > 1:
-            separation = sum(
-                self._distance(banks[a], banks[b], norm)
-                for a in range(j) for b in range(a + 1, j)
-            ) / (j * (j - 1))
-            raw = raw - separation
-        raw = raw.reshape(len(queries), len(members[0]), len(self.dimensions), 2)
-        scales = torch.stack([self.scales[q[0]] for q in queries]).to(raw)
-        leaf = raw / scales[:, None]
-        values = (0.9 * leaf[..., 0] + 0.1 * leaf[..., 1]).mean(-1)
+        raw, attraction, separation = _endpoint_score(
+            banks, target, lambda left, right: self._distance(left, right, norm)
+        )
+        raw, scales, leaf, values = self._normalized_ph(raw, queries, len(members[0]))
         position_attraction = position_separation = None
         if observe_position:
             features = [item[1] for item in endpoints]
-            position_attraction = sum(self.position.distance(x, position_target[0]) for x in features) / j
-            position_separation = torch.zeros_like(position_attraction)
-            if j > 1:
-                position_separation = sum(
-                    self.position.distance(features[a], features[b])
-                    for a in range(j) for b in range(a + 1, j)
-                ) / (j * (j - 1))
+            location, position_attraction, position_separation = _endpoint_score(
+                features, position_target[0], self.position.distance
+            )
         if not explicit and self.position is not None:
             # Retain the historical compiled arithmetic when no declaration exists.
-            values = 0.5 * (values + (position_attraction - position_separation) / self.position.unit)
+            values = 0.5 * (values + location / self.position.unit)
         else:
             if ph_weight != 1:
                 values = ph_weight * values
             if location_weight != 0:
-                values = values + location_weight * (position_attraction - position_separation) / self.position.unit
+                values = values + location_weight * location / self.position.unit
         weights = values.new_tensor([q[4] for q in queries])
         result = {
             kind: sum(
@@ -456,19 +485,12 @@ class LazyPooledShape:
         if include_components:
             for label, part in (("attraction", attraction), ("separation", separation)):
                 normalized = part.reshape(len(queries), len(members[0]), len(self.dimensions), 2) / scales[:, None]
-                for kind in ("self", "mutual"):
-                    for index, category, factor in ((0, "finite", 0.9), (1, "essential", 0.1)):
-                        result[f"{kind}.{category}.{label}"] = sum(
-                            (ph_weight * factor * normalized[i, ..., index].mean(-1) * weights[i]
-                             for i, q in enumerate(queries) if q[0][0] == kind),
-                            start=values.new_zeros(len(members[0])),
-                        )
-                        if explicit:
-                            result[f"{kind}.raw.ph.{category}.{label}"] = sum(
-                                (factor * normalized[i, ..., index].mean(-1) * weights[i]
-                                 for i, q in enumerate(queries) if q[0][0] == kind),
-                                start=values.new_zeros(len(members[0])),
-                            ).detach()
+                for kind, category, value, unweighted in _ph_component_sums(
+                    normalized, queries, weights, ph_weight, include_raw=explicit
+                ):
+                    result[f"{kind}.{category}.{label}"] = value
+                    if explicit:
+                        result[f"{kind}.raw.ph.{category}.{label}"] = unweighted.detach()
             if observe_position:
                 for label, part in (("attraction", position_attraction), ("separation", position_separation)):
                     for kind in ("self", "mutual"):
@@ -561,40 +583,22 @@ class LazyPooledShape:
                 attraction = (first_distance.detach() + second_distance.detach()) / 2
                 separation = pair_distance.detach() / 2
         else:
-            raw = sum(self._distance(bank, t, norm) for bank in banks) / len(banks)
+            raw, attraction, separation = _endpoint_score(
+                banks, t, lambda left, right: self._distance(left, right, norm),
+                empirical=empirical,
+            )
             if capture_score_components:
-                attraction = raw.detach()
-            if mode == "conditional":
-                count = len(banks)
-                separation = sum(self._distance(banks[i], banks[j], norm)
-                                 for i in range(count) for j in range(i + 1, count))
-                raw = raw - separation / (count * (count if empirical else count - 1))
-                if capture_score_components:
-                    separation = separation.detach() / (count * (count if empirical else count - 1))
-            elif capture_score_components:
-                separation = torch.zeros_like(attraction)
-        raw = raw.reshape(shape)
-        scales = torch.stack([self.scales[q[0]] for q in queries]).to(raw)
-        leaf = raw / scales[:, None]
-        values = (0.9 * leaf[..., 0] + 0.1 * leaf[..., 1]).mean(-1)
+                attraction, separation = attraction.detach(), separation.detach()
+        raw, scales, leaf, values = self._normalized_ph(raw, queries, len(first))
         ph_values = values
         location = None
         if observe_position:
             features = [item[1] for item in endpoints]
-            location = sum(self.position.distance(value, target_features) for value in features) / len(features)
+            location, position_attraction, position_separation = _endpoint_score(
+                features, target_features, self.position.distance, empirical=empirical
+            )
             if capture_score_components:
-                position_attraction = location.detach()
-            if mode == "conditional":
-                count = len(features)
-                position_separation = sum(
-                    self.position.distance(features[i], features[j])
-                    for i in range(count) for j in range(i + 1, count)
-                ) / (count * (count if empirical else count - 1))
-                location = location - position_separation
-                if capture_score_components:
-                    position_separation = position_separation.detach()
-            elif capture_score_components:
-                position_separation = torch.zeros_like(position_attraction)
+                position_attraction, position_separation = position_attraction.detach(), position_separation.detach()
         component_values = {"ph": ph_values if ph_weight == 1 else ph_weight * ph_values}
         if observe_position:
             component_values["position"] = location_weight * location / self.position.unit
@@ -632,19 +636,12 @@ class LazyPooledShape:
                 for label, part in (("attraction", attraction), ("separation", separation),
                                     ("score", raw.detach())):
                     normalized = part.reshape(shape) / scales[:, None]
-                    for kind in ("self", "mutual"):
-                        for index, category, factor in ((0, "finite", 0.9), (1, "essential", 0.1)):
-                            components[f"{kind}.ph.{category}.{label}"] = sum(
-                                (ph_weight * factor * normalized[i, ..., index].mean(-1) * weights[i]
-                                 for i, query in enumerate(queries) if query[0][0] == kind),
-                                start=values.new_zeros(len(first)),
-                            ).detach()
-                            if explicit:
-                                components[f"{kind}.raw.ph.{category}.{label}"] = sum(
-                                    (factor * normalized[i, ..., index].mean(-1) * weights[i]
-                                     for i, query in enumerate(queries) if query[0][0] == kind),
-                                    start=values.new_zeros(len(first)),
-                                ).detach()
+                    for kind, category, value, unweighted in _ph_component_sums(
+                        normalized, queries, weights, ph_weight, include_raw=explicit
+                    ):
+                        components[f"{kind}.ph.{category}.{label}"] = value.detach()
+                        if explicit:
+                            components[f"{kind}.raw.ph.{category}.{label}"] = unweighted.detach()
                 if observe_position:
                     for label, part in (("attraction", position_attraction),
                                         ("separation", position_separation),
@@ -774,7 +771,7 @@ class LazyPooledShape:
             raise ValueError("invalid Shape TRAIN provenance")
         keys = {("self", sign, None) for sign in (1, -1)}
         if obj.mean.numel() > 1:
-            keys |= {("mutual", signs, line) for signs in _SIGNS for line in range(3)}
+            keys |= {("mutual", signs, line) for signs in PAIR_SIGNS for line in range(3)}
         scales, counts = {}, {}
         try:
             for key, value, count in state["scales"]:

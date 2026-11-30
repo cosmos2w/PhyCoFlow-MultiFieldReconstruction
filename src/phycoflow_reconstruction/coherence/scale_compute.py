@@ -6,6 +6,7 @@ import math
 
 import torch
 
+from .member_pairs import member_pair_denominator, member_pair_indices
 from .families.multiscale_spectrum.losses import (
     almost_fair_crps,
     joint_spectral_energy_score,
@@ -277,11 +278,10 @@ def third_order_scores(members, reference, queries, region_masses, scales, *, em
             separation = sum(
                 (
                     (x[i] - x[k]).abs()
-                    for i in range(len(members))
-                    for k in range(i + 1, len(members))
+                    for i, k in member_pair_indices(len(members))
                 ),
                 torch.zeros_like(leaf),
-            ) / (len(members) * (len(members) if empirical else len(members) - 1))
+            ) / member_pair_denominator(len(members), empirical=empirical)
             leaf = leaf - separation
         elif capture_score_components:
             separation = torch.zeros_like(leaf)
