@@ -1,0 +1,17 @@
+# Round 11: tighter fidelity with exact executor improvements
+
+Planning bundle, 29 November 2026. Reviewed source: `Coherence_Adaptive_Repair`, commit `58cf14ca0c7f8bfa9667a0916dc5cad65408e64b`. This delivery designs the next campaign; it does not launch it. Rounds 1–10 remain closed and TEST remains locked.
+
+**Recommendation:** frontload a small executor/reduction cleanup and actual-action qualification; compare fresh-SOURCE BaseShape with progressive final member-MSE allowances of 5% and 3% through epoch 300; select one continuation to at most epoch 1000. Produce one evidence-based proposal for a later formal continuation to 2000, requiring separate user authorization. The proposed execution envelope is 48 occupied GPU-hours, primarily GPU0, with no automatic additional training.
+
+| Reading | Purpose |
+| --- | --- |
+| [Review and decisions](REVIEW_AND_DECISIONS.md) | What the R9–R10 evidence supports, and why the next question changes |
+| [Workplan](WORKPLAN.md) | Mathematics, implementation, tests, learning, cost and decision rules |
+| [Execution prompt](EXECUTION_PROMPT.md) | Concise handoff for a separately started execution task |
+| [Compute audit](evidence/COMPUTE_AND_IMPLEMENTATION_AUDIT.md) | Exact VJP scheduling opportunity and prior cache failures |
+| [Fidelity audit](evidence/FIDELITY_AND_UPDATE_AUDIT.md) | Controller equations, CPU replay and actual-action evidence |
+| [Science audit](evidence/SCIENCE_AND_GENERALITY_AUDIT.md) | Learning/transfer distinction, N-field scope and primary literature |
+| [Planning checks](evidence/PLANNING_CHECKS.md) | Checks actually performed for this planning delivery |
+
+Three GPT-6.1-sol subagents at maximum reasoning independently audited computation, fidelity/update execution and scientific generality; the primary agent reconciled their recommendations. The workplan owns the final candidate names, resource allocation and decision policy if an audit describes a broader possibility.

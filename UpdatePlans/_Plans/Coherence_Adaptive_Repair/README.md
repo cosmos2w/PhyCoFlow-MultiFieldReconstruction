@@ -1,6 +1,10 @@
 # Coherence Adaptive Repair plans
 
-This is the reading collection for Coherence Adaptive Repair. Round 9 is complete; all earlier rounds remain closed. Round 7's qualified factored static-feature executor remains adopted in its measured scope. Original source identities and reading-copy relocations are recorded in the [source identity index](SOURCE_INDEX.md).
+This is the reading collection for Coherence Adaptive Repair. Round 10 is complete; Rounds 1–10 remain closed. Round 11 is a planning proposal. The qualified factored static-feature executor and subsequent adopted code remain retained in their measured scopes. Original source identities and reading-copy relocations are recorded in the [source identity index](SOURCE_INDEX.md).
+
+## Round 11 proposed work
+
+The [Round 11 bundle](Round_11/README.md) contains the [review](Round_11/REVIEW_AND_DECISIONS.md), [workplan](Round_11/WORKPLAN.md), three technical audits and [execution handoff](Round_11/EXECUTION_PROMPT.md). Frontload exact family/field VJP scheduling, bounded N-field SSS cleanup and action/recovery tests; compare progressive 5% and 3% member-MSE BaseShape through 300, then select one continuation to at most 1000. The proposed inclusive budget is 48 occupied GPU-hours, primarily GPU0. Modest intermediate field exceedances and inconclusive intervals are diagnostic rather than automatic rejection. The endpoint must distinguish stricter retention, PH utility, remaining Scale/location costs and one formal-run proposal. A later 2000-epoch continuation requires explicit user authorization; planning does not launch jobs or reopen TEST.
 
 ## Round 10 archived plan and authorized continuations
 
