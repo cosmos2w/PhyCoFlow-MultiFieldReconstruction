@@ -137,7 +137,7 @@ def _ars(values, count, label):
     return array
 
 
-def load_transfer(path):
+def load_transfer(path, *, inherited_source_cache=None):
     """Bind an existing TRAIN transfer result, position sidecar and saved banks."""
     path = Path(path).resolve(strict=True)
     result = engine.load(path)
@@ -217,7 +217,9 @@ def load_transfer(path):
     cache = engine.load(cache_path)
     binding = cache.get("binding", {})
     campaign = Path(spec["campaign_root"]).resolve(strict=True)
-    if (not cache_path.is_relative_to(campaign / "cache")
+    if inherited_source_cache is not None and checked_ref(inherited_source_cache) != cache_path:
+        raise ValueError("inherited SOURCE cache differs from its declared reference")
+    if ((inherited_source_cache is None and not cache_path.is_relative_to(campaign / "cache"))
             or cache.get("schema") != "car_round10_transfer_source_position_cache_v1"
             or cache.get("status") != "completed" or cache.get("test_locked") is not True
             or cache.get("split") != "train" or cache.get("members") != 4 or cache.get("sample_ids") != ids
@@ -608,10 +610,10 @@ def transfer_validation_gap(train, validation):
             "interpretation": "Same checkpoint and observers; TRAIN and VALIDATION intervals use paired conditions within each panel. Gap is a difference of split means; no cross-panel paired interval is asserted."}
 
 
-def transfer_readout(paths, measured, summaries, threads):
+def transfer_readout(paths, measured, summaries, threads, *, inherited_source_cache=None):
     if not paths:
         return {"status": "unavailable", "reason": "no completed TRAIN800 transfer inputs"}
-    endpoints = [load_transfer(path) for path in paths]
+    endpoints = [load_transfer(path, inherited_source_cache=inherited_source_cache) for path in paths]
     for endpoint in endpoints[1:]:
         check_transfer_sources(endpoints[0], endpoint)
     keys = [(row["plan"]["checkpoint"]["sha256"], row["plan"]["epoch"]) for row in endpoints]

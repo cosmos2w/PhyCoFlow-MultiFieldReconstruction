@@ -444,7 +444,7 @@ def engineering_text(engineering, inputs):
     action, timing = engineering["action"], engineering["timing"]
     text = "## Engineering decision and mathematical correspondence\n\n"+inputs["decisions"]["executor"]["reason"]+"\n\n"
     tolerance = action["tolerance"]
-    text += "The action comparison uses its predeclared componentwise absolute-plus-relative criterion and separate near-zero checks. Relative-L2 values below are diagnostics; they are not all bounded by the relative coefficient in the componentwise rule. Instrumented action durations are excluded from the speed result. The exact saved tolerance declaration is "+"`"+json.dumps(tolerance, sort_keys=True)+"`.\n\n"
+    text += "The action comparison uses its predeclared componentwise absolute-plus-relative criterion and separately records near-zero absolute errors. Relative-L2 values below are diagnostics; they are not all bounded by the relative coefficient in the componentwise rule. Instrumented action durations are excluded from the speed result. The exact saved tolerance declaration is "+"`"+json.dumps(tolerance, sort_keys=True)+"`.\n\n"
     text += "| State / replay | Quantity | Componentwise pass | Maximum absolute difference | Maximum leaf relative L2 |\n| --- | --- | --- | ---: | ---: |\n"
     for state, attempts in action["states"].items():
         for attempt, entry in attempts.items():
