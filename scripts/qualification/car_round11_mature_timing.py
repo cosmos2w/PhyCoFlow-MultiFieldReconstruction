@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from copy import deepcopy
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -18,6 +19,36 @@ from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json
 from scripts.posttraining.prepare_car_round10 import check, ref
 from scripts.posttraining.prepare_car_round11 import campaign_path
 from scripts.posttraining.run_car_round9 import execution_environment
+
+
+def completed_epoch_evidence(run, origin, final):
+    """Validate the existing complete-epoch and PI logs, without GPU access."""
+    paths = {name: Path(run) / "logs" / filename for name, filename in (
+        ("timing", "epoch_timing.jsonl"), ("actions", "epoch_calibrated_pi_updates.jsonl"),
+        ("history", "history.jsonl"))}
+    rows = {name: [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+            for name, path in paths.items()}
+    timing, actions, history = rows["timing"], rows["actions"], rows["history"]
+    active_actions = sum(bool(row.get("multipliers_before"))
+        and all(math.isfinite(float(value)) for value in row["multipliers_before"])
+        and any(float(value) != 0 for value in row["multipliers_before"]) for row in actions)
+    if (len(timing) != 1 or timing[0]["step"] != origin+12 or timing[0]["timed_updates"] != 12
+            or timing[0].get("accepted_updates") != 12 or not timing[0]["complete_epoch_duration"]
+            or [row.get("step") for row in actions] != list(range(origin+1, origin+13))
+            or active_actions != 12 or len(history) != 1
+            or history[0].get("step") != origin+12 or history[0].get("batches") != 12
+            or not history[0].get("epoch_complete")
+            or history[0].get("round7_active_field_row_fraction") != 1.0
+            or history[0].get("finite_counts", {}).get("constraint_gradient_norm") != 12
+            or not math.isfinite(float(history[0].get("constraint_gradient_norm") or 0))
+            or float(history[0].get("constraint_gradient_norm") or 0) <= 0
+            or final["global_step"] != origin+12 or final["external_policy"]["completed_updates"] != origin+12
+            or final["scalable_runtime"]["step"] != origin+12):
+        raise ValueError("a complete 12-action mature epoch with active field feedback is required")
+    return dict(epoch_timing=timing[0], actions_with_active_field_gradient=12,
+        pre_action_feedback_actions=active_actions, active_field_row_fraction=1.0,
+        constraint_gradient_finite_count=12, recorded_constraint_gradient_norm=history[0]["constraint_gradient_norm"],
+        complete_epoch_evidence={name: ref(path) for name, path in paths.items()})
 
 
 def worker(args):
@@ -71,18 +102,11 @@ def worker(args):
     run = run_post_training(cfg, case_dir=ROOT / "cases/turbulent_combustion", resume=run,
         budget_stop_requested=lambda step, _: step >= origin+12 or time.time() >= stop_at,
         capture_score_components=True)
-    timing = [json.loads(line) for line in (run / "logs/epoch_timing.jsonl").read_text().splitlines() if line.strip()]
-    actions = [json.loads(line) for line in (run / "metrics/lr_warmup_updates.jsonl").read_text().splitlines() if line.strip()]
     final = load_project_checkpoint(run / "checkpoints/last.pt")
-    if (len(timing) != 1 or timing[0]["step"] != origin+12 or timing[0]["timed_updates"] != 12
-            or not timing[0]["complete_epoch_duration"] or len(actions) != 12
-            or final["global_step"] != origin+12 or final["external_policy"]["completed_updates"] != origin+12
-            or final["scalable_runtime"]["step"] != origin+12
-            or not all(float(row.get("constraint_gradient_norm") or 0) > 0 for row in actions)):
-        raise ValueError("a complete 12-action mature epoch with active field feedback is required")
+    evidence = completed_epoch_evidence(run, origin, final)
     atomic_json(args.output, dict(schema="car_round11_mature_epoch_v1", status="completed", label=args.label,
-        method=args.method, run=str(run), parent_checkpoint=inputs["mature_checkpoint"], epoch_timing=timing[0],
-        actions_with_active_field_gradient=12, wall_seconds=time.time()-started,
+        method=args.method, run=str(run), parent_checkpoint=inputs["mature_checkpoint"], **evidence,
+        wall_seconds=time.time()-started,
         peak_allocated_bytes=torch.cuda.max_memory_allocated(args.device),
         peak_reserved_bytes=torch.cuda.max_memory_reserved(args.device),
         execution_environment=execution_environment(torch, args.device), test_locked=True))
