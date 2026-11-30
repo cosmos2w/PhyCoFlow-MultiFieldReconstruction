@@ -227,7 +227,7 @@ def closed_costs(campaign, ledger_path, *, assessments=(), tasks=(), transfers=(
     tokens = [row["token"] for row in closed]
     if len(tokens) != len(set(tokens)):
         raise ValueError("duplicate closed lease token")
-    timings, seen, counted_leases, excluded = [], set(), set(), []
+    timings, seen, counted_leases, excluded, devices = [], set(), set(), [], {}
     extra = [(Path(path).resolve(strict=True), load(path)) for path in cpu_receipts]
     covered_paths = {checked_ref(value) for _, item in extra for value in item.get("covers", [])}
 
@@ -258,6 +258,19 @@ def closed_costs(campaign, ledger_path, *, assessments=(), tasks=(), transfers=(
         if item and (item.get("schema") != "car_round11_gpu_lease_v1" or item.get("token") != row["token"]
                      or item.get("status") == "running"):
             raise ValueError("lease completion identity differs from closed R11 ledger")
+        metadata = item.get("device", {})
+        if row.get("gpu_uuid") and metadata.get("uuid") and row["gpu_uuid"] != metadata["uuid"]:
+            raise ValueError("closed lease and completion device identities differ")
+        device_uuid = row.get("gpu_uuid") or metadata.get("uuid")
+        group = devices.setdefault(device_uuid or "unknown", {
+            "gpu_uuid": device_uuid, "device_metadata": [], "durations": [], "lease_tokens": [],
+            "completion_receipts": []})
+        group["durations"].append(row.get("seconds"))
+        group["lease_tokens"].append(row["token"])
+        if metadata and metadata not in group["device_metadata"]:
+            group["device_metadata"].append(metadata)
+        if path.is_file():
+            group["completion_receipts"].append(ref(path))
         user, system = item.get("child_user_cpu_seconds"), item.get("child_system_cpu_seconds")
         cpu = user + system if number(user) and number(system) else None
         add("gpu_lease_process_tree", path, {**item, "lease_token": row["token"]}, scope="gpu_enclosed",
@@ -302,11 +315,13 @@ def closed_costs(campaign, ledger_path, *, assessments=(), tasks=(), transfers=(
     for path in sequences:
         path = Path(path).resolve(strict=True)
         value = load(path)
-        if (not path.is_relative_to(campaign) or value.get("schema") != "car_round11_initial_sequence_v1"
+        if (not path.is_relative_to(campaign) or value.get("schema") not in (
+                "car_round11_initial_sequence_v1", "car_round11_initial_arm_sequence_v1")
                 or value.get("status") == "running"):
             raise ValueError("terminal R11 sequence receipt required")
         tail = value.get("cpu_queue_tail_seconds")
-        tails.append({"receipt": ref(path), "status": value.get("status"), "end_unix": value.get("end_unix"),
+        tails.append({"receipt": ref(path), "schema": value["schema"], "arm": value.get("arm"),
+            "runtime": value.get("runtime"), "status": value.get("status"), "end_unix": value.get("end_unix"),
             "cpu_queue_tail_seconds": tail if number(tail) else None,
             "cpu_jobs": [{key: job.get(key) for key in ("label", "status", "start_unix", "end_unix", "wall_seconds")}
                          for job in value.get("cpu_jobs", [])]})
@@ -329,6 +344,15 @@ def closed_costs(campaign, ledger_path, *, assessments=(), tasks=(), transfers=(
         final_tail = {"receipt": ref(path), "terminal": endpoint, "cpu_queue_tail_seconds": value["cpu_queue_tail_seconds"]}
     durations = [row.get("seconds") for row in closed]
     occupied = sum(durations) if all(number(value) for value in durations) else None
+    by_device = {}
+    for key, group in devices.items():
+        values = group.pop("durations")
+        seconds = sum(values) if all(number(value) for value in values) else None
+        by_device[key] = {**group, "occupied_gpu_seconds": seconds,
+            "occupied_gpu_hours": seconds / 3600 if seconds is not None else None,
+            "occupied_gpu_seconds_known": sum(value for value in values if number(value)),
+            "missing_occupation_clocks": sum(not number(value) for value in values),
+            "closed_lease_count": len(group["lease_tokens"])}
     phases = sorted({row["phase"] for row in closed})
     phase_times = {phase: sum(row["seconds"] for row in closed if row["phase"] == phase)
                    for phase in phases if all(number(row.get("seconds")) for row in closed if row["phase"] == phase)}
@@ -344,6 +368,8 @@ def closed_costs(campaign, ledger_path, *, assessments=(), tasks=(), transfers=(
         "occupied_gpu_seconds_known": sum(value for value in durations if number(value)),
         "missing_occupation_clocks": sum(not number(value) for value in durations),
         "active_lease_count": 0, "closed_lease_count": len(closed), "by_phase_seconds": phase_times,
+        "by_device": by_device,
+        "gpu_occupation_definition": "Sum each closed lease once across all devices; simultaneous device durations add and are not elapsed campaign wall time. Adopted-stage references add no occupation.",
         "phases_with_missing_clocks": sorted(set(phases) - phase_times.keys()),
         "failed_or_paused_lease_seconds": sum(row["seconds"] for row in failures)
             if all(number(row.get("seconds")) for row in failures) else None,

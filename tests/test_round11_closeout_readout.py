@@ -127,6 +127,45 @@ def test_unknown_cost_clocks_remain_unknown_and_active_ledgers_are_rejected(tmp_
         closeout.closed_costs(campaign, ledger)
 
 
+def test_parallel_devices_sum_occupation_once_when_a_stage_is_adopted(tmp_path):
+    campaign = tmp_path / "round11"
+    rows = [{"token": token, "gpu_uuid": device, "phase": "learning", "status": "completed",
+             "start_unix": 100., "end_unix": 200., "seconds": 100.}
+            for token, device in (("inherited_five_percent", "device_zero"), ("fresh_three_percent", "device_one"))]
+    ledger = write(campaign / "operations/gpu_ledger.json", {
+        "schema": "car_gpu_ledger_v1", "active": {}, "closed": rows})
+    completions = {}
+    for index, row in enumerate(rows):
+        completions[row["token"]] = write(campaign / f"operations/completions/{row['token']}.json", {
+            "schema": "car_round11_gpu_lease_v1", **row, "child_user_cpu_seconds": 1.,
+            "child_system_cpu_seconds": 1., "device": {"uuid": row["gpu_uuid"], "index": str(index),
+                "name": f"Recorded accelerator {index}"}})
+    sequences = []
+    for arm, token, tail in (("five_percent", "inherited_five_percent", 5.), ("three_percent", "fresh_three_percent", 7.)):
+        value = {"schema": "car_round11_initial_arm_sequence_v1", "status": "completed", "arm": arm,
+            "end_unix": 200.+tail, "cpu_queue_tail_seconds": tail, "cpu_jobs": []}
+        if arm == "five_percent":
+            value["adopted_active_stage"] = {"completion": closeout.ref(completions[token]),
+                "closed_lease_seconds": 100., "cost_charge": "existing closed lease only"}
+        sequences.append(write(campaign / f"operations/sequences/{arm}/receipt.json", value))
+    cost = closeout.closed_costs(campaign, ledger, sequences=sequences)
+    assert cost["occupied_gpu_seconds"] == 200.  # Both occupied for the same100 elapsed seconds.
+    assert cost["closed_lease_count"] == 2 and cost["cpu_gpu_enclosed_seconds_known"] == 4.
+    assert cost["by_device"]["device_zero"]["occupied_gpu_seconds"] == 100.
+    assert cost["by_device"]["device_one"]["occupied_gpu_seconds"] == 100.
+    assert cost["by_device"]["device_zero"]["lease_tokens"] == ["inherited_five_percent"]
+    assert cost["by_device"]["device_one"]["device_metadata"] == [
+        {"uuid": "device_one", "index": "1", "name": "Recorded accelerator 1"}]
+    assert {row["arm"] for row in cost["initial_sequence_tails"]} == {"five_percent", "three_percent"}
+    assert [row["cpu_queue_tail_seconds"] for row in cost["initial_sequence_tails"]] == [5., 7.]
+    assert cost["cpu_queue_tail_seconds"] is None  # Neither per-arm tail is the final campaign tail.
+    damaged = closeout.load(completions["inherited_five_percent"])
+    damaged["device"]["uuid"] = "device_one"
+    write(completions["inherited_five_percent"], damaged)
+    with pytest.raises(ValueError, match="device identities differ"):
+        closeout.closed_costs(campaign, ledger, sequences=sequences)
+
+
 def test_missing_child_position_reuses_pinned_source_and_existing_numerical_helpers(tmp_path, monkeypatch):
     attempt, cache = tmp_path / "round11/assessment/terminal", tmp_path / "round10/cache/source"
     ids = ["train:2", "train:7"]

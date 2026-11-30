@@ -1,6 +1,6 @@
 # Round 11 execution commands and ownership
 
-These commands prepare or execute the reviewed `WORKPLAN.md`; they add no scientific variant. Run from the repository root in `phycoflow_env`. The initial recipes are already prepared under `cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/`. All commands below are examples for the execution coordinator; this command index launches nothing.
+These commands prepare or execute the reviewed `WORKPLAN.md`; they add no scientific variant. The user subsequently authorized parallel initial execution on GPU0/GPU1; the parallel handoff below supersedes the original serial launch instructions for this active campaign. Do not restart `InitialComparison_v1`. Run from the repository root in `phycoflow_env`. The initial recipes are already prepared under `cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/`. All commands below are examples for the execution coordinator; this command index launches nothing.
 
 ## Prepared identities and cost
 
@@ -46,6 +46,30 @@ The sequence takes separate leases for GPU stages and lets two cached CPU scorer
 | Selected terminal age | One complete TRAIN800/J4/T256 package | Fitting-versus-held-out transfer; distinct from startup J2 |
 
 Every required prediction is generated once per declared support/member manifest and reused. The J2 startup panel uses the original padded random-T192–384 observation/draw law; complete TRAIN/VALIDATION panels use their original J4/T256 manifests. Matching sample IDs does not make these laws interchangeable. The new member field readout reports the actual 1.05 or1.03 point limit, decoded member/mean MSE and RMSE, spread and existing paired/ten-contiguous-block VALIDATION intervals. Historical signed-risk and10% summaries remain explicitly historical.
+
+## Authorized parallel runtime handoff
+
+The 29 November 2026 runtime amendment keeps `Progressive100_MemberMSE05_BaseShape/20261130T023610Z_70b20b25` on GPU0 and starts `Progressive100_MemberMSE03_BaseShape` fresh on GPU1. The original `InitialComparison_v1` coordinator is excluded from all future process launches by a verified coordinator-only soft `RLIMIT_NPROC=0`; its existing epoch 100 lease and trainer retain their original limits and finish normally. A real fresh-process tmux qualification established that the existing child completes, a subsequent parent launch is rejected with `EAGAIN`, and the parent exits. No checkpoint, saved configuration, journal or qualified capsule is rewritten. The original coordinator's resulting launch refusal is an intentional orchestration handoff, not a failed training action.
+
+`operations/Parallel_InitialComparison_v1/Serial_Coordinator_Launch_Fence.json` binds the old process identity, preserved sequence snapshot, literal active lease and epoch 100 result. The GPU0 replacement waits for the old coordinator's exit via a Linux process event, verifies the closed lease and exact epoch 100 checkpoint/config, adopts the completed epoch 50/100 evidence, then runs the required epoch 100 assessments and training through 300. The GPU1 replacement executes fresh50→100→300. Both use the existing frozen `Qualified_InitialComparison_v1` worker and lease scripts; the new orchestration file is separately frozen under `operations/Parallel_InitialComparison_v1/code/` with its own provenance.
+
+Each coordinator holds its own arm orchestration lock and permits one cached CPU scoring worker with two library threads. Across both arms the maximum is two scoring workers; the original coordinator cannot start any CPU job after the handoff. Existing training writer locks and fresh-arm nonempty-output checks additionally prevent duplicate model writers. The shared ledger includes all closed and active leases on both devices and enforces 48 occupied GPU-hours. Record per-device times; the GPU0 executor timing result is not a GPU1 speed measurement.
+
+```bash
+conda activate phycoflow_env
+round11_campaign=cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11
+round11_orchestrator="$round11_campaign/operations/Parallel_InitialComparison_v1/code/sequence_car_round11_arm.py"
+round11_capsule="$round11_campaign/sources/code/Qualified_InitialComparison_v1"
+round11_handoff="$round11_campaign/operations/Parallel_InitialComparison_v1/Serial_Coordinator_Launch_Fence.json"
+CAR_REPO_ROOT="$PWD" python "$round11_orchestrator" --campaign "$round11_campaign" --matrix "$round11_campaign/configs/run_matrix.json" --runtime "$round11_campaign/operations/runtime_gpu0.json" --code-receipt "$round11_capsule/execution_receipt.json" --handoff "$round11_handoff" --arm Progressive100_MemberMSE05_BaseShape --name Parallel_MemberMSE05_InitialComparison_v1 --device cuda:0
+CAR_REPO_ROOT="$PWD" python "$round11_orchestrator" --campaign "$round11_campaign" --matrix "$round11_campaign/configs/run_matrix.json" --runtime "$round11_campaign/operations/runtime_gpu1.json" --code-receipt "$round11_capsule/execution_receipt.json" --handoff "$round11_handoff" --arm Progressive100_MemberMSE03_BaseShape --name Parallel_MemberMSE03_InitialComparison_v1 --device cuda:0
+```
+
+Run those two commands in independent owned tmux sessions, with no enclosing GPU lease. `cuda:0` is the process-local index; each runtime file selects its physical device. On a real interruption, use a new descriptive attempt name and `--resume-from` the matching per-arm receipt; do not create another fresh run. Retain the original serial receipt and all prior failed or terminal attempts.
+
+The required startup 50/startup 100 TRAIN800/J2 and VALIDATION100/J4 at 100/300 remain unchanged. Each arm stops at 300; after both complete assessments, the coordinator selects one continuation under the existing workplan rules. There is no automatic selection or beyond 300 launch. SOURCE/C8 and TEST remain locked, ten-epoch curves remain enabled, and no stage exceeds 1000.
+
+`Round11_Luna_RunMonitor` follows the [mandatory monitoring policy](../../../../AGENTS.md#mandatory-run-monitoring-policy). Revised absolute milestone times and device-specific forecasts are recorded in `operations/Parallel_InitialComparison_v1/Forecast.json` and the launch receipt. Plan GPU1 at 95 seconds/epoch until its own measured histories are available; the initial GPU0 observation was 80.832 seconds/epoch through 77. Parallelism reduces elapsed completion time but does not halve occupied GPU-hours. Reserve the unchanged assessment coverage and final CPU tail, and reforecast before the selected continuation.
 
 ## Selected continuation and final transfer
 
