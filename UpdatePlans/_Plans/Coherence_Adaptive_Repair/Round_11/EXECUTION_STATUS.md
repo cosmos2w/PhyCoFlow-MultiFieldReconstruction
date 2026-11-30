@@ -1,5 +1,7 @@
 # Round 11 execution decision, 30 November 2026
 
+**Current runtime restriction:** all subsequent Round 11 GPU work is limited to physical GPU1 until the user explicitly changes this instruction. GPU0 is reserved for the user's other tasks and must never be used, reserved or selected as a fallback. If GPU1 is unavailable, preserve state and report; do not use another GPU. Apply the [runtime policy and guarded launch commands](EXECUTION_COMMANDS.md#gpu1-only-runtime-policy) to training, continuation, evaluation, diagnostics and recovery. Preserve the active GPU1 run, its original runtime file and exact recovery state, the frozen scientific capsule and all prior device costs in the same 48 GPU-hour ledger.
+
 Both initial recipes completed epoch 300, their four required VALIDATION100/J4 assessments and four startup TRAIN800/J2 field assessments. The complete cached comparison has nine endpoints, fourteen paired contrasts and no pending metrics. VALIDATION is used for selection; TEST remains locked. SOURCE/C8 remains operational.
 
 ## Selected continuation

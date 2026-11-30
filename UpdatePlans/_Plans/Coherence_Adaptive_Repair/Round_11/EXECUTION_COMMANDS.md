@@ -1,98 +1,86 @@
 # Round 11 execution commands and ownership
 
-These commands prepare or execute the reviewed `WORKPLAN.md`; they add no scientific variant. The user subsequently authorized parallel initial execution on GPU0/GPU1; the parallel handoff below supersedes the original serial launch instructions for this active campaign. Do not restart `InitialComparison_v1`. Run from the repository root in `phycoflow_env`. The initial recipes are already prepared under `cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/`. All commands below are examples for the execution coordinator; this command index launches nothing.
+These instructions execute the reviewed `WORKPLAN.md` under the user's current authorization. Run from the repository root in `phycoflow_env`. The [execution decision](EXECUTION_STATUS.md) records the completed initial comparison and active selected 3% continuation. The 30 November GPU1-only restriction supersedes the original GPU0 preference and the earlier parallel-device permission. Completed launch receipts remain historical evidence; do not replay initial training or freeze a replacement scientific capsule.
 
-The initial comparison is now complete. The [30 November execution decision](EXECUTION_STATUS.md) selects the 3% recipe for its active epoch-300→500 continuation on GPU1 and records its forecast and completion-action owner. Initial launch examples below are historical instructions and must not be replayed against the completed runs.
+## GPU1-only runtime policy
 
-## Prepared identities and cost
+**All subsequent Round 11 GPU activities must use physical GPU1 until the user explicitly instructs otherwise. GPU0 is reserved for the user's other tasks: never use it, reserve it or fall back to it. No other GPU is permitted.** This covers training, continuation, evaluation, diagnostics and recovery. If GPU1 is unavailable, preserve state and report immediately; do not retry reservations indefinitely or select another device.
 
-The ordinary campaign directory resolves through the existing case `runs/` alias to DATA2. `sources/inherited_inputs.json` binds SOURCE hash `2d1da713538f6e9613560f3a7eb4a9df2a95d1ad1f56dd11a1a8a4f9ef65050c`, the immutable R10 Base300 rolling checkpoint hash `183f4dec5a8b8c690a3f82e77f2fc8a1689ab5c4a04578912811807ea83e8e56`, both exact 10% panels, the original TRAIN800 startup draw manifest and existing SOURCE/R9/R10 banks. No historical checkpoint is resumed or written.
+The runtime authorization lives in `operations/RuntimePolicy_GPU1_20261130_v1/policy.json`, selected by `operations/runtime_policy_active.json`. Use the generic runtime guard below for every new GPU stage. It rejects unauthorized device selection before any device probe or lease reservation, then delegates to the unchanged qualified lease worker. The future epoch-1000 orchestration uses a separately preserved policy-aware copy identified in `operations/Review500_Handoff_v1/COMMANDS.md`. Earlier prepared unguarded continuation commands are superseded.
 
-The initial configs use `joint_selected_family_field`, seed47/reference47, B64/J2, S4096/C512, four Euler stages, 12 accepted actions per epoch, release100, LR warmup50, native loss disabled and ten-epoch curve refresh. Both saved scientific configs declare 300 epochs. A later selected continuation uses the trainer's execution horizon override and preserves saved config bytes and journals. Keep qualification configs if the executor is rejected; prepare a separately named incumbent decision/config/matrix before learning instead of rewriting this preparation.
-
-The inclusive ledger cap is 48 occupied GPU-hours: conservative learning34.306, preparation6, assessment2 and reserve5.694. These are planning allocations; actual lease durations include failures and GPU-enclosed CPU work. Standalone CPU scores are outside the lease. The historical original TRAIN800/J2 startup field bank took about63seconds, VALIDATION100 native+selected generation43–71seconds and scoring78–84seconds; a saved complete TRAIN800/J4 package took323seconds generation and524seconds scoring before additional companions. Reserve two hours for final CPU delivery and use two scoring workers with two library threads each. Reforecast before the selected extension; retain the required coverage if an estimate changes.
-
-## Frontloaded qualification
-
-Use the same runtime GPU for action and complete-epoch comparisons. A runtime change does not change scientific identities. Run each command under a new descriptive lease label and output directory. The shared preparation allocation includes all attempts; do not interpret each maximum reservation as a new allocation.
+The active epoch-300→500 pipeline already selects physical GPU1 through its hash-bound `operations/runtime_gpu1.json`. Preserve that file, its launcher, frozen workers, saved scientific config, checkpoints and journals byte-for-byte except for normal trainer writes. Its later assessment/recovery stages use that same GPU1 runtime; no interruption or migration is necessary. Preserve historical `runtime_gpu0.json` and GPU0 receipts for provenance, but never pass that runtime to a subsequent job. Device selection is operational configuration, not a frozen scientific or UUID restriction.
 
 ```bash
 conda activate phycoflow_env
 round11_campaign=cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11
-round11_parent=cases/turbulent_combustion/runs/coherence_adaptive_repair/round_10/runs/formal/Progressive100_BaseShape/20261128T182254Z_a5d5770d
-python scripts/posttraining/lease_car_round11.py --campaign "$round11_campaign" --runtime "$round11_campaign/operations/runtime_gpu0.json" --phase preparation --label JointSelectedFamilyField_Action_v1 --max-seconds 7200 -- python scripts/qualification/car_round11_action.py --run "$round11_parent" --checkpoint "$round11_parent/checkpoints/round10_epoch_300_rolling.pt" --output "$round11_campaign/operations/qualifications/JointSelectedFamilyField_Action_v1" --device cuda:0
-python scripts/posttraining/lease_car_round11.py --campaign "$round11_campaign" --runtime "$round11_campaign/operations/runtime_gpu0.json" --phase preparation --label JointSelectedFamilyField_Recovery_v1 --max-seconds 3600 -- python scripts/qualification/car_round11_production_resume.py --config "$round11_campaign/configs/Progressive100_MemberMSE05_BaseShape.yaml" --output "$round11_campaign/operations/qualifications/JointSelectedFamilyField_Recovery_v1" --name JointSelectedFamilyField_Recovery_v1 --device cuda:0
-python scripts/posttraining/lease_car_round11.py --campaign "$round11_campaign" --runtime "$round11_campaign/operations/runtime_gpu0.json" --phase preparation --label JointSelectedFamilyField_MatureTiming_v1 --max-seconds 3600 -- python scripts/qualification/car_round11_mature_timing.py --campaign "$round11_campaign" --output "$round11_campaign/operations/qualifications/JointSelectedFamilyField_MatureTiming_v1" --name JointSelectedFamilyField_MatureTiming_v1 --device cuda:0
-```
-
-The action script compares SOURCE and restored mature state. The recovery wrapper performs independent fresh processes for uninterrupted versus save/reload/resume/append, plus capture-disabled noninterference, using the same retained observation law. The timing wrapper restores the exact Base300 10% objective/Adam/PI/RNG for each of four complete epochs in balanced incumbent/candidate/candidate/incumbent order, with active field feedback and normal recording. Its allowance is deliberately the parent's literal saved allowance, distinct from new 3%/5% learning. The coordinator-owned full TRAIN800 mechanism replay remains a separate required preparation item; these wrappers do not substitute for it. An actual J1 runtime action is required only if the changed boundary is not already covered by qualified adapter fixtures.
-
-## Freeze the accepted execution and run both initial recipes
-
-After qualification and the bounded code changes settle, freeze all current `src/` and `scripts/` files, including newly added modules. The capsule records exact bytes, tracked source diff and Git working state. Its workers import from that capsule and use `CAR_REPO_ROOT` for the original case/data owners. No ongoing run reads mutable checkout source. The earlier `Harness_CPU_Imports_v1` capsule is a CPU import qualification, not the formal launch capsule.
-
-```bash
 round11_capsule="$round11_campaign/sources/code/Qualified_InitialComparison_v1"
-python scripts/posttraining/freeze_car_round11_code.py --campaign "$round11_campaign" --name Qualified_InitialComparison_v1
-CAR_REPO_ROOT="$PWD" python "$round11_capsule/scripts/posttraining/sequence_car_round11.py" --campaign "$round11_campaign" --matrix "$round11_campaign/configs/run_matrix.json" --runtime "$round11_campaign/operations/runtime_gpu0.json" --code-receipt "$round11_capsule/execution_receipt.json" --name InitialComparison_v1 --device cuda:0
+round11_runtime="$round11_campaign/operations/runtime_gpu1.json"
+round11_guard="$round11_campaign/operations/RuntimePolicy_GPU1_20261130_v1/lease_car_round11_runtime.py"
+
+CAR_REPO_ROOT="$PWD" python "$round11_guard" \
+  --campaign "$round11_campaign" --runtime "$round11_runtime" \
+  --code-receipt "$round11_capsule/execution_receipt.json" \
+  --phase assessment --label RuntimePolicy_Authorization_Check --max-seconds 1800 \
+  --validate-only
 ```
 
-The sequence takes separate leases for GPU stages and lets two cached CPU scorers overlap later learning. It does not need an enclosing lease. It writes complete launch/stage receipts, preserves the same run state across 50→100→300, does not gate 100→300 on field exceedance, and stops with both epoch300 endpoints. On a real interruption, retain the previous attempt and pass `--resume-from` its receipt under a new descriptive sequence name using the same code capsule. Failed generation attempts are retained and missing support can be recovered with the existing recovery engine.
+The validation command is CPU-only and creates no GPU reservation. In GPU workers, `--device cuda:0` denotes the first visible logical device after physical GPU1 is selected; do not replace it with physical-index `cuda:1` inside the isolated process.
 
-| Initial stage for each recipe | Saved payload | New scoring |
-| --- | --- | --- |
-| Epoch50 | One fixed TRAIN800/J2 field-only startup bank | Native fields; cached original SOURCE; no PH |
-| Epoch100 | One TRAIN800/J2 startup bank and one VALIDATION100/J4/T256 native+selected package | Startup drift; complete State/Scale/PH, location and cached tasks on VALIDATION |
-| Epoch300 | One VALIDATION100/J4/T256 native+selected package | Same held-out observers; both recipes300 selection |
-| Selected500 and1000 | One VALIDATION100/J4/T256 package at each approved age | Same observers and tasks; no output sweep |
-| Selected terminal age | One complete TRAIN800/J4/T256 package | Fitting-versus-held-out transfer; distinct from startup J2 |
+## Preserved scientific and cost identities
 
-Every required prediction is generated once per declared support/member manifest and reused. The J2 startup panel uses the original padded random-T192–384 observation/draw law; complete TRAIN/VALIDATION panels use their original J4/T256 manifests. Matching sample IDs does not make these laws interchangeable. The new member field readout reports the actual 1.05 or1.03 point limit, decoded member/mean MSE and RMSE, spread and existing paired/ten-contiguous-block VALIDATION intervals. Historical signed-risk and10% summaries remain explicitly historical.
+The campaign resolves through the existing case alias to DATA2. SOURCE checkpoint SHA256 remains `2d1da713538f6e9613560f3a7eb4a9df2a95d1ad1f56dd11a1a8a4f9ef65050c`. The qualified frozen capsule receipt SHA256 remains `c2a27762ca12862806d0f01f91cb317643a405aad37650e7298cdac30bd6e6a9`. Workers import from that capsule and use `CAR_REPO_ROOT` for original case/data ownership. Runtime restrictions do not authorize numerical requalification, altered protocols or rewritten history.
 
-## Authorized parallel runtime handoff
+The recipes retain fresh parameter-space ConFIG, member-MSE PI constraints, `joint_selected_family_field`, seed47/reference47, B64/J2, S4096/C512, four Euler stages, twelve actions per epoch, release100, LR warmup50 and native loss disabled. Ten-epoch curves, complete histories, explicit ordered recording definitions and exact-state resume remain mandatory. Extensions use the execution horizon override without rewriting saved scientific config or logs. SOURCE/C8 remains protected and TEST locked.
 
-The 29 November 2026 runtime amendment keeps `Progressive100_MemberMSE05_BaseShape/20261130T023610Z_70b20b25` on GPU0 and starts `Progressive100_MemberMSE03_BaseShape` fresh on GPU1. The original `InitialComparison_v1` coordinator is excluded from all future process launches by a verified coordinator-only soft `RLIMIT_NPROC=0`; its existing epoch 100 lease and trainer retain their original limits and finish normally. A real fresh-process tmux qualification established that the existing child completes, a subsequent parent launch is rejected with `EAGAIN`, and the parent exits. No checkpoint, saved configuration, journal or qualified capsule is rewritten. The original coordinator's resulting launch refusal is an intentional orchestration handoff, not a failed training action.
+The shared inclusive limit remains **48 occupied GPU-hours**, including prior GPU0 and GPU1 work, failed attempts and all future GPU1 leases. Do not reset the ledger or subtract historical GPU0 costs. At the completed epoch-300 comparison it contained 14.241091 GPU-hours: GPU0 7.412545 and GPU1 6.828546. Those are historical values, not a current or final snapshot. Reforecast from completed records before each authorized extension. Keep device-specific occupation, GPU-enclosed CPU work and standalone CPU scoring costs distinct.
 
-`operations/Parallel_InitialComparison_v1/Serial_Coordinator_Launch_Fence.json` binds the old process identity, preserved sequence snapshot, literal active lease and epoch 100 result. The GPU0 replacement waits for the old coordinator's exit via a Linux process event, verifies the closed lease and exact epoch 100 checkpoint/config, adopts the completed epoch 50/100 evidence, then runs the required epoch 100 assessments and training through 300. The GPU1 replacement executes fresh50→100→300. Both use the existing frozen `Qualified_InitialComparison_v1` worker and lease scripts; the new orchestration file is separately frozen under `operations/Parallel_InitialComparison_v1/code/` with its own provenance.
+## Completed initial comparison and active continuation
 
-Each coordinator holds its own arm orchestration lock and permits one cached CPU scoring worker with two library threads. Across both arms the maximum is two scoring workers; the original coordinator cannot start any CPU job after the handoff. Existing training writer locks and fresh-arm nonempty-output checks additionally prevent duplicate model writers. The shared ledger includes all closed and active leases on both devices and enforces 48 occupied GPU-hours. Record per-device times; the GPU0 executor timing result is not a GPU1 speed measurement.
+Both `Progressive100_MemberMSE05_BaseShape` and `Progressive100_MemberMSE03_BaseShape` completed epoch 300. The original serial coordinator was fenced before the separate parallel launch; its deliberate subsequent fork refusal is a historical orchestration handoff, not a training failure. Preserve all three sequence receipts and never restart the serial or completed initial coordinators.
+
+| Required stage | Panel and status |
+| --- | --- |
+| Both recipes at 50 and 100 | Four completed TRAIN800/J2 startup field banks |
+| Both recipes at 100 and 300 | Four completed VALIDATION100/J4/T256 native+selected packages and tasks |
+| Selected recipe at 500 | Active unchanged 3% continuation on physical GPU1, followed by the same VALIDATION assessment |
+| Selected recipe at 1000 | Conditional on the evidence-led epoch-500 decision; maximum authorized age |
+| Selected actual terminal age | One complete TRAIN800/J4/T256 fitting-versus-held-out transfer package |
+
+The selected run is `Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e`. Decision `operations/Selected_Review300_v1.json` binds the literal 300 state to the bounded 500 review. The active pipeline is `operations/Review300_Continuation_v1/Selected_Review300_Through500_v1`, tmux `Round11_MemberMSE03_Through500`. Do not start another writer or alter its live configuration. Its fixed driver stops learning at 500 and completes the declared VALIDATION100 assessment with one CPU scorer and two library threads.
+
+## Epoch-500 decision and conditional continuation
+
+Use the operation-owned `operations/Review500_Handoff_v1/HANDOFF.md` and `COMMANDS.md` for literal completed-500 inputs, cached analysis, conditional decision and guarded future driver. Analyze saved predictions once; reuse outputs for native field member/mean MSE and RMSE, spread, State/Scale/PH A/R/S, location and tasks. Keep the approximately 10% matched panels, original members/observations and uncertainty definitions. No output sweep, extra inference or TEST evaluation is authorized.
+
+The Sol max coordinator must act when Luna activates it: record an evidence-led unchanged 3% continuation to at most 1000 when a useful recovery or late held-out question remains within budget, otherwise close at 500 and complete terminal transfer. Neither an unmet field cap nor a single adverse score is an incidental early-abort gate. Conversely, an extension is never automatic. Only one arm can continue; use `decide_car_round11.py` from the qualified capsule to bind the actual 500 result, completed evidence and measured reason. A later execution must use the guarded orchestration specified in the current handoff. No work beyond 1000 is authorized.
+
+For a real interruption, preserve failed attempts and use the exact last complete checkpoint, Adam/PI/RNG/cursor state and saved recording definitions. Bind any required recovery decision to that literal state. Reuse valid generation/scoring stages, but do not relabel partial training as a completed endpoint. Every new recovery GPU stage uses the same GPU1-only guard; unavailable GPU1 means preserve and report.
+
+## Terminal transfer
+
+Set the terminal variables below from the actual completed 500 closure or 1000 result, never by copying or relabeling an earlier result. Prepare and CPU-score with the qualified capsule; GPU generation uses the guard. Do not wrap the whole pipeline in an outer GPU lease. One terminal TRAIN800/J4 package is required, distinct from startup TRAIN800/J2.
 
 ```bash
-conda activate phycoflow_env
-round11_campaign=cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11
-round11_orchestrator="$round11_campaign/operations/Parallel_InitialComparison_v1/code/sequence_car_round11_arm.py"
-round11_capsule="$round11_campaign/sources/code/Qualified_InitialComparison_v1"
-round11_handoff="$round11_campaign/operations/Parallel_InitialComparison_v1/Serial_Coordinator_Launch_Fence.json"
-CAR_REPO_ROOT="$PWD" python "$round11_orchestrator" --campaign "$round11_campaign" --matrix "$round11_campaign/configs/run_matrix.json" --runtime "$round11_campaign/operations/runtime_gpu0.json" --code-receipt "$round11_capsule/execution_receipt.json" --handoff "$round11_handoff" --arm Progressive100_MemberMSE05_BaseShape --name Parallel_MemberMSE05_InitialComparison_v1 --device cuda:0
-CAR_REPO_ROOT="$PWD" python "$round11_orchestrator" --campaign "$round11_campaign" --matrix "$round11_campaign/configs/run_matrix.json" --runtime "$round11_campaign/operations/runtime_gpu1.json" --code-receipt "$round11_capsule/execution_receipt.json" --handoff "$round11_handoff" --arm Progressive100_MemberMSE03_BaseShape --name Parallel_MemberMSE03_InitialComparison_v1 --device cuda:0
+CAR_REPO_ROOT="$PWD" python "$round11_capsule/scripts/posttraining/car_round11_transfer.py" prepare \
+  --campaign "$round11_campaign" --training-result "$round11_terminal_training" \
+  --attempt "$round11_terminal_transfer_attempt"
+
+CAR_REPO_ROOT="$PWD" python "$round11_guard" \
+  --campaign "$round11_campaign" --runtime "$round11_runtime" \
+  --code-receipt "$round11_capsule/execution_receipt.json" \
+  --phase assessment --label Selected03_Terminal_TRAIN800_v1 --max-seconds 1800 -- \
+  python "$round11_capsule/scripts/posttraining/car_round11_transfer.py" generate \
+  --attempt "$round11_terminal_transfer_attempt" --device cuda:0
+
+CAR_REPO_ROOT="$PWD" CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
+python "$round11_capsule/scripts/posttraining/car_round11_transfer.py" score \
+  --attempt "$round11_terminal_transfer_attempt" --threads 2
 ```
 
-Run those two commands in independent owned tmux sessions, with no enclosing GPU lease. `cuda:0` is the process-local index; each runtime file selects its physical device. On a real interruption, use a new descriptive attempt name and `--resume-from` the matching per-arm receipt; do not create another fresh run. Retain the original serial receipt and all prior failed or terminal attempts.
+The same guard interface applies to any authorized training, assessment, diagnostic or recovery command, with its correct phase, bounded duration and qualified worker. Maintain one sequential CPU scorer for the remaining single-arm campaign, with two library threads. Record the final CPU queue tail separately from interim VALIDATION-only tails. Final publication and the single formal-run proposal remain subject to the workplan's complete matched-panel and artifact checks.
 
-The required startup 50/startup 100 TRAIN800/J2 and VALIDATION100/J4 at 100/300 remain unchanged. Each arm stops at 300; after both complete assessments, the coordinator selects one continuation under the existing workplan rules. There is no automatic selection or beyond 300 launch. SOURCE/C8 and TEST remain locked, ten-epoch curves remain enabled, and no stage exceeds 1000.
+## Monitoring and action ownership
 
-`Round11_Luna_RunMonitor` follows the [mandatory monitoring policy](../../../../AGENTS.md#mandatory-run-monitoring-policy). Revised absolute milestone times and device-specific forecasts are recorded in `operations/Parallel_InitialComparison_v1/Forecast.json` and the launch receipt. Plan GPU1 at 95 seconds/epoch until its own measured histories are available; the initial GPU0 observation was 80.832 seconds/epoch through 77. Parallelism reduces elapsed completion time but does not halve occupied GPU-hours. Reserve the unchanged assessment coverage and final CPU tail, and reforecast before the selected continuation.
+Follow the [mandatory run-monitoring policy](../../../../AGENTS.md#mandatory-run-monitoring-policy). `Round11_Luna_RunMonitor` uses `gpt-6-luna`, reasoning `low`, and read-only process-exit notification for the active GPU1 pipeline. Its original fallback observation is scheduled for 21:45 UTC / 13:45 Pacific on 30 November 2026, unless an earlier process exit triggers completion or failure handling. Keep automatic ten-epoch curves independent of conversational checks. The primary does not poll.
 
-## Selected continuation and final transfer
-
-At both300, record one measured coordinator choice rather than auto-rank. `decide_car_round11.py` binds one selected arm, the literal saved state, supporting evidence and a concrete reason; it launches nothing. The initial decision ends at500. An unchanged1000 continuation requires a new review decision from the500 state, within the same selected arm and remaining budget. Any age above1000 is refused.
-
-```bash
-python scripts/posttraining/decide_car_round11.py --campaign "$round11_campaign" --training-result "$round11_campaign/operations/sequences/Parallel_MemberMSE05_InitialComparison_v1/Progressive100_MemberMSE05_BaseShape_Epoch300_Parallel_MemberMSE05_InitialComparison_v1_training.json" --through-epoch 500 --evidence "$round11_campaign/assessment/Progressive100_MemberMSE05_BaseShape_Epoch300_Parallel_MemberMSE05_InitialComparison_v1_VALIDATION100/round11_assessment.json" --reason "Replace with the measured useful field and PH question from both300 results." --output "$round11_campaign/operations/Selected_Review300_v1.json"
-```
-
-Use `run_car_round11.py` under a new learning lease with `--stop-epoch 500`, the same `--arm`, `--resume` from the recorded run and `--continuation-decision operations/Selected_Review300_v1.json`. Prepare/generate/score its VALIDATION endpoint through `assess_car_round11.py` using the same commands as initial endpoints. Repeat only after the age500 continuation decision for `--stop-epoch 1000`; no process automatically queues it. If the selected route closes earlier, use its actual terminal age and preserve the reason.
-
-```bash
-python scripts/posttraining/car_round11_transfer.py prepare --campaign "$round11_campaign" --training-result "$round11_campaign/operations/Selected_Terminal_Training.json" --attempt "$round11_campaign/assessment/Selected_Terminal_TRAIN800_v1"
-python scripts/posttraining/lease_car_round11.py --campaign "$round11_campaign" --runtime "$round11_campaign/operations/runtime_gpu0.json" --phase assessment --label Selected_Terminal_TRAIN800_v1 --max-seconds 1800 -- python scripts/posttraining/car_round11_transfer.py generate --attempt "$round11_campaign/assessment/Selected_Terminal_TRAIN800_v1" --device cuda:0
-CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python scripts/posttraining/car_round11_transfer.py score --attempt "$round11_campaign/assessment/Selected_Terminal_TRAIN800_v1" --threads 2
-```
-
-`Selected_Terminal_Training.json` above is a placeholder for the actual retained terminal result, not a requested copy or relabeling. The complete transfer wrapper uses the unchanged legacy scoring engine with an explicit R11 campaign binding and emits `round11_transfer.json` plus its actual tighter member-risk verdict.
-
-## Monitoring and remaining work
-
-Follow the [mandatory run-monitoring policy](../../../../AGENTS.md#mandatory-run-monitoring-policy) with `Round11_Luna_RunMonitor`, model `gpt-6-luna`, reasoning `low`; the primary never polls. At95seconds/epoch, schedule first-arm useful startup/review checks near1.32h (50),2.64h (100),7.92h (300), adjusted for known bank stages. The original serial roster is superseded by the parallel runtime amendment. The 3% GPU1 run is `20261130T043329Z_d121ec0e`, launched at04:33:23UTC30November2026; the 5% GPU0 run remains `20261130T023610Z_70b20b25`. Use the absolute checks in `operations/Parallel_InitialComparison_v1/Forecast.json`, not the former serial offsets. For a selected age300 restart, age500 is about5.28h later and age1000 about18.47h later before assessments. Push only completed milestones, completion or actionable failure. Recalculate from a scheduled observation rather than short polling. No reservation retry loop is provided; after30minutes continuously blocked on the required device, preserve state and return for direction.
-
-Required execution evidence is recorded separately: actual-action qualification, fresh-process recovery, balanced complete-epoch timing, full TRAIN800 mechanism clones, any uncovered actual J1 action, scientific learning and all new prediction banks. Source reload and focused CPU/harness tests establish execution only. TEST remains locked. No GPU work was launched by the harness preparation, and no scientific outcome is claimed.
+On a terminal event Luna must use `collaboration.followup_task` to activate `/root/round11_campaign_harness` and notify the primary, carrying the GPU1-only restriction and literal artifact identities. The Sol coordinator owns prompt completed-artifact analysis and the authorized next action. The monitoring amendment is recorded in `operations/Review300_Continuation_v1/LUNA_MONITOR.md`; future schedule changes use actual clock readings. GPU1 unavailability is reported with recovery state preserved; monitoring never authorizes another device, a restart, an extra scientific extension or epoch 1001.

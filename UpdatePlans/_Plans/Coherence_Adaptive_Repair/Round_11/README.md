@@ -2,7 +2,9 @@
 
 Planning bundle, 29 November 2026. Reviewed source: `Coherence_Adaptive_Repair`, commit `58cf14ca0c7f8bfa9667a0916dc5cad65408e64b`. This delivery designs the next campaign; it does not launch it. Rounds 1–10 remain closed and TEST remains locked.
 
-**Recommendation:** frontload a small executor/reduction cleanup and actual-action qualification; compare fresh-SOURCE BaseShape with progressive final member-MSE allowances of 5% and 3% through epoch 300; select one continuation to at most epoch 1000. Produce one evidence-based proposal for a later formal continuation to 2000, requiring separate user authorization. The proposed execution envelope is 48 occupied GPU-hours, primarily GPU0, with no automatic additional training.
+**Recommendation:** frontload a small executor/reduction cleanup and actual-action qualification; compare fresh-SOURCE BaseShape with progressive final member-MSE allowances of 5% and 3% through epoch 300; select one continuation to at most epoch 1000. Produce one evidence-based proposal for a later formal continuation to 2000, requiring separate user authorization. The proposed execution envelope is 48 occupied GPU-hours, with no automatic additional training.
+
+**Current runtime restriction, 30 November 2026:** preserve the selected 3% continuation on physical GPU1. All subsequent Round 11 GPU activity must use physical GPU1 only; no GPU0 or other-device reservation, use or fallback is permitted. The original 29 November primary-GPU0 plan and completed parallel initial execution remain historical evidence. Use the current guarded launch instructions in [execution commands](EXECUTION_COMMANDS.md); do not rerun completed preparation or alter frozen scientific capsules, saved configurations or hash-bound runtime files. If GPU1 is unavailable, preserve state and report the block.
 
 | Reading | Purpose |
 | --- | --- |
