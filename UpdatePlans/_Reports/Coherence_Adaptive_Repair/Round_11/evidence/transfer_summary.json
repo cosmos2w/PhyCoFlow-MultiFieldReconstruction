@@ -1,0 +1,2815 @@
+{
+  "additional_inference": false,
+  "bootstrap": {
+    "replicates": 2000,
+    "seed": 6042026,
+    "unit": "paired TRAIN condition; frames share a trajectory"
+  },
+  "endpoints": [
+    {
+      "arm": "Progressive100_MemberMSE03_BaseShape",
+      "checkpoint": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/endpoint_checkpoint.pt",
+        "sha256": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+      },
+      "declared_allowance": 0.03,
+      "epoch": 1000,
+      "field_companion": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/round11_member_fields.json",
+        "sha256": "2a3898996a81cf48c2be2dc2897a76363d92de6b723caa967d1df22634e83b12"
+      },
+      "inputs": {
+        "assessment": {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/result/assessment.json",
+          "sha256": "4265d51cc9d95b2b873a39b3361988f74640facc168c7fadd05052a3c104f6aa"
+        },
+        "decomposition": {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/result/decomposition.json",
+          "sha256": "84b867be41dcb84adc652be685a3b60abfc3e4966b014deadfa3387b503a2538"
+        },
+        "member": {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/member_mse_summary.json",
+          "sha256": "209aabd02013bb6a866eebc1fea0547659c9da2e80c98321ab0576b4c6b69ed9"
+        },
+        "position": {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/position_readout.json",
+          "sha256": "f623aa57a4eadf4ad9355f4b05ea6fead175143d4f072e119e43e1dfe3df31b1"
+        },
+        "scale": {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/result/scale_summary.json",
+          "sha256": "3e14418c64197bb0c4048ffdb2a5051d380b2bb84cbca1a0736c8ce8f3bec863"
+        },
+        "state": {
+          "candidate": {
+            "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/state_readout.json",
+            "sha256": "9a481c2c29bc8054d2ac9798dfece7a0e6f95f3545916df65cd9e530e11894a5"
+          },
+          "source": {
+            "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/cache/Fixed_TRAIN800_Location_SOURCE_v1/state_ars_train800_v1.json",
+            "sha256": "d131ef6e64ac11dadedc4d4baadd5a45e1f9a666aa3b76b4e81e045836d53c4b"
+          }
+        }
+      },
+      "member_point_decisions": {
+        "1.03": {
+          "all_fields_pass": false,
+          "field_pass": [
+            true,
+            true,
+            true,
+            false,
+            true
+          ],
+          "point_limit": 1.03,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        },
+        "1.05": {
+          "all_fields_pass": true,
+          "field_pass": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "point_limit": 1.05,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        },
+        "declared": {
+          "all_fields_pass": false,
+          "field_pass": [
+            true,
+            true,
+            true,
+            false,
+            true
+          ],
+          "point_limit": 1.03,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        }
+      },
+      "metrics": {
+        "component_metadata": {
+          "Location": {
+            "location_unit": 0.006387091404948994,
+            "support": "selected versus native-to-raster reported separately"
+          },
+          "Scale blocks": {
+            "fixed_aggregation_factors": {
+              "joint": 0.32087557553234936,
+              "log_power_self": 0.5,
+              "rho": 0.8190801090444172,
+              "signed": 2.0,
+              "third_order": 0.5
+            },
+            "units": "raw normalized block A/R/S; factors apply to expanded Scale"
+          }
+        },
+        "components": {
+          "Location": {
+            "mutual": {
+              "combined_ARS": {
+                "candidate_mean": [
+                  0.8874458231128612,
+                  0.41870454502195587,
+                  0.46874127802255505
+                ],
+                "candidate_minus_source": {
+                  "interval_95": [
+                    [
+                      -0.16326699716468976,
+                      -0.09459499982742327,
+                      -0.07101721284728299
+                    ],
+                    [
+                      -0.14831566024586473,
+                      -0.08579100057686331,
+                      -0.060252119042530666
+                    ]
+                  ],
+                  "mean": [
+                    -0.15599742519817109,
+                    -0.09015666504671174,
+                    -0.06584076021980947
+                  ]
+                },
+                "source_mean": [
+                  1.0434432483110327,
+                  0.5088612100686679,
+                  0.5345820382423643
+                ]
+              },
+              "location_ARS": {
+                "candidate_mean": [
+                  0.005979907295550219,
+                  0.0029542435152688997,
+                  0.003025663779408205
+                ],
+                "candidate_minus_source": {
+                  "interval_95": [
+                    [
+                      -0.001226726610781043,
+                      -0.001334481252648402,
+                      7.88771932348027e-05
+                    ],
+                    [
+                      -0.0010635551757441136,
+                      -0.0012348083365141065,
+                      0.0002001065191288944
+                    ]
+                  ],
+                  "mean": [
+                    -0.0011458067875355481,
+                    -0.001283695084566716,
+                    0.000137888296158053
+                  ]
+                },
+                "source_mean": [
+                  0.007125714083085768,
+                  0.004237938599835615,
+                  0.002887775483250152
+                ]
+              },
+              "location_unit_matched_ARS": {
+                "candidate_mean": [
+                  0.9362488989771975,
+                  0.46253346444671634,
+                  0.4737154343937818
+                ],
+                "candidate_minus_source": {
+                  "interval_95": [
+                    [
+                      -0.19206341869955418,
+                      -0.20893410913367993,
+                      0.012349469928312802
+                    ],
+                    [
+                      -0.16651635436437082,
+                      -0.1933287404588143,
+                      0.03132983488757386
+                    ]
+                  ],
+                  "mean": [
+                    -0.17939414279365506,
+                    -0.20098273269927752,
+                    0.021588589768922247
+                  ]
+                },
+                "source_mean": [
+                  1.115643041770853,
+                  0.6635161971459925,
+                  0.4521268446248598
+                ]
+              },
+              "native_location_ARS": {
+                "candidate_mean": [
+                  0.005938225115532987,
+                  0.0029075862548779696,
+                  0.003030638860363979
+                ],
+                "candidate_minus_source": {
+                  "interval_95": [
+                    [
+                      -0.0012221973141422495,
+                      -0.0013220022180103115,
+                      7.166782833519392e-05
+                    ],
+                    [
+                      -0.0010593810591308284,
+                      -0.0012236868575855623,
+                      0.00019175016648659943
+                    ]
+                  ],
+                  "mean": [
+                    -0.0011419103556545452,
+                    -0.001272732526413165,
+                    0.0001308221704675816
+                  ]
+                },
+                "source_mean": [
+                  0.007080135471187532,
+                  0.004180318781291135,
+                  0.0028998166898963973
+                ]
+              },
+              "native_location_unit_matched_ARS": {
+                "candidate_mean": [
+                  0.9297228956096982,
+                  0.45522853369924277,
+                  0.4744943618648875
+                ],
+                "candidate_minus_source": {
+                  "interval_95": [
+                    [
+                      -0.19135428580139657,
+                      -0.20698031923982907,
+                      0.011220730030521035
+                    ],
+                    [
+                      -0.16586283050685247,
+                      -0.19158749734462827,
+                      0.03002151594981456
+                    ]
+                  ],
+                  "mean": [
+                    -0.17878409486511257,
+                    -0.19926637114148657,
+                    0.020482276230807502
+                  ]
+                },
+                "source_mean": [
+                  1.108506990474809,
+                  0.6544949048407298,
+                  0.45401208563407947
+                ]
+              }
+            },
+            "self": {
+              "combined_ARS": {
+                "candidate_mean": [
+                  0.7748315393144626,
+                  0.3873702692072047,
+                  0.38746127011865034
+                ],
+                "candidate_minus_source": {
+                  "interval_95": [
+                    [
+                      -0.23685933074271792,
+                      -0.09670185680076346,
+                      -0.14283548102429752
+                    ],
+                    [
+                      -0.22234202866485836,
+                      -0.08699778005603873,
+                      -0.13252464086383195
+                    ]
+                  ],
+                  "mean": [
+                    -0.2292958060155593,
+                    -0.09171269032960935,
+                    -0.13758311562899134
+                  ]
+                },
+                "source_mean": [
+                  1.0041273453300237,
+                  0.4790829595368144,
+                  0.5250443857476416
+                ]
+              },
+              "location_ARS": {
+                "candidate_mean": [
+                  0.0037524119895533657,
+                  0.002135913076781435,
+                  0.00161649891291745
+                ],
+                "candidate_minus_source": {
+                  "interval_95": [
+                    [
+                      -0.0015081637510302244,
+                      -0.0012190495496724907,
+                      -0.0003186056953891239
+                    ],
+                    [
+                      -0.001372007407786441,
+                      -0.0011110831275145756,
+                      -0.00023049952981818938
+                    ]
+                  ],
+                  "mean": [
+                    -0.0014382226680754685,
+                    -0.001163971090281848,
+                    -0.0002742515770660248
+                  ]
+                },
+                "source_mean": [
+                  0.005190634657628835,
+                  0.003299884167063283,
+                  0.0018907504899834749
+                ]
+              },
+              "location_unit_matched_ARS": {
+                "candidate_mean": [
+                  0.587499340724298,
+                  0.3344109143524134,
+                  0.2530884263946681
+                ],
+                "candidate_minus_source": {
+                  "interval_95": [
+                    [
+                      -0.23612684638607698,
+                      -0.19086145357618015,
+                      -0.04988275181755728
+                    ],
+                    [
+                      -0.21480942119026997,
+                      -0.1739576055939424,
+                      -0.03608834056133726
+                    ]
+                  ],
+                  "mean": [
+                    -0.22517646560703272,
+                    -0.18223805116988845,
+                    -0.042938414323227356
+                  ]
+                },
+                "source_mean": [
+                  0.8126758063313297,
+                  0.5166489655223014,
+                  0.2960268407178956
+                ]
+              },
+              "native_location_ARS": {
+                "candidate_mean": [
+                  0.0036976571372360923,
+                  0.002098315164912492,
+                  0.0015993419714504854
+                ],
+                "candidate_minus_source": {
+                  "interval_95": [
+                    [
+                      -0.00147034810011246,
+                      -0.0011934564617113212,
+                      -0.00030854351750167556
+                    ],
+                    [
+                      -0.0013347548234305577,
+                      -0.001086114918354724,
+                      -0.00021934152407993682
+                    ]
+                  ],
+                  "mean": [
+                    -0.0014012513018678873,
+                    -0.001138063539401628,
+                    -0.0002631877634848934
+                  ]
+                },
+                "source_mean": [
+                  0.00509890843910398,
+                  0.0032363787043141203,
+                  0.0018625297349353788
+                ]
+              },
+              "native_location_unit_matched_ARS": {
+                "candidate_mean": [
+                  0.5789266041145088,
+                  0.3285243676466926,
+                  0.25040223633111736
+                ],
+                "candidate_minus_source": {
+                  "interval_95": [
+                    [
+                      -0.23020620919455917,
+                      -0.1868544515875533,
+                      -0.04830735900579134
+                    ],
+                    [
+                      -0.20897694095881134,
+                      -0.17004843824736204,
+                      -0.0343413785983995
+                    ]
+                  ],
+                  "mean": [
+                    -0.2193880145166137,
+                    -0.1781818150464867,
+                    -0.041206199629609905
+                  ]
+                },
+                "source_mean": [
+                  0.7983146186311225,
+                  0.5067061826931795,
+                  0.29160843596072694
+                ]
+              }
+            }
+          },
+          "PH Shape components": {
+            "mutual.essential": {
+              "candidate_mean": [
+                0.044527409742586316,
+                0.019194753507035783,
+                0.02533265623555053
+              ],
+              "candidate_minus_source": {
+                "interval_95": [
+                  [
+                    -0.015015303266001865,
+                    -0.0015929728119954234,
+                    -0.013874867300633923
+                  ],
+                  [
+                    -0.012791091025166682,
+                    -0.0006287981241184753,
+                    -0.011772952731393161
+                  ]
+                ],
+                "mean": [
+                  -0.01390752908308059,
+                  -0.001109329448081553,
+                  -0.012798199634999037
+                ]
+              },
+              "source_mean": [
+                0.0584349388256669,
+                0.020304082955117337,
+                0.03813085587054957
+              ]
+            },
+            "mutual.finite": {
+              "candidate_mean": [
+                0.7941153375059367,
+                0.35568087209016086,
+                0.4384344654157758
+              ],
+              "candidate_minus_source": {
+                "interval_95": [
+                  [
+                    -0.12220177640579641,
+                    0.020276559515390542,
+                    -0.14377993825590238
+                  ],
+                  [
+                    -0.11513279512152076,
+                    0.023334321000147613,
+                    -0.13692487876256929
+                  ]
+                ],
+                "mean": [
+                  -0.11869317851960659,
+                  0.021778732053935528,
+                  -0.1404719105735421
+                ]
+              },
+              "source_mean": [
+                0.9128085160255432,
+                0.3339021400362253,
+                0.5789063759893179
+              ]
+            },
+            "self.essential": {
+              "candidate_mean": [
+                0.021223865118226968,
+                0.009640988019818907,
+                0.011582877098408061
+              ],
+              "candidate_minus_source": {
+                "interval_95": [
+                  [
+                    -0.010031967008908396,
+                    -0.0050359849321321235,
+                    -0.005295125532924431
+                  ],
+                  [
+                    -0.008719853080285249,
+                    -0.004395521897618892,
+                    -0.004057683538376295
+                  ]
+                ],
+                "mean": [
+                  -0.009379381416947581,
+                  -0.004709688361326698,
+                  -0.004669693055620883
+                ]
+              },
+              "source_mean": [
+                0.030603246535174548,
+                0.014350676381145604,
+                0.016252570154028943
+              ]
+            },
+            "self.finite": {
+              "candidate_mean": [
+                0.9409398727864027,
+                0.43068863604217766,
+                0.510251236744225
+              ],
+              "candidate_minus_source": {
+                "interval_95": [
+                  [
+                    -0.23056817644461988,
+                    0.0010448781466111542,
+                    -0.23420477214362473
+                  ],
+                  [
+                    -0.21744895802810787,
+                    0.006090158162638544,
+                    -0.2211238533323631
+                  ]
+                ],
+                "mean": [
+                  -0.22403576500713826,
+                  0.0035223588719964028,
+                  -0.22755812387913465
+                ]
+              },
+              "source_mean": [
+                1.164975637793541,
+                0.4271662771701813,
+                0.7378093606233597
+              ]
+            }
+          },
+          "Scale blocks": {
+            "joint": {
+              "candidate_mean": [
+                0.4995402620435201,
+                0.22241216799987626,
+                0.2771280940436434
+              ],
+              "candidate_minus_source": {
+                "interval_95": [
+                  [
+                    -0.1940266987613143,
+                    -0.18971361419145744,
+                    -0.006784514633406788
+                  ],
+                  [
+                    -0.18068376862402544,
+                    -0.17848671388541734,
+                    0.0006275400756207437
+                  ]
+                ],
+                "mean": [
+                  -0.18708367075835267,
+                  -0.18404856288015214,
+                  -0.0030351078782000916
+                ]
+              },
+              "fixed_contribution_factor": 0.32087557553234936,
+              "source_mean": [
+                0.6866239328018722,
+                0.4064607308800282,
+                0.280163201921844
+              ]
+            },
+            "log_power_self": {
+              "candidate_mean": [
+                0.16941922713640709,
+                0.09159541354186082,
+                0.07782381359454636
+              ],
+              "candidate_minus_source": {
+                "interval_95": [
+                  [
+                    -0.14160819969220492,
+                    -0.09576756011008493,
+                    -0.047659076137360416
+                  ],
+                  [
+                    -0.13272649841103146,
+                    -0.08867640466470741,
+                    -0.04207591054473245
+                  ]
+                ],
+                "mean": [
+                  -0.1369791515464235,
+                  -0.09223302232511432,
+                  -0.04474612922130912
+                ]
+              },
+              "fixed_contribution_factor": 0.5,
+              "source_mean": [
+                0.30639837868283065,
+                0.18382843586697517,
+                0.12256994281585554
+              ]
+            },
+            "rho": {
+              "candidate_mean": [
+                0.02726211754372551,
+                0.01378969474866832,
+                0.013472422795057193
+              ],
+              "candidate_minus_source": {
+                "interval_95": [
+                  [
+                    -0.010660841881811696,
+                    -0.009435497336028827,
+                    -0.0013954889066961826
+                  ],
+                  [
+                    -0.009516577810972801,
+                    -0.008683114076467192,
+                    -0.0006442926235228809
+                  ]
+                ],
+                "mean": [
+                  -0.01006416121972024,
+                  -0.009051359001358854,
+                  -0.0010128022183613916
+                ]
+              },
+              "fixed_contribution_factor": 0.8190801090444172,
+              "source_mean": [
+                0.03732627876344571,
+                0.022841053750027138,
+                0.014485225013418574
+              ]
+            },
+            "signed": {
+              "candidate_mean": [
+                0.09083126563182059,
+                0.03742024968444243,
+                0.05341101594737811
+              ],
+              "candidate_minus_source": {
+                "interval_95": [
+                  [
+                    -0.021733769852804615,
+                    -0.02229065918134692,
+                    0.0002270050014837308
+                  ],
+                  [
+                    -0.020223580964368354,
+                    -0.02106839059517331,
+                    0.0011823707884464952
+                  ]
+                ],
+                "mean": [
+                  -0.020972592683689936,
+                  -0.021694271319207273,
+                  0.0007216786355173367
+                ]
+              },
+              "fixed_contribution_factor": 2.0,
+              "source_mean": [
+                0.11180385831551072,
+                0.059114521003649605,
+                0.052689337311860804
+              ]
+            },
+            "third_order": {
+              "candidate_mean": [
+                0.024098934625776666,
+                0.01113895337227836,
+                0.01295998125349832
+              ],
+              "candidate_minus_source": {
+                "interval_95": [
+                  [
+                    -0.006681359351851441,
+                    -0.005527619066634547,
+                    -0.00140423153828555
+                  ],
+                  [
+                    -0.005604097178329282,
+                    -0.0047586577729227435,
+                    -0.0005696153235964921
+                  ]
+                ],
+                "mean": [
+                  -0.006116313481028828,
+                  -0.005147862137497473,
+                  -0.0009684513435313563
+                ]
+              },
+              "fixed_contribution_factor": 0.5,
+              "source_mean": [
+                0.030215248106805502,
+                0.01628681550977582,
+                0.013928432597029684
+              ]
+            }
+          }
+        },
+        "families": {
+          "Complete expanded Scale": {
+            "candidate_mean": [
+              0.4610417394400244,
+              0.2088691799167408,
+              0.2521725595232837
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -0.18756900611250177,
+                  -0.16319596442004378,
+                  -0.026459507961760123
+                ],
+                [
+                  -0.17658696298850315,
+                  -0.1539195996372093,
+                  -0.020253760199025063
+                ]
+              ],
+              "mean": [
+                -0.18176685267768608,
+                -0.15854946152762403,
+                -0.023217391150061675
+              ]
+            },
+            "source_mean": [
+              0.6428085921177109,
+              0.367418641444365,
+              0.2753899506733451
+            ]
+          },
+          "Half(PH + location / TRAIN unit)": {
+            "candidate_mean": [
+              1.6622773624273244,
+              0.806074814229162,
+              0.8562025481412057
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -0.3989930165611677,
+                  -0.19074702273718072,
+                  -0.21255333680698946
+                ],
+                [
+                  -0.37146297940465617,
+                  -0.17290925585232267,
+                  -0.19435224660838493
+                ]
+              ],
+              "mean": [
+                -0.38529323121373027,
+                -0.18186935537632087,
+                -0.203423875848801
+              ]
+            },
+            "source_mean": [
+              2.047570593641052,
+              0.9879441696054824,
+              1.0596264239900055
+            ]
+          },
+          "Location": {
+            "candidate_mean": [
+              0.009732319285103586,
+              0.005090156592050334,
+              0.004642162692325655
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -0.0027183732142002552,
+                  -0.0025470371356423127,
+                  -0.00022333948816594785
+                ],
+                [
+                  -0.0024462378656317017,
+                  -0.002347312864887499,
+                  -4.728282320138534e-05
+                ]
+              ],
+              "mean": [
+                -0.0025840294556110166,
+                -0.002447666174848564,
+                -0.0001363632809079718
+              ]
+            },
+            "source_mean": [
+              0.012316348740714602,
+              0.007537822766898898,
+              0.004778525973233627
+            ]
+          },
+          "Location / TRAIN unit": {
+            "candidate_mean": [
+              1.5237482397014972,
+              0.7969443787991289,
+              0.7268038607884496
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -0.4256042448514109,
+                  -0.39877887666814305,
+                  -0.03496732299664524
+                ],
+                [
+                  -0.38299715951086144,
+                  -0.36750888879853844,
+                  -0.007402872481948277
+                ]
+              ],
+              "mean": [
+                -0.404570608400688,
+                -0.38322078386916547,
+                -0.02134982455430524
+              ]
+            },
+            "source_mean": [
+              1.9283188481021845,
+              1.1801651626682954,
+              0.7481536853427544
+            ]
+          },
+          "Native-to-raster location": {
+            "candidate_mean": [
+              0.009635882252769078,
+              0.005005901419790462,
+              0.004629980831814464
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -0.0026762155979959063,
+                  -0.0025090313797845737,
+                  -0.00022035954024249806
+                ],
+                [
+                  -0.0024078497570444598,
+                  -0.0023126495043034084,
+                  -4.727711732994082e-05
+                ]
+              ],
+              "mean": [
+                -0.0025431616575224327,
+                -0.002410796065814793,
+                -0.00013236559301731175
+              ]
+            },
+            "source_mean": [
+              0.012179043910291511,
+              0.007416697485605255,
+              0.004762346424831776
+            ]
+          },
+          "Native-to-raster location / TRAIN unit": {
+            "candidate_mean": [
+              1.5086494997242064,
+              0.7837529013459357,
+              0.724896598196004
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -0.41900380444254465,
+                  -0.3928284755468616,
+                  -0.0345007651012719
+                ],
+                [
+                  -0.37698689503312155,
+                  -0.36208179242768773,
+                  -0.007401979137688309
+                ]
+              ],
+              "mean": [
+                -0.39817210938172615,
+                -0.3774481861879731,
+                -0.020723923398802337
+              ]
+            },
+            "source_mean": [
+              1.90682160910593,
+              1.1612010875339083,
+              0.745620521594807
+            ]
+          },
+          "PH Shape": {
+            "candidate_mean": [
+              1.8008064851531527,
+              0.8152052496591932,
+              0.9856012354939594
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -0.3763295854664757,
+                  0.015604809041331465,
+                  -0.39574491556455904
+                ],
+                [
+                  -0.3559567758532503,
+                  0.023624330505685066,
+                  -0.3753559048903335
+                ]
+              ],
+              "mean": [
+                -0.366015854026773,
+                0.01948207311652368,
+                -0.38549792714329667
+              ]
+            },
+            "source_mean": [
+              2.1668223391799257,
+              0.7957231765426696,
+              1.3710991626372562
+            ]
+          },
+          "State": {
+            "candidate_mean": [
+              0.053971781795844435,
+              0.025452738828025758,
+              0.02851904291426763
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -0.02704734091029968,
+                  -0.019308365321950988,
+                  -0.008090196685574483
+                ],
+                [
+                  -0.02527663711202331,
+                  -0.017931203145475593,
+                  -0.006952362494950648
+                ]
+              ],
+              "mean": [
+                -0.02613795395474881,
+                -0.01861933714011684,
+                -0.007518616884481162
+              ]
+            },
+            "source_mean": [
+              0.08010973575059324,
+              0.044072075968142596,
+              0.03603765979874879
+            ]
+          }
+        },
+        "field": [
+          {
+            "candidate": {
+              "ensemble_mean_mse": 6.737193945127728e-06,
+              "ensemble_mean_rmse": 0.002595610514913154,
+              "member_mse": 7.65768001087963e-06,
+              "member_rmse": 0.002767251345808622,
+              "member_spread_contribution": 9.204860923350822e-07,
+              "population_spread": 9.204860923350822e-07,
+              "population_spread_rms": 0.0009594196643466727,
+              "unbiased_member_variance": 1.2273147897801096e-06
+            },
+            "field": "CH4",
+            "member_margin": -2.978197497867544e-07,
+            "member_margin_interval_95": [
+              -4.0834335987625577e-07,
+              -1.9480790916389896e-07
+            ],
+            "member_mse_change": -6.610616452462637e-08,
+            "member_mse_change_interval_95": [
+              -1.7455169791702474e-07,
+              3.6122172048180795e-08
+            ],
+            "member_point_pass": true,
+            "member_ratio": 0.9914412228635825,
+            "member_ratio_interval_95": [
+              0.9776883752731519,
+              1.004718388037746
+            ],
+            "point_limit": 1.03,
+            "relative_comparison_defined": true,
+            "source": {
+              "ensemble_mean_mse": 5.5520714698786835e-06,
+              "ensemble_mean_rmse": 0.0023562834018595225,
+              "member_mse": 7.723786175404257e-06,
+              "member_rmse": 0.0027791700515449316,
+              "member_spread_contribution": 2.1717147648736557e-06,
+              "population_spread": 2.1717147648736557e-06,
+              "population_spread_rms": 0.001473673900452083,
+              "unbiased_member_variance": 2.8956196864982077e-06
+            },
+            "unit": "unknown"
+          },
+          {
+            "candidate": {
+              "ensemble_mean_mse": 5.611673514067661e-06,
+              "ensemble_mean_rmse": 0.002368897109219322,
+              "member_mse": 6.256678731517695e-06,
+              "member_rmse": 0.0025013353896504355,
+              "member_spread_contribution": 6.450052365281067e-07,
+              "population_spread": 6.450052365281067e-07,
+              "population_spread_rms": 0.0008031221803238327,
+              "unbiased_member_variance": 8.600069820374756e-07
+            },
+            "field": "CO",
+            "member_margin": -2.2141323653386322e-07,
+            "member_margin_interval_95": [
+              -2.9988155294482536e-07,
+              -1.4868551021180573e-07
+            ],
+            "member_mse_change": -3.273094620226402e-08,
+            "member_mse_change_interval_95": [
+              -1.1046328876318512e-07,
+              3.891721325999239e-08
+            ],
+            "member_point_pass": true,
+            "member_ratio": 0.9947958635421362,
+            "member_ratio_interval_95": [
+              0.9826292883141013,
+              1.0061962039291785
+            ],
+            "point_limit": 1.03,
+            "relative_comparison_defined": true,
+            "source": {
+              "ensemble_mean_mse": 4.6476784035576205e-06,
+              "ensemble_mean_rmse": 0.002155847490792802,
+              "member_mse": 6.289409677719959e-06,
+              "member_rmse": 0.0025078695495818677,
+              "member_spread_contribution": 1.641731320223272e-06,
+              "population_spread": 1.641731320223272e-06,
+              "population_spread_rms": 0.0012813006361597078,
+              "unbiased_member_variance": 2.1889750936310293e-06
+            },
+            "unit": "unknown"
+          },
+          {
+            "candidate": {
+              "ensemble_mean_mse": 5971.9207208251955,
+              "ensemble_mean_rmse": 77.27820340060447,
+              "member_mse": 6937.770298156738,
+              "member_rmse": 83.2932788294274,
+              "member_spread_contribution": 965.8496071529388,
+              "population_spread": 965.8496071529388,
+              "population_spread_rms": 31.078121036396954,
+              "unbiased_member_variance": 1287.7994762039184
+            },
+            "field": "T",
+            "member_margin": -59.35089361572286,
+            "member_margin_interval_95": [
+              -142.35933923614513,
+              19.530149049148292
+            ],
+            "member_mse_change": 144.44875274658204,
+            "member_mse_change_interval_95": [
+              61.96573447418213,
+              223.54787574768056
+            ],
+            "member_point_pass": true,
+            "member_ratio": 1.0212633469181474,
+            "member_ratio_interval_95": [
+              1.009160031222884,
+              1.0328993298686908
+            ],
+            "point_limit": 1.03,
+            "relative_comparison_defined": true,
+            "source": {
+              "ensemble_mean_mse": 5227.25907836914,
+              "ensemble_mean_rmse": 72.29978615714668,
+              "member_mse": 6793.321545410156,
+              "member_rmse": 82.42160848594352,
+              "member_spread_contribution": 1566.0625127506255,
+              "population_spread": 1566.0625127506255,
+              "population_spread_rms": 39.573507713502295,
+              "unbiased_member_variance": 2088.0833503341673
+            },
+            "unit": "unknown"
+          },
+          {
+            "candidate": {
+              "ensemble_mean_mse": 57.20254817962646,
+              "ensemble_mean_rmse": 7.5632366206291906,
+              "member_mse": 63.22923728942871,
+              "member_rmse": 7.951681412722011,
+              "member_spread_contribution": 6.026689278110862,
+              "population_spread": 6.026689278110862,
+              "population_spread_rms": 2.454931623917632,
+              "unbiased_member_variance": 8.035585704147815
+            },
+            "field": "U_1",
+            "member_margin": 0.1675837841510756,
+            "member_margin_interval_95": [
+              -0.5250613943284759,
+              0.8219837138378608
+            ],
+            "member_mse_change": 2.004330973625183,
+            "member_mse_change_interval_95": [
+              1.342066355407238,
+              2.6261165164113045
+            ],
+            "member_point_pass": false,
+            "member_ratio": 1.0327371831863108,
+            "member_ratio_interval_95": [
+              1.0215024552223677,
+              1.0436390638191828
+            ],
+            "point_limit": 1.03,
+            "relative_comparison_defined": true,
+            "source": {
+              "ensemble_mean_mse": 48.25733708143234,
+              "ensemble_mean_rmse": 6.946750109326831,
+              "member_mse": 61.22490631580353,
+              "member_rmse": 7.824634580336869,
+              "member_spread_contribution": 12.967569602876901,
+              "population_spread": 12.967569602876901,
+              "population_spread_rms": 3.601051180263466,
+              "unbiased_member_variance": 17.29009280383587
+            },
+            "unit": "unknown"
+          },
+          {
+            "candidate": {
+              "ensemble_mean_mse": 676088.783046875,
+              "ensemble_mean_rmse": 822.2461815337758,
+              "member_mse": 743272.4975,
+              "member_rmse": 862.1325289652398,
+              "member_spread_contribution": 67183.7163684082,
+              "population_spread": 67183.7163684082,
+              "population_spread_rms": 259.198218297133,
+              "unbiased_member_variance": 89578.28849121094
+            },
+            "field": "p",
+            "member_margin": -994.8160287109571,
+            "member_margin_interval_95": [
+              -13398.774152041033,
+              10416.700553134737
+            ],
+            "member_mse_change": 20682.87271484375,
+            "member_mse_change_interval_95": [
+              9167.780494628907,
+              31390.7247421875
+            ],
+            "member_point_pass": true,
+            "member_ratio": 1.0286232627834828,
+            "member_ratio_interval_95": [
+              1.01221088158033,
+              1.0449203808416254
+            ],
+            "point_limit": 1.03,
+            "relative_comparison_defined": true,
+            "source": {
+              "ensemble_mean_mse": 632630.2452734375,
+              "ensemble_mean_rmse": 795.3805663161738,
+              "member_mse": 722589.6247851562,
+              "member_rmse": 850.0527188269891,
+              "member_spread_contribution": 89959.3821496582,
+              "population_spread": 89959.3821496582,
+              "population_spread_rms": 299.9322959430314,
+              "unbiased_member_variance": 119945.84286621094
+            },
+            "unit": "unknown"
+          }
+        ],
+        "position_by_kind": {
+          "mutual": {
+            "candidate_mean": [
+              0.9362488989771975,
+              0.46253346444671634,
+              0.4737154343937818
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -0.19206341869955418,
+                  -0.20893410913367993,
+                  0.012349469928312802
+                ],
+                [
+                  -0.16651635436437082,
+                  -0.1933287404588143,
+                  0.03132983488757386
+                ]
+              ],
+              "mean": [
+                -0.17939414279365506,
+                -0.20098273269927752,
+                0.021588589768922247
+              ]
+            },
+            "source_mean": [
+              1.115643041770853,
+              0.6635161971459925,
+              0.4521268446248598
+            ]
+          },
+          "self": {
+            "candidate_mean": [
+              0.587499340724298,
+              0.3344109143524134,
+              0.2530884263946681
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -0.23612684638607698,
+                  -0.19086145357618015,
+                  -0.04988275181755728
+                ],
+                [
+                  -0.21480942119026997,
+                  -0.1739576055939424,
+                  -0.03608834056133726
+                ]
+              ],
+              "mean": [
+                -0.22517646560703272,
+                -0.18223805116988845,
+                -0.042938414323227356
+              ]
+            },
+            "source_mean": [
+              0.8126758063313297,
+              0.5166489655223014,
+              0.2960268407178956
+            ]
+          }
+        },
+        "risk_decomposition": {
+          "ensemble_mean_mse": {
+            "candidate_mean": [
+              6.737193945127728e-06,
+              5.611673514067661e-06,
+              5971.9207208251955,
+              57.20254817962646,
+              676088.783046875
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  1.08958960448291e-06,
+                  9.026729143641888e-07,
+                  666.7889942321777,
+                  8.397803339004517,
+                  36037.44766845703
+                ],
+                [
+                  1.2807897510640487e-06,
+                  1.0286711049758423e-06,
+                  821.0654573516845,
+                  9.459115973651409,
+                  50797.76151123046
+                ]
+              ],
+              "mean": [
+                1.1851224752490453e-06,
+                9.639951105100407e-07,
+                744.6616424560547,
+                8.945211098194122,
+                43458.5377734375
+              ]
+            },
+            "source_mean": [
+              5.5520714698786835e-06,
+              4.6476784035576205e-06,
+              5227.25907836914,
+              48.25733708143234,
+              632630.2452734375
+            ]
+          },
+          "member_mse": {
+            "candidate_mean": [
+              7.65768001087963e-06,
+              6.256678731517695e-06,
+              6937.770298156738,
+              63.22923728942871,
+              743272.4975
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -1.7455169791702474e-07,
+                  -1.1046328876318512e-07,
+                  61.96573447418213,
+                  1.342066355407238,
+                  9167.780494628907
+                ],
+                [
+                  3.6122172048180795e-08,
+                  3.891721325999239e-08,
+                  223.54787574768056,
+                  2.6261165164113045,
+                  31390.7247421875
+                ]
+              ],
+              "mean": [
+                -6.610616452462637e-08,
+                -3.273094620226402e-08,
+                144.44875274658204,
+                2.004330973625183,
+                20682.87271484375
+              ]
+            },
+            "source_mean": [
+              7.723786175404257e-06,
+              6.289409677719959e-06,
+              6793.321545410156,
+              61.22490631580353,
+              722589.6247851562
+            ]
+          },
+          "signed_mean_risk": {
+            "candidate_mean": [
+              6.430365246927749e-06,
+              5.39667177292813e-06,
+              5649.9708529663085,
+              55.19365186214447,
+              653694.2115429688
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  1.5037598640574858e-06,
+                  1.2305606919156275e-06,
+                  863.8862781143188,
+                  10.675941501677036,
+                  44355.59416845703
+                ],
+                [
+                  1.7031455454663558e-06,
+                  1.3628857847507446e-06,
+                  1023.6405956573486,
+                  11.806501131385565,
+                  57631.81401318359
+                ]
+              ],
+              "mean": [
+                1.6021986834857671e-06,
+                1.296237133061595e-06,
+                944.7326016235352,
+                11.258837999105454,
+                51050.4278125
+              ]
+            },
+            "source_mean": [
+              4.828166563441982e-06,
+              4.100434639866535e-06,
+              4705.238251342774,
+              43.93481386303902,
+              602643.7837304687
+            ]
+          },
+          "unbiased_member_variance": {
+            "candidate_mean": [
+              1.2273147897801096e-06,
+              8.600069820374756e-07,
+              1287.7994762039184,
+              8.035585704147815,
+              89578.28849121094
+            ],
+            "candidate_minus_source": {
+              "interval_95": [
+                [
+                  -1.7425406553845945e-06,
+                  -1.390734869210597e-06,
+                  -848.631836005211,
+                  -9.801080304063856,
+                  -38162.54468865967
+                ],
+                [
+                  -1.5943280138737136e-06,
+                  -1.270048832519244e-06,
+                  -749.143475470543,
+                  -8.719662198029459,
+                  -23541.717261779784
+                ]
+              ],
+              "mean": [
+                -1.668304896718098e-06,
+                -1.3289681115935536e-06,
+                -800.283874130249,
+                -9.254507099688054,
+                -30367.554375
+              ]
+            },
+            "source_mean": [
+              2.8956196864982077e-06,
+              2.1889750936310293e-06,
+              2088.0833503341673,
+              17.29009280383587,
+              119945.84286621094
+            ]
+          }
+        }
+      },
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/transfer_result.json",
+        "sha256": "9cfd9f49ceb68ab790d130bef46972d3950bf92e316969b89a95e14707db3541"
+      },
+      "round11_receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/round11_transfer.json",
+        "sha256": "747a5c271872407df4217b4185ed7d3244bb8415a5d0c1d285d6ed314150ba38"
+      },
+      "validation_gap": {
+        "families": {
+          "Complete expanded Scale": {
+            "train": {
+              "interval_95": [
+                [
+                  -0.18756900611250177,
+                  -0.16319596442004378,
+                  -0.026459507961760123
+                ],
+                [
+                  -0.17658696298850315,
+                  -0.1539195996372093,
+                  -0.020253760199025063
+                ]
+              ],
+              "mean": [
+                -0.18176685267768608,
+                -0.15854946152762403,
+                -0.023217391150061675
+              ]
+            },
+            "train_minus_validation": [
+              -0.10802381640676412,
+              0.06214796409523543,
+              -0.17017178050199927
+            ],
+            "validation": {
+              "interval_95": [
+                [
+                  -0.09929926862093755,
+                  -0.23369198431064617,
+                  0.12006662168323082
+                ],
+                [
+                  -0.05010678697256283,
+                  -0.20786753257863258,
+                  0.17106180550573793
+                ]
+              ],
+              "mean": [
+                -0.07374303627092196,
+                -0.22069742562285946,
+                0.14695438935193758
+              ]
+            }
+          },
+          "Half(PH + location / TRAIN unit)": {
+            "train": {
+              "interval_95": [
+                [
+                  -0.3989930165611677,
+                  -0.19074702273718072,
+                  -0.21255333680698946
+                ],
+                [
+                  -0.37146297940465617,
+                  -0.17290925585232267,
+                  -0.19435224660838493
+                ]
+              ],
+              "mean": [
+                -0.38529323121373027,
+                -0.18186935537632087,
+                -0.203423875848801
+              ]
+            },
+            "train_minus_validation": [
+              -0.27529106241355483,
+              0.13279842715371304,
+              -0.40808950142598654
+            ],
+            "validation": {
+              "interval_95": [
+                [
+                  -0.2376790388898939,
+                  -0.3439820275515223,
+                  0.08420810831767886
+                ],
+                [
+                  0.026610543528014202,
+                  -0.2839577888422943,
+                  0.3384609375065986
+                ]
+              ],
+              "mean": [
+                -0.11000216880017541,
+                -0.3146677825300339,
+                0.2046656255771855
+              ]
+            }
+          },
+          "Location / TRAIN unit": {
+            "train": {
+              "interval_95": [
+                [
+                  -0.4256042448514109,
+                  -0.39877887666814305,
+                  -0.03496732299664524
+                ],
+                [
+                  -0.38299715951086144,
+                  -0.36750888879853844,
+                  -0.007402872481948277
+                ]
+              ],
+              "mean": [
+                -0.404570608400688,
+                -0.38322078386916547,
+                -0.02134982455430524
+              ]
+            },
+            "train_minus_validation": [
+              -0.43366306740607297,
+              0.28000368656989216,
+              -0.713666777693402
+            ],
+            "validation": {
+              "interval_95": [
+                [
+                  -0.21046933180853422,
+                  -0.7159219251991695,
+                  0.4711367495527032
+                ],
+                [
+                  0.28363137968451846,
+                  -0.6086876257929279,
+                  0.9455644442131181
+                ]
+              ],
+              "mean": [
+                0.029092459005384975,
+                -0.6632244704390576,
+                0.6923169531390968
+              ]
+            }
+          },
+          "Native-to-raster location / TRAIN unit": {
+            "train": {
+              "interval_95": [
+                [
+                  -0.41900380444254465,
+                  -0.3928284755468616,
+                  -0.0345007651012719
+                ],
+                [
+                  -0.37698689503312155,
+                  -0.36208179242768773,
+                  -0.007401979137688309
+                ]
+              ],
+              "mean": [
+                -0.39817210938172615,
+                -0.3774481861879731,
+                -0.020723923398802337
+              ]
+            },
+            "train_minus_validation": [
+              -0.42911657021728933,
+              0.28482423325155676,
+              -0.713940794742834
+            ],
+            "validation": {
+              "interval_95": [
+                [
+                  -0.21037935034078137,
+                  -0.7155489714015717,
+                  0.4634331663194633
+                ],
+                [
+                  0.2886607091635463,
+                  -0.6080070466132663,
+                  0.9479017518002028
+                ]
+              ],
+              "mean": [
+                0.030944460835563178,
+                -0.6622724194395299,
+                0.6932168713440316
+              ]
+            }
+          },
+          "PH Shape": {
+            "train": {
+              "interval_95": [
+                [
+                  -0.3763295854664757,
+                  0.015604809041331465,
+                  -0.39574491556455904
+                ],
+                [
+                  -0.3559567758532503,
+                  0.023624330505685066,
+                  -0.3753559048903335
+                ]
+              ],
+              "mean": [
+                -0.366015854026773,
+                0.01948207311652368,
+                -0.38549792714329667
+              ]
+            },
+            "train_minus_validation": [
+              -0.11691905742103698,
+              -0.0144068322624662,
+              -0.10251222515857078
+            ],
+            "validation": {
+              "interval_95": [
+                [
+                  -0.29221854842780154,
+                  0.021388459811918437,
+                  -0.3278090920086252
+                ],
+                [
+                  -0.2037905025109649,
+                  0.047104404528625306,
+                  -0.23904580915276893
+                ]
+              ],
+              "mean": [
+                -0.24909679660573603,
+                0.03388890537898988,
+                -0.2829857019847259
+              ]
+            }
+          },
+          "State": {
+            "train": {
+              "interval_95": [
+                [
+                  -0.02704734091029968,
+                  -0.019308365321950988,
+                  -0.008090196685574483
+                ],
+                [
+                  -0.02527663711202331,
+                  -0.017931203145475593,
+                  -0.006952362494950648
+                ]
+              ],
+              "mean": [
+                -0.02613795395474881,
+                -0.01861933714011684,
+                -0.007518616884481162
+              ]
+            },
+            "train_minus_validation": [
+              -0.017776082935743034,
+              0.006472484541591255,
+              -0.024248569949995726
+            ],
+            "validation": {
+              "interval_95": [
+                [
+                  -0.018954273464158178,
+                  -0.02706162592070177,
+                  0.006838673565536738
+                ],
+                [
+                  0.002554817104712128,
+                  -0.023195473968982697,
+                  0.027334121858701106
+                ]
+              ],
+              "mean": [
+                -0.008361871019005776,
+                -0.025091821681708096,
+                0.016729953065514565
+              ]
+            }
+          }
+        },
+        "field": {
+          "ensemble_mean_mse": {
+            "train": {
+              "interval_95": [
+                [
+                  1.08958960448291e-06,
+                  9.026729143641888e-07,
+                  666.7889942321777,
+                  8.397803339004517,
+                  36037.44766845703
+                ],
+                [
+                  1.2807897510640487e-06,
+                  1.0286711049758423e-06,
+                  821.0654573516845,
+                  9.459115973651409,
+                  50797.76151123046
+                ]
+              ],
+              "mean": [
+                1.1851224752490453e-06,
+                9.639951105100407e-07,
+                744.6616424560547,
+                8.945211098194122,
+                43458.5377734375
+              ]
+            },
+            "train_minus_validation": [
+              -2.70352922427719e-06,
+              -3.1181709954353207e-06,
+              -4920.764568481446,
+              -13.907255103588106,
+              -141526.4909765625
+            ],
+            "validation": {
+              "interval_95": [
+                [
+                  2.094260424200911e-06,
+                  3.388943559002655e-06,
+                  4027.123103515625,
+                  4.896913354873658,
+                  -1232404.58534375
+                ],
+                [
+                  5.580325303526478e-06,
+                  4.7150907212198945e-06,
+                  7232.560838867186,
+                  39.218633251190184,
+                  1489902.1245624996
+                ]
+              ],
+              "mean": [
+                3.888651699526235e-06,
+                4.0821661059453614e-06,
+                5665.4262109375,
+                22.852466201782228,
+                184985.02875
+              ]
+            }
+          },
+          "member_mse": {
+            "train": {
+              "interval_95": [
+                [
+                  -1.7455169791702474e-07,
+                  -1.1046328876318512e-07,
+                  61.96573447418213,
+                  1.342066355407238,
+                  9167.780494628907
+                ],
+                [
+                  3.6122172048180795e-08,
+                  3.891721325999239e-08,
+                  223.54787574768056,
+                  2.6261165164113045,
+                  31390.7247421875
+                ]
+              ],
+              "mean": [
+                -6.610616452462637e-08,
+                -3.273094620226402e-08,
+                144.44875274658204,
+                2.004330973625183,
+                20682.87271484375
+              ]
+            },
+            "train_minus_validation": [
+              -1.949996655241648e-06,
+              -2.612703479769607e-06,
+              -4423.051491394043,
+              -5.556849293708801,
+              -99386.69603515626
+            ],
+            "validation": {
+              "interval_95": [
+                [
+                  1.2398340868458034e-07,
+                  1.889137689886411e-06,
+                  2944.6975654296875,
+                  -10.319368423461913,
+                  -1302819.32234375
+                ],
+                [
+                  3.515854341003432e-06,
+                  3.2273538186018412e-06,
+                  6103.479771240234,
+                  23.973039287567126,
+                  1427721.2802187495
+                ]
+              ],
+              "mean": [
+                1.8838904907170217e-06,
+                2.5799725335673427e-06,
+                4567.500244140625,
+                7.5611802673339845,
+                120069.56875
+              ]
+            }
+          },
+          "signed_mean_risk": {
+            "train": {
+              "interval_95": [
+                [
+                  1.5037598640574858e-06,
+                  1.2305606919156275e-06,
+                  863.8862781143188,
+                  10.675941501677036,
+                  44355.59416845703
+                ],
+                [
+                  1.7031455454663558e-06,
+                  1.3628857847507446e-06,
+                  1023.6405956573486,
+                  11.806501131385565,
+                  57631.81401318359
+                ]
+              ],
+              "mean": [
+                1.6021986834857671e-06,
+                1.296237133061595e-06,
+                944.7326016235352,
+                11.258837999105454,
+                51050.4278125
+              ]
+            },
+            "train_minus_validation": [
+              -2.954707367734955e-06,
+              -3.286659875669784e-06,
+              -5086.6681503295895,
+              -16.69071629166603,
+              -155573.1796875
+            ],
+            "validation": {
+              "interval_95": [
+                [
+                  2.766708649687644e-06,
+                  3.891635971967844e-06,
+                  4369.14765991211,
+                  9.98903896331787,
+                  -1207852.3810625
+                ],
+                [
+                  6.2571820972152605e-06,
+                  5.222658475076969e-06,
+                  7620.372624999999,
+                  44.42399401855468,
+                  1512631.4213125
+                ]
+              ],
+              "mean": [
+                4.556906051220722e-06,
+                4.582897008731379e-06,
+                6031.400751953125,
+                27.949554290771484,
+                206623.6075
+              ]
+            }
+          },
+          "unbiased_member_variance": {
+            "train": {
+              "interval_95": [
+                [
+                  -1.7425406553845945e-06,
+                  -1.390734869210597e-06,
+                  -848.631836005211,
+                  -9.801080304063856,
+                  -38162.54468865967
+                ],
+                [
+                  -1.5943280138737136e-06,
+                  -1.270048832519244e-06,
+                  -749.143475470543,
+                  -8.719662198029459,
+                  -23541.717261779784
+                ]
+              ],
+              "mean": [
+                -1.668304896718098e-06,
+                -1.3289681115935536e-06,
+                -800.283874130249,
+                -9.254507099688054,
+                -30367.554375
+              ]
+            },
+            "train_minus_validation": [
+              1.0047101442367534e-06,
+              6.739567125890745e-07,
+              663.6174558258057,
+              11.133874834477902,
+              56186.394726562496
+            ],
+            "validation": {
+              "interval_95": [
+                [
+                  -2.993039022300081e-06,
+                  -2.2030901972698304e-06,
+                  -1687.4176257324218,
+                  -22.748655554890632,
+                  -103099.46142871094
+                ],
+                [
+                  -2.3750990722248847e-06,
+                  -1.8069069773645198e-06,
+                  -1257.5488034973146,
+                  -18.165613604545594,
+                  -71935.69470800781
+                ]
+              ],
+              "mean": [
+                -2.6730150409548513e-06,
+                -2.002924824182628e-06,
+                -1463.9013299560547,
+                -20.388381934165956,
+                -86553.9491015625
+              ]
+            }
+          }
+        },
+        "interpretation": "Same checkpoint and observers; TRAIN and VALIDATION intervals use paired conditions within each panel. Gap is a difference of split means; no cross-panel paired interval is asserted.",
+        "member_mse_ratio": {
+          "train": [
+            0.9914412228635825,
+            0.9947958635421362,
+            1.0212633469181474,
+            1.0327371831863108,
+            1.0286232627834828
+          ],
+          "train_minus_validation": [
+            -0.030494440043969062,
+            -0.06637187072781037,
+            -0.040120656439177615,
+            0.026347096685810145,
+            0.024847621272326537
+          ],
+          "validation": [
+            1.0219356629075516,
+            1.0611677342699466,
+            1.061384003357325,
+            1.0063900865005007,
+            1.0037756415111563
+          ]
+        },
+        "status": "available",
+        "validation_arm": "Progressive100_MemberMSE03_BaseShape",
+        "validation_epoch": 1000
+      }
+    }
+  ],
+  "inherited_cache": {
+    "inherited": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/sources/inherited_inputs.json",
+      "sha256": "203ee6907835d3128436b6be67c774e236bb6d25febde8c736c62ffa9f610256"
+    },
+    "review": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/readout.json",
+      "sha256": "fe7aa979f54d02d69a5063ea5d852cc55608a32c8e1bdae80c21503687597535"
+    },
+    "source_cache": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/cache/Fixed_TRAIN800_Location_SOURCE_v1/manifest.json",
+      "sha256": "9995b7a86ed7b435413594c90f3a2d3e74416c17924389fbc855fb943cf2877e"
+    },
+    "source_state": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/cache/Fixed_TRAIN800_Location_SOURCE_v1/state_ars_train800_v1.json",
+      "sha256": "d131ef6e64ac11dadedc4d4baadd5a45e1f9a666aa3b76b4e81e045836d53c4b"
+    }
+  },
+  "interpretation": "Fixed approximately 10% TRAIN diagnostic; no TEST or new inference. Lower fair score is better; S=A-positive R. Native and selected location supports are distinct.",
+  "nomination": "This is the selected recipe's actual terminal TRAIN800 assessment; the preferred nominee may be earlier.",
+  "panel": {
+    "field_order": [
+      "CH4",
+      "CO",
+      "T",
+      "U_1",
+      "p"
+    ],
+    "field_units": [
+      "unknown",
+      "unknown",
+      "unknown",
+      "unknown",
+      "unknown"
+    ],
+    "members": 4,
+    "physical_mask": "All valid 40,300 native rectilinear sites, native physical area weights; original declared field units.",
+    "sample_ids": [
+      "trajectory_000000:6351",
+      "trajectory_000000:1958",
+      "trajectory_000000:1306",
+      "trajectory_000000:2783",
+      "trajectory_000000:671",
+      "trajectory_000000:3390",
+      "trajectory_000000:2865",
+      "trajectory_000000:2872",
+      "trajectory_000000:4708",
+      "trajectory_000000:755",
+      "trajectory_000000:7969",
+      "trajectory_000000:341",
+      "trajectory_000000:2913",
+      "trajectory_000000:702",
+      "trajectory_000000:4173",
+      "trajectory_000000:5911",
+      "trajectory_000000:5170",
+      "trajectory_000000:6625",
+      "trajectory_000000:574",
+      "trajectory_000000:6584",
+      "trajectory_000000:2221",
+      "trajectory_000000:4044",
+      "trajectory_000000:3668",
+      "trajectory_000000:6429",
+      "trajectory_000000:2485",
+      "trajectory_000000:1586",
+      "trajectory_000000:7964",
+      "trajectory_000000:7351",
+      "trajectory_000000:3207",
+      "trajectory_000000:4191",
+      "trajectory_000000:7104",
+      "trajectory_000000:7583",
+      "trajectory_000000:7143",
+      "trajectory_000000:2156",
+      "trajectory_000000:5004",
+      "trajectory_000000:3813",
+      "trajectory_000000:1663",
+      "trajectory_000000:5772",
+      "trajectory_000000:5354",
+      "trajectory_000000:110",
+      "trajectory_000000:759",
+      "trajectory_000000:5422",
+      "trajectory_000000:5812",
+      "trajectory_000000:1763",
+      "trajectory_000000:2911",
+      "trajectory_000000:2760",
+      "trajectory_000000:3182",
+      "trajectory_000000:5567",
+      "trajectory_000000:3548",
+      "trajectory_000000:4913",
+      "trajectory_000000:4670",
+      "trajectory_000000:7349",
+      "trajectory_000000:4725",
+      "trajectory_000000:6477",
+      "trajectory_000000:483",
+      "trajectory_000000:7358",
+      "trajectory_000000:4479",
+      "trajectory_000000:2047",
+      "trajectory_000000:5465",
+      "trajectory_000000:7057",
+      "trajectory_000000:5651",
+      "trajectory_000000:5475",
+      "trajectory_000000:713",
+      "trajectory_000000:104",
+      "trajectory_000000:7526",
+      "trajectory_000000:2315",
+      "trajectory_000000:2059",
+      "trajectory_000000:880",
+      "trajectory_000000:3550",
+      "trajectory_000000:6193",
+      "trajectory_000000:5984",
+      "trajectory_000000:5196",
+      "trajectory_000000:7389",
+      "trajectory_000000:6488",
+      "trajectory_000000:103",
+      "trajectory_000000:1657",
+      "trajectory_000000:7344",
+      "trajectory_000000:5077",
+      "trajectory_000000:3089",
+      "trajectory_000000:1846",
+      "trajectory_000000:2992",
+      "trajectory_000000:2895",
+      "trajectory_000000:7034",
+      "trajectory_000000:3823",
+      "trajectory_000000:2140",
+      "trajectory_000000:3768",
+      "trajectory_000000:7619",
+      "trajectory_000000:437",
+      "trajectory_000000:2558",
+      "trajectory_000000:5900",
+      "trajectory_000000:7590",
+      "trajectory_000000:1388",
+      "trajectory_000000:1634",
+      "trajectory_000000:728",
+      "trajectory_000000:2912",
+      "trajectory_000000:6185",
+      "trajectory_000000:143",
+      "trajectory_000000:5608",
+      "trajectory_000000:650",
+      "trajectory_000000:778",
+      "trajectory_000000:5207",
+      "trajectory_000000:2296",
+      "trajectory_000000:339",
+      "trajectory_000000:7124",
+      "trajectory_000000:2442",
+      "trajectory_000000:2575",
+      "trajectory_000000:7636",
+      "trajectory_000000:2529",
+      "trajectory_000000:4653",
+      "trajectory_000000:2286",
+      "trajectory_000000:3924",
+      "trajectory_000000:3243",
+      "trajectory_000000:6613",
+      "trajectory_000000:4559",
+      "trajectory_000000:3112",
+      "trajectory_000000:4885",
+      "trajectory_000000:949",
+      "trajectory_000000:3529",
+      "trajectory_000000:2313",
+      "trajectory_000000:7515",
+      "trajectory_000000:5062",
+      "trajectory_000000:7316",
+      "trajectory_000000:6077",
+      "trajectory_000000:591",
+      "trajectory_000000:1390",
+      "trajectory_000000:2270",
+      "trajectory_000000:5688",
+      "trajectory_000000:1024",
+      "trajectory_000000:2778",
+      "trajectory_000000:6799",
+      "trajectory_000000:5375",
+      "trajectory_000000:6705",
+      "trajectory_000000:6251",
+      "trajectory_000000:3117",
+      "trajectory_000000:7489",
+      "trajectory_000000:1345",
+      "trajectory_000000:3810",
+      "trajectory_000000:885",
+      "trajectory_000000:4777",
+      "trajectory_000000:5046",
+      "trajectory_000000:4571",
+      "trajectory_000000:6520",
+      "trajectory_000000:230",
+      "trajectory_000000:4539",
+      "trajectory_000000:7726",
+      "trajectory_000000:7727",
+      "trajectory_000000:1915",
+      "trajectory_000000:3392",
+      "trajectory_000000:839",
+      "trajectory_000000:2362",
+      "trajectory_000000:2518",
+      "trajectory_000000:2897",
+      "trajectory_000000:7806",
+      "trajectory_000000:5204",
+      "trajectory_000000:2185",
+      "trajectory_000000:2399",
+      "trajectory_000000:3039",
+      "trajectory_000000:6813",
+      "trajectory_000000:3824",
+      "trajectory_000000:1228",
+      "trajectory_000000:2876",
+      "trajectory_000000:7431",
+      "trajectory_000000:4657",
+      "trajectory_000000:5481",
+      "trajectory_000000:782",
+      "trajectory_000000:5469",
+      "trajectory_000000:5689",
+      "trajectory_000000:955",
+      "trajectory_000000:4009",
+      "trajectory_000000:4264",
+      "trajectory_000000:4871",
+      "trajectory_000000:123",
+      "trajectory_000000:4780",
+      "trajectory_000000:4977",
+      "trajectory_000000:6315",
+      "trajectory_000000:410",
+      "trajectory_000000:4489",
+      "trajectory_000000:5444",
+      "trajectory_000000:7579",
+      "trajectory_000000:5937",
+      "trajectory_000000:302",
+      "trajectory_000000:4321",
+      "trajectory_000000:2279",
+      "trajectory_000000:5972",
+      "trajectory_000000:1686",
+      "trajectory_000000:1271",
+      "trajectory_000000:5228",
+      "trajectory_000000:450",
+      "trajectory_000000:2819",
+      "trajectory_000000:186",
+      "trajectory_000000:2803",
+      "trajectory_000000:2263",
+      "trajectory_000000:6770",
+      "trajectory_000000:4753",
+      "trajectory_000000:2738",
+      "trajectory_000000:796",
+      "trajectory_000000:982",
+      "trajectory_000000:1263",
+      "trajectory_000000:6332",
+      "trajectory_000000:473",
+      "trajectory_000000:5312",
+      "trajectory_000000:3272",
+      "trajectory_000000:1776",
+      "trajectory_000000:6325",
+      "trajectory_000000:6237",
+      "trajectory_000000:1528",
+      "trajectory_000000:177",
+      "trajectory_000000:1831",
+      "trajectory_000000:86",
+      "trajectory_000000:4060",
+      "trajectory_000000:464",
+      "trajectory_000000:4581",
+      "trajectory_000000:2620",
+      "trajectory_000000:2528",
+      "trajectory_000000:5195",
+      "trajectory_000000:3711",
+      "trajectory_000000:160",
+      "trajectory_000000:1135",
+      "trajectory_000000:2820",
+      "trajectory_000000:2200",
+      "trajectory_000000:2097",
+      "trajectory_000000:1288",
+      "trajectory_000000:6082",
+      "trajectory_000000:1532",
+      "trajectory_000000:6216",
+      "trajectory_000000:6526",
+      "trajectory_000000:3048",
+      "trajectory_000000:7701",
+      "trajectory_000000:4785",
+      "trajectory_000000:43",
+      "trajectory_000000:7468",
+      "trajectory_000000:4593",
+      "trajectory_000000:4895",
+      "trajectory_000000:6309",
+      "trajectory_000000:5495",
+      "trajectory_000000:1229",
+      "trajectory_000000:3944",
+      "trajectory_000000:6673",
+      "trajectory_000000:5983",
+      "trajectory_000000:3414",
+      "trajectory_000000:2608",
+      "trajectory_000000:2765",
+      "trajectory_000000:5064",
+      "trajectory_000000:2460",
+      "trajectory_000000:1240",
+      "trajectory_000000:3531",
+      "trajectory_000000:5926",
+      "trajectory_000000:6379",
+      "trajectory_000000:3931",
+      "trajectory_000000:1236",
+      "trajectory_000000:45",
+      "trajectory_000000:4773",
+      "trajectory_000000:2552",
+      "trajectory_000000:791",
+      "trajectory_000000:5094",
+      "trajectory_000000:1291",
+      "trajectory_000000:1009",
+      "trajectory_000000:3489",
+      "trajectory_000000:2596",
+      "trajectory_000000:487",
+      "trajectory_000000:790",
+      "trajectory_000000:935",
+      "trajectory_000000:4226",
+      "trajectory_000000:5798",
+      "trajectory_000000:1542",
+      "trajectory_000000:3449",
+      "trajectory_000000:536",
+      "trajectory_000000:4833",
+      "trajectory_000000:1286",
+      "trajectory_000000:33",
+      "trajectory_000000:3239",
+      "trajectory_000000:2158",
+      "trajectory_000000:2601",
+      "trajectory_000000:1970",
+      "trajectory_000000:6359",
+      "trajectory_000000:7300",
+      "trajectory_000000:7711",
+      "trajectory_000000:6571",
+      "trajectory_000000:6550",
+      "trajectory_000000:609",
+      "trajectory_000000:7523",
+      "trajectory_000000:7041",
+      "trajectory_000000:7852",
+      "trajectory_000000:6187",
+      "trajectory_000000:250",
+      "trajectory_000000:7557",
+      "trajectory_000000:346",
+      "trajectory_000000:7307",
+      "trajectory_000000:2617",
+      "trajectory_000000:5628",
+      "trajectory_000000:5400",
+      "trajectory_000000:1254",
+      "trajectory_000000:1057",
+      "trajectory_000000:2509",
+      "trajectory_000000:4834",
+      "trajectory_000000:3619",
+      "trajectory_000000:6291",
+      "trajectory_000000:6591",
+      "trajectory_000000:4729",
+      "trajectory_000000:1602",
+      "trajectory_000000:555",
+      "trajectory_000000:4617",
+      "trajectory_000000:5765",
+      "trajectory_000000:1798",
+      "trajectory_000000:7294",
+      "trajectory_000000:5033",
+      "trajectory_000000:4531",
+      "trajectory_000000:896",
+      "trajectory_000000:4892",
+      "trajectory_000000:6771",
+      "trajectory_000000:3967",
+      "trajectory_000000:1446",
+      "trajectory_000000:1579",
+      "trajectory_000000:7322",
+      "trajectory_000000:645",
+      "trajectory_000000:3558",
+      "trajectory_000000:1960",
+      "trajectory_000000:6250",
+      "trajectory_000000:1832",
+      "trajectory_000000:1413",
+      "trajectory_000000:7054",
+      "trajectory_000000:7935",
+      "trajectory_000000:733",
+      "trajectory_000000:2970",
+      "trajectory_000000:5941",
+      "trajectory_000000:4939",
+      "trajectory_000000:4361",
+      "trajectory_000000:3329",
+      "trajectory_000000:4704",
+      "trajectory_000000:2958",
+      "trajectory_000000:7759",
+      "trajectory_000000:3687",
+      "trajectory_000000:4157",
+      "trajectory_000000:6816",
+      "trajectory_000000:2498",
+      "trajectory_000000:4585",
+      "trajectory_000000:1502",
+      "trajectory_000000:3238",
+      "trajectory_000000:3592",
+      "trajectory_000000:722",
+      "trajectory_000000:3175",
+      "trajectory_000000:3565",
+      "trajectory_000000:5855",
+      "trajectory_000000:5742",
+      "trajectory_000000:1567",
+      "trajectory_000000:2889",
+      "trajectory_000000:7008",
+      "trajectory_000000:1978",
+      "trajectory_000000:3973",
+      "trajectory_000000:7492",
+      "trajectory_000000:1109",
+      "trajectory_000000:7546",
+      "trajectory_000000:5350",
+      "trajectory_000000:2525",
+      "trajectory_000000:6712",
+      "trajectory_000000:5478",
+      "trajectory_000000:6324",
+      "trajectory_000000:7486",
+      "trajectory_000000:2199",
+      "trajectory_000000:6435",
+      "trajectory_000000:1436",
+      "trajectory_000000:1307",
+      "trajectory_000000:4967",
+      "trajectory_000000:1730",
+      "trajectory_000000:4178",
+      "trajectory_000000:189",
+      "trajectory_000000:3052",
+      "trajectory_000000:3020",
+      "trajectory_000000:5483",
+      "trajectory_000000:4033",
+      "trajectory_000000:36",
+      "trajectory_000000:5600",
+      "trajectory_000000:2033",
+      "trajectory_000000:1268",
+      "trajectory_000000:4380",
+      "trajectory_000000:5915",
+      "trajectory_000000:2396",
+      "trajectory_000000:5598",
+      "trajectory_000000:5520",
+      "trajectory_000000:7977",
+      "trajectory_000000:4442",
+      "trajectory_000000:7510",
+      "trajectory_000000:6365",
+      "trajectory_000000:711",
+      "trajectory_000000:1521",
+      "trajectory_000000:1130",
+      "trajectory_000000:5252",
+      "trajectory_000000:753",
+      "trajectory_000000:1919",
+      "trajectory_000000:5217",
+      "trajectory_000000:7916",
+      "trajectory_000000:7030",
+      "trajectory_000000:2611",
+      "trajectory_000000:5265",
+      "trajectory_000000:1779",
+      "trajectory_000000:3441",
+      "trajectory_000000:3248",
+      "trajectory_000000:6694",
+      "trajectory_000000:1705",
+      "trajectory_000000:7230",
+      "trajectory_000000:5295",
+      "trajectory_000000:2863",
+      "trajectory_000000:5174",
+      "trajectory_000000:1279",
+      "trajectory_000000:6403",
+      "trajectory_000000:7221",
+      "trajectory_000000:479",
+      "trajectory_000000:5597",
+      "trajectory_000000:1584",
+      "trajectory_000000:4430",
+      "trajectory_000000:1292",
+      "trajectory_000000:1900",
+      "trajectory_000000:398",
+      "trajectory_000000:612",
+      "trajectory_000000:357",
+      "trajectory_000000:1029",
+      "trajectory_000000:1277",
+      "trajectory_000000:4646",
+      "trajectory_000000:3983",
+      "trajectory_000000:2733",
+      "trajectory_000000:1334",
+      "trajectory_000000:6027",
+      "trajectory_000000:7923",
+      "trajectory_000000:6300",
+      "trajectory_000000:5085",
+      "trajectory_000000:784",
+      "trajectory_000000:6572",
+      "trajectory_000000:3406",
+      "trajectory_000000:2676",
+      "trajectory_000000:7461",
+      "trajectory_000000:7332",
+      "trajectory_000000:6278",
+      "trajectory_000000:4845",
+      "trajectory_000000:4121",
+      "trajectory_000000:2473",
+      "trajectory_000000:6525",
+      "trajectory_000000:7128",
+      "trajectory_000000:6566",
+      "trajectory_000000:1423",
+      "trajectory_000000:1176",
+      "trajectory_000000:3083",
+      "trajectory_000000:1120",
+      "trajectory_000000:147",
+      "trajectory_000000:2636",
+      "trajectory_000000:5560",
+      "trajectory_000000:4113",
+      "trajectory_000000:2888",
+      "trajectory_000000:813",
+      "trajectory_000000:4675",
+      "trajectory_000000:7838",
+      "trajectory_000000:508",
+      "trajectory_000000:31",
+      "trajectory_000000:6982",
+      "trajectory_000000:552",
+      "trajectory_000000:1134",
+      "trajectory_000000:2811",
+      "trajectory_000000:6905",
+      "trajectory_000000:3345",
+      "trajectory_000000:7667",
+      "trajectory_000000:721",
+      "trajectory_000000:6268",
+      "trajectory_000000:5176",
+      "trajectory_000000:801",
+      "trajectory_000000:3691",
+      "trajectory_000000:6738",
+      "trajectory_000000:3737",
+      "trajectory_000000:2846",
+      "trajectory_000000:6633",
+      "trajectory_000000:7621",
+      "trajectory_000000:6969",
+      "trajectory_000000:6592",
+      "trajectory_000000:1187",
+      "trajectory_000000:7950",
+      "trajectory_000000:5233",
+      "trajectory_000000:7267",
+      "trajectory_000000:343",
+      "trajectory_000000:2089",
+      "trajectory_000000:4341",
+      "trajectory_000000:4990",
+      "trajectory_000000:4432",
+      "trajectory_000000:921",
+      "trajectory_000000:6973",
+      "trajectory_000000:5700",
+      "trajectory_000000:6775",
+      "trajectory_000000:6420",
+      "trajectory_000000:1100",
+      "trajectory_000000:4172",
+      "trajectory_000000:4145",
+      "trajectory_000000:7718",
+      "trajectory_000000:1544",
+      "trajectory_000000:7314",
+      "trajectory_000000:5832",
+      "trajectory_000000:1690",
+      "trajectory_000000:5828",
+      "trajectory_000000:4213",
+      "trajectory_000000:7922",
+      "trajectory_000000:1244",
+      "trajectory_000000:3151",
+      "trajectory_000000:5191",
+      "trajectory_000000:7681",
+      "trajectory_000000:1639",
+      "trajectory_000000:4969",
+      "trajectory_000000:6719",
+      "trajectory_000000:2516",
+      "trajectory_000000:206",
+      "trajectory_000000:7482",
+      "trajectory_000000:7110",
+      "trajectory_000000:53",
+      "trajectory_000000:6968",
+      "trajectory_000000:1735",
+      "trajectory_000000:308",
+      "trajectory_000000:425",
+      "trajectory_000000:6578",
+      "trajectory_000000:7487",
+      "trajectory_000000:1635",
+      "trajectory_000000:4007",
+      "trajectory_000000:7647",
+      "trajectory_000000:1459",
+      "trajectory_000000:7649",
+      "trajectory_000000:6532",
+      "trajectory_000000:7362",
+      "trajectory_000000:2422",
+      "trajectory_000000:6746",
+      "trajectory_000000:5",
+      "trajectory_000000:741",
+      "trajectory_000000:7931",
+      "trajectory_000000:1395",
+      "trajectory_000000:1965",
+      "trajectory_000000:6583",
+      "trajectory_000000:69",
+      "trajectory_000000:2862",
+      "trajectory_000000:7014",
+      "trajectory_000000:1688",
+      "trajectory_000000:1363",
+      "trajectory_000000:2428",
+      "trajectory_000000:553",
+      "trajectory_000000:7302",
+      "trajectory_000000:5399",
+      "trajectory_000000:7698",
+      "trajectory_000000:1194",
+      "trajectory_000000:7415",
+      "trajectory_000000:3743",
+      "trajectory_000000:1784",
+      "trajectory_000000:680",
+      "trajectory_000000:5618",
+      "trajectory_000000:378",
+      "trajectory_000000:208",
+      "trajectory_000000:1065",
+      "trajectory_000000:4353",
+      "trajectory_000000:5466",
+      "trajectory_000000:3294",
+      "trajectory_000000:3029",
+      "trajectory_000000:3864",
+      "trajectory_000000:706",
+      "trajectory_000000:888",
+      "trajectory_000000:7666",
+      "trajectory_000000:6440",
+      "trajectory_000000:4253",
+      "trajectory_000000:4028",
+      "trajectory_000000:2600",
+      "trajectory_000000:6208",
+      "trajectory_000000:5860",
+      "trajectory_000000:7315",
+      "trajectory_000000:2685",
+      "trajectory_000000:2373",
+      "trajectory_000000:776",
+      "trajectory_000000:4772",
+      "trajectory_000000:5715",
+      "trajectory_000000:4162",
+      "trajectory_000000:4095",
+      "trajectory_000000:3616",
+      "trajectory_000000:7506",
+      "trajectory_000000:2713",
+      "trajectory_000000:2018",
+      "trajectory_000000:5973",
+      "trajectory_000000:1033",
+      "trajectory_000000:4266",
+      "trajectory_000000:5084",
+      "trajectory_000000:6181",
+      "trajectory_000000:420",
+      "trajectory_000000:740",
+      "trajectory_000000:7939",
+      "trajectory_000000:1409",
+      "trajectory_000000:6275",
+      "trajectory_000000:7682",
+      "trajectory_000000:5871",
+      "trajectory_000000:4207",
+      "trajectory_000000:2591",
+      "trajectory_000000:1828",
+      "trajectory_000000:16",
+      "trajectory_000000:2100",
+      "trajectory_000000:1462",
+      "trajectory_000000:135",
+      "trajectory_000000:1112",
+      "trajectory_000000:6119",
+      "trajectory_000000:5135",
+      "trajectory_000000:4394",
+      "trajectory_000000:6279",
+      "trajectory_000000:5434",
+      "trajectory_000000:1344",
+      "trajectory_000000:2560",
+      "trajectory_000000:5012",
+      "trajectory_000000:4034",
+      "trajectory_000000:7772",
+      "trajectory_000000:2471",
+      "trajectory_000000:3542",
+      "trajectory_000000:5173",
+      "trajectory_000000:4120",
+      "trajectory_000000:3649",
+      "trajectory_000000:5119",
+      "trajectory_000000:2184",
+      "trajectory_000000:7879",
+      "trajectory_000000:2684",
+      "trajectory_000000:1548",
+      "trajectory_000000:4974",
+      "trajectory_000000:6495",
+      "trajectory_000000:6900",
+      "trajectory_000000:1608",
+      "trajectory_000000:5124",
+      "trajectory_000000:617",
+      "trajectory_000000:7629",
+      "trajectory_000000:6246",
+      "trajectory_000000:4443",
+      "trajectory_000000:7816",
+      "trajectory_000000:3522",
+      "trajectory_000000:5578",
+      "trajectory_000000:6894",
+      "trajectory_000000:1551",
+      "trajectory_000000:1008",
+      "trajectory_000000:630",
+      "trajectory_000000:4042",
+      "trajectory_000000:6622",
+      "trajectory_000000:3710",
+      "trajectory_000000:76",
+      "trajectory_000000:2599",
+      "trajectory_000000:6716",
+      "trajectory_000000:6980",
+      "trajectory_000000:5134",
+      "trajectory_000000:2817",
+      "trajectory_000000:2061",
+      "trajectory_000000:79",
+      "trajectory_000000:2188",
+      "trajectory_000000:2867",
+      "trajectory_000000:6297",
+      "trajectory_000000:1026",
+      "trajectory_000000:3057",
+      "trajectory_000000:3391",
+      "trajectory_000000:5249",
+      "trajectory_000000:4458",
+      "trajectory_000000:2322",
+      "trajectory_000000:4029",
+      "trajectory_000000:4118",
+      "trajectory_000000:1927",
+      "trajectory_000000:1287",
+      "trajectory_000000:5625",
+      "trajectory_000000:7455",
+      "trajectory_000000:3720",
+      "trajectory_000000:2812",
+      "trajectory_000000:7395",
+      "trajectory_000000:4057",
+      "trajectory_000000:1215",
+      "trajectory_000000:6347",
+      "trajectory_000000:5206",
+      "trajectory_000000:4958",
+      "trajectory_000000:7064",
+      "trajectory_000000:6284",
+      "trajectory_000000:6421",
+      "trajectory_000000:3436",
+      "trajectory_000000:6691",
+      "trajectory_000000:5795",
+      "trajectory_000000:6102",
+      "trajectory_000000:3013",
+      "trajectory_000000:1516",
+      "trajectory_000000:1739",
+      "trajectory_000000:1913",
+      "trajectory_000000:2082",
+      "trajectory_000000:3161",
+      "trajectory_000000:4702",
+      "trajectory_000000:4360",
+      "trajectory_000000:3729",
+      "trajectory_000000:5242",
+      "trajectory_000000:4241",
+      "trajectory_000000:5647",
+      "trajectory_000000:7298",
+      "trajectory_000000:7843",
+      "trajectory_000000:6272",
+      "trajectory_000000:3340",
+      "trajectory_000000:4314",
+      "trajectory_000000:6063",
+      "trajectory_000000:291",
+      "trajectory_000000:1558",
+      "trajectory_000000:7541",
+      "trajectory_000000:4555",
+      "trajectory_000000:1348",
+      "trajectory_000000:2566",
+      "trajectory_000000:4978",
+      "trajectory_000000:4022",
+      "trajectory_000000:5713",
+      "trajectory_000000:2845",
+      "trajectory_000000:5866",
+      "trajectory_000000:232",
+      "trajectory_000000:5161",
+      "trajectory_000000:7863",
+      "trajectory_000000:5224",
+      "trajectory_000000:4445",
+      "trajectory_000000:6253",
+      "trajectory_000000:872",
+      "trajectory_000000:5213",
+      "trajectory_000000:694",
+      "trajectory_000000:7269",
+      "trajectory_000000:3260",
+      "trajectory_000000:1748",
+      "trajectory_000000:3385",
+      "trajectory_000000:2937",
+      "trajectory_000000:5543",
+      "trajectory_000000:2218",
+      "trajectory_000000:668",
+      "trajectory_000000:7899",
+      "trajectory_000000:5584",
+      "trajectory_000000:3442",
+      "trajectory_000000:5078",
+      "trajectory_000000:3040",
+      "trajectory_000000:6334",
+      "trajectory_000000:739",
+      "trajectory_000000:7798",
+      "trajectory_000000:5698",
+      "trajectory_000000:7306",
+      "trajectory_000000:459",
+      "trajectory_000000:4415",
+      "trajectory_000000:7814",
+      "trajectory_000000:3497",
+      "trajectory_000000:6388",
+      "trajectory_000000:1081",
+      "trajectory_000000:323",
+      "trajectory_000000:486",
+      "trajectory_000000:7346",
+      "trajectory_000000:3444",
+      "trajectory_000000:1775",
+      "trajectory_000000:7692",
+      "trajectory_000000:7872",
+      "trajectory_000000:7069",
+      "trajectory_000000:4791",
+      "trajectory_000000:1707",
+      "trajectory_000000:7919",
+      "trajectory_000000:107",
+      "trajectory_000000:3703",
+      "trajectory_000000:4268",
+      "trajectory_000000:477",
+      "trajectory_000000:5449",
+      "trajectory_000000:3793",
+      "trajectory_000000:1343",
+      "trajectory_000000:6125",
+      "trajectory_000000:5348",
+      "trajectory_000000:6667",
+      "trajectory_000000:6233",
+      "trajectory_000000:687",
+      "trajectory_000000:2770",
+      "trajectory_000000:5702",
+      "trajectory_000000:7826",
+      "trajectory_000000:6600",
+      "trajectory_000000:1767",
+      "trajectory_000000:7266",
+      "trajectory_000000:7771",
+      "trajectory_000000:5151",
+      "trajectory_000000:6687",
+      "trajectory_000000:7154",
+      "trajectory_000000:3142",
+      "trajectory_000000:4530",
+      "trajectory_000000:4101",
+      "trajectory_000000:3042",
+      "trajectory_000000:6497",
+      "trajectory_000000:412",
+      "trajectory_000000:5010",
+      "trajectory_000000:3838",
+      "trajectory_000000:7807",
+      "trajectory_000000:1908",
+      "trajectory_000000:1415",
+      "trajectory_000000:6485",
+      "trajectory_000000:1693",
+      "trajectory_000000:5035",
+      "trajectory_000000:3093",
+      "trajectory_000000:1133",
+      "trajectory_000000:3302",
+      "trajectory_000000:5629",
+      "trajectory_000000:6021",
+      "trajectory_000000:6106",
+      "trajectory_000000:3388",
+      "trajectory_000000:4037",
+      "trajectory_000000:4949",
+      "trajectory_000000:6345",
+      "trajectory_000000:3591",
+      "trajectory_000000:4069",
+      "trajectory_000000:6001",
+      "trajectory_000000:4026",
+      "trajectory_000000:7449",
+      "trajectory_000000:3782",
+      "trajectory_000000:1994",
+      "trajectory_000000:3068",
+      "trajectory_000000:7853",
+      "trajectory_000000:7820"
+    ]
+  },
+  "schema": "car_round11_transfer_readout_v1",
+  "source_cache": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/cache/Fixed_TRAIN800_Location_SOURCE_v1/manifest.json",
+    "sha256": "9995b7a86ed7b435413594c90f3a2d3e74416c17924389fbc855fb943cf2877e"
+  },
+  "status": "completed",
+  "terminal": {
+    "arm": "Progressive100_MemberMSE03_BaseShape",
+    "checkpoint": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/endpoint_checkpoint.pt",
+      "sha256": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+    },
+    "epoch": 1000
+  },
+  "test_locked": true,
+  "validation_readout": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Review1000_LastBest_v1/readout.json",
+    "sha256": "2f416a24241b9d8eccbc427a07085143b541700ba55ec4595332dc4f6f59cddd"
+  }
+}

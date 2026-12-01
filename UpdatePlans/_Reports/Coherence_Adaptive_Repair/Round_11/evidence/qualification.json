@@ -1,0 +1,61 @@
+{
+  "created_utc": "2026-11-30T01:39:07.816263+00:00",
+  "status": "qualified_exact_cpu_cleanup",
+  "pre_cleanup_commit": "f4a93a379eba38046408913811d962a0e510061b",
+  "environment": "phycoflow_env",
+  "device": "CPU",
+  "checks": [
+    {
+      "command": "conda run --no-capture-output -n phycoflow_env env CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 pytest -q tests/test_round8_positional_shape.py::test_disabled_ph_matches_saved_pre_round8_values_and_gradients tests/test_round8_positional_shape.py::test_j1_j2_j3_fair_scores_components_and_no_extra_ph tests/test_round10_shape_mixture.py::test_legacy_absent_declaration_matches_round9_code_exactly tests/test_round10_shape_mixture.py::test_zero_location_equals_base_values_gradients_and_rng tests/test_round10_shape_mixture.py::test_declared_mixture_compiled_direct_and_detached_components tests/test_round9_score_components.py::test_shape_components_preserve_objective_ph_calls_and_member_gradients tests/test_round9_score_components.py::test_state_and_expanded_terms_preserve_values_gradients_and_rng",
+      "exit_code": 0,
+      "passed": 18
+    },
+    {
+      "command": "conda run --no-capture-output -n phycoflow_env env CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 pytest -q tests/test_round11_sss_cleanup.py tests/test_compiled_coherence_observer.py tests/test_scalable_state_compute.py tests/test_round9_score_components.py tests/test_round10_shape_mixture.py tests/test_round8_positional_shape.py tests/test_scalable_scale_implicit.py tests/test_scalable_shape_geometry.py",
+      "exit_code": 1,
+      "passed": 84,
+      "failed": 5,
+      "failure_receipt": "failed_fixture_receipt.json"
+    },
+    {
+      "command": "conda run --no-capture-output -n phycoflow_env env CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python -m pytest -o addopts= -q tests/test_round11_sss_cleanup.py tests/test_round8_positional_shape.py::test_train_sensitivity_uses_fixed_mass_and_equal_members tests/test_round8_positional_shape.py::test_action_fixture_restores_saved_scale_contract",
+      "exit_code": 0,
+      "passed": 9,
+      "elapsed_seconds": 2.56,
+      "terminal_summary": "9 passed in 2.56s"
+    },
+    {
+      "command": "git diff --check -- src/phycoflow_reconstruction/coherence tests/test_frozen_coherence_observer.py tests/test_round11_sss_cleanup.py",
+      "exit_code": 0
+    }
+  ],
+  "distinct_selected_cases_passing_after_targeted_repairs": 89,
+  "qualification": [
+    "Pinned historical/current runtime C1/J1, C3/J2 and C7/J3 values, ordered A/R/S records, every-member and shared-parameter gradients compare bitwise.",
+    "Recording on/off leaves values, gradients and Torch RNG unchanged; occupation masses are masked and nonuniform in new runtime fixtures.",
+    "J3 fair-U and empirical-V regional-triple values, components and derivatives compare bitwise; inactive single-field triples remain empty.",
+    "A genuine perfect deterministic J1 endpoint returns zero State/Scale/Shape values and finite zero subgradients.",
+    "Existing historical PH and absent-mixture checks preserve exact legacy values/gradients; existing J4, field-remapping, masked positional, complete Scale and large-field geometry checks pass."
+  ],
+  "scientific_boundaries": [
+    "Direct conditional J2 half-sum, direct tensor-sum totals, compiled ordered sums and differing legacy PH/location mixing orders remain explicit.",
+    "State core joint norm remains separate from expanded projection norms; Scale joint/log-power/rho blocks and vector chunking are unchanged.",
+    "PH finite/essential terms and positional live component tensors remain available.",
+    "No dense pair matrix, new observer family, objective/controller/optimizer change, training, historical write, efficacy claim or speed claim.",
+    "Exactly zero family gradients remain legitimate scoring results; the updater retains its existing nonzero-row qualification domain."
+  ],
+  "source_sha256": {
+    "src/phycoflow_reconstruction/coherence/base.py": "2e784b2e698d493e87336694650128ec9ba925bcb2a24f92321ed96a1c3e56ae",
+    "src/phycoflow_reconstruction/coherence/state_compute.py": "2fa251a666c68208c7796c53bab8bcc1f45e31981ff69f0145c05c3fd40787e8",
+    "src/phycoflow_reconstruction/coherence/scale_compute.py": "5a81cf2d872a7beb29c734ae9c234a7bd2baafbd79108471111574f12bc8d222",
+    "src/phycoflow_reconstruction/coherence/shape_compute.py": "bc886e7ccb57d16d9365e96ab399f7f6e55006b3a5e5af6e5b56bbaf2d0c31c5",
+    "src/phycoflow_reconstruction/coherence/observer_compatibility.py": "4b6a991269f2d191b86d1470c0bbe104af19045398e987e2c46b771bfe989e06",
+    "tests/test_frozen_coherence_observer.py": "8986d94fe1bca7ed8ba233d54878a7d666437f2e77bcd31807046ffa64cdb35a",
+    "tests/test_round11_sss_cleanup.py": "a4e37f349e2589eea4073e6d3a8a0917dfa8be8ddc571351dba3840cac791009"
+  },
+  "shape_compatibility": {
+    "previous_round10_sha256": "368bd2edca786ecd11d226c65b22008cbc57a77e786bf1e317bfcaa13436a7ce",
+    "current_sha256": "bc886e7ccb57d16d9365e96ab399f7f6e55006b3a5e5af6e5b56bbaf2d0c31c5",
+    "previous_round10_retained_as_explicit_accepted_pin": true
+  }
+}

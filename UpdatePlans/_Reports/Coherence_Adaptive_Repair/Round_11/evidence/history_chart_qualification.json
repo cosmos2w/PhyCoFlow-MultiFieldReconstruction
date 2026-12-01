@@ -1,0 +1,52 @@
+{
+  "schema": "car_round11_report_actual_history_reconciliation_v1",
+  "status": "passed",
+  "checks": [
+    {
+      "arm": "Progressive100_MemberMSE05_BaseShape",
+      "epochs": 300,
+      "family": "global_distribution",
+      "maximum_score_reconciliation_abs": 1.862645156169851e-09,
+      "maximum_A_minus_R_minus_S_abs": 2.6387472901179265e-09
+    },
+    {
+      "arm": "Progressive100_MemberMSE05_BaseShape",
+      "epochs": 300,
+      "family": "multiscale_spectrum",
+      "maximum_score_reconciliation_abs": 1.1102230246251565e-16,
+      "maximum_A_minus_R_minus_S_abs": 1.6653345369377348e-16
+    },
+    {
+      "arm": "Progressive100_MemberMSE05_BaseShape",
+      "epochs": 300,
+      "family": "topology",
+      "maximum_score_reconciliation_abs": 5.067947017600716e-08,
+      "maximum_A_minus_R_minus_S_abs": 7.477744157213806e-08
+    },
+    {
+      "arm": "Progressive100_MemberMSE03_BaseShape",
+      "epochs": 1000,
+      "family": "global_distribution",
+      "maximum_score_reconciliation_abs": 1.707424722441342e-09,
+      "maximum_A_minus_R_minus_S_abs": 3.2596290250319626e-09
+    },
+    {
+      "arm": "Progressive100_MemberMSE03_BaseShape",
+      "epochs": 1000,
+      "family": "multiscale_spectrum",
+      "maximum_score_reconciliation_abs": 1.6653345369377348e-16,
+      "maximum_A_minus_R_minus_S_abs": 1.942890293094024e-16
+    },
+    {
+      "arm": "Progressive100_MemberMSE03_BaseShape",
+      "epochs": 1000,
+      "family": "topology",
+      "maximum_score_reconciliation_abs": 5.490922672102272e-08,
+      "maximum_A_minus_R_minus_S_abs": 8.16071406006813e-08
+    }
+  ],
+  "total_completed_epochs": 1300,
+  "no_missing_sampled_data_diagnostic": true,
+  "additional_inference": false,
+  "source_edits_scope": "Report-only State component aggregation and saved data diagnostic display."
+}

@@ -51,7 +51,7 @@ CAPTIONS = {
     "mean_spread": "Native J4 member MSE equals ensemble-mean MSE plus three quarters of unbiased member variance on the same physical mask. Each side uses its matched SOURCE denominator.",
     "engineering": "Balanced independently restored complete epochs and measured allocated/reserved peak memory on the recorded device. Instrumented action times are excluded from the speed comparison.",
     "mechanism": "TRAIN800 independently restored one-action clones at SOURCE and mature Base300. Ordinary-minus-disabled finite physical-risk changes are shown for the action and independent latent/complement draws; this is not a learning trajectory or a VALIDATION retention test.",
-    "physical_examples": "SOURCE-selected conditions and the nominated checkpoint's actual age. Every reconstruction panel displays its physical-mask weighted RMSE in decoded dataset units; unknown physical units are labeled explicitly.",
+    "physical_examples": "SOURCE-selected conditions and the nominated checkpoint's actual age. Plotted predictions are ensemble means; their physical-mask weighted RMSE is distinct from member-MSE risk. Every field panel displays that computed RMSE in decoded dataset units; unknown physical units are labeled explicitly.",
     "regional_excursion": "The same saved J4 members, physical mask and conditions: regional exceedance residuals at physical-mass-weighted reference medians. This diagnostic is distinct from the frozen smooth Shape observer.",
     "example_ph_scale": "Saved same-condition PH and complete Scale attraction, positive separation and fair scores for the members behind the reconstruction plots; these are condition diagnostics.",
 }
@@ -173,6 +173,10 @@ def history_inputs(inputs):
                 or result["arm"] != item["arm"] or result["reporting_epoch"] != item["epoch"]):
             raise ValueError("terminal history input differs from its completed training result")
         histories[item["arm"]] = history_engine.training_history(dict(training=result, epoch=item["epoch"]))
+        history = histories[item["arm"]]
+        saved_rows = {int(row["epoch"]): row for row in history_engine.jsonl(checked_ref(history["history"]))}
+        for row in history["raw_epochs"]:
+            row["scalars"]["sampled_data_loss_diagnostic"] = saved_rows[row["epoch"]]["data_loss"]
     terminal = inputs["decisions"]["terminal"]
     if set(histories) != set(RECIPES) or len(histories[terminal["arm"]]["raw_epochs"]) != terminal["epoch"]:
         raise ValueError("both complete histories and selected terminal coverage are required")
@@ -263,6 +267,15 @@ def _readable(fig):
             text.set_text(label(text.get_text())); text.set_fontsize(8.5)
 
 
+def sampled_component_values(history, prefix, term):
+    recorded = next((row["sampled_components"] for row in history["raw_epochs"] if row["sampled_components"]), {})
+    names = [name for name in recorded
+             if name.startswith(prefix) and name.endswith(f"/{term}/weighted_contribution")
+             and (prefix != "shape." or ".ph." in name)]
+    return [sum((row["sampled_components"] or {}).get(name, np.nan) for name in names)
+            if names else np.nan for row in history["raw_epochs"]]
+
+
 def training_pages(data, path):
     with PdfPages(path) as pdf:
         for arm, history in data["histories"].items():
@@ -278,26 +291,20 @@ def training_pages(data, path):
             axes[0, 0].axhline(1+epsilon, color=".4", ls="--", lw=.8)
             axes[0, 0].set_title("Changing-draw TRAIN member risk / TRAIN SOURCE")
             axes[0, 1].set_title("Saved PI multipliers")
-            for family, title in (("global_distribution", "State"), ("multiscale_spectrum", "Scale"), ("topology", "PH")):
-                key = f"coherence_family/{family}/weighted_contribution"
-                axes[1, 0].plot(ages, [row["scalars"].get(key, np.nan) for row in rows], label=title, lw=.8)
-            axes[1, 0].set_title("Sampled family scores; separate ConFIG rows")
+            axes[1, 0].plot(ages, [row["scalars"].get("sampled_data_loss_diagnostic", np.nan) for row in rows], color="#d97706", lw=.8)
+            axes[1, 0].set_title("Sampled TRAIN paired-endpoint diagnostic\nNo direct data-loss update")
             axes[1, 1].plot(ages, [row["scalars"].get("optimizer_lr", np.nan) for row in rows], color="#2563a6")
             axes[1, 1].set_title("Saved learning rate"); axes[1, 1].ticklabel_format(axis="y", style="sci", scilimits=(0, 0))
             for ax in axes.flat:
                 ax.set_xlabel("Reporting epoch"); ax.grid(alpha=.18); ax.tick_params(labelsize=8)
-            for ax in (axes[0, 0], axes[0, 1], axes[1, 0]):
+            for ax in (axes[0, 0], axes[0, 1]):
                 ax.legend(fontsize=7, ncol=2)
             fig.suptitle(arm+" | complete raw histories; no scalar ConFIG objective", fontsize=11)
             pdf.savefig(fig); plt.close(fig)
             fig, axes = plt.subplots(3, 3, figsize=(12, 8), constrained_layout=True)
             for row_index, (prefix, title) in enumerate((("state.", "State"), ("scale.", "Complete Scale"), ("shape.", "PH"))):
                 for column, term in enumerate(("attraction", "separation", "score")):
-                    names = [name for name in history["trailing_50_epochs"]["sampled_components"]
-                        if name.startswith(prefix) and name.endswith(f"/{term}/weighted_contribution")
-                        and (prefix != "state." or name.startswith("state.total/"))
-                        and (prefix != "shape." or ".ph." in name)]
-                    values = [sum((row["sampled_components"] or {}).get(name, np.nan) for name in names) if names else np.nan for row in rows]
+                    values = sampled_component_values(history, prefix, term)
                     axes[row_index, column].plot(ages, values, lw=.8)
                     axes[row_index, column].set(title=f"{title}: {term}", xlabel="Reporting epoch")
                     axes[row_index, column].grid(alpha=.18); axes[row_index, column].tick_params(labelsize=8)
@@ -516,17 +523,30 @@ def tasks_text(data):
 
 def cost_text(cost, histories):
     text = "## Inclusive training and assessment cost\n\n"
-    text += f"Recorded R11 closed occupation is {number(cost.get('occupied_gpu_hours'))} GPU-hours against the inclusive 48-hour ceiling. Failed/paused work remains charged. GPU-enclosed CPU work is already included in occupation; separately measured CPU process time is {number(cost.get('cpu_process_seconds_known'))} seconds. Missing quantities remain unavailable.\n\n"
+    text += f"Recorded R11 closed occupation is {number(cost.get('occupied_gpu_hours'))} GPU-hours against the inclusive 48-hour ceiling, with {cost.get('closed_lease_count', 'unavailable')} closed leases and {cost.get('active_lease_count', 'unavailable')} active leases. Failed/paused work remains charged. Known CPU process time is {number(cost.get('cpu_process_seconds_known'))} seconds, including {number(cost.get('cpu_gpu_enclosed_seconds_known'))} seconds inside GPU leases and {number(cost.get('cpu_only_seconds_known'))} seconds of standalone work. These CPU clocks are not added to GPU occupation. Missing quantities remain unavailable.\n\n"
     if cost.get("by_phase_seconds"):
         text += "| Closed lease phase | Occupied GPU-hours |\n| --- | ---: |\n"
         for phase, seconds in sorted(cost["by_phase_seconds"].items()):
             text += f"| {phase} | {number(seconds/3600)} |\n"
         text += "\n"
+    if cost.get("by_device"):
+        text += "| Recorded device UUID | Closed leases | Occupied GPU-hours |\n| --- | ---: | ---: |\n"
+        for device, row in sorted(cost["by_device"].items()):
+            text += f"| `{device}` | {row['closed_lease_count']} | {number(row.get('occupied_gpu_hours'))} |\n"
+        text += "\nSimultaneous device durations add to occupation; this is not elapsed campaign wall time. Earlier GPU0 costs remain included, while the final continuation and assessments obey the later GPU1-only runtime restriction. Device metadata remains in the compact cost summary.\n\n"
     text += "| Recipe | Complete timed epochs | Mean epoch wall seconds | Mean train seconds | Mean callback/reporting seconds |\n| --- | ---: | ---: | ---: | ---: |\n"
     for name, history in histories.items():
         rows = history["complete_epoch_times"]
         text += f"| `{name}` | {len(rows)} | {number(legacy._complete_mean(rows, 'wall_seconds'))} | {number(legacy._complete_mean(rows, 'train_seconds'))} | {number(legacy._complete_mean(rows, 'callback_and_reporting_seconds'))} |\n"
-    text += f"\nRecorded standalone CPU work is {number(cost.get('cpu_only_seconds_known'))} seconds; the final assessment queue tail is {number(cost.get('cpu_queue_tail_seconds'))} seconds. Complete-epoch clocks include data wait. Source pretraining and historical campaigns are outside this R11 ledger; absent clocks are not reconstructed as zeros.\n\n"
+    text += "\n| Recipe | Epochs with update / data-wait records | Mean update seconds/action | Mean data-wait seconds/action |\n| --- | ---: | ---: | ---: |\n"
+    for name, history in histories.items():
+        rows = history["raw_epochs"]
+        update, wait = ([row.get("scalars", {}).get(key) for row in rows]
+                        for key in ("update_seconds", "data_wait_seconds"))
+        update, wait = ([value for value in values if isinstance(value, (int, float)) and np.isfinite(value)]
+                        for values in (update, wait))
+        text += f"| `{name}` | {len(update)} / {len(wait)} of {len(rows)} | {number(float(np.mean(update)) if update else None)} | {number(float(np.mean(wait)) if wait else None)} |\n"
+    text += f"\nThe final assessment queue tail is {number(cost.get('cpu_queue_tail_seconds'))} seconds and is distinct from the initial epoch-300 sequence tails. Complete-epoch clocks include data wait; update and wait columns are means of recorded epoch-mean action times. Failed/paused leases account for {number(cost.get('failed_or_paused_lease_seconds'))} seconds, and failed CPU work with known scope for {number(cost.get('failed_cpu_seconds_known'))} seconds. Measured CPU work with unknown lease scope is {number(cost.get('cpu_unknown_scope_seconds_known'))} seconds and stays outside the known CPU total. Source pretraining and historical SOURCE cache creation are outside this R11 ledger; absent clocks and untimed report overhead are not reconstructed as zeros.\n\n"
     return text
 
 
@@ -553,7 +573,7 @@ def formal_proposal(data, inputs, nominated, histories):
     optimization, coherence = cfg["optimization"], cfg["coherence"]
     sensors = cfg["observations"]["fields"]["T"]
     policy = optimization["multitask"]["external_policy"]["lagrangian"]
-    text += f"The saved training law uses {optimization['steps_per_epoch']} accepted B{optimization['batch_size']} actions per reporting epoch, J{coherence['families']['global_distribution']['conditional_draws']} latent members, random T-observation counts {sensors['count_min']} to {sensors['count_max']}, {coherence['compute_budget']['point_count']} fixed selected points plus {budget['rotating_complement']['points']} rotating complement points, and {cfg['rollout']['steps']} {cfg['rollout']['solver']} stages. The {policy['control_release_epochs']}-epoch field-bound release and {optimization['lr_warmup']['epochs']}-epoch LR warmup are already completed at the nominated age; the saved TRAIN800 law, frozen observer/reference hashes and complete recording definitions remain bound in the evidence index.\n\n"
+    text += f"The saved training law uses {optimization['steps_per_epoch']} accepted B{optimization['batch_size']} actions per reporting epoch, J{coherence['families']['global_distribution']['conditional_draws']} latent members, random T-observation counts {sensors['count_min']} to {sensors['count_max']}, {coherence['compute_budget']['point_count']} fixed selected points plus {budget['rotating_complement']['points']} rotating complement points, and {cfg['rollout']['steps']} {cfg['rollout']['solver']} stages. The {policy['control_release_epochs']}-epoch field-bound release and {optimization['lr_warmup']['epochs']}-epoch LR warmup are already completed at the nominated age; the saved full-TRAIN sampling law, frozen observer/reference hashes and complete recording definitions remain bound in the evidence index.\n\n"
     if any(key not in checkpoint for key in ("model", "optimizer", "external_policy", "rng_state", "scalable_runtime")):
         raise ValueError("proposal checkpoint lacks required exact-state recovery content")
     text += "Useful future question: "+proposal["future_question"]+"\n\n"
@@ -634,6 +654,7 @@ def render(args):
     text = "# Round 11: tighter member-MSE protection and fresh-gradient execution\n\n"+inputs["decisions"]["summary"]+"\n\n"
     preferred, terminal = inputs["decisions"]["preferred"], inputs["decisions"]["terminal"]
     text += f"The preferred measured checkpoint is `{preferred['arm']}` at epoch {preferred['epoch']}; the selected recipe's actual training terminal is epoch {terminal['epoch']}. SOURCE/C8 remains the operational reference and TEST stays locked. [Formal-run proposal](FORMAL_RUN_PROPOSAL.md).\n\n"
+    text += inputs["decisions"].get("learning_review", "")
     text += engineering_text(engineering, inputs)+endpoint_text(data)+legacy.transfer_text(data)+tasks_text(data)+cost_text(cost, data["histories"])
     if preferred["epoch"] != terminal["epoch"]:
         text += "The complete TRAIN800 result describes the terminal learned state, not the nominated earlier checkpoint. No extra inference is implied for that earlier nomination.\n\n"
@@ -643,10 +664,19 @@ def render(args):
         text += f"| {index} | {page['group'].replace('_', ' ')} / {page['page']} |\n"
     for index, page in enumerate(pages, 1):
         text += f"\n![Round 11 {page['group'].replace('_', ' ')} page {page['page']}]({page['png']})\n\nFigure {index}. {page['caption']} [PDF master]({page['pdf']}).\n"
+    evidence = output / "evidence"; evidence.mkdir()
+    supporting = []
+    for item in inputs.get("supporting_evidence", []):
+        source = checked_ref(item["source"])
+        destination = evidence / source.name
+        destination.write_bytes(source.read_bytes())
+        supporting.append(dict(title=item["title"], source=item["source"],
+            path=destination.relative_to(output).as_posix(), sha256=ref(destination)["sha256"]))
     text += "\n## Evidence and page inspection\n\nThe [compact numerical summary](evidence/numerical_summary.json) and [evidence index](evidence/index.json) bind exact configurations, checkpoints, prediction banks, complete histories, engineering and task records. Raw paths in JSON are local DATA2 provenance locators, not portable Markdown dependencies. [Every main PDF page](PAGE_PREVIEWS.md) has a relative PNG preview.\n"
+    for item in supporting:
+        text += f"\n[{item['title']}]({item['path']}).\n"
     (output / "report.md").write_text(_normal_paragraphs(text))
     (output / "FORMAL_RUN_PROPOSAL.md").write_text(_normal_paragraphs(formal_proposal(data, inputs, nominated, data["histories"])))
-    evidence = output / "evidence"; evidence.mkdir()
     compact = legacy.publication_summary(data)
     atomic_json(evidence / "numerical_summary.json", compact)
     atomic_json(evidence / "engineering_summary.json", engineering)
@@ -654,9 +684,9 @@ def render(args):
     atomic_json(evidence / "transfer_summary.json", transfer)
     atomic_json(evidence / "example_diagnostics.json", dict(schema="car_round11_example_diagnostics_v1", examples=example_evidence,
         field_order=data["validation"]["field_order"], field_units=data["validation"]["field_units"]))
-    index = dict(schema="car_round11_report_evidence_index_v1", readout=ref(args.readout), inputs=ref(args.inputs),
+    index = dict(schema="car_round11_report_evidence_index_v1", readout=ref(args.readout), inputs=ref(args.inputs), renderer=ref(Path(__file__)),
         engineering=inputs["engineering"], cost=inputs["cost"], transfer=inputs["transfer"],
-        preferred=preferred, terminal=terminal, test_locked=True,
+        preferred=preferred, terminal=terminal, test_locked=True, supporting_evidence=supporting,
         figures=[dict(**page, pdf_sha256=ref(output / page["pdf"])["sha256"], png_sha256=ref(output / page["png"])["sha256"]) for page in pages])
     atomic_json(evidence / "index.json", index)
     prior.export_main_pdf(output / "report.md", cache_dir=args.pdf_cache_dir,

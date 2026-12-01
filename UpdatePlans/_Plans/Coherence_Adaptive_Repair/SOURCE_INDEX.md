@@ -1,5 +1,22 @@
 # Coherence Adaptive Repair: source identity index
 
+## Round 11 terminal execution record and archived reading copy
+
+Round 11 learning and terminal scoring are complete at the selected maximum of epoch 1000. Before relocating the ten-file plan reading bundle from `Round_11/` to `_bk/Round_11/`, its exact final reading bytes were copied and hash-verified under the DATA2 campaign `operations/Plan_Archive_Round11_Terminal1000_v1/source_copy/`. The operation's `relocation_map.json` records source/reading hashes and the ten outgoing Markdown rebases. `pre_archive_navigation_changes.patch` records final status edits against reviewed parent commit `2556b08febc6a8e9e35871f9ee73f52f39ed8aad`. Scientific text, command fences and literal historical paths are unchanged during relocation. The frozen scientific capsule, source/config/checkpoint identities and campaign payloads remain in place. An archived execution prompt is not current permission to launch.
+
+| Archived reading file | Pre-relocation reading SHA-256 |
+| --- | --- |
+| [_bk/Round_11/EXECUTION_COMMANDS.md](_bk/Round_11/EXECUTION_COMMANDS.md) | `9e56e0166a3f88630f1469b8caff9c573bec1830ebd31f9478c68ac963724932` |
+| [_bk/Round_11/EXECUTION_PROMPT.md](_bk/Round_11/EXECUTION_PROMPT.md) | `36d7cada975cd020d6d4a313da75b2fe1e2159e7b1db5f6de309403f40b6d88f` |
+| [_bk/Round_11/EXECUTION_STATUS.md](_bk/Round_11/EXECUTION_STATUS.md) | `1b10e34be56da50d39b1897a70ffe0c57b74219257a5a607487b790cac94f5de` |
+| [_bk/Round_11/README.md](_bk/Round_11/README.md) | `d25b1e7a96be6ce991f67789e5ce2ea44faff34282df895cb870076f84f22b09` |
+| [_bk/Round_11/REVIEW_AND_DECISIONS.md](_bk/Round_11/REVIEW_AND_DECISIONS.md) | `c750c83b072deb9a745d7b0fe8f9345b99ba14bd5305f17684be97e5a98a4260` |
+| [_bk/Round_11/WORKPLAN.md](_bk/Round_11/WORKPLAN.md) | `8d2f20e7c66902589e8b4429698e2db58e9ad06e22dc98a9c7006acd08bf8857` |
+| [_bk/Round_11/evidence/COMPUTE_AND_IMPLEMENTATION_AUDIT.md](_bk/Round_11/evidence/COMPUTE_AND_IMPLEMENTATION_AUDIT.md) | `2af65d2bf56180cf41880cdd09cb1f644eb761e5360805e1117f17c2ccac09a4` |
+| [_bk/Round_11/evidence/FIDELITY_AND_UPDATE_AUDIT.md](_bk/Round_11/evidence/FIDELITY_AND_UPDATE_AUDIT.md) | `2266f1956fc11ada3097b60bb8104028a555bd0c450b756b6bc80fc70095c3b6` |
+| [_bk/Round_11/evidence/PLANNING_CHECKS.md](_bk/Round_11/evidence/PLANNING_CHECKS.md) | `025067e4976a8dba548df961b2f894d197c168527d67286f9ff84ecf95d31178` |
+| [_bk/Round_11/evidence/SCIENCE_AND_GENERALITY_AUDIT.md](_bk/Round_11/evidence/SCIENCE_AND_GENERALITY_AUDIT.md) | `ef21816f614ff0de5e399e578e1f5426294d5ef0b1a02369b51256feb9a90e67` |
+
 ## Round 10 frozen source and archived reading copy
 
 The nine original Round 10 plan files, including the separate dual-1000 authorization, were preserved byte-for-byte in the DATA2 campaign `operations/Plan_Archive_Round10_1000_v1/source_copy/` before relocation from `Round_10/` to `_bk/Round_10/`. The operation’s `relocation_map.json` retains original literal paths and source/reading hashes. Reading copies rebase outgoing Markdown links and add dated-context notices; scientific prose, command text and literal historical paths are preserved.

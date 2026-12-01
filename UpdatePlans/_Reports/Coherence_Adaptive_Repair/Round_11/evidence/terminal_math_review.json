@@ -1,0 +1,537 @@
+{
+  "check_count": 72,
+  "checks": [
+    {
+      "name": "terminal literal epoch1000 checkpoint matches VALIDATION and explicit final tail",
+      "passed": true
+    },
+    {
+      "name": "TRAIN800/J4 exact unique declared panel and same field order",
+      "passed": true
+    },
+    {
+      "name": "TEST remains locked and cached adapter performed no model inference",
+      "passed": true
+    },
+    {
+      "name": "CH4 source: member=mean+population spread and spread=3/4 unbiased variance",
+      "passed": true
+    },
+    {
+      "name": "CH4 source: pooled square roots",
+      "passed": true
+    },
+    {
+      "name": "CH4 candidate: member=mean+population spread and spread=3/4 unbiased variance",
+      "passed": true
+    },
+    {
+      "name": "CH4 candidate: pooled square roots",
+      "passed": true
+    },
+    {
+      "name": "CH4: pooled member ratio",
+      "passed": true
+    },
+    {
+      "name": "CO source: member=mean+population spread and spread=3/4 unbiased variance",
+      "passed": true
+    },
+    {
+      "name": "CO source: pooled square roots",
+      "passed": true
+    },
+    {
+      "name": "CO candidate: member=mean+population spread and spread=3/4 unbiased variance",
+      "passed": true
+    },
+    {
+      "name": "CO candidate: pooled square roots",
+      "passed": true
+    },
+    {
+      "name": "CO: pooled member ratio",
+      "passed": true
+    },
+    {
+      "name": "T source: member=mean+population spread and spread=3/4 unbiased variance",
+      "passed": true
+    },
+    {
+      "name": "T source: pooled square roots",
+      "passed": true
+    },
+    {
+      "name": "T candidate: member=mean+population spread and spread=3/4 unbiased variance",
+      "passed": true
+    },
+    {
+      "name": "T candidate: pooled square roots",
+      "passed": true
+    },
+    {
+      "name": "T: pooled member ratio",
+      "passed": true
+    },
+    {
+      "name": "U_1 source: member=mean+population spread and spread=3/4 unbiased variance",
+      "passed": true
+    },
+    {
+      "name": "U_1 source: pooled square roots",
+      "passed": true
+    },
+    {
+      "name": "U_1 candidate: member=mean+population spread and spread=3/4 unbiased variance",
+      "passed": true
+    },
+    {
+      "name": "U_1 candidate: pooled square roots",
+      "passed": true
+    },
+    {
+      "name": "U_1: pooled member ratio",
+      "passed": true
+    },
+    {
+      "name": "p source: member=mean+population spread and spread=3/4 unbiased variance",
+      "passed": true
+    },
+    {
+      "name": "p source: pooled square roots",
+      "passed": true
+    },
+    {
+      "name": "p candidate: member=mean+population spread and spread=3/4 unbiased variance",
+      "passed": true
+    },
+    {
+      "name": "p candidate: pooled square roots",
+      "passed": true
+    },
+    {
+      "name": "p: pooled member ratio",
+      "passed": true
+    },
+    {
+      "name": "1.03 terminal point decisions use inclusive pooled member ratio only",
+      "passed": true
+    },
+    {
+      "name": "1.05 terminal point decisions use inclusive pooled member ratio only",
+      "passed": true
+    },
+    {
+      "name": "terminal TRAIN all-field1.05 passes;1.03 fails velocity only",
+      "passed": true
+    },
+    {
+      "name": "Complete expanded Scale source_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Complete expanded Scale candidate_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Complete expanded Scale: candidate-minus-SOURCE",
+      "passed": true
+    },
+    {
+      "name": "Half(PH + location / TRAIN unit) source_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Half(PH + location / TRAIN unit) candidate_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Half(PH + location / TRAIN unit): candidate-minus-SOURCE",
+      "passed": true
+    },
+    {
+      "name": "Location source_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Location candidate_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Location: candidate-minus-SOURCE",
+      "passed": true
+    },
+    {
+      "name": "Location / TRAIN unit source_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Location / TRAIN unit candidate_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Location / TRAIN unit: candidate-minus-SOURCE",
+      "passed": true
+    },
+    {
+      "name": "Native-to-raster location source_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Native-to-raster location candidate_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Native-to-raster location: candidate-minus-SOURCE",
+      "passed": true
+    },
+    {
+      "name": "Native-to-raster location / TRAIN unit source_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Native-to-raster location / TRAIN unit candidate_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "Native-to-raster location / TRAIN unit: candidate-minus-SOURCE",
+      "passed": true
+    },
+    {
+      "name": "PH Shape source_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "PH Shape candidate_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "PH Shape: candidate-minus-SOURCE",
+      "passed": true
+    },
+    {
+      "name": "State source_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "State candidate_mean: S=A-R",
+      "passed": true
+    },
+    {
+      "name": "State: candidate-minus-SOURCE",
+      "passed": true
+    },
+    {
+      "name": "Complete expanded Scale: TRAIN-minus-VALIDATION descriptive gap",
+      "passed": true
+    },
+    {
+      "name": "Complete expanded Scale: gap bound to same saved terminal VALIDATION result",
+      "passed": true
+    },
+    {
+      "name": "Half(PH + location / TRAIN unit): TRAIN-minus-VALIDATION descriptive gap",
+      "passed": true
+    },
+    {
+      "name": "Half(PH + location / TRAIN unit): gap bound to same saved terminal VALIDATION result",
+      "passed": true
+    },
+    {
+      "name": "Location / TRAIN unit: TRAIN-minus-VALIDATION descriptive gap",
+      "passed": true
+    },
+    {
+      "name": "Location / TRAIN unit: gap bound to same saved terminal VALIDATION result",
+      "passed": true
+    },
+    {
+      "name": "Native-to-raster location / TRAIN unit: TRAIN-minus-VALIDATION descriptive gap",
+      "passed": true
+    },
+    {
+      "name": "Native-to-raster location / TRAIN unit: gap bound to same saved terminal VALIDATION result",
+      "passed": true
+    },
+    {
+      "name": "PH Shape: TRAIN-minus-VALIDATION descriptive gap",
+      "passed": true
+    },
+    {
+      "name": "PH Shape: gap bound to same saved terminal VALIDATION result",
+      "passed": true
+    },
+    {
+      "name": "State: TRAIN-minus-VALIDATION descriptive gap",
+      "passed": true
+    },
+    {
+      "name": "State: gap bound to same saved terminal VALIDATION result",
+      "passed": true
+    },
+    {
+      "name": "field ratio gap matches both literal panels",
+      "passed": true
+    },
+    {
+      "name": "closed occupation sums both devices and phases; no active leases",
+      "passed": true
+    },
+    {
+      "name": "26 unique closed lease tokens counted once",
+      "passed": true
+    },
+    {
+      "name": "CPU total includes enclosed plus standalone only, with no added GPU charge",
+      "passed": true
+    },
+    {
+      "name": "explicit terminal1000 tail only",
+      "passed": true
+    }
+  ],
+  "families": {
+    "Complete expanded Scale": {
+      "candidate_ARS": [
+        0.4610417394400244,
+        0.2088691799167408,
+        0.2521725595232837
+      ],
+      "delta_ARS": [
+        -0.18176685267768608,
+        -0.15854946152762403,
+        -0.023217391150061675
+      ],
+      "fair_score_gain_percent": 8.43073289104902,
+      "source_ARS": [
+        0.6428085921177109,
+        0.367418641444365,
+        0.2753899506733451
+      ]
+    },
+    "Half(PH + location / TRAIN unit)": {
+      "candidate_ARS": [
+        1.6622773624273244,
+        0.806074814229162,
+        0.8562025481412057
+      ],
+      "delta_ARS": [
+        -0.38529323121373027,
+        -0.18186935537632087,
+        -0.203423875848801
+      ],
+      "fair_score_gain_percent": 19.197697532193526,
+      "source_ARS": [
+        2.047570593641052,
+        0.9879441696054824,
+        1.0596264239900055
+      ]
+    },
+    "Location": {
+      "candidate_ARS": [
+        0.009732319285103586,
+        0.005090156592050334,
+        0.004642162692325655
+      ],
+      "delta_ARS": [
+        -0.0025840294556110166,
+        -0.002447666174848564,
+        -0.0001363632809079718
+      ],
+      "fair_score_gain_percent": 2.8536683000531027,
+      "source_ARS": [
+        0.012316348740714602,
+        0.007537822766898898,
+        0.004778525973233627
+      ]
+    },
+    "Location / TRAIN unit": {
+      "candidate_ARS": [
+        1.5237482397014972,
+        0.7969443787991289,
+        0.7268038607884496
+      ],
+      "delta_ARS": [
+        -0.404570608400688,
+        -0.38322078386916547,
+        -0.02134982455430524
+      ],
+      "fair_score_gain_percent": 2.853668300053047,
+      "source_ARS": [
+        1.9283188481021845,
+        1.1801651626682954,
+        0.7481536853427544
+      ]
+    },
+    "Native-to-raster location": {
+      "candidate_ARS": [
+        0.009635882252769078,
+        0.005005901419790462,
+        0.004629980831814464
+      ],
+      "delta_ARS": [
+        -0.0025431616575224327,
+        -0.002410796065814793,
+        -0.00013236559301731175
+      ],
+      "fair_score_gain_percent": 2.77941966437244,
+      "source_ARS": [
+        0.012179043910291511,
+        0.007416697485605255,
+        0.004762346424831776
+      ]
+    },
+    "Native-to-raster location / TRAIN unit": {
+      "candidate_ARS": [
+        1.5086494997242064,
+        0.7837529013459357,
+        0.724896598196004
+      ],
+      "delta_ARS": [
+        -0.39817210938172615,
+        -0.3774481861879731,
+        -0.020723923398802337
+      ],
+      "fair_score_gain_percent": 2.7794196643725066,
+      "source_ARS": [
+        1.90682160910593,
+        1.1612010875339083,
+        0.745620521594807
+      ]
+    },
+    "PH Shape": {
+      "candidate_ARS": [
+        1.8008064851531527,
+        0.8152052496591932,
+        0.9856012354939594
+      ],
+      "delta_ARS": [
+        -0.366015854026773,
+        0.01948207311652368,
+        -0.38549792714329667
+      ],
+      "fair_score_gain_percent": 28.115977140691008,
+      "source_ARS": [
+        2.1668223391799257,
+        0.7957231765426696,
+        1.3710991626372562
+      ]
+    },
+    "State": {
+      "candidate_ARS": [
+        0.053971781795844435,
+        0.025452738828025758,
+        0.02851904291426763
+      ],
+      "delta_ARS": [
+        -0.02613795395474881,
+        -0.01861933714011684,
+        -0.007518616884481162
+      ],
+      "fair_score_gain_percent": 20.86322176986144,
+      "source_ARS": [
+        0.08010973575059324,
+        0.044072075968142596,
+        0.03603765979874879
+      ]
+    }
+  },
+  "gap_interpretation": "Descriptive difference of matched SOURCE changes across TRAIN/VALIDATION panels; no cross-panel paired interval asserted.",
+  "inputs": {
+    "assessment/analysis/Terminal1000_Closeout_v1/cost.json": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Terminal1000_Closeout_v1/cost.json",
+      "sha256": "6066428179ad9e213c9a1f26c118e746a19ba461e27ad9e0658d972da2ebaa5a"
+    },
+    "assessment/analysis/Terminal1000_Closeout_v1/transfer.json": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Terminal1000_Closeout_v1/transfer.json",
+      "sha256": "1fbb8a983ad63d3b99b9cceea8859e8b680ffc5067d502c9195430c87ef65bc6"
+    },
+    "operations/Review1000_Completion_v1/Scientific_Disposition_v1.json": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Scientific_Disposition_v1.json",
+      "sha256": "2e7fcb878b5b7bd16cceef66301e7bd58adfdb8685ea6b1bb63b802ce844b650"
+    },
+    "operations/Review1000_Completion_v1/Terminal1000_v1/CPU_Completion_v1/final_cpu_tail.json": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/CPU_Completion_v1/final_cpu_tail.json",
+      "sha256": "db80e6500a4cb54ba377adb21052ef85fd290ff335499294407ba5e3c8959463"
+    },
+    "operations/Review1000_Completion_v1/Terminal1000_v1/report_refs.json": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/report_refs.json",
+      "sha256": "09c00993c6a75a7424e5be51a330fde5f527fbd02873cbfab4b37edf1aca2973"
+    },
+    "operations/Review1000_Completion_v1/terminal_verification.json": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/terminal_verification.json",
+      "sha256": "a072a90907e072d8951987b617fb4c380f82d9d86c1afff52cbcd551ee38508e"
+    }
+  },
+  "model_inference_performed": false,
+  "native_ensemble_mean_mse_ratios": [
+    1.2134559113078096,
+    1.2074143318031942,
+    1.1424573818308588,
+    1.1853647888423564,
+    1.0686950048596773
+  ],
+  "native_member_ratios": [
+    0.9914412228635825,
+    0.9947958635421362,
+    1.0212633469181474,
+    1.0327371831863108,
+    1.0286232627834828
+  ],
+  "native_population_spread_ratios": [
+    0.4238522052819554,
+    0.3928811179897496,
+    0.6167375818584181,
+    0.4647508718035968,
+    0.7468227856060644
+  ],
+  "point_decisions": {
+    "1.03": {
+      "all_fields_pass": false,
+      "field_pass": [
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "point_limit": 1.03,
+      "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+    },
+    "1.05": {
+      "all_fields_pass": true,
+      "field_pass": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "point_limit": 1.05,
+      "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+    },
+    "declared": {
+      "all_fields_pass": false,
+      "field_pass": [
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "point_limit": 1.03,
+      "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+    }
+  },
+  "schema": "car_round11_terminal_math_review_v1",
+  "status": "completed",
+  "terminal": {
+    "arm": "Progressive100_MemberMSE03_BaseShape",
+    "checkpoint": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/endpoint_checkpoint.pt",
+      "sha256": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+    },
+    "epoch": 1000
+  },
+  "test_locked": true
+}

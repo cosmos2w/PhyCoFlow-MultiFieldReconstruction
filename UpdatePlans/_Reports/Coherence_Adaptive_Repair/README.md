@@ -2,10 +2,13 @@
 
 Reviewed publication snapshots preserve the reported findings and figures. Each evidence index identifies the immutable campaign sources and locally stored raw evidence. TEST remains locked as documented in each report.
 
+Round 11 completed both 300-epoch starts and the selected 3% trajectory through 1,000, including terminal TRAIN800/J4 scoring, within 31.371296/48 occupied GPU-hours. Retain SOURCE/C8 operationally and assessed 3% epoch 300 as this round's research tradeoff, separately from the last checkpoint at 1,000. Neither satisfies the held-out all-field 1.03 or 1.05 point rule. The continuation revealed late CO recovery while TRAIN objectives continued to improve; PH and the complete held-out tradeoff do not justify another unchanged long run. Adopt the qualified joint VJP schedule and bounded SSS cleanup in their measured scope.
+
 Round 10 completed both exact-state continuations to 1,000 epochs within 46.91758/64 occupied GPU-hours. Both endpoints pass the five VALIDATION point limits, but the measured PH, location, State/Scale and task tradeoff warrants no new long-training nomination. Retain SOURCE/C8 operationally and R9 static BaseShape300 for PH-focused research; existing static BaseShape500 remains an event-oriented alternative. The qualified schedule, Shape-mixture, recording and horizon-resume code is adopted separately.
 
 Round 9 selects static BaseShape at 300 epochs for PH-focused research, with about 13% PH fair-score gains and all field point limits satisfied in both seeds. Progressive budgeting reduces startup drift and remains optional. Position, Scale and task costs remain separate; this is not a general SOURCE-replacement result. All planned learning is closed within 63.0986 GPU-hours and 2,423 additional epoch exposures. Round 9 figures are PDF-only by explicit user instruction.
 
+- [Round 11: tighter member-MSE protection, last 1,000 and preferred assessed 300](Round_11/report.md) · [PDF](Round_11/report.pdf) · [all page previews](Round_11/PAGE_PREVIEWS.md) · [formal-run proposal](Round_11/FORMAL_RUN_PROPOSAL.md) · [evidence](Round_11/evidence/index.json)
 - [Round 10: progressive fidelity and positional Shape through 1,000 epochs](Round_10/report.md) · [PDF](Round_10/report.pdf) · [supplementary PDF](Round_10/supplement.pdf) · [evidence and code](Round_10/Evidence_And_Code.md)
 - [Round 9: sustained PH refinement and protected startup fidelity](Round_9/ROUND9_REPORT.md) · [PDF](Round_9/report.pdf) · [tested commands](Round_9/EXECUTION_COMMANDS.md) · [evidence](Round_9/evidence/INDEX.md)
 - [Round 8: matched 100-epoch member-MSE and Shape review](Round_8/report.md) · [PDF](Round_8/report.pdf) · [evidence](Round_8/evidence/INDEX.md)

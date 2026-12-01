@@ -1,0 +1,2125 @@
+{
+  "action": {
+    "interpretation": "Pass uses the predeclared componentwise absolute-plus-relative contract. Relative-L2 values are separate diagnostics, not a retrospectively imposed threshold. Instrumented action seconds are not the speed comparison.",
+    "qualified": true,
+    "states": {
+      "R10_BaseShape300": {
+        "Incumbent_Repeat2": {
+          "groups": {
+            "clipped": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "composed": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "config_direction": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "displacement": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "endpoint_cotangents": {
+              "compared_leaves": 10,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "family_rows": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "family_values": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "field_row": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "model": {
+              "compared_leaves": 146,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "next_pi": {
+              "compared_leaves": 37,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "optimizer": {
+              "compared_leaves": 434,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "risk": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "score_components": {
+              "compared_leaves": 45,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "selected_endpoints": {
+              "compared_leaves": 2,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            }
+          },
+          "per_family_rows": {
+            "global_distribution": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "near_zero_elements": 23019,
+              "near_zero_max_abs": 0.0,
+              "passed": true,
+              "reference_l2": 0.7655878046452474,
+              "relative_l2": 0.0,
+              "rtol": 2e-05
+            },
+            "multiscale_spectrum": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "near_zero_elements": 10817,
+              "near_zero_max_abs": 0.0,
+              "passed": true,
+              "reference_l2": 5.361508187150619,
+              "relative_l2": 0.0,
+              "rtol": 2e-05
+            },
+            "topology": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "near_zero_elements": 8613,
+              "near_zero_max_abs": 0.0,
+              "passed": true,
+              "reference_l2": 11.039051063692217,
+              "relative_l2": 0.0,
+              "rtol": 2e-05
+            }
+          },
+          "qualified": true
+        },
+        "Joint_Selected_Family_Field_VJP": {
+          "groups": {
+            "clipped": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 2.60770320892334e-08,
+              "max_near_zero_abs": 3.9315892763625016e-09,
+              "maximum_leaf_relative_l2": 6.863225728225157e-07,
+              "passed": true
+            },
+            "composed": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 1.731694782569626e-07,
+              "max_near_zero_abs": 2.6423813878932376e-08,
+              "maximum_leaf_relative_l2": 6.842819895563026e-07,
+              "passed": true
+            },
+            "config_direction": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 3.202126145490647e-07,
+              "max_near_zero_abs": 1.3694593712935188e-08,
+              "maximum_leaf_relative_l2": 7.371799750356655e-07,
+              "passed": true
+            },
+            "displacement": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 1.2293457984924316e-07,
+              "max_near_zero_abs": 1.0523945093154907e-07,
+              "maximum_leaf_relative_l2": 3.404092281903902e-05,
+              "passed": true
+            },
+            "endpoint_cotangents": {
+              "compared_leaves": 10,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "family_rows": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 4.76837158203125e-07,
+              "max_near_zero_abs": 2.8230715543031693e-08,
+              "maximum_leaf_relative_l2": 1.045501371277993e-06,
+              "passed": true
+            },
+            "family_values": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "field_row": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 1.4901161193847656e-08,
+              "max_near_zero_abs": 1.5643308870494366e-10,
+              "maximum_leaf_relative_l2": 8.488119394130352e-08,
+              "passed": true
+            },
+            "model": {
+              "compared_leaves": 146,
+              "failed_elements": 0,
+              "max_abs": 1.2293457984924316e-07,
+              "max_near_zero_abs": 8.952838470577262e-12,
+              "maximum_leaf_relative_l2": 4.3450688288791617e-07,
+              "passed": true
+            },
+            "next_pi": {
+              "compared_leaves": 37,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "optimizer": {
+              "compared_leaves": 434,
+              "failed_elements": 0,
+              "max_abs": 2.7939677238464355e-09,
+              "max_near_zero_abs": 6.519300654872495e-10,
+              "maximum_leaf_relative_l2": 6.712769292154529e-07,
+              "passed": true
+            },
+            "risk": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "score_components": {
+              "compared_leaves": 45,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "selected_endpoints": {
+              "compared_leaves": 2,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            }
+          },
+          "per_family_rows": {
+            "global_distribution": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "near_zero_elements": 23019,
+              "near_zero_max_abs": 0.0,
+              "passed": true,
+              "reference_l2": 0.7655878046452474,
+              "relative_l2": 0.0,
+              "rtol": 2e-05
+            },
+            "multiscale_spectrum": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "near_zero_elements": 10817,
+              "near_zero_max_abs": 0.0,
+              "passed": true,
+              "reference_l2": 5.361508187150619,
+              "relative_l2": 0.0,
+              "rtol": 2e-05
+            },
+            "topology": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 4.76837158203125e-07,
+              "near_zero_elements": 8613,
+              "near_zero_max_abs": 2.8230715543031693e-08,
+              "passed": true,
+              "reference_l2": 11.039051063692217,
+              "relative_l2": 1.1645497608652517e-06,
+              "rtol": 2e-05
+            }
+          },
+          "qualified": true
+        }
+      },
+      "SOURCE": {
+        "Incumbent_Repeat2": {
+          "groups": {
+            "clipped": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "composed": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "config_direction": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "displacement": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "endpoint_cotangents": {
+              "compared_leaves": 6,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "family_rows": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "family_values": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "field_row": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": null,
+              "passed": true
+            },
+            "model": {
+              "compared_leaves": 146,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "next_pi": {
+              "compared_leaves": 37,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "optimizer": {
+              "compared_leaves": 434,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "risk": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "score_components": {
+              "compared_leaves": 45,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "selected_endpoints": {
+              "compared_leaves": 2,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            }
+          },
+          "per_family_rows": {
+            "global_distribution": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "near_zero_elements": 24239,
+              "near_zero_max_abs": 0.0,
+              "passed": true,
+              "reference_l2": 1.3590089010459512,
+              "relative_l2": 0.0,
+              "rtol": 2e-05
+            },
+            "multiscale_spectrum": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "near_zero_elements": 13941,
+              "near_zero_max_abs": 0.0,
+              "passed": true,
+              "reference_l2": 5.3104143487418405,
+              "relative_l2": 0.0,
+              "rtol": 2e-05
+            },
+            "topology": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "near_zero_elements": 11611,
+              "near_zero_max_abs": 0.0,
+              "passed": true,
+              "reference_l2": 12.94087479722005,
+              "relative_l2": 0.0,
+              "rtol": 2e-05
+            }
+          },
+          "qualified": true
+        },
+        "Joint_Selected_Family_Field_VJP": {
+          "groups": {
+            "clipped": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "composed": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "config_direction": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "displacement": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "endpoint_cotangents": {
+              "compared_leaves": 6,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "family_rows": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "family_values": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "field_row": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": null,
+              "passed": true
+            },
+            "model": {
+              "compared_leaves": 146,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "next_pi": {
+              "compared_leaves": 37,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "optimizer": {
+              "compared_leaves": 434,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "risk": {
+              "compared_leaves": 1,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "score_components": {
+              "compared_leaves": 45,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            },
+            "selected_endpoints": {
+              "compared_leaves": 2,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "max_near_zero_abs": 0.0,
+              "maximum_leaf_relative_l2": 0.0,
+              "passed": true
+            }
+          },
+          "per_family_rows": {
+            "global_distribution": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "near_zero_elements": 24239,
+              "near_zero_max_abs": 0.0,
+              "passed": true,
+              "reference_l2": 1.3590089010459512,
+              "relative_l2": 0.0,
+              "rtol": 2e-05
+            },
+            "multiscale_spectrum": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "near_zero_elements": 13941,
+              "near_zero_max_abs": 0.0,
+              "passed": true,
+              "reference_l2": 5.3104143487418405,
+              "relative_l2": 0.0,
+              "rtol": 2e-05
+            },
+            "topology": {
+              "atol": 2e-07,
+              "failed_elements": 0,
+              "max_abs": 0.0,
+              "near_zero_elements": 11611,
+              "near_zero_max_abs": 0.0,
+              "passed": true,
+              "reference_l2": 12.94087479722005,
+              "relative_l2": 0.0,
+              "rtol": 2e-05
+            }
+          },
+          "qualified": true
+        }
+      }
+    },
+    "tolerance": {
+      "action_atol": 2e-07,
+      "action_rtol": 2e-05,
+      "basis": "existing fixed FP32 action contract; incumbent repeats assessed first; no relaxation",
+      "row_atol": 2e-07,
+      "row_rtol": 2e-05
+    }
+  },
+  "adoption": "Coordinator decision required; this readout does not choose an executor or launch work.",
+  "evidence": {
+    "action": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/qualifications/JointSelectedFamilyField_Action_v2/receipt.json",
+      "sha256": "e82030d1b4c4c95504966a371ca3cc15192b4035f30524950f7e0cec39d2ff6b"
+    },
+    "mechanism": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/qualifications/ConstraintMechanism_TRAIN800_v1/receipt.json",
+      "sha256": "6a87339da284c91683535102246f87a043bcf47b1a882c49a2fb6b46d8a139a5"
+    },
+    "recovery": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/qualifications/FreshProcess_Recovery_v1/receipt.json",
+      "sha256": "591fa01835fbfe605abaae7b10dd8252658454df6d59a08f4f82f62e67a3f987"
+    },
+    "timing": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/qualifications/Balanced_Mature_Timing_v2/receipt.json",
+      "sha256": "c06d03f8662610cd0032060873616fd3481f29cedf0690d93f97e50014345a00"
+    }
+  },
+  "mechanism": {
+    "batches": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/qualifications/ConstraintMechanism_TRAIN800_v1/batches.jsonl",
+      "sha256": "6a5cfbfeb8c5ded5bf11d55175c3764c25fdd3ecabf95ef28282122834d985b6"
+    },
+    "executor": "joint_selected_family_field",
+    "field_order": [
+      "CH4",
+      "CO",
+      "T",
+      "U_1",
+      "p"
+    ],
+    "interpretation": "Fixed-state action mechanism only. Same observations; same-draw and independent-latent/complement finite risk checks. This is neither a learning trajectory nor a VALIDATION retention test.",
+    "per_condition": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/qualifications/ConstraintMechanism_TRAIN800_v1/per_condition.jsonl",
+      "sha256": "78329938414574e1f193dbe2a12e76a0a3b18aa6db263f463eac8ccc73bf424a"
+    },
+    "source_first_action_rationale": "SOURCE starts with zero multipliers, so ordinary and disabled feedback omit the same primal field row; future PI feedback may differ from future disabled actions.",
+    "states": {
+      "R10_BaseShape300": {
+        "conditions": 800,
+        "draws": {
+          "action": {
+            "ensemble_mean_mse": {
+              "before": [
+                0.010488674340012948,
+                0.06742489764001221,
+                0.011117564072483219,
+                0.043406059216940775,
+                0.013986661151866428
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                794,
+                794,
+                788,
+                790,
+                773
+              ],
+              "feedback_disabled_after": [
+                0.010434900419932091,
+                0.06704826086992398,
+                0.011051147470716387,
+                0.042918446842813866,
+                0.013841055266675539
+              ],
+              "feedback_disabled_delta": [
+                -5.377392008085735e-05,
+                -0.0003766367700882256,
+                -6.641660176683217e-05,
+                -0.00048761237412691115,
+                -0.00014560588519088924
+              ],
+              "ordinary_after": [
+                0.010191629793698666,
+                0.0656920577888377,
+                0.010839918325655163,
+                0.04261867632390931,
+                0.013726877857698128
+              ],
+              "ordinary_delta": [
+                -0.00029704454631428233,
+                -0.0017328398511745036,
+                -0.0002776457468280569,
+                -0.000787382893031463,
+                -0.0002597832941683009
+              ],
+              "ordinary_minus_disabled": [
+                -0.000243270626233425,
+                -0.001356203081086278,
+                -0.0002112291450612247,
+                -0.00029977051890455185,
+                -0.00011417740897741168
+              ]
+            },
+            "member_mse": {
+              "before": [
+                0.011599372487398795,
+                0.07418767248513176,
+                0.01238703349721618,
+                0.04695899050682783,
+                0.01520819352415856
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                794,
+                795,
+                789,
+                798,
+                779
+              ],
+              "feedback_disabled_after": [
+                0.011558468622970395,
+                0.0738459237688221,
+                0.012328853612125386,
+                0.046492537932936104,
+                0.015064369265455752
+              ],
+              "feedback_disabled_delta": [
+                -4.0903864428400996e-05,
+                -0.00034174871630966665,
+                -5.817988509079441e-05,
+                -0.00046645257389172913,
+                -0.00014382425870280714
+              ],
+              "ordinary_after": [
+                0.011308954527485184,
+                0.07244195082923398,
+                0.012111062349868007,
+                0.046174818079452964,
+                0.014943912248127163
+              ],
+              "ordinary_delta": [
+                -0.0002904179599136114,
+                -0.0017457216558977961,
+                -0.00027597114734817296,
+                -0.0007841724273748696,
+                -0.0002642812760313973
+              ],
+              "ordinary_minus_disabled": [
+                -0.0002495140954852104,
+                -0.0014039729395881296,
+                -0.00021779126225737855,
+                -0.00031771985348314044,
+                -0.00012045701732859016
+              ]
+            },
+            "population_spread": {
+              "before": [
+                0.0011106982111050456,
+                0.006762774749804521,
+                0.0012694694881429313,
+                0.003552931137237465,
+                0.001221532357594697
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                607,
+                653,
+                627,
+                797,
+                796
+              ],
+              "feedback_disabled_after": [
+                0.0011235681332436797,
+                0.006797662437456893,
+                0.001277706087421393,
+                0.003574091008049436,
+                0.0012233139858290087
+              ],
+              "feedback_disabled_delta": [
+                1.2869922138634137e-05,
+                3.4887687652371826e-05,
+                8.236599278461653e-06,
+                2.1159870811970904e-05,
+                1.7816282343119383e-06
+              ],
+              "ordinary_after": [
+                0.0011173247154511047,
+                0.006749893073283601,
+                0.0012711440297789522,
+                0.003556141853114241,
+                0.0012170343718207733
+              ],
+              "ordinary_delta": [
+                6.626504346058937e-06,
+                -1.2881676520919427e-05,
+                1.6745416360208765e-06,
+                3.2107158767757937e-06,
+                -4.497985773923574e-06
+              ],
+              "ordinary_minus_disabled": [
+                -6.243417792575201e-06,
+                -4.776936417329125e-05,
+                -6.562057642440777e-06,
+                -1.794915493519511e-05,
+                -6.279614008235512e-06
+              ]
+            }
+          },
+          "independent": {
+            "ensemble_mean_mse": {
+              "before": [
+                0.010212057193275541,
+                0.06706113501801156,
+                0.010763228763244115,
+                0.04317692017648369,
+                0.013802889776416123
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                699,
+                693,
+                702,
+                746,
+                729
+              ],
+              "feedback_disabled_after": [
+                0.010188843775104033,
+                0.06684920180006884,
+                0.010726892181264703,
+                0.04287232707254589,
+                0.01370342548994813
+              ],
+              "feedback_disabled_delta": [
+                -2.3213418171508237e-05,
+                -0.0002119332179427147,
+                -3.6336581979412584e-05,
+                -0.0003045931039378047,
+                -9.946428646799177e-05
+              ],
+              "ordinary_after": [
+                0.01008588558761403,
+                0.06628469096845947,
+                0.010630902957636863,
+                0.04265431425068528,
+                0.013623648902284912
+              ],
+              "ordinary_delta": [
+                -0.00012617160566151143,
+                -0.000776444049552083,
+                -0.0001323258056072518,
+                -0.0005226059257984161,
+                -0.00017924087413121015
+              ],
+              "ordinary_minus_disabled": [
+                -0.00010295818749000318,
+                -0.0005645108316093683,
+                -9.598922362783923e-05,
+                -0.00021801282186061143,
+                -7.977658766321838e-05
+              ]
+            },
+            "member_mse": {
+              "before": [
+                0.011315897287713596,
+                0.07405594998504966,
+                0.012048467746644746,
+                0.04668732828926295,
+                0.014929156033322215
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                710,
+                714,
+                723,
+                761,
+                752
+              ],
+              "feedback_disabled_after": [
+                0.011303298518614611,
+                0.0738668187893927,
+                0.012017541107197757,
+                0.04640148525126278,
+                0.014830810079583898
+              ],
+              "feedback_disabled_delta": [
+                -1.259876909898594e-05,
+                -0.00018913119565695525,
+                -3.09266394469887e-05,
+                -0.0002858430380001664,
+                -9.83459537383169e-05
+              ],
+              "ordinary_after": [
+                0.011193583137064707,
+                0.07325691519537941,
+                0.011914393756305798,
+                0.04616595228901133,
+                0.014744676002301275
+              ],
+              "ordinary_delta": [
+                -0.00012231415064889006,
+                -0.0007990347896702588,
+                -0.00013407399033894764,
+                -0.000521376000251621,
+                -0.00018448003102093934
+              ],
+              "ordinary_minus_disabled": [
+                -0.00010971538154990413,
+                -0.0006099035940133036,
+                -0.00010314735089195893,
+                -0.0002355329622514546,
+                -8.613407728262245e-05
+              ]
+            },
+            "population_spread": {
+              "before": [
+                0.0011038401134374,
+                0.006994814670470077,
+                0.0012852389269755805,
+                0.0035104080964811148,
+                0.0011262662945955527
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                640,
+                682,
+                674,
+                797,
+                798
+              ],
+              "feedback_disabled_after": [
+                0.0011144547250751201,
+                0.007017616644734517,
+                0.0012906490013119764,
+                0.0035291582634090447,
+                0.0011273846257608966
+              ],
+              "feedback_disabled_delta": [
+                1.0614611637720372e-05,
+                2.2801974264439195e-05,
+                5.410074336396064e-06,
+                1.8750166927929966e-05,
+                1.1183311653439888e-06
+              ],
+              "ordinary_after": [
+                0.0011076975417927315,
+                0.0069722241835552265,
+                0.0012834908286458813,
+                0.0035116383212880466,
+                0.0011210271124582505
+              ],
+              "ordinary_delta": [
+                3.857428355331649e-06,
+                -2.259048691485077e-05,
+                -1.7480983296991325e-06,
+                1.2302248069318011e-06,
+                -5.239182137302123e-06
+              ],
+              "ordinary_minus_disabled": [
+                -6.757183282388723e-06,
+                -4.539246117928997e-05,
+                -7.158172666095197e-06,
+                -1.7519942120998165e-05,
+                -6.3575133026461115e-06
+              ]
+            }
+          }
+        },
+        "first_order": {
+          "feedback_disabled": {
+            "batch_count": 13,
+            "batch_gradient_dot_actual_displacement": [
+              [
+                -6.631731240126822e-05,
+                -0.00036409225888696373,
+                -8.518729652217145e-05,
+                -0.0008271671466827063,
+                -0.00012275396520998488
+              ],
+              [
+                -0.00010350426912342076,
+                -0.0008189463841562809,
+                -0.0001230650038618157,
+                -0.0007391385406711885,
+                -0.0002168864140207258
+              ],
+              [
+                -0.00016805984252334983,
+                -0.0010951402882925486,
+                -0.0001546233422872121,
+                -0.0007136167860149535,
+                -0.0001994823153061085
+              ],
+              [
+                -0.00017594480899956272,
+                -0.000671055882050961,
+                -0.0001820210171752444,
+                -0.0004316813949105621,
+                -0.00016001981869080285
+              ],
+              [
+                -5.7262761008346144e-05,
+                -0.00028573635388175255,
+                -7.971639845616076e-05,
+                -0.0008409854386005497,
+                -0.00019834553228486882
+              ],
+              [
+                -0.00011177212494390264,
+                -0.0009932064509927062,
+                -0.00011509870508242929,
+                -0.0006064066260105024,
+                -0.00017009370343644956
+              ],
+              [
+                -4.7878932397452844e-05,
+                -0.00015315057560924463,
+                -5.5997949423932775e-05,
+                -0.00039043511649658805,
+                -0.00025213450110880023
+              ],
+              [
+                -9.815243625744345e-05,
+                -0.0007578093022455115,
+                -0.00011124910225626157,
+                -0.0004096057061981331,
+                -0.0001591153992904796
+              ],
+              [
+                -6.111963831163628e-05,
+                -0.0005110918601220745,
+                -6.809841112431284e-05,
+                -0.00038322747569301003,
+                -0.00017134867939317669
+              ],
+              [
+                -5.150924382241919e-05,
+                -0.0003676981749627259,
+                -6.008943925656954e-05,
+                -0.0005949824259015439,
+                -0.000160825336976895
+              ],
+              [
+                -0.00010232913694239718,
+                -0.000535104976324114,
+                -0.00012603447980004263,
+                -0.0006030872084036619,
+                -0.00018480255401989593
+              ],
+              [
+                -4.681364482437711e-05,
+                -0.0003039712856571742,
+                -5.282481087947791e-05,
+                -0.0004816314658007035,
+                -0.00014417437817524303
+              ],
+              [
+                -0.0001542500339188098,
+                -0.0010687478324168812,
+                -0.0001513014095264135,
+                -0.0008604028907910543,
+                -0.00035663164901451975
+              ]
+            ],
+            "batches_with_negative_product": [
+              13,
+              13,
+              13,
+              13,
+              13
+            ],
+            "interpretation": "Each product uses the batch-mean physical-risk gradient and actual Adam displacement; negative is predicted descent. These are independently restored actions, not thirteen training updates."
+          },
+          "ordinary": {
+            "batch_count": 13,
+            "batch_gradient_dot_actual_displacement": [
+              [
+                -0.00038699807208818655,
+                -0.002154746607991552,
+                -0.00035999278274348917,
+                -0.0011925776480655977,
+                -0.00024843516907478003
+              ],
+              [
+                -0.0003666717644797132,
+                -0.0022734144044784612,
+                -0.00035701362123184656,
+                -0.0010906650162767059,
+                -0.00030325157998285426
+              ],
+              [
+                -0.00038149451332799,
+                -0.002313833785462705,
+                -0.0003428403189300229,
+                -0.0009463944610080481,
+                -0.0002761931761526892
+              ],
+              [
+                -0.0003857933469309822,
+                -0.001741569647014303,
+                -0.0003670139060672102,
+                -0.0007874183292570656,
+                -0.00025708664978796986
+              ],
+              [
+                -0.0003102035148250757,
+                -0.001778239932974171,
+                -0.00029306337793888574,
+                -0.0011260235036969733,
+                -0.00027686424075649453
+              ],
+              [
+                -0.00037689178123902326,
+                -0.002421172249588502,
+                -0.00035431448617465815,
+                -0.0009421765543479402,
+                -0.00026339664556049357
+              ],
+              [
+                -0.0002604574735058236,
+                -0.0013226040892679427,
+                -0.0002494815179950148,
+                -0.0007464701091710646,
+                -0.0006816759871065108
+              ],
+              [
+                -0.00030822039112249106,
+                -0.0019738822731899816,
+                -0.0002911011275196113,
+                -0.0006655248834941472,
+                -0.0002422298564724348
+              ],
+              [
+                -0.0003932830033130593,
+                -0.0024541452687899764,
+                -0.00036991383542388505,
+                -0.0008251261589921437,
+                -0.0003424876692419772
+              ],
+              [
+                -0.00031493872402616233,
+                -0.0017877584772094256,
+                -0.00029406913966881015,
+                -0.0009107299022586251,
+                -0.00040288411379937894
+              ],
+              [
+                -0.0003311030317222212,
+                -0.001901887269304408,
+                -0.0003197393163581543,
+                -0.0008841856282478327,
+                -0.00026616637262055575
+              ],
+              [
+                -0.00026174079444361365,
+                -0.0015463523735173347,
+                -0.00023994742788173196,
+                -0.0007471827592735022,
+                -0.00022467686871150235
+              ],
+              [
+                -0.0005225008142517859,
+                -0.0031428176863677495,
+                -0.0004627548268863376,
+                -0.001273214221320367,
+                -0.0006265571648017171
+              ]
+            ],
+            "batches_with_negative_product": [
+              13,
+              13,
+              13,
+              13,
+              13
+            ],
+            "interpretation": "Each product uses the batch-mean physical-risk gradient and actual Adam displacement; negative is predicted descent. These are independently restored actions, not thirteen training updates."
+          }
+        },
+        "independent_restored_batches": 13
+      },
+      "SOURCE": {
+        "conditions": 800,
+        "draws": {
+          "action": {
+            "ensemble_mean_mse": {
+              "before": [
+                0.00838956530955329,
+                0.05589449135470204,
+                0.009098445684066973,
+                0.036678114514797924,
+                0.012353914287523367
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "feedback_disabled_after": [
+                0.008283526022132719,
+                0.05537034490844235,
+                0.008959054129081778,
+                0.03633751480723731,
+                0.012264592223800719
+              ],
+              "feedback_disabled_delta": [
+                -0.00010603928742057178,
+                -0.0005241464462596924,
+                -0.0001393915549851954,
+                -0.00034059970756061375,
+                -8.932206372264773e-05
+              ],
+              "ordinary_after": [
+                0.008283526022132719,
+                0.05537034490844235,
+                0.008959054129081778,
+                0.03633751480723731,
+                0.012264592223800719
+              ],
+              "ordinary_delta": [
+                -0.00010603928742057178,
+                -0.0005241464462596924,
+                -0.0001393915549851954,
+                -0.00034059970756061375,
+                -8.932206372264773e-05
+              ],
+              "ordinary_minus_disabled": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "member_mse": {
+              "before": [
+                0.010387429739348591,
+                0.06835345078026876,
+                0.010777579554996919,
+                0.04307541730930097,
+                0.013476008457946591
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "feedback_disabled_after": [
+                0.010286341797327623,
+                0.06787761499173939,
+                0.01064528070826782,
+                0.04280036789015867,
+                0.013391998524894007
+              ],
+              "feedback_disabled_delta": [
+                -0.00010108794202096761,
+                -0.00047583578852936623,
+                -0.00013229884672909974,
+                -0.00027504941914230585,
+                -8.400993305258452e-05
+              ],
+              "ordinary_after": [
+                0.010286341797327623,
+                0.06787761499173939,
+                0.01064528070826782,
+                0.04280036789015867,
+                0.013391998524894007
+              ],
+              "ordinary_delta": [
+                -0.00010108794202096761,
+                -0.00047583578852936623,
+                -0.00013229884672909974,
+                -0.00027504941914230585,
+                -8.400993305258452e-05
+              ],
+              "ordinary_minus_disabled": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "population_spread": {
+              "before": [
+                0.0019978643489594106,
+                0.012458959429350215,
+                0.001679133883699251,
+                0.006397302623081486,
+                0.0011220941587816924
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "feedback_disabled_after": [
+                0.0020028157522756374,
+                0.012507270095520653,
+                0.0016862265744202888,
+                0.006462853107223054,
+                0.001127406259010968
+              ],
+              "feedback_disabled_delta": [
+                4.9514033162267875e-06,
+                4.831066617043689e-05,
+                7.0926907210377976e-06,
+                6.555048414156772e-05,
+                5.312100229275529e-06
+              ],
+              "ordinary_after": [
+                0.0020028157522756374,
+                0.012507270095520653,
+                0.0016862265744202888,
+                0.006462853107223054,
+                0.001127406259010968
+              ],
+              "ordinary_delta": [
+                4.9514033162267875e-06,
+                4.831066617043689e-05,
+                7.0926907210377976e-06,
+                6.555048414156772e-05,
+                5.312100229275529e-06
+              ],
+              "ordinary_minus_disabled": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "independent": {
+            "ensemble_mean_mse": {
+              "before": [
+                0.00822151103260694,
+                0.05386757172527723,
+                0.009032020953891334,
+                0.037090873947599905,
+                0.012379129450710024
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "feedback_disabled_after": [
+                0.008162927312514511,
+                0.053590536097763104,
+                0.008931253617920448,
+                0.03696766481618397,
+                0.012321867799910251
+              ],
+              "feedback_disabled_delta": [
+                -5.8583720092428846e-05,
+                -0.0002770356275141239,
+                -0.00010076733597088605,
+                -0.00012320913141593336,
+                -5.7261650799773636e-05
+              ],
+              "ordinary_after": [
+                0.008162927312514511,
+                0.053590536097763104,
+                0.008931253617920448,
+                0.03696766481618397,
+                0.012321867799910251
+              ],
+              "ordinary_delta": [
+                -5.8583720092428846e-05,
+                -0.0002770356275141239,
+                -0.00010076733597088605,
+                -0.00012320913141593336,
+                -5.7261650799773636e-05
+              ],
+              "ordinary_minus_disabled": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "member_mse": {
+              "before": [
+                0.010302445618726778,
+                0.06598240535007789,
+                0.010801680017902982,
+                0.04389621474314481,
+                0.013591259589593391
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "feedback_disabled_after": [
+                0.01024552254268201,
+                0.06574397267540917,
+                0.010706847657565959,
+                0.04383834169944748,
+                0.01353988374263281
+              ],
+              "feedback_disabled_delta": [
+                -5.6923076044768095e-05,
+                -0.00023843267466872931,
+                -9.483236033702269e-05,
+                -5.787304369732737e-05,
+                -5.137584696058184e-05
+              ],
+              "ordinary_after": [
+                0.01024552254268201,
+                0.06574397267540917,
+                0.010706847657565959,
+                0.04383834169944748,
+                0.01353988374263281
+              ],
+              "ordinary_delta": [
+                -5.6923076044768095e-05,
+                -0.00023843267466872931,
+                -9.483236033702269e-05,
+                -5.787304369732737e-05,
+                -5.137584696058184e-05
+              ],
+              "ordinary_minus_disabled": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "population_spread": {
+              "before": [
+                0.002080934602290654,
+                0.012114833598898258,
+                0.0017696590652121814,
+                0.006805340890423395,
+                0.0012121301574188692
+              ],
+              "conditions_with_lower_ordinary_than_disabled": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "feedback_disabled_after": [
+                0.0020825952482482536,
+                0.012153436736261937,
+                0.0017755939782182395,
+                0.0068706769502750835,
+                0.0012180159393301436
+              ],
+              "feedback_disabled_delta": [
+                1.6606459575996269e-06,
+                3.8603137363679706e-05,
+                5.934913006058196e-06,
+                6.533605985168833e-05,
+                5.885781911274535e-06
+              ],
+              "ordinary_after": [
+                0.0020825952482482536,
+                0.012153436736261937,
+                0.0017755939782182395,
+                0.0068706769502750835,
+                0.0012180159393301436
+              ],
+              "ordinary_delta": [
+                1.6606459575996269e-06,
+                3.8603137363679706e-05,
+                5.934913006058196e-06,
+                6.533605985168833e-05,
+                5.885781911274535e-06
+              ],
+              "ordinary_minus_disabled": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "first_order": {
+          "feedback_disabled": {
+            "batch_count": 13,
+            "batch_gradient_dot_actual_displacement": [
+              [
+                -0.00014008825465032,
+                -0.0006497814944916962,
+                -0.00016947122660192015,
+                -0.0003974945290802452,
+                -6.589224134736315e-05
+              ],
+              [
+                -0.00012818603969358774,
+                -0.0006040495222835176,
+                -0.0001570067001604058,
+                -0.0003491074896691986,
+                -8.569539097282468e-05
+              ],
+              [
+                -0.00012229377925065805,
+                -0.0006480140329591666,
+                -0.00015303738264733482,
+                -0.00020239798263801056,
+                -0.00014342295682344836
+              ],
+              [
+                -0.00011845133459968067,
+                -0.0005405209846572183,
+                -0.00014828050857194956,
+                -0.00035025349814689447,
+                -9.292305190801e-05
+              ],
+              [
+                -0.00010673438208348121,
+                -0.0005402838078880337,
+                -0.00015006563631974278,
+                -0.0003104717835669124,
+                -0.00010732319471385028
+              ],
+              [
+                -0.00019595511698547853,
+                -0.0007968144329110168,
+                -0.0002167474932055801,
+                -0.0003537256466274452,
+                -0.00010282086934854627
+              ],
+              [
+                -0.00012268645533776722,
+                -0.000549570510289853,
+                -0.00015129551596503255,
+                -0.00044895847096239696,
+                -9.956407398786229e-05
+              ],
+              [
+                -7.715603051528159e-05,
+                -0.0003525956682581613,
+                -0.0001044976652230762,
+                -0.0002477819993447833,
+                -7.611091277682196e-05
+              ],
+              [
+                -0.00012288644021990448,
+                -0.0005164842593899438,
+                -0.00015963198139470102,
+                -0.0003350712511622952,
+                -5.8956957855415315e-05
+              ],
+              [
+                -9.010680269406305e-05,
+                -0.00043725458580576635,
+                -0.00012952009347386403,
+                -0.00034021743062215894,
+                -0.00010042671085778976
+              ],
+              [
+                -7.742669767835773e-05,
+                -0.0004351205889759196,
+                -0.00011085263702020292,
+                -0.00018005491220922582,
+                -9.663901920948343e-05
+              ],
+              [
+                -0.00012109590599474645,
+                -0.0005625200773943641,
+                -0.00015448270757155105,
+                -0.0003411991699688383,
+                -0.00012278850937388528
+              ],
+              [
+                -7.4301042316455e-05,
+                -0.0005063995618245991,
+                -0.00011040239950221533,
+                -0.0008017412493554299,
+                -0.0001508738586207902
+              ]
+            ],
+            "batches_with_negative_product": [
+              13,
+              13,
+              13,
+              13,
+              13
+            ],
+            "interpretation": "Each product uses the batch-mean physical-risk gradient and actual Adam displacement; negative is predicted descent. These are independently restored actions, not thirteen training updates."
+          },
+          "ordinary": {
+            "batch_count": 13,
+            "batch_gradient_dot_actual_displacement": [
+              [
+                -0.00014008825465032,
+                -0.0006497814944916962,
+                -0.00016947122660192015,
+                -0.0003974945290802452,
+                -6.589224134736315e-05
+              ],
+              [
+                -0.00012818603969358774,
+                -0.0006040495222835176,
+                -0.0001570067001604058,
+                -0.0003491074896691986,
+                -8.569539097282468e-05
+              ],
+              [
+                -0.00012229377925065805,
+                -0.0006480140329591666,
+                -0.00015303738264733482,
+                -0.00020239798263801056,
+                -0.00014342295682344836
+              ],
+              [
+                -0.00011845133459968067,
+                -0.0005405209846572183,
+                -0.00014828050857194956,
+                -0.00035025349814689447,
+                -9.292305190801e-05
+              ],
+              [
+                -0.00010673438208348121,
+                -0.0005402838078880337,
+                -0.00015006563631974278,
+                -0.0003104717835669124,
+                -0.00010732319471385028
+              ],
+              [
+                -0.00019595511698547853,
+                -0.0007968144329110168,
+                -0.0002167474932055801,
+                -0.0003537256466274452,
+                -0.00010282086934854627
+              ],
+              [
+                -0.00012268645533776722,
+                -0.000549570510289853,
+                -0.00015129551596503255,
+                -0.00044895847096239696,
+                -9.956407398786229e-05
+              ],
+              [
+                -7.715603051528159e-05,
+                -0.0003525956682581613,
+                -0.0001044976652230762,
+                -0.0002477819993447833,
+                -7.611091277682196e-05
+              ],
+              [
+                -0.00012288644021990448,
+                -0.0005164842593899438,
+                -0.00015963198139470102,
+                -0.0003350712511622952,
+                -5.8956957855415315e-05
+              ],
+              [
+                -9.010680269406305e-05,
+                -0.00043725458580576635,
+                -0.00012952009347386403,
+                -0.00034021743062215894,
+                -0.00010042671085778976
+              ],
+              [
+                -7.742669767835773e-05,
+                -0.0004351205889759196,
+                -0.00011085263702020292,
+                -0.00018005491220922582,
+                -9.663901920948343e-05
+              ],
+              [
+                -0.00012109590599474645,
+                -0.0005625200773943641,
+                -0.00015448270757155105,
+                -0.0003411991699688383,
+                -0.00012278850937388528
+              ],
+              [
+                -7.4301042316455e-05,
+                -0.0005063995618245991,
+                -0.00011040239950221533,
+                -0.0008017412493554299,
+                -0.0001508738586207902
+              ]
+            ],
+            "batches_with_negative_product": [
+              13,
+              13,
+              13,
+              13,
+              13
+            ],
+            "interpretation": "Each product uses the batch-mean physical-risk gradient and actual Adam displacement; negative is predicted descent. These are independently restored actions, not thirteen training updates."
+          }
+        },
+        "independent_restored_batches": 13
+      }
+    },
+    "units": "model-field units squared on selected-plus-rotating-complement physical quadrature"
+  },
+  "recovery": {
+    "budget_mode": "progressive",
+    "checkpoint_sha256": [
+      "66842d53d3fcc102d09eb13ec51bd5e3695ead5f982f5d2efc68cf94472228ba",
+      "b63fb1543fac4a02ca9e878c524b7c7d390f1fa4f86d19e2bc24da332622e448"
+    ],
+    "comparison_atol": 1e-07,
+    "comparison_rtol": 1e-06,
+    "completed_epoch_exposures": 5,
+    "component_recording": {
+      "action_count": 24,
+      "component_definitions_sha256": [
+        "58cef82e56b7776f64af6dbf1bb3c3bc7de1359f827bc234e70736cd7491afad",
+        "58cef82e56b7776f64af6dbf1bb3c3bc7de1359f827bc234e70736cd7491afad"
+      ],
+      "component_rows_sha256": [
+        "4e8af5b93b82a7da923b86c7e42db794e9e7825d40c9a98d53b7307b2e4956e5",
+        "4e8af5b93b82a7da923b86c7e42db794e9e7825d40c9a98d53b7307b2e4956e5"
+      ],
+      "status": "matched"
+    },
+    "config_sha256": "4f462a3601bde8625932928ba7868418c721f35141e5b4c43eac61549cff8ad0",
+    "declared_horizon_epochs": 300,
+    "device": "cuda:0",
+    "end_unix": 1796003909.3014488,
+    "epoch_one_boundary": {
+      "paths": [
+        "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_ProductionRecovery_v1/20261130T015105Z_1f67399c/checkpoints/epoch_001.pt",
+        "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_ProductionRecovery_v1/20261130T015358Z_1f67399c/checkpoints/epoch_001.pt"
+      ],
+      "present": [
+        false,
+        false
+      ],
+      "reason": "explicit epoch-one milestones were not saved in both runs",
+      "status": "unavailable"
+    },
+    "final_reporting_epoch": 2,
+    "horizon_extension": false,
+    "members": 2,
+    "observational_noninterference": {
+      "capture_checkpoint_sha256": "0a0363bd5beea89bc69529f1f13dc04ad2a1bbb23b1017f86e4077b47e949eb7",
+      "comparison_atol": 1e-07,
+      "comparison_rtol": 1e-06,
+      "plain_checkpoint_sha256": "822b68243275173c97d7b78b18599866020188711739b22f47950d904dec3b1b",
+      "reporting_epoch": 1,
+      "status": "matched"
+    },
+    "pause_reporting_epoch": 1,
+    "process_records": [
+      {
+        "actual_step": 24,
+        "budget_mode": "progressive",
+        "capture_score_components": true,
+        "config": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/configs/Progressive100_MemberMSE05_BaseShape.yaml",
+        "declared_horizon_epochs": 300,
+        "end_unix": 1796003634.5145402,
+        "execution_end_epoch": null,
+        "numerical_runtime": {
+          "cublas_workspace_config": ":4096:8",
+          "cudnn_deterministic": true,
+          "strict_algorithms_enabled": true,
+          "strict_requested": true
+        },
+        "peak_allocated_bytes": 39780239360,
+        "peak_scope": "entire fresh worker, including model/artifact setup and training",
+        "pid": 885663,
+        "resume": null,
+        "run_dir": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_ProductionRecovery_v1/20261130T015105Z_1f67399c",
+        "saved_config_sha256_after": "1be54719452a3aa19632da5662249c449a36bf1f843cc021be1def074baaa22d",
+        "saved_config_sha256_before_resume": null,
+        "start_unix": 1796003464.4530118,
+        "stop_action": 24
+      },
+      {
+        "actual_step": 12,
+        "budget_mode": "progressive",
+        "capture_score_components": true,
+        "config": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/configs/Progressive100_MemberMSE05_BaseShape.yaml",
+        "declared_horizon_epochs": 300,
+        "end_unix": 1796003726.3414257,
+        "execution_end_epoch": null,
+        "numerical_runtime": {
+          "cublas_workspace_config": ":4096:8",
+          "cudnn_deterministic": true,
+          "strict_algorithms_enabled": true,
+          "strict_requested": true
+        },
+        "peak_allocated_bytes": 39780239360,
+        "peak_scope": "entire fresh worker, including model/artifact setup and training",
+        "pid": 888788,
+        "resume": null,
+        "run_dir": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_ProductionRecovery_v1/20261130T015358Z_1f67399c",
+        "saved_config_sha256_after": "1be54719452a3aa19632da5662249c449a36bf1f843cc021be1def074baaa22d",
+        "saved_config_sha256_before_resume": null,
+        "start_unix": 1796003637.6217585,
+        "stop_action": 12
+      },
+      {
+        "actual_step": 12,
+        "budget_mode": "progressive",
+        "capture_score_components": false,
+        "config": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/configs/Progressive100_MemberMSE05_BaseShape.yaml",
+        "declared_horizon_epochs": 300,
+        "end_unix": 1796003818.221117,
+        "execution_end_epoch": null,
+        "numerical_runtime": {
+          "cublas_workspace_config": ":4096:8",
+          "cudnn_deterministic": true,
+          "strict_algorithms_enabled": true,
+          "strict_requested": true
+        },
+        "peak_allocated_bytes": 39780216320,
+        "peak_scope": "entire fresh worker, including model/artifact setup and training",
+        "pid": 890385,
+        "resume": null,
+        "run_dir": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_ProductionRecovery_v1/20261130T015530Z_1f67399c",
+        "saved_config_sha256_after": "1be54719452a3aa19632da5662249c449a36bf1f843cc021be1def074baaa22d",
+        "saved_config_sha256_before_resume": null,
+        "start_unix": 1796003729.472421,
+        "stop_action": 12
+      },
+      {
+        "actual_step": 24,
+        "budget_mode": "progressive",
+        "capture_score_components": true,
+        "config": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_ProductionRecovery_v1/20261130T015358Z_1f67399c/resolved_config.yaml",
+        "declared_horizon_epochs": 300,
+        "end_unix": 1796003908.1799588,
+        "execution_end_epoch": null,
+        "numerical_runtime": {
+          "cublas_workspace_config": ":4096:8",
+          "cudnn_deterministic": true,
+          "strict_algorithms_enabled": true,
+          "strict_requested": true
+        },
+        "peak_allocated_bytes": 39775780864,
+        "peak_scope": "entire fresh worker, including model/artifact setup and training",
+        "pid": 893985,
+        "resume": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_ProductionRecovery_v1/20261130T015358Z_1f67399c",
+        "run_dir": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_ProductionRecovery_v1/20261130T015358Z_1f67399c",
+        "saved_config_sha256_after": "1be54719452a3aa19632da5662249c449a36bf1f843cc021be1def074baaa22d",
+        "saved_config_sha256_before_resume": "1be54719452a3aa19632da5662249c449a36bf1f843cc021be1def074baaa22d",
+        "start_unix": 1796003821.7336347,
+        "stop_action": 24
+      }
+    ],
+    "qualified": true,
+    "recording_definitions_sha256": [
+      "c09035758badb8297051cf13c000fe6f32ab6d19461be9b7eb0bbf5f8d5b4503",
+      "c09035758badb8297051cf13c000fe6f32ab6d19461be9b7eb0bbf5f8d5b4503"
+    ],
+    "reference_sha256": [
+      "fd68cca19f6080b83c22b12e62c2fe0a03a4f7174336b8a8e6933a5e6372bf02",
+      "fd68cca19f6080b83c22b12e62c2fe0a03a4f7174336b8a8e6933a5e6372bf02"
+    ],
+    "resumed": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_ProductionRecovery_v1/20261130T015358Z_1f67399c",
+    "saved_config_reloaded": true,
+    "schema": "car_round11_production_resume_v1",
+    "start_unix": 1796003462.1622415,
+    "status": "completed",
+    "steps_per_epoch": 12,
+    "test_locked": true,
+    "uninterrupted": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_ProductionRecovery_v1/20261130T015105Z_1f67399c",
+    "wall_seconds": 447.13920760154724
+  },
+  "schema": "car_round11_engineering_readout_v1",
+  "status": "completed",
+  "test_locked": true,
+  "timing": {
+    "interpretation": "Balanced incumbent/candidate/candidate/incumbent order; each epoch independently restored from the literal historical Base300 10% objective and Adam/PI state. Two replicates describe this device and workload; they do not establish a broad hardware speed claim.",
+    "matched_coupling": true,
+    "measured_epoch_reduction_fraction": 0.009777863382700924,
+    "methods": {
+      "factored": {
+        "accepted_actions": 24,
+        "allocated_peak_bytes": [
+          39716340224,
+          39716340224
+        ],
+        "clocks": {
+          "callback_and_reporting_seconds": {
+            "maximum": 4.604371109046042,
+            "mean": 4.60077985888347,
+            "minimum": 4.597188608720899,
+            "values": [
+              4.604371109046042,
+              4.597188608720899
+            ]
+          },
+          "train_seconds": {
+            "maximum": 82.41051882505417,
+            "mean": 81.85133546846919,
+            "minimum": 81.2921521118842,
+            "values": [
+              81.2921521118842,
+              82.41051882505417
+            ]
+          },
+          "wall_seconds": {
+            "maximum": 87.00770743377507,
+            "mean": 86.45211532735266,
+            "minimum": 85.89652322093025,
+            "values": [
+              85.89652322093025,
+              87.00770743377507
+            ]
+          }
+        },
+        "epochs": 2,
+        "epochs_evidence": [
+          {
+            "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_01_factored/20261130T020857Z_0886bece/logs/epoch_timing.jsonl",
+            "sha256": "e7e40e883737960a68261150736f8a283d9d4b90ec91d2ae2ec99957607c0a02"
+          },
+          {
+            "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_04_factored/20261130T021349Z_cfd70960/logs/epoch_timing.jsonl",
+            "sha256": "223bf28be6b58de7578cc8ae59fe7bb089e503ca7beb17b76ad56199cb3c6e82"
+          }
+        ],
+        "execution_environments": [
+          {
+            "code_root": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/sources/code/Preparation_TimingRepair_v2",
+            "cublas_workspace_config": ":4096:8",
+            "cuda_runtime_version": "12.1",
+            "cuda_visible_devices": "0",
+            "cudnn_benchmark": false,
+            "cudnn_deterministic": true,
+            "deterministic_algorithms": true,
+            "deterministic_warn_only": false,
+            "execution_receipt": {
+              "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/sources/code/Preparation_TimingRepair_v2/execution_receipt.json",
+              "sha256": "e351e246438f91078f8c700ee9e526f50024bffe94bd9b08454132e3bc695d01"
+            },
+            "python_executable": "/home/wanglz/miniconda3/envs/phycoflow_env/bin/python",
+            "python_version": "3.10.19 (main, Oct 21 2025, 16:43:05) [GCC 11.2.0]",
+            "runtime_device": "cuda:0",
+            "torch_version": "2.5.1+cu121"
+          },
+          {
+            "code_root": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/sources/code/Preparation_TimingRepair_v2",
+            "cublas_workspace_config": ":4096:8",
+            "cuda_runtime_version": "12.1",
+            "cuda_visible_devices": "0",
+            "cudnn_benchmark": false,
+            "cudnn_deterministic": true,
+            "deterministic_algorithms": true,
+            "deterministic_warn_only": false,
+            "execution_receipt": {
+              "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/sources/code/Preparation_TimingRepair_v2/execution_receipt.json",
+              "sha256": "e351e246438f91078f8c700ee9e526f50024bffe94bd9b08454132e3bc695d01"
+            },
+            "python_executable": "/home/wanglz/miniconda3/envs/phycoflow_env/bin/python",
+            "python_version": "3.10.19 (main, Oct 21 2025, 16:43:05) [GCC 11.2.0]",
+            "runtime_device": "cuda:0",
+            "torch_version": "2.5.1+cu121"
+          }
+        ],
+        "history_evidence": [
+          {
+            "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_01_factored/20261130T020857Z_0886bece/logs/history.jsonl",
+            "sha256": "c4eb274c0538bf8610a456d1bad05dfb8ab1dc8b0de6a73b647791d75867d44a"
+          },
+          {
+            "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_04_factored/20261130T021349Z_cfd70960/logs/history.jsonl",
+            "sha256": "b182c91f3e0bb8b474c5624496fe175496ff426a86c2ce10a412a9f48dc13a1f"
+          }
+        ],
+        "peak_scope": "Allocator peak reset after isolated preparation and before the restored full-epoch worker; current allocation/reservation at reset remains included.",
+        "recorded_per_action_mean_seconds": {
+          "data_wait_seconds": [
+            0.07639236620161682,
+            0.07576057295470189
+          ],
+          "update_seconds": [
+            6.680013752891682,
+            6.773447970238824
+          ]
+        },
+        "reserved_peak_bytes": [
+          45153779712,
+          45153779712
+        ],
+        "runs": [
+          "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_01_factored/20261130T020857Z_0886bece",
+          "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_04_factored/20261130T021349Z_cfd70960"
+        ]
+      },
+      "joint_selected_family_field": {
+        "accepted_actions": 24,
+        "allocated_peak_bytes": [
+          39771842560,
+          39771842560
+        ],
+        "clocks": {
+          "callback_and_reporting_seconds": {
+            "maximum": 4.678743983153254,
+            "mean": 4.6534582616295666,
+            "minimum": 4.628172540105879,
+            "values": [
+              4.678743983153254,
+              4.628172540105879
+            ]
+          },
+          "train_seconds": {
+            "maximum": 81.0279907938093,
+            "mean": 80.95334009290673,
+            "minimum": 80.87868939200416,
+            "values": [
+              81.0279907938093,
+              80.87868939200416
+            ]
+          },
+          "wall_seconds": {
+            "maximum": 85.70673477696255,
+            "mean": 85.6067983545363,
+            "minimum": 85.50686193211004,
+            "values": [
+              85.70673477696255,
+              85.50686193211004
+            ]
+          }
+        },
+        "epochs": 2,
+        "epochs_evidence": [
+          {
+            "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_02_joint_selected_family_field/20261130T021035Z_63cdb4e8/logs/epoch_timing.jsonl",
+            "sha256": "68f7f08a9239263ff318d8e7f9fcb25017ae40f4399632206f307b291e6b4dd6"
+          },
+          {
+            "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_03_joint_selected_family_field/20261130T021212Z_751c601e/logs/epoch_timing.jsonl",
+            "sha256": "3d2ebdf6d40025a71fd0a5be89abf7173767b722dce618ec275ce309a680789a"
+          }
+        ],
+        "execution_environments": [
+          {
+            "code_root": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/sources/code/Preparation_TimingRepair_v2",
+            "cublas_workspace_config": ":4096:8",
+            "cuda_runtime_version": "12.1",
+            "cuda_visible_devices": "0",
+            "cudnn_benchmark": false,
+            "cudnn_deterministic": true,
+            "deterministic_algorithms": true,
+            "deterministic_warn_only": false,
+            "execution_receipt": {
+              "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/sources/code/Preparation_TimingRepair_v2/execution_receipt.json",
+              "sha256": "e351e246438f91078f8c700ee9e526f50024bffe94bd9b08454132e3bc695d01"
+            },
+            "python_executable": "/home/wanglz/miniconda3/envs/phycoflow_env/bin/python",
+            "python_version": "3.10.19 (main, Oct 21 2025, 16:43:05) [GCC 11.2.0]",
+            "runtime_device": "cuda:0",
+            "torch_version": "2.5.1+cu121"
+          },
+          {
+            "code_root": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/sources/code/Preparation_TimingRepair_v2",
+            "cublas_workspace_config": ":4096:8",
+            "cuda_runtime_version": "12.1",
+            "cuda_visible_devices": "0",
+            "cudnn_benchmark": false,
+            "cudnn_deterministic": true,
+            "deterministic_algorithms": true,
+            "deterministic_warn_only": false,
+            "execution_receipt": {
+              "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/sources/code/Preparation_TimingRepair_v2/execution_receipt.json",
+              "sha256": "e351e246438f91078f8c700ee9e526f50024bffe94bd9b08454132e3bc695d01"
+            },
+            "python_executable": "/home/wanglz/miniconda3/envs/phycoflow_env/bin/python",
+            "python_version": "3.10.19 (main, Oct 21 2025, 16:43:05) [GCC 11.2.0]",
+            "runtime_device": "cuda:0",
+            "torch_version": "2.5.1+cu121"
+          }
+        ],
+        "history_evidence": [
+          {
+            "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_02_joint_selected_family_field/20261130T021035Z_63cdb4e8/logs/history.jsonl",
+            "sha256": "b245a90081f7263bb8fd391eb310b357e38b3fc72856149736bd5670ba4e2f0a"
+          },
+          {
+            "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_03_joint_selected_family_field/20261130T021212Z_751c601e/logs/history.jsonl",
+            "sha256": "e26ab223070332fd55a2b6f7729ab86a7f6f73a1a1ec9bda26cf9e86d20444ed"
+          }
+        ],
+        "peak_scope": "Allocator peak reset after isolated preparation and before the restored full-epoch worker; current allocation/reservation at reset remains included.",
+        "recorded_per_action_mean_seconds": {
+          "data_wait_seconds": [
+            0.07696075011820842,
+            0.07576296967454255
+          ],
+          "update_seconds": [
+            6.657409215074343,
+            6.645630641685178
+          ]
+        },
+        "reserved_peak_bytes": [
+          45153779712,
+          45153779712
+        ],
+        "runs": [
+          "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_02_joint_selected_family_field/20261130T021035Z_63cdb4e8",
+          "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/qualification/Round11_JointVJP_BalancedTiming_v2_Epoch_03_joint_selected_family_field/20261130T021212Z_751c601e"
+        ]
+      }
+    }
+  }
+}

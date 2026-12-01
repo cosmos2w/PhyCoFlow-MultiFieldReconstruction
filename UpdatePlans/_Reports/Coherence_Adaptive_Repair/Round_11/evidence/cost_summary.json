@@ -1,0 +1,1127 @@
+{
+  "active_lease_count": 0,
+  "by_device": {
+    "GPU-233fcd85-5c6a-6212-3f44-655252afec70": {
+      "closed_lease_count": 13,
+      "completion_receipts": [
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/85390c289aa742adac9a5966582122ba.json",
+          "sha256": "eb22b2acdeacfdaafb038308e53a50e90d7d90c1bf05a911341a5bd2fddeef0c"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/282780090f894ff587bbf15847c83c7f.json",
+          "sha256": "2ed863bb0418ff66ef814b9284084cd63e668227a7840964de101d7f0bfba30e"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/066296baa548412791a7c2a4fd0784cc.json",
+          "sha256": "0c1f89824ccc4a630eb6de776814e0c2309da157c147d490b6f2bb7c0e8db787"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/55149daf5d83470aa4ad201dae53a29d.json",
+          "sha256": "7fad59e773851e2041ab96f186ab35c971b17eed99b048a36c9438ef177ac9f2"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/fc374324e77040749e6d3a2d430d35e2.json",
+          "sha256": "591407c6e27ed9e6574b8b5ac3900bff6b16cb21db65cf8d507b4ea2c17dcb1a"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/d2dcea9491f4414eb81c07434ce2bd77.json",
+          "sha256": "497da427d05f6b6a6cd2a315df80ed1c3b998a702c5c4094e1c8efbba95ec7e3"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/db8aba50ab494c1b8e047879d9241387.json",
+          "sha256": "b6b35137cc9db8eb35a1cf4027fc5be78b82a10b00551096949cf85c26e595a0"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/10647cd73ba84e1e809d0dfc3ecde031.json",
+          "sha256": "0212c4c980d6e17b23b9b11c29d57a0513ab50de1bc4808b6ab697e13d864dd1"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/8582164d7911470987523f90f8883d7e.json",
+          "sha256": "f4836b49299eaa90f567a939336b16acbc0ac9e11907d1b4396e543f271dd82d"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/ecea1cfafb3a49659360ab915ff9c8c9.json",
+          "sha256": "d07a133698618919156fc5c994bb60f92fd33a299825a1aad330bd240448a881"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/c53aaa9753324a949aff1dace7ee9a1a.json",
+          "sha256": "477014883236c4cc0c56deb7c12baa085c29819bb10746b28e497e1772b2d38c"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/64970d44d6de40d7b9ef500aecbb975c.json",
+          "sha256": "8143b17437acb7d1b66d56a55ed6015a066d648d60d14fefb0091b606b572ffe"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/5b2be055227a4b55a3f5e7656d33994a.json",
+          "sha256": "5b4410027789f28def9bc144e821d6f725debebc6c28c8c66c32f03a4578c942"
+        }
+      ],
+      "device_metadata": [
+        {
+          "index": "0",
+          "name": "NVIDIA RTX 6000 Ada Generation",
+          "uuid": "GPU-233fcd85-5c6a-6212-3f44-655252afec70"
+        }
+      ],
+      "gpu_uuid": "GPU-233fcd85-5c6a-6212-3f44-655252afec70",
+      "lease_tokens": [
+        "85390c289aa742adac9a5966582122ba",
+        "282780090f894ff587bbf15847c83c7f",
+        "066296baa548412791a7c2a4fd0784cc",
+        "55149daf5d83470aa4ad201dae53a29d",
+        "fc374324e77040749e6d3a2d430d35e2",
+        "d2dcea9491f4414eb81c07434ce2bd77",
+        "db8aba50ab494c1b8e047879d9241387",
+        "10647cd73ba84e1e809d0dfc3ecde031",
+        "8582164d7911470987523f90f8883d7e",
+        "ecea1cfafb3a49659360ab915ff9c8c9",
+        "c53aaa9753324a949aff1dace7ee9a1a",
+        "64970d44d6de40d7b9ef500aecbb975c",
+        "5b2be055227a4b55a3f5e7656d33994a"
+      ],
+      "missing_occupation_clocks": 0,
+      "occupied_gpu_hours": 7.41254520714283,
+      "occupied_gpu_seconds": 26685.162745714188,
+      "occupied_gpu_seconds_known": 26685.162745714188
+    },
+    "GPU-3ceda40c-fd5c-4b88-6c47-b3301711571e": {
+      "closed_lease_count": 13,
+      "completion_receipts": [
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/8b9395a7861f4506bfd7d72f614082ff.json",
+          "sha256": "abd2d61392968f92727a79ec5f18a5fdad3ffce90fa55cf9fa822f427d3dac0e"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/cbca5347f7c947e997657148a1ab7be3.json",
+          "sha256": "66763cf026a87ad205f51190b791d2db99f907f8b7301a07e6cc8afaf86b090e"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/d3f2d9e9b92b4ec18d7b267edbd8ec01.json",
+          "sha256": "a58d2b2df15b966792f64dffdce89475e79ae6b5e8118620e22c619cfe958a82"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/3760cef126094cabb7f4598b306d86bd.json",
+          "sha256": "412744de7d03f57beb7d7919e487c75f6948714947033ef33dac3070c0c4fc1b"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/b20c7826967f4401bce13d6cef13a91a.json",
+          "sha256": "6d27ddeaa3d6f00f614d9593060311f2cdc3a3ce5be43318a8ed6d335694be58"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/187842375340495fa80edc1504fa7120.json",
+          "sha256": "adec3b97a69d3d45ccf02201fbc0e98f9d6e411a8016014c6179c63f3b2eadd7"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/6fb2d3f928e04a7f9c270b765718530c.json",
+          "sha256": "9d46ee2eb09b50b502e407d4e66034cf7933e0750b28701dc6f65225899de65e"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/bd5781e9e14b4685ad2242d02410b5b0.json",
+          "sha256": "76700847ae05425549d42722bbdce2cb346e41be39c4062afa0805fe7142b4b5"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/ee5f930351a146108475023a13429eb9.json",
+          "sha256": "51febc104a356b4d0794c3d32c45967b177a14ce61e40688e9459736535bce53"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/5b2aac718a1548baa5ba31aa5c353f51.json",
+          "sha256": "108020c17c33015d4f65606f182ef7745d62fed5c92c92ee829694dbdb68cee1"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/18fa6b21ebbb413d9c38875874dc2367.json",
+          "sha256": "6967389d8150afa3d64c03a48da4bf70db72f0fd8050b4341bb2bc5f7c68ff4c"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/5d859b724cdc4828a1caa334a9f439e0.json",
+          "sha256": "23c1736ef110cded6014120e47941773753a1136ee03798f4a927a0976d3e5d9"
+        },
+        {
+          "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/7222bf51f8a347c0aaffe4df04df29f9.json",
+          "sha256": "bca90d2177ce292a5841c87fe28656eb71f710b4b6cbb2f2061362a05219c32e"
+        }
+      ],
+      "device_metadata": [
+        {
+          "index": "1",
+          "name": "NVIDIA RTX 6000 Ada Generation",
+          "uuid": "GPU-3ceda40c-fd5c-4b88-6c47-b3301711571e"
+        }
+      ],
+      "gpu_uuid": "GPU-3ceda40c-fd5c-4b88-6c47-b3301711571e",
+      "lease_tokens": [
+        "8b9395a7861f4506bfd7d72f614082ff",
+        "cbca5347f7c947e997657148a1ab7be3",
+        "d3f2d9e9b92b4ec18d7b267edbd8ec01",
+        "3760cef126094cabb7f4598b306d86bd",
+        "b20c7826967f4401bce13d6cef13a91a",
+        "187842375340495fa80edc1504fa7120",
+        "6fb2d3f928e04a7f9c270b765718530c",
+        "bd5781e9e14b4685ad2242d02410b5b0",
+        "ee5f930351a146108475023a13429eb9",
+        "5b2aac718a1548baa5ba31aa5c353f51",
+        "18fa6b21ebbb413d9c38875874dc2367",
+        "5d859b724cdc4828a1caa334a9f439e0",
+        "7222bf51f8a347c0aaffe4df04df29f9"
+      ],
+      "missing_occupation_clocks": 0,
+      "occupied_gpu_hours": 23.95875046054522,
+      "occupied_gpu_seconds": 86251.5016579628,
+      "occupied_gpu_seconds_known": 86251.5016579628
+    }
+  },
+  "by_phase_seconds": {
+    "assessment": 1208.7338054180145,
+    "learning": 109634.47152256966,
+    "preparation": 2093.459075689316
+  },
+  "cap_gpu_hours": 48,
+  "closed_lease_count": 26,
+  "cpu_cost_notes": [
+    "Closed lease process-tree CPU includes enclosed stages exactly once; CPU is not added to GPU occupation.",
+    "R11 wrappers own lease scope; missing wrapper clocks may use their existing legacy receipt clocks.",
+    "Explicit process-tree covers and lease tokens suppress nested CPU timers. Unknown scopes stay outside the known total.",
+    "Inherited SOURCE cache creation, SOURCE pretraining and historical campaign work are excluded; unrecorded failures and untimed wrapper/report overhead remain unknown."
+  ],
+  "cpu_gpu_enclosed_seconds_known": 164940.659557,
+  "cpu_missing_receipts": 0,
+  "cpu_only_seconds_known": 2568.3555120170045,
+  "cpu_process_seconds_known": 167509.015069017,
+  "cpu_queue_tail_scope": "Only the explicit terminal pipeline tail; initial300 sequence tails are separate and never substituted.",
+  "cpu_queue_tail_seconds": 620.1776342391968,
+  "cpu_timings": [
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 19.447677999999996,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "85390c289aa742adac9a5966582122ba",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/85390c289aa742adac9a5966582122ba.json",
+        "sha256": "eb22b2acdeacfdaafb038308e53a50e90d7d90c1bf05a911341a5bd2fddeef0c"
+      },
+      "scope": "gpu_enclosed",
+      "status": "failed_or_paused",
+      "wall_seconds": 11.057800769805908
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 97.717789,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "282780090f894ff587bbf15847c83c7f",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/282780090f894ff587bbf15847c83c7f.json",
+        "sha256": "2ed863bb0418ff66ef814b9284084cd63e668227a7840964de101d7f0bfba30e"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 66.12051773071289
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 720.3035839999999,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "066296baa548412791a7c2a4fd0784cc",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/066296baa548412791a7c2a4fd0784cc.json",
+        "sha256": "0c1f89824ccc4a630eb6de776814e0c2309da157c147d490b6f2bb7c0e8db787"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 450.51727628707886
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 167.09358799999998,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "55149daf5d83470aa4ad201dae53a29d",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/55149daf5d83470aa4ad201dae53a29d.json",
+        "sha256": "7fad59e773851e2041ab96f186ab35c971b17eed99b048a36c9438ef177ac9f2"
+      },
+      "scope": "gpu_enclosed",
+      "status": "failed_or_paused",
+      "wall_seconds": 101.15695238113403
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 630.184231,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "fc374324e77040749e6d3a2d430d35e2",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/fc374324e77040749e6d3a2d430d35e2.json",
+        "sha256": "591407c6e27ed9e6574b8b5ac3900bff6b16cb21db65cf8d507b4ea2c17dcb1a"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 393.44961190223694
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 1305.7819020000002,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "d2dcea9491f4414eb81c07434ce2bd77",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/d2dcea9491f4414eb81c07434ce2bd77.json",
+        "sha256": "497da427d05f6b6a6cd2a315df80ed1c3b998a702c5c4094e1c8efbba95ec7e3"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 1071.1569166183472
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 5941.235803,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "db8aba50ab494c1b8e047879d9241387",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/db8aba50ab494c1b8e047879d9241387.json",
+        "sha256": "b6b35137cc9db8eb35a1cf4027fc5be78b82a10b00551096949cf85c26e595a0"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 4058.2905628681183
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 120.20098399999999,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "10647cd73ba84e1e809d0dfc3ecde031",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/10647cd73ba84e1e809d0dfc3ecde031.json",
+        "sha256": "0212c4c980d6e17b23b9b11c29d57a0513ab50de1bc4808b6ab697e13d864dd1"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 65.10637927055359
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 5909.504528,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "8582164d7911470987523f90f8883d7e",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/8582164d7911470987523f90f8883d7e.json",
+        "sha256": "f4836b49299eaa90f567a939336b16acbc0ac9e11907d1b4396e543f271dd82d"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 4043.240709066391
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 120.5022,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "ecea1cfafb3a49659360ab915ff9c8c9",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/ecea1cfafb3a49659360ab915ff9c8c9.json",
+        "sha256": "d07a133698618919156fc5c994bb60f92fd33a299825a1aad330bd240448a881"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 66.10120487213135
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 147.298857,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "c53aaa9753324a949aff1dace7ee9a1a",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/c53aaa9753324a949aff1dace7ee9a1a.json",
+        "sha256": "477014883236c4cc0c56deb7c12baa085c29819bb10746b28e497e1772b2d38c"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 46.07624268531799
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 5910.042451,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "8b9395a7861f4506bfd7d72f614082ff",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/8b9395a7861f4506bfd7d72f614082ff.json",
+        "sha256": "abd2d61392968f92727a79ec5f18a5fdad3ffce90fa55cf9fa822f427d3dac0e"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 4070.219842195511
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 122.389875,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "cbca5347f7c947e997657148a1ab7be3",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/cbca5347f7c947e997657148a1ab7be3.json",
+        "sha256": "66763cf026a87ad205f51190b791d2db99f907f8b7301a07e6cc8afaf86b090e"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 66.11519241333008
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 5885.402286,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "d3f2d9e9b92b4ec18d7b267edbd8ec01",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/d3f2d9e9b92b4ec18d7b267edbd8ec01.json",
+        "sha256": "a58d2b2df15b966792f64dffdce89475e79ae6b5e8118620e22c619cfe958a82"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 4051.2042965888977
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 122.24855000000001,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "3760cef126094cabb7f4598b306d86bd",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/3760cef126094cabb7f4598b306d86bd.json",
+        "sha256": "412744de7d03f57beb7d7919e487c75f6948714947033ef33dac3070c0c4fc1b"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 66.1043312549591
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 159.70861,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "b20c7826967f4401bce13d6cef13a91a",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/b20c7826967f4401bce13d6cef13a91a.json",
+        "sha256": "6d27ddeaa3d6f00f614d9593060311f2cdc3a3ce5be43318a8ed6d335694be58"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 46.08410024642944
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 23609.760798,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "64970d44d6de40d7b9ef500aecbb975c",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/64970d44d6de40d7b9ef500aecbb975c.json",
+        "sha256": "8143b17437acb7d1b66d56a55ed6015a066d648d60d14fefb0091b606b572ffe"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 16266.809151649475
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 146.832005,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "5b2be055227a4b55a3f5e7656d33994a",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/5b2be055227a4b55a3f5e7656d33994a.json",
+        "sha256": "5b4410027789f28def9bc144e821d6f725debebc6c28c8c66c32f03a4578c942"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 46.07941961288452
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 23656.879844999996,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "187842375340495fa80edc1504fa7120",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/187842375340495fa80edc1504fa7120.json",
+        "sha256": "adec3b97a69d3d45ccf02201fbc0e98f9d6e411a8016014c6179c63f3b2eadd7"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 16237.945261716843
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 160.34703599999997,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "6fb2d3f928e04a7f9c270b765718530c",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/6fb2d3f928e04a7f9c270b765718530c.json",
+        "sha256": "9d46ee2eb09b50b502e407d4e66034cf7933e0750b28701dc6f65225899de65e"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 45.093361139297485
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 28789.673332,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "bd5781e9e14b4685ad2242d02410b5b0",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/bd5781e9e14b4685ad2242d02410b5b0.json",
+        "sha256": "76700847ae05425549d42722bbdce2cb346e41be39c4062afa0805fe7142b4b5"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 19410.621206760406
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 140.136405,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "ee5f930351a146108475023a13429eb9",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/ee5f930351a146108475023a13429eb9.json",
+        "sha256": "51febc104a356b4d0794c3d32c45967b177a14ce61e40688e9459736535bce53"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 46.081587076187134
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 352.758914,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "5b2aac718a1548baa5ba31aa5c353f51",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/5b2aac718a1548baa5ba31aa5c353f51.json",
+        "sha256": "108020c17c33015d4f65606f182ef7745d62fed5c92c92ee829694dbdb68cee1"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 329.40429425239563
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 60292.196548,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "18fa6b21ebbb413d9c38875874dc2367",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/18fa6b21ebbb413d9c38875874dc2367.json",
+        "sha256": "6967389d8150afa3d64c03a48da4bf70db72f0fd8050b4341bb2bc5f7c68ff4c"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 41496.140491724014
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 49.594033,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "5d859b724cdc4828a1caa334a9f439e0",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/5d859b724cdc4828a1caa334a9f439e0.json",
+        "sha256": "23c1736ef110cded6014120e47941773753a1136ee03798f4a927a0976d3e5d9"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 45.097119092941284
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 363.417725,
+      "included": true,
+      "kind": "gpu_lease_process_tree",
+      "lease_token": "7222bf51f8a347c0aaffe4df04df29f9",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/7222bf51f8a347c0aaffe4df04df29f9.json",
+        "sha256": "bca90d2177ce292a5841c87fe28656eb71f710b4b6cbb2f2061362a05219c32e"
+      },
+      "scope": "gpu_enclosed",
+      "status": "completed",
+      "wall_seconds": 341.3905735015869
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE05_BaseShape_Epoch100_Parallel_MemberMSE05_InitialComparison_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "57dd80c4e5850e6b862ae3a8e28b5e8b0d0079e9a6edd7c30656406b7d354670"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 114.950740103,
+      "included": true,
+      "kind": "validation_assessment",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE05_BaseShape_Epoch100_Parallel_MemberMSE05_InitialComparison_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "57dd80c4e5850e6b862ae3a8e28b5e8b0d0079e9a6edd7c30656406b7d354670"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 78.10210371017456
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE05_BaseShape_Epoch300_Parallel_MemberMSE05_InitialComparison_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "31a271d43fc9a01f0528041a910b1f8bc98ac043d8e986de2fc47dfc78139b68"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 117.938253826,
+      "included": true,
+      "kind": "validation_assessment",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE05_BaseShape_Epoch300_Parallel_MemberMSE05_InitialComparison_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "31a271d43fc9a01f0528041a910b1f8bc98ac043d8e986de2fc47dfc78139b68"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 78.9785668849945
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch100_Parallel_MemberMSE03_InitialComparison_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "898275b9f8f3b01d79fa4e2c31271469bb6cf64d1e040c598e951c57905e5a09"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 114.94034444900001,
+      "included": true,
+      "kind": "validation_assessment",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch100_Parallel_MemberMSE03_InitialComparison_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "898275b9f8f3b01d79fa4e2c31271469bb6cf64d1e040c598e951c57905e5a09"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 77.64739561080933
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch300_Parallel_MemberMSE03_InitialComparison_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "b5ff8d98a0cb44bab4f0f72cb0f9e9c8f0e6bd14835892411a5b87b2cd6f671b"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 111.412758802,
+      "included": true,
+      "kind": "validation_assessment",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch300_Parallel_MemberMSE03_InitialComparison_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "b5ff8d98a0cb44bab4f0f72cb0f9e9c8f0e6bd14835892411a5b87b2cd6f671b"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 75.48337697982788
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch500_Selected_Review300_Through500_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "905195386d1972581e0a95e487542bfa49fb2f88f7c8d996fe3f494d2e0be80c"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 117.69050161899999,
+      "included": true,
+      "kind": "validation_assessment",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch500_Selected_Review300_Through500_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "905195386d1972581e0a95e487542bfa49fb2f88f7c8d996fe3f494d2e0be80c"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 79.33618927001953
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Selected_Review500_Through1000_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "04d23bd44c7d25079c3d31e9dcd68fe9a5daea7c833aede2b910abdc467c6aaf"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 114.17831364,
+      "included": true,
+      "kind": "validation_assessment",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Selected_Review500_Through1000_v1_VALIDATION100/round11_assessment.json",
+        "sha256": "04d23bd44c7d25079c3d31e9dcd68fe9a5daea7c833aede2b910abdc467c6aaf"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 76.90424966812134
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE05_BaseShape_Epoch100_Parallel_MemberMSE05_InitialComparison_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "965d127ff1cd2bafffa7616764de0685619048fd9585113f3d200657eb184864"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 6.916132473000001,
+      "included": true,
+      "kind": "validation_tasks",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE05_BaseShape_Epoch100_Parallel_MemberMSE05_InitialComparison_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "965d127ff1cd2bafffa7616764de0685619048fd9585113f3d200657eb184864"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 3.6291303634643555
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE05_BaseShape_Epoch300_Parallel_MemberMSE05_InitialComparison_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "5892f205fc35410cc8774ac12efa180bcce7c145d640b41c03b48caf0fc060d1"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 6.723797127,
+      "included": true,
+      "kind": "validation_tasks",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE05_BaseShape_Epoch300_Parallel_MemberMSE05_InitialComparison_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "5892f205fc35410cc8774ac12efa180bcce7c145d640b41c03b48caf0fc060d1"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 3.5343680381774902
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch100_Parallel_MemberMSE03_InitialComparison_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "5ff6c35b1290195df35b63da029fab5221b212b9ebca330b3f976032baa1eaf3"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 6.970423336,
+      "included": true,
+      "kind": "validation_tasks",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch100_Parallel_MemberMSE03_InitialComparison_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "5ff6c35b1290195df35b63da029fab5221b212b9ebca330b3f976032baa1eaf3"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 3.6154041290283203
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch300_Parallel_MemberMSE03_InitialComparison_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "f1f5e6ec9ead5ed228d379d9d4cd0b9306c1a97810e0d2eebc6179d6051c4778"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 6.672953472,
+      "included": true,
+      "kind": "validation_tasks",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch300_Parallel_MemberMSE03_InitialComparison_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "f1f5e6ec9ead5ed228d379d9d4cd0b9306c1a97810e0d2eebc6179d6051c4778"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 3.5003042221069336
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch500_Selected_Review300_Through500_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "0cfb7487a55dfd7747fb7b8d3b12020a91aa9cfee33eba8b3ee4c0ba28ffb500"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 7.005981507,
+      "included": true,
+      "kind": "validation_tasks",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch500_Selected_Review300_Through500_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "0cfb7487a55dfd7747fb7b8d3b12020a91aa9cfee33eba8b3ee4c0ba28ffb500"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 3.591496706008911
+    },
+    {
+      "clock_source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Selected_Review500_Through1000_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "9132fc81d0c463a54f4e626bc21f7da943b1db18879545c51410324225f0f3f9"
+      },
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 6.698818236,
+      "included": true,
+      "kind": "validation_tasks",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Selected_Review500_Through1000_v1_VALIDATION100/round11_tasks.json",
+        "sha256": "9132fc81d0c463a54f4e626bc21f7da943b1db18879545c51410324225f0f3f9"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 3.538388967514038
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 784.14252472,
+      "included": true,
+      "kind": "transfer_core_and_summary",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/transfer_result.json",
+        "sha256": "9cfd9f49ceb68ab790d130bef46972d3950bf92e316969b89a95e14707db3541"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 551.8264191150665
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": true,
+      "cpu_seconds": 783.617020291,
+      "included": false,
+      "kind": "transfer_core",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/result/receipt.json",
+        "sha256": "dc7b6c3de235f0b9af0c19091d1d869eae86473d94fbc9a672e7555fb40c8435"
+      },
+      "scope": "unknown",
+      "status": "completed",
+      "wall_seconds": 551.3008906841278
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": true,
+      "cpu_seconds": 60.138745551,
+      "included": false,
+      "kind": "transfer_position",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/position_readout.json",
+        "sha256": "f623aa57a4eadf4ad9355f4b05ea6fead175143d4f072e119e43e1dfe3df31b1"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 31.406500929035246
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": true,
+      "cpu_seconds": 58.34032460099999,
+      "included": false,
+      "kind": "transfer_state",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/state_readout_timings/0bc05d4115a54f9388ebbb6e89e6bdc5.json",
+        "sha256": "68642e8570baf37ffedb5456a3219e8fc88cf4b62eec13efeb361aff90ba191b"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 29.19922254094854
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 19.060552,
+      "included": true,
+      "kind": "explicit_cpu_attempt",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/validation_readout.json",
+        "sha256": "1e4812809af21f45d0ac4b54001059f9b8d9930f7d8ef1b6c7e7d336ff06e909"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 18.96655583381653
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 10.594816,
+      "included": true,
+      "kind": "explicit_cpu_attempt",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/last_vs300_readout.json",
+        "sha256": "9d10b15be189331efb631371e1257550598451fb27711075f7d3a2e8a193df3b"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 10.485651016235352
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 3.6688730000000014,
+      "included": true,
+      "kind": "explicit_cpu_attempt",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/prepare.json",
+        "sha256": "8410860ad03dd4175041e4b357ed0f8e795183fe00cec628af29c5fb8b2037e7"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 3.55429744720459
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 121.92253688,
+      "included": true,
+      "kind": "explicit_cpu_attempt",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/CPU_Completion_v1/companion_timing.json",
+        "sha256": "8b7a9835fad6a3ed681fb3dc8470b14c1cd8947bce2c2b6569e4e9bcf86ba09e"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 63.72704458236694
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 3.2526029999999997,
+      "included": true,
+      "kind": "explicit_cpu_attempt",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review500_Closure_v1/prepare.json",
+        "sha256": "2543200eab452ceec0962c0aceabf38f2b3926fe58191583c2483bd76f8d6493"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 3.105753183364868
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 746.0631440000001,
+      "included": true,
+      "kind": "explicit_cpu_attempt",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review500_Closure_v1/score.json",
+        "sha256": "40e1f14a4dc215f8b042b8cb4387327171811171da3d2c125e17419aec4690e1"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 527.0696132183075
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 2.8300809999998133,
+      "included": true,
+      "kind": "explicit_cpu_attempt",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review500_Closure_v1/companions.json",
+        "sha256": "a2d741d3078e2d755e05d63770eec989c3197bf931219bea9d8979fd1ecbff1e"
+      },
+      "scope": "cpu_only",
+      "status": "failed",
+      "wall_seconds": 2.3206279277801514
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 135.106974199,
+      "included": true,
+      "kind": "explicit_cpu_attempt",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review500_Closure_v1/CPU_Recovery_v1/companion_recovery_timing.json",
+        "sha256": "ef80b724265148792ee2aaef458219f48652bc073a5e913a87452f419e328f7f"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 70.127769947052
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 3.164912999999842,
+      "included": true,
+      "kind": "explicit_cpu_attempt",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review300_Continuation_v1/Selected_Review300_Through500_v1/Progressive100_MemberMSE03_BaseShape_Epoch500_Selected_Review300_Through500_v1_prepare_1796077372319000425.json",
+        "sha256": "262dbd498b01f014fedf214a4959c03dd1f353001bfdb59fef61cb771418149b"
+      },
+      "scope": "cpu_only",
+      "status": "unknown",
+      "wall_seconds": 3.019336223602295
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 3.1329040000050554,
+      "included": true,
+      "kind": "explicit_cpu_attempt",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/RuntimePolicy_GPU1_20261130_v1/Selected_Review500_Through1000_v1/Progressive100_MemberMSE03_BaseShape_Epoch1000_Selected_Review500_Through1000_v1_prepare_1796127237193039430.json",
+        "sha256": "5f0999955007b0bb21939c64289b5f109d2153e7b4be2fdd114ead1e5657b209"
+      },
+      "scope": "cpu_only",
+      "status": "unknown",
+      "wall_seconds": 2.9838197231292725
+    },
+    {
+      "clock_source": null,
+      "covered_by_enclosing_timer": false,
+      "cpu_seconds": 3.316571628,
+      "included": true,
+      "kind": "explicit_cpu_attempt",
+      "lease_token": null,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Terminal1000_Closeout_v1/transfer_timing.json",
+        "sha256": "bdf4c802734341a75def09855a795e072e47b8cf04892625660425902fb89e6e"
+      },
+      "scope": "cpu_only",
+      "status": "completed",
+      "wall_seconds": 2.963906527031213
+    }
+  ],
+  "cpu_unknown_scope_seconds_known": 783.617020291,
+  "excluded_historical_costs": [],
+  "failed_cpu_seconds_known": 195.66916400000468,
+  "failed_or_paused_lease_seconds": 112.21475315093994,
+  "failed_preparation_seconds_known": 112.21475315093994,
+  "final_cpu_tail": {
+    "cpu_queue_tail_seconds": 620.1776342391968,
+    "receipt": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/CPU_Completion_v1/final_cpu_tail.json",
+      "sha256": "db80e6500a4cb54ba377adb21052ef85fd290ff335499294407ba5e3c8959463"
+    },
+    "terminal": {
+      "arm": "Progressive100_MemberMSE03_BaseShape",
+      "checkpoint": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/endpoint_checkpoint.pt",
+        "sha256": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+      },
+      "epoch": 1000
+    }
+  },
+  "gpu_occupation_definition": "Sum each closed lease once across all devices; simultaneous device durations add and are not elapsed campaign wall time. Adopted-stage references add no occupation.",
+  "initial_sequence_tails": [
+    {
+      "arm": "Progressive100_MemberMSE05_BaseShape",
+      "cpu_jobs": [
+        {
+          "end_unix": 1796014540.1612706,
+          "label": "Progressive100_MemberMSE05_BaseShape_Epoch100_Parallel_MemberMSE05_InitialComparison_v1",
+          "start_unix": 1796014455.5007243,
+          "status": "completed",
+          "wall_seconds": 84.66054654121399
+        },
+        {
+          "end_unix": 1796030859.2659204,
+          "label": "Progressive100_MemberMSE05_BaseShape_Epoch300_Parallel_MemberMSE05_InitialComparison_v1",
+          "start_unix": 1796030773.9148483,
+          "status": "completed",
+          "wall_seconds": 85.35107254981995
+        }
+      ],
+      "cpu_queue_tail_seconds": 85.35073828697205,
+      "end_unix": 1796030859.273228,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/sequences/Parallel_MemberMSE05_InitialComparison_v1/receipt.json",
+        "sha256": "59799c695c196bb1a3800ccd305d95fca54b0fe285fc8385e44f1f013a6991bc"
+      },
+      "runtime": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/runtime_gpu0.json",
+        "sha256": "60cb4b9d8f63ecd54c0615ee06447fda5267ed56cc50a6d621c9b4581fcb3b4e"
+      },
+      "schema": "car_round11_initial_arm_sequence_v1",
+      "status": "completed"
+    },
+    {
+      "arm": "Progressive100_MemberMSE03_BaseShape",
+      "cpu_jobs": [
+        {
+          "end_unix": 1796021598.859748,
+          "label": "Progressive100_MemberMSE03_BaseShape_Epoch100_Parallel_MemberMSE03_InitialComparison_v1",
+          "start_unix": 1796021514.6777623,
+          "status": "completed",
+          "wall_seconds": 84.18198609352112
+        },
+        {
+          "end_unix": 1796037885.1384144,
+          "label": "Progressive100_MemberMSE03_BaseShape_Epoch300_Parallel_MemberMSE03_InitialComparison_v1",
+          "start_unix": 1796037803.3213258,
+          "status": "completed",
+          "wall_seconds": 81.81708908081055
+        }
+      ],
+      "cpu_queue_tail_seconds": 81.81670570373535,
+      "end_unix": 1796037885.1441984,
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/sequences/Parallel_MemberMSE03_InitialComparison_v1/receipt.json",
+        "sha256": "bdfec339629530bfedfdbf7bfedf55fde90d336d80228a52e8c03ea55a44816a"
+      },
+      "runtime": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/runtime_gpu1.json",
+        "sha256": "b19427450ec0ffcca5410154940bc404d34c1797f2e2351edd6509075e431e95"
+      },
+      "schema": "car_round11_initial_arm_sequence_v1",
+      "status": "completed"
+    }
+  ],
+  "ledger": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Terminal1000_Closeout_v1/gpu_ledger_snapshot.json",
+    "sha256": "4c1775341d243a2abd3e5886b464b48db748ee8d66fb853a41fb7e6af878ecd2"
+  },
+  "ledger_source": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/gpu_ledger.json",
+    "sha256": "4c1775341d243a2abd3e5886b464b48db748ee8d66fb853a41fb7e6af878ecd2"
+  },
+  "missing_occupation_clocks": 0,
+  "occupied_gpu_hours": 31.371295667688052,
+  "occupied_gpu_seconds": 112936.66440367699,
+  "occupied_gpu_seconds_known": 112936.66440367699,
+  "phases_with_missing_clocks": [],
+  "schema": "car_round11_closed_cost_v1",
+  "scope": "Closed R11 recorded work only; known CPU totals are lower bounds where clocks are absent.",
+  "status": "closed",
+  "test_locked": true
+}
