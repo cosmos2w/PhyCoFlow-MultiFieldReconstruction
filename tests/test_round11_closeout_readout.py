@@ -166,6 +166,27 @@ def test_parallel_devices_sum_occupation_once_when_a_stage_is_adopted(tmp_path):
         closeout.closed_costs(campaign, ledger, sequences=sequences)
 
 
+def test_position_cache_accepts_only_the_qualified_shape_source_transition():
+    from copy import deepcopy
+    from phycoflow_reconstruction.coherence.families.topology.family import _pooled_source
+    from phycoflow_reconstruction.coherence.observer_compatibility import _ROUND10_SHAPE
+    current = {"panel": {"ids": [2, 7]}, "computation_sha256": {
+        "shape": _pooled_source()["source_sha256"]["shape_compute.py"], "position": "unchanged"}}
+    saved = deepcopy(current)
+    saved["computation_sha256"]["shape"] = _ROUND10_SHAPE
+    admitted, proof = closeout.inherited_position_binding(saved, current)
+    assert admitted == saved and proof["all_other_binding_fields_equal"]
+    assert proof["source_cache_rewritten"] is False
+    assert closeout.inherited_position_binding(current, current) == (current, None)
+    for path, value in (("shape", "unqualified"), ("position", "changed")):
+        damaged = deepcopy(saved); damaged["computation_sha256"][path] = value
+        with pytest.raises(ValueError, match="outside the qualified Shape transition"):
+            closeout.inherited_position_binding(damaged, current)
+    damaged = deepcopy(saved); damaged["panel"]["ids"] = [7, 2]
+    with pytest.raises(ValueError, match="outside the qualified Shape transition"):
+        closeout.inherited_position_binding(damaged, current)
+
+
 def test_missing_child_position_reuses_pinned_source_and_existing_numerical_helpers(tmp_path, monkeypatch):
     attempt, cache = tmp_path / "round11/assessment/terminal", tmp_path / "round10/cache/source"
     ids = ["train:2", "train:7"]

@@ -76,6 +76,27 @@ def terminal_validation(readout, *, arm, epoch, checkpoint):
     return matched[0]
 
 
+def inherited_position_binding(saved, current):
+    """Admit only the already qualified Shape source transition in old caches."""
+    if saved == current:
+        return saved, None
+    from phycoflow_reconstruction.coherence.families.topology.family import _pooled_source
+    from phycoflow_reconstruction.coherence.observer_compatibility import compatible_pooled_source
+    now = _pooled_source()
+    before = deepcopy(now)
+    old_shape = saved.get("computation_sha256", {}).get("shape")
+    before["source_sha256"]["shape_compute.py"] = old_shape
+    expected = deepcopy(current)
+    expected.setdefault("computation_sha256", {})["shape"] = old_shape
+    if (saved != expected
+            or current.get("computation_sha256", {}).get("shape") != now["source_sha256"]["shape_compute.py"]
+            or not compatible_pooled_source(before, now)):
+        raise ValueError("inherited SOURCE position binding differs outside the qualified Shape transition")
+    return saved, {"definition": "existing compatible_pooled_source exact pinned transition",
+        "saved_shape_sha256": old_shape, "current_shape_sha256": now["source_sha256"]["shape_compute.py"],
+        "all_other_binding_fields_equal": True, "source_cache_rewritten": False}
+
+
 def child_position(attempt, source_cache_ref):
     """Use unchanged R10 numerical helpers while reading its exact pinned cache.
 
@@ -113,7 +134,8 @@ def child_position(attempt, source_cache_ref):
     fit, shape, state, batches, queries, weights = position.load_frozen_observer(plan, spec, panel, source)
     binding = position.cache_binding(plan, spec, source, fit, batches, weights)
     cache = checked_ref(source_cache_ref).parent
-    manifest = position.open_source_cache(cache, binding, panel, shape)
+    inherited_binding, compatibility = inherited_position_binding(load(cache / "manifest.json")["binding"], binding)
+    manifest = position.open_source_cache(cache, inherited_binding, panel, shape)
     query, records, mapping = torch.as_tensor(panel["query_indices"], dtype=torch.long), [], None
     with torch.no_grad():
         for index, sid in enumerate(panel["sample_ids"]):
@@ -147,6 +169,7 @@ def child_position(attempt, source_cache_ref):
         "inputs": {"plan": ref(attempt / "plan.json"), "assessment": ref(assessment_path),
                    "source_cache": source_cache_ref, "position_fit": plan["position_fit"], "script": ref(Path(__file__))},
         "source_cache_created": False, "additional_inference": False, "additional_persistence_calls": 0,
+        "source_cache_binding_compatibility": compatibility,
         "test_locked": True, "cpu_inside_gpu_lease": False, "lease_token": None,
         "timing": {"wall_seconds": time.perf_counter() - began,
                    "cpu_seconds": time.process_time() - cpu, "threads": 2}})
