@@ -1,5 +1,7 @@
 # Round 12: final FFM continuation and deterministic portability
 
+**Execution amendment, 2 December 2026:** the completed Senseiver epoch-500 result was accepted within its stated scope. The user subsequently requested an additional full-state continuation to 2000, reviewed at 1000, while preserving that acceptance and ongoing FFM work. The [closing-continuation record](EXECUTION_EXTENSION_2000.md) gives the measured inclusive forecast, unchanged recipe, assessment scope and delegated monitoring schedule. The original planning text below remains dated context.
+
 Planning bundle reviewed against the 2 December 2026 terminal evidence. The initial checkout was `Coherence_Adaptive_Repair` at `baebb4c284946f1c6a6ff5c58f26543cb56602c9`, with pre-existing staged/unstaged R11 extension and publication changes. Their owner completed them as `323956f` during this task; they were preserved. This task creates a plan, not a training launch.
 
 **Preferred route:** the user selected exact-state FFM continuation from epoch 1500 to cumulative epoch 2000, adding 500 epochs, then explicitly allowed fresh SOURCE post-training if a better strategy warrants it. The workplan preserves this discretion and requires a concrete reason and full cost for changing routes. Pair the final FFM study with one genuine J1 Senseiver application of the same post-training method. Frontload necessary integration, targeted cleanup and affected functional tests, while retaining the qualified executor, source-specific TRAIN calibration, fresh parameter-space ConFIG and member-MSE PI.
