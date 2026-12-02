@@ -426,7 +426,8 @@ def ars_page(lane, endpoint, folder, pages):
             ax.set_yticks(range(len(chunk)), [x[0] for x in chunk])
             if col:
                 ax.tick_params(labelleft=False)
-            ax.invert_yaxis(); ax.set_xlabel('child minus own SOURCE (see caption for units)')
+            ax.invert_yaxis()
+        fig.supxlabel('Child minus own SOURCE (units in caption)', fontsize=9)
         fig.suptitle(f'{model} | VALIDATION epoch {epoch} | A/R/S with paired and ten-block intervals', fontsize=10)
         caption = ('Child minus own SOURCE; black dots are paired mean differences, blue intervals are paired-condition 95% and orange intervals are ten-block 95%. A/R/S means attraction, positive separation and fair score; S = A - R. State and complete Scale are divided by their frozen units; PH uses raw observer units and location uses its TRAIN unit. ' +
                    ('Complete expanded Scale is the primary Scale definition.' if page_no == 1 else 'Scale block A/R/S are shown in their saved raw block units divided by the frozen Scale unit; they are not separately weighted aggregate contributions.'))
