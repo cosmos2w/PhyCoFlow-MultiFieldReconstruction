@@ -1,5 +1,9 @@
 # Coherence Adaptive Repair plans
 
+## Current Round 12 planning
+
+The [Round 12 bundle](Round_12/README.md) retains the accepted epoch-1500 PH result and plans final FFM work plus a genuine J1 Senseiver application. The default is FFM1500→cumulative2000; the user's later clarification also permits fresh SOURCE post-training if a better strategy warrants it. The [workplan](Round_12/WORKPLAN.md) provides the mathematical contract, frontloaded code/testing work, optional strategy review, adequate learning horizons and a proposed new 48-GPU-hour envelope. A full fresh2000 route requires a concrete larger forecast, rather than silently adding another long run. GPUs0/1 are the latest runtime preference for this new plan, superseding the earlier GPU1-only restriction. No training is launched by this planning bundle, and no additional TEST is included. [Concise execution handoff](Round_12/EXECUTION_PROMPT.md).
+
 Use the [completed coherence-first assessment record](_bk/Round_11_Coherence_Assessment/EXECUTION_STATUS.md) and [revised report](../../_Reports/Coherence_Adaptive_Repair/Round_11_Extension1500/report.md) for Round 11. On 2 December 2026 the user clarified that coherence improvement is primary, field RMSE guards against large degradation, and a 5% pooled-member RMSE increase is acceptable. The separately authorized fixed-last-1500 TEST100 comparison is complete, without fitting or checkpoint selection. Original source identities and dated reading-copy revisions are recorded in the [source identity index](SOURCE_INDEX.md).
 
 ## Current Round 11 assessment amendment

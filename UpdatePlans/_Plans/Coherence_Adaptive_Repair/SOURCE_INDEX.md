@@ -1,5 +1,9 @@
 # Coherence Adaptive Repair: source identity index
 
+## Round 12 planning sources
+
+The current [Round 12 plan](Round_12/WORKPLAN.md), [review](Round_12/REVIEW_AND_DECISIONS.md) and three technical audits were authored against the initial `baebb4c` working tree and verified terminal publication `323956f`. The [compact starting evidence](Round_12/evidence/STARTING_EVIDENCE.json) records source identities, the later accepted epoch-1500 disposition, TRAIN/VALIDATION/TEST arithmetic, distinct training/reporting allowances and cost assumptions. The [planning checks](Round_12/evidence/PLANNING_CHECKS.md) distinguish planning verification from execution evidence. No historical plan, checkpoint, prediction bank or scientific capsule was changed. The user's current choice is a default1500→2000 continuation, with evidence-led fresh SOURCE post-training permitted, and GPUs0/1 for new work; the older1700/GPU1-only proposal below remains dated provenance.
+
 ## Current coherence-first assessment amendment, 2 December 2026
 
 The [completed assessment record](_bk/Round_11_Coherence_Assessment/EXECUTION_STATUS.md) and [archived workplan](_bk/Round_11_Coherence_Assessment/WORKPLAN.md) record the user's clarified priority: coherence improvement first, a 5% pooled-member RMSE guard, and one matched TEST100 assessment of SOURCE versus fixed last 1500 without fitting or checkpoint selection. The original 3%/5% MSE targets remain saved training constraints and dated diagnostics. Last 1500 gives useful PH gains on TRAIN/VALIDATION/TEST with all fields inside the accepted guard; held-out State/Scale and location/event costs remain. The main scientific disposition is `operations/CoherencePriority_TEST100_v1/Scientific_Disposition_v2.json`, SHA256 `3675b8bb81e2d75bb04865344d54ffbad2ed26522a38f98eb34cab5185d17ce7`. The old extension field-first disposition/report remains a superseded draft, not the current recommendation.
