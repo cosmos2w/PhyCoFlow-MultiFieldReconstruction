@@ -1,0 +1,28 @@
+{
+  "authorization": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/CoherencePriority_TEST100_v1/authorization.json",
+    "sha256": "427ed31be9d4ade6a9e2391fa46f89d4c8ea3b32c3ccfee09c363bbde2d7f167"
+  },
+  "cost": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/CoherencePriority_TEST100_v1/Cost_Closure_v1/cost.json",
+    "sha256": "d8c406c7ffe91bd01586188a7a6e321d2ece098ac96e770d695ef4d1ec53456f"
+  },
+  "cpu_inside_gpu_lease": false,
+  "cpu_seconds": 0.2997175299999999,
+  "end_unix": 1796196393.8001413,
+  "gpu_work": false,
+  "previous_cost": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Extension1500_LastPreferred_v1/cost.json",
+    "sha256": "3b100eb15ae04d1db68ca844929b90afa38921e4571d31d84560bb5129e5e32d"
+  },
+  "schema": "car_round11_test_cost_closure_v1",
+  "scope": "Cost bookkeeping only, excluded from model-evaluation CPU totals; no model/observer computation or scoring rerun.",
+  "source": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/CoherencePriority_TEST100_v1/Cost_Closure_v1/build_cost.py",
+    "sha256": "3c0967919e9b15c0e69bf3aff3273198b89b819eeb467dffa1482d6b7f2de307"
+  },
+  "start_unix": 1796196393.5004191,
+  "status": "completed",
+  "test_locked": false,
+  "wall_seconds": 0.29972219467163086
+}

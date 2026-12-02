@@ -198,13 +198,17 @@ def member_decisions(endpoint, field_companion, *, allowance):
     return rows, decisions
 
 
-def transfer_readout(campaign, validation_path, transfer_path, *, arm, epoch, cache_pins):
+def transfer_readout(campaign, validation_path, transfer_path, *, arm, epoch, cache_pins,
+                     extension_authorization=None):
+    campaign = Path(campaign).resolve(strict=True)
+    contract = learning.extension_contract(campaign, extension_authorization)
+    extended = contract is not None and arm == learning.extension.ARM and epoch == 1500
     if not Path(transfer_path).resolve(strict=True).is_relative_to(campaign / "assessment"):
         raise ValueError("terminal R11 transfer wrapper must belong to this campaign")
     wrapper = load(transfer_path)
     if (wrapper.get("schema") != "car_round11_transfer_result_v1" or wrapper.get("status") != "completed"
             or wrapper.get("test_locked") is not True or (wrapper.get("label"), wrapper.get("epoch")) != (arm, epoch)
-            or arm not in learning.ALLOWANCES or epoch not in (300, 500, 1000)):
+            or arm not in learning.ALLOWANCES or (epoch not in (300, 500, 1000) and not extended)):
         raise ValueError("one selected completed R11 terminal transfer required")
     legacy_path = checked_ref(wrapper["legacy_engine_result"])
     result = load(legacy_path)
@@ -215,8 +219,16 @@ def transfer_readout(campaign, validation_path, transfer_path, *, arm, epoch, ca
             or (plan.get("label"), plan.get("epoch")) != (arm, epoch)):
         raise ValueError("literal R11 terminal transfer plan differs")
     readout = load(validation_path)
+    if epoch > 1000:
+        training = load(checked_ref(plan["training_result"]))
+        authorization = learning.extension_endpoint(campaign, contract["authorization"], epoch=epoch,
+            training=training, checkpoint=plan["checkpoint"])
+        if (plan.get("extension_authorization") != authorization
+                or readout.get("inputs", {}).get("extension_authorization") != authorization):
+            raise ValueError("terminal transfer and VALIDATION must bind the same extension authorization")
     summary = terminal_validation(readout, arm=arm, epoch=epoch, checkpoint=plan["checkpoint"])
-    validation = learning.load_endpoint(checked_ref(summary["receipt"]))
+    validation = learning.load_endpoint(checked_ref(summary["receipt"]),
+        **({"extension_authorization": contract["authorization"]} if contract else {}))
     torch.set_num_threads(2)
     source_state = checked_ref(cache_pins["source_state"])
     if source_state != checked_ref(cache_pins["source_cache"]).parent / "state_ars_train800_v1.json":
@@ -236,13 +248,20 @@ def transfer_readout(campaign, validation_path, transfer_path, *, arm, epoch, ca
         terminal={"arm": arm, "epoch": epoch, "checkpoint": plan["checkpoint"]},
         validation_readout=ref(validation_path), inherited_cache=cache_pins,
         nomination="This is the selected recipe's actual terminal TRAIN800 assessment; the preferred nominee may be earlier.")
+    if contract:
+        out["extension_authorization"] = contract["authorization"]
     return out
 
 
 def closed_costs(campaign, ledger_path, *, assessments=(), tasks=(), transfers=(), sequences=(), cpu_receipts=(),
-                 final_cpu_tail=None, terminal=None):
+                 final_cpu_tail=None, terminal=None, extension_authorization=None):
     """Sum only recorded clocks, using enclosing process trees once."""
     campaign, ledger_path = Path(campaign).resolve(strict=True), Path(ledger_path).resolve(strict=True)
+    contract = learning.extension_contract(campaign, extension_authorization)
+    if terminal is not None and terminal.get("epoch", 0) > 1000:
+        if contract is None or (terminal.get("arm"), terminal["epoch"]) != (learning.extension.ARM, 1500):
+            raise ValueError("epoch-1500 closeout requires the selected03 extension authorization")
+        checked_ref(terminal["checkpoint"])
     ledger = load(ledger_path)
     if ledger.get("schema") != "car_gpu_ledger_v1" or ledger.get("active"):
         raise ValueError("closed R11 ledger required; ongoing work is not a closeout cost snapshot")
@@ -355,11 +374,14 @@ def closed_costs(campaign, ledger_path, *, assessments=(), tasks=(), transfers=(
         path = Path(final_cpu_tail).resolve(strict=True)
         value = load(path)
         endpoint = value.get("terminal", {})
+        extended = (contract is not None and (endpoint.get("arm"), endpoint.get("epoch"))
+                    == (learning.extension.ARM, 1500)
+                    and value.get("extension_authorization") == contract["authorization"])
         if (not path.is_relative_to(campaign) or value.get("schema") != "car_round11_final_cpu_tail_v1"
                 or value.get("status") != "completed" or value.get("test_locked") is not True
                 or value.get("cpu_inside_gpu_lease") is not False
                 or not number(value.get("cpu_queue_tail_seconds"))
-                or not endpoint.get("arm") or endpoint.get("epoch") not in (300, 500, 1000)
+                or not endpoint.get("arm") or (endpoint.get("epoch") not in (300, 500, 1000) and not extended)
                 or not isinstance(endpoint.get("checkpoint"), dict) or not endpoint["checkpoint"].get("sha256")
                 or (terminal is not None and ((endpoint["arm"], endpoint["epoch"]) != (terminal["arm"], terminal["epoch"])
                     or not legacy._same_ref(endpoint["checkpoint"], terminal["checkpoint"])))):
@@ -386,6 +408,7 @@ def closed_costs(campaign, ledger_path, *, assessments=(), tasks=(), transfers=(
     enclosed, separate = total("gpu_enclosed"), total("cpu_only")
     known_cpu = [value for value in (enclosed, separate) if value is not None]
     return {"schema": "car_round11_closed_cost_v1", "status": "closed", "test_locked": True,
+        **({"extension_authorization": contract["authorization"]} if contract else {}),
         "ledger": ref(ledger_path), "occupied_gpu_seconds": occupied,
         "occupied_gpu_hours": occupied / 3600 if occupied is not None else None, "cap_gpu_hours": 48,
         "occupied_gpu_seconds_known": sum(value for value in durations if number(value)),
@@ -422,7 +445,8 @@ def main():
     parser.add_argument("--validation-readout", type=Path, required=True)
     parser.add_argument("--transfer", type=Path, required=True)
     parser.add_argument("--terminal-arm", choices=tuple(learning.ALLOWANCES), required=True)
-    parser.add_argument("--terminal-epoch", choices=(300, 500, 1000), type=int, required=True)
+    parser.add_argument("--terminal-epoch", choices=(300, 500, 1000, 1500), type=int, required=True)
+    parser.add_argument("--extension-authorization", type=Path)
     parser.add_argument("--ledger", type=Path)
     parser.add_argument("--sequence", type=Path, action="append", default=[])
     parser.add_argument("--final-cpu-tail", type=Path,
@@ -456,7 +480,8 @@ def main():
         before = {path.resolve() for path in (attempt / "state_readout_timings").glob("*.json")}
         position_existed = (attempt / "position_readout.json").exists()
         transfer = transfer_readout(campaign, args.validation_readout, args.transfer,
-            arm=args.terminal_arm, epoch=args.terminal_epoch, cache_pins=pins)
+            arm=args.terminal_arm, epoch=args.terminal_epoch, cache_pins=pins,
+            extension_authorization=args.extension_authorization)
         atomic_json(output / "transfer.json", transfer)
         timing.update(status="completed", cpu_seconds=time.process_time() - cpu,
                       wall_seconds=time.perf_counter() - began, transfer=ref(output / "transfer.json"))
@@ -472,7 +497,8 @@ def main():
             tasks=[checked_ref(row["tasks"]["receipt"]) for row in endpoints if row["tasks"].get("status") == "completed"],
             transfers=[args.transfer], sequences=args.sequence,
             cpu_receipts=[*args.cpu_receipt, output / "transfer_timing.json"],
-            final_cpu_tail=args.final_cpu_tail, terminal=transfer["terminal"])
+            final_cpu_tail=args.final_cpu_tail, terminal=transfer["terminal"],
+            extension_authorization=args.extension_authorization)
         cost["ledger_source"] = {"path": str(ledger_path), "sha256": hashlib.sha256(raw_ledger).hexdigest()}
         atomic_json(output / "cost.json", cost)
         atomic_json(output / "receipt.json", {"schema": "car_round11_closeout_readout_v1", "status": "completed",

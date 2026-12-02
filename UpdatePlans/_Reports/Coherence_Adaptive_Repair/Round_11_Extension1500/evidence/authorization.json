@@ -1,0 +1,85 @@
+{
+  "code_receipt": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/sources/code/Qualified_InitialComparison_v1/execution_receipt.json",
+    "sha256": "c2a27762ca12862806d0f01f91cb317643a405aad37650e7298cdac30bd6e6a9"
+  },
+  "evidence": [
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/WORKPLAN_Approved_v1.md",
+      "sha256": "e209718b4fb6b7a9df9b8f59fdc05feb320b63b35e9b797b5becc645b790cc1a"
+    },
+    {
+      "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_11/report.md",
+      "sha256": "a3294ec004431bd6f29726fcc34f9097829682d20631c94d3b7b8cd610a6626d"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/preflight.json",
+      "sha256": "70eec2d4ada426b6b113fcf03f3652a6392a4c30e93965b64505de5cf07cebc2"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_Preparation_v1/CPU_Qualification_v1/receipt.json",
+      "sha256": "9ba16b408aeb9f5d73ffbade6caaf62b94efdf749cd105c308511c171776c906"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_Preparation_v1/CPU_Admission_v2/receipt.json",
+      "sha256": "d42caf935debe7c6347bd04ce4cb92907a39f07267cdf938cd650cbe2d6d4396"
+    }
+  ],
+  "extension_matrix": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/configs/Extension1500_v1_run_matrix.json",
+    "sha256": "d9310d568d713309e35e819ed123cc72e5221d56f55a846280dd4e87817762b3"
+  },
+  "operational_code": {
+    "assess_car_round11_extension.py": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/code/assess_car_round11_extension.py",
+      "sha256": "7f31b54a7513dcd86a40e43506ffa8212a5ce82ed4d0e1b5cb855ff742ad7e34"
+    },
+    "car_round11_extension.py": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/code/car_round11_extension.py",
+      "sha256": "674102accdb5c2cd715dae743b48efc52eac95518f3700593c66f6c28700d224"
+    },
+    "run_car_round11_extension.py": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/code/run_car_round11_extension.py",
+      "sha256": "51c54ec0c312f60092ec197c6c7efd3293522b038fa9b8d5a3263f66c46b5117"
+    },
+    "sequence_car_round11_extension.py": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/code/sequence_car_round11_extension.py",
+      "sha256": "ccb43e1a62398c0472cdefebba6eca498a4b9aa30653234ec62871f55cfc2270"
+    }
+  },
+  "operational_root": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/code",
+  "original_matrix": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/configs/run_matrix.json",
+    "sha256": "646c8d24f6aed8bf2becc52e9590917605dba3025d0c7a13fd12abac0aeb29c8"
+  },
+  "reason": "User explicitly authorized the single exact last@1000 continuation to1500, with unchanged1250/1500 validation and terminalTRAIN transfer, GPU1 only and inclusive48GPUh.",
+  "reservations_seconds": {
+    "learning_each": 27000,
+    "terminal_train": 900,
+    "validation_each": 300
+  },
+  "review_epoch": 1250,
+  "run_dir": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e",
+  "saved_config": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/resolved_config.yaml",
+    "sha256": "52abd5595270b17763886fd5fe3a55c5932ea625e0f79d769c225b79d549c422"
+  },
+  "schema": "car_round11_extension1500_authorization_v1",
+  "selected_arm": "Progressive100_MemberMSE03_BaseShape",
+  "selected_continuation": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/selected_continuation.json",
+    "sha256": "9b650b2960378a21a39245dfd666d76db6f4950053a9608604dc5894b710c9e5"
+  },
+  "start_checkpoint": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/checkpoints/round11_epoch_1000_rolling.pt",
+    "sha256": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+  },
+  "start_epoch": 1000,
+  "status": "authorized",
+  "test_locked": true,
+  "through_epoch": 1500,
+  "training_result": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/RuntimePolicy_GPU1_20261130_v1/Selected_Review500_Through1000_v1/Progressive100_MemberMSE03_BaseShape_Epoch1000_Selected_Review500_Through1000_v1_training.json",
+    "sha256": "e013ce7bc1c99bb83004b3e93c0665dc6e10fb627bd7b73b09ee2668236ac220"
+  }
+}

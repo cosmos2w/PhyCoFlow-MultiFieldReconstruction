@@ -1,6 +1,6 @@
 # Round 11: authorized exact-state continuation to epoch 1500
 
-The user authorized this bounded extension on 1 December 2026. Continue `Progressive100_MemberMSE03_BaseShape` from its exact last checkpoint at epoch 1000 through epoch 1500. Assess 1250 and 1500, complete terminal TRAIN transfer, and decide whether the additional learning earns a better field/coherence tradeoff. The new ceiling is 1500; no learning beyond it is authorized. This supersedes the previous 1000 ceiling for this selected trajectory only. Preserve the completed [Round 11 report](../../../_Reports/Coherence_Adaptive_Repair/Round_11/report.md), [archived workplan](../_bk/Round_11/WORKPLAN.md) and [execution record](../_bk/Round_11/EXECUTION_COMMANDS.md) as historical evidence.
+The user authorized this bounded extension on 1 December 2026. Continue `Progressive100_MemberMSE03_BaseShape` from its exact last checkpoint at epoch 1000 through epoch 1500. Assess 1250 and 1500, complete terminal TRAIN transfer, and decide whether the additional learning earns a better field/coherence tradeoff. The new ceiling is 1500; no learning beyond it is authorized. This supersedes the previous 1000 ceiling for this selected trajectory only. Preserve the completed [Round 11 report](../../../../_Reports/Coherence_Adaptive_Repair/Round_11/report.md), [archived workplan](../Round_11/WORKPLAN.md) and [execution record](../Round_11/EXECUTION_COMMANDS.md) as historical evidence.
 
 ## Exact start and unchanged science
 
@@ -43,7 +43,7 @@ The measured total forecast is approximately 43.02 GPU-hours; the 95-second fore
 
 ## Action ownership and delivery
 
-Follow the [AGENTS monitoring policy](../../../../AGENTS.md#mandatory-run-monitoring-policy). Sol max implements the operational support and reviews affected recovery tests; main reviews the math, plan and launch. `Round11_Luna_RunMonitor` uses `gpt-6-luna` with low reasoning and event-based completion/failure monitoring, with sparse absolute fallback observations set at launch. No per-epoch conversational probes or repeated primary polling are permitted. Ten-epoch plotting remains automatic scientific recording.
+Follow the [AGENTS monitoring policy](../../../../../AGENTS.md#mandatory-run-monitoring-policy). Sol max implements the operational support and reviews affected recovery tests; main reviews the math, plan and launch. `Round11_Luna_RunMonitor` uses `gpt-6-luna` with low reasoning and event-based completion/failure monitoring, with sparse absolute fallback observations set at launch. No per-epoch conversational probes or repeated primary polling are permitted. Ten-epoch plotting remains automatic scientific recording.
 
 Use immediate process/event notification at 1250 and terminal completion/failure to activate `/root/round11_campaign_harness` through `collaboration.followup_task` and notify main. The already authorized 1250-to-1500 continuation must not depend on a fresh user prompt or a metric gate. The Sol action owner completes endpoint assessments, activates the mathematical/report reviewer, and delivers the verified results. Failure activation owns diagnosis and state preservation; it never authorizes another device or an epoch beyond 1500.
 

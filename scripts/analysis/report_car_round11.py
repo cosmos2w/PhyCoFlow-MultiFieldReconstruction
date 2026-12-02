@@ -34,6 +34,7 @@ from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json
 from scripts.analysis import car_round9_learning_readout as history_engine
 from scripts.analysis import report_car_round9 as prior
 from scripts.analysis import report_car_round10 as legacy
+from scripts.analysis import car_round11_learning_readout as learning
 from scripts.analysis.car_round8_cached_summary import checked_ref, ref
 from scripts.analysis.car_round8_learning_summary import family_arrays
 from scripts.posttraining.assess_car_round2_checkpoints import matched_rows
@@ -111,6 +112,96 @@ def _checkpoint(row):
     raise ValueError("each displayed endpoint must bind its literal checkpoint")
 
 
+def report_horizon(data, inputs, endpoints):
+    """Keep the original report envelope unless its explicit amendment is bound."""
+    contract = learning.extension_contract(inputs["campaign"], inputs.get("extension_authorization"))
+    terminal, preferred = (inputs["decisions"][name] for name in ("terminal", "preferred"))
+    if contract is None:
+        if data.get("inputs", {}).get("extension_authorization") is not None:
+            raise ValueError("extension learning evidence requires explicit report authorization")
+        if (terminal["arm"] not in RECIPES or terminal["epoch"] not in (300, 500, 1000)
+                or (terminal["arm"], terminal["epoch"]) not in endpoints):
+            raise ValueError("selected recipe's actual assessed terminal age through1000 required")
+        if not 0 < preferred["epoch"] <= 1000:
+            raise ValueError("nominate one literal already-assessed checkpoint through1000")
+    else:
+        authorization = contract["authorization"]
+        if data.get("inputs", {}).get("extension_authorization") != authorization:
+            raise ValueError("report and learning readout extension authorizations differ")
+        if (terminal["arm"], terminal["epoch"]) != (learning.extension.ARM, 1500):
+            raise ValueError("the extension report requires the actual selected03 terminal epoch1500")
+        if preferred["arm"] != learning.extension.ARM or preferred["epoch"] not in (300, 500, 1000, 1250, 1500):
+            raise ValueError("extension nomination must use a selected03 assessed age300/500/1000/1250/1500")
+        for age in learning.extension.AGES:
+            row = endpoints.get((learning.extension.ARM, age))
+            if row is None or row.get("extension_authorization") != authorization:
+                raise ValueError("the completed extension report needs both matched1250/1500 endpoints")
+            learning.extension_endpoint(inputs["campaign"], authorization, epoch=age,
+                training=bound(row["training_result"]), checkpoint=_checkpoint(row))
+    return contract
+
+
+def coherence_scope(inputs):
+    """Open only the separately authorized fixed-terminal TEST report branch."""
+    authorization, test_ref = inputs.get("coherence_authorization"), inputs.get("test")
+    if authorization is None and test_ref is None:
+        return None
+    if authorization is None or test_ref is None:
+        raise ValueError("coherence-first reporting needs explicit authorization and completed TEST evidence")
+    amendment, test = bound(authorization), bound(test_ref)
+    scope = amendment.get("scope", {})
+    if (amendment.get("schema") != "car_round11_test100_authorization_v1"
+            or amendment.get("status") != "authorized"
+            or amendment.get("member_rmse_ratio_limit") != 1.05
+            or any(scope.get(key) != value for key, value in dict(split="test", count=100,
+                members=4, sensor_count=256, supports=["native", "selected"],
+                use_for_checkpoint_selection=False, learning_authorized=False).items())):
+        raise ValueError("the explicit fixed-last TEST100 and 5% pooled-member-RMSE amendment is required")
+    terminal, displayed = (inputs["decisions"][key] for key in ("terminal", "preferred"))
+    fixed = test.get("fixed_endpoint", {})
+    if (terminal.get("arm") != learning.extension.ARM or terminal.get("epoch") != 1500
+            or (displayed.get("arm"), displayed.get("epoch")) != (terminal["arm"], terminal["epoch"])
+            or (fixed.get("arm"), fixed.get("epoch")) != (terminal["arm"], terminal["epoch"])
+            or fixed.get("checkpoint") != amendment.get("checkpoint")
+            or fixed.get("checkpoint", {}).get("sha256") != displayed.get("checkpoint", {}).get("sha256")):
+        raise ValueError("TEST reports the fixed actual last at 1500; it does not select an earlier checkpoint")
+    ids = test.get("sample_ids", [])
+    if (test.get("schema") != "car_round11_fixed_test_readout_v1" or test.get("status") != "completed"
+            or test.get("authorization") != authorization or test.get("split") != "test"
+            or test.get("test_locked") is not False or test.get("checkpoint_selection") is not False
+            or test.get("learning_authorized") is not False or test.get("members") != 4
+            or len(ids) != 100 or len(set(ids)) != 100
+            or test.get("member_rmse_point_limit") != 1.05):
+        raise ValueError("completed, truthful fixed-terminal TEST100/J4 evidence is required")
+    panel = bound(test["panel"])
+    if (panel.get("split") != "test" or panel.get("sample_ids") != ids
+            or panel.get("population") != 1000 or panel.get("sample_indices") != list(range(100))
+            or panel.get("sensor_count") != 256 or panel.get("members", {}).get("ffm") != 4):
+        raise ValueError("the actual first-in-order TEST100/J4/T256 panel is required")
+    return dict(authorization=authorization, test=test)
+
+
+def field_costs(field):
+    """Pooled roots of pooled MSE; member and ensemble-mean costs stay separate."""
+    source = field["source"] if "source" in field else field["SOURCE"]
+    candidate = field["candidate"]
+    result = {}
+    for name in ("member", "ensemble_mean"):
+        mse = float(candidate[name+"_mse"]) / float(source[name+"_mse"])
+        result[name+"_mse_ratio"] = mse
+        result[name+"_rmse_ratio"] = math.sqrt(mse)
+    result["member_rmse_guard_pass"] = result["member_mse_ratio"] <= 1.05**2
+    return result
+
+
+def proposal_horizon(proposal, *, coherence_first=False):
+    if proposal["recommendation"] not in ("propose_continuation", "recommend_no_further_run"):
+        raise ValueError("formal proposal needs an explicit continuation or no-further-run recommendation")
+    endpoint = 1700 if coherence_first else 2000
+    if proposal["recommendation"] == "propose_continuation" and proposal["requested_endpoint_epoch"] != endpoint:
+        raise ValueError(f"this bounded proposal may request {endpoint}; it never authorizes a launch")
+
+
 def validate_final(data, inputs):
     if (data.get("schema") != "car_round11_learning_readout_v1" or data.get("status") != "completed"
             or not data.get("required_metrics_complete")
@@ -131,20 +222,18 @@ def validate_final(data, inputs):
     if decisions["executor"]["selected"] not in ("factored", "joint_selected_family_field"):
         raise ValueError("executor disposition must name the retained implementation")
     terminal, preferred = decisions["terminal"], decisions["preferred"]
-    if (terminal["arm"] not in RECIPES or terminal["epoch"] not in (300, 500, 1000)
-            or (terminal["arm"], terminal["epoch"]) not in endpoints):
-        raise ValueError("selected recipe's actual assessed terminal age through1000 required")
+    contract = report_horizon(data, inputs, endpoints)
     nominated = endpoints.get((preferred["arm"], preferred["epoch"]))
-    if nominated is None or not 0 < preferred["epoch"] <= 1000:
-        raise ValueError("nominate one literal already-assessed checkpoint through1000")
+    if nominated is None:
+        raise ValueError("nominate one literal already-assessed checkpoint")
     checked_ref(preferred["checkpoint"])
     if _checkpoint(nominated)["sha256"] != preferred["checkpoint"]["sha256"]:
         raise ValueError("nominated checkpoint bytes differ from the assessed endpoint")
+    coherent = coherence_scope(inputs)
+    if coherent and coherent["test"]["field_order"] != data["validation"]["field_order"]:
+        raise ValueError("TRAIN/VALIDATION/TEST must retain the same field order")
     proposal = decisions["formal_run"]
-    if proposal["recommendation"] not in ("propose_continuation", "recommend_no_further_run"):
-        raise ValueError("formal proposal needs an explicit continuation or no-further-run recommendation")
-    if proposal["recommendation"] == "propose_continuation" and proposal["requested_endpoint_epoch"] != 2000:
-        raise ValueError("the bounded formal proposal may request2000; it never authorizes a launch")
+    proposal_horizon(proposal, coherence_first=bool(coherent))
     for item in proposal.get("evidence", []):
         checked_ref(item)
     engineering = bound(inputs["engineering"])
@@ -158,6 +247,13 @@ def validate_final(data, inputs):
         for item in row["evidence"]:
             checked_ref(item)
     transfer, cost = bound(inputs["transfer"]), bound(inputs["cost"])
+    if coherent and (cost.get("test_locked") is not False
+            or cost.get("test_authorization") != inputs["coherence_authorization"]
+            or cost.get("test_readout") != inputs["test"]):
+        raise ValueError("the revised closed cost must include the separately authorized completed TEST work")
+    if contract and any(value.get("extension_authorization") != contract["authorization"]
+                        for value in (transfer, cost)):
+        raise ValueError("extension transfer and closed cost must bind the report authorization")
     if not any(row["arm"] == terminal["arm"] and row["epoch"] == terminal["epoch"] for row in transfer.get("endpoints", [])):
         raise ValueError("complete TRAIN800 transfer belongs to the selected recipe's actual terminal age")
     if cost.get("active_lease_count", 0):
@@ -200,7 +296,7 @@ def startup_inputs(inputs, fields):
     return fixed_startup(rows, fields)
 
 
-def fidelity_pages(data, path):
+def fidelity_pages(data, path, *, member_rmse_limit=None):
     fields = data["validation"]["field_order"]
     with PdfPages(path) as pdf:
         for start in range(0, len(fields), 2):
@@ -212,17 +308,22 @@ def fidelity_pages(data, path):
                     rows = prior._endpoint_series(data, arm)
                     means = np.asarray([row["metrics"]["field"][index]["member_ratio"] for row in rows])
                     ci = np.asarray([row["metrics"]["field"][index]["member_ratio_interval_95"] for row in rows])
+                    if member_rmse_limit is not None:
+                        means, ci = np.sqrt(means), np.sqrt(ci)
                     ax.errorbar([row["epoch"] for row in rows], means,
                         yerr=np.maximum(0, np.stack((means-ci[:, 0], ci[:, 1]-means))),
                         marker="o", capsize=2, color=prior._color(arm_index), label=label(arm))
-                for value, style in ((1., "-"), (1.03, ":"), (1.05, "--")):
+                lines = ((1., "-"), (1.03, ":"), (1.05, "--")) if member_rmse_limit is None else ((1., "-"), (member_rmse_limit, "--"))
+                for value, style in lines:
                     ax.axhline(value, color=".4", linestyle=style, linewidth=.9)
-                ax.set_ylabel(fields[index]+"\nmember MSE / SOURCE", fontsize=10)
+                ax.set_ylabel(fields[index]+("\nmember MSE / SOURCE" if member_rmse_limit is None else "\npooled member RMSE / SOURCE"), fontsize=10)
                 ax.tick_params(labelsize=9); ax.grid(alpha=.18)
             axes[-1, 0].set_xlabel("Assessed reporting epoch", fontsize=10)
             handles, labels = axes[0, 0].get_legend_handles_labels()
             fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(.5, .96), ncol=2, fontsize=8.5, frameon=False)
-            fig.suptitle("Native VALIDATION100/J4 field retention | dotted1.03, dashed1.05", fontsize=12)
+            title = ("Native VALIDATION100/J4 field retention | dotted1.03, dashed1.05" if member_rmse_limit is None
+                     else "Native VALIDATION100/J4 pooled member RMSE | current guard1.05")
+            fig.suptitle(title, fontsize=12)
             pdf.savefig(fig); plt.close(fig)
 
 
@@ -312,7 +413,7 @@ def training_pages(data, path):
             pdf.savefig(fig); plt.close(fig)
 
 
-def startup_pages(data, path):
+def startup_pages(data, path, *, historical_constraints=False):
     panels = data["startup"]["panels"]
     fields = data["validation"]["field_order"]
     with PdfPages(path) as pdf:
@@ -327,10 +428,12 @@ def startup_pages(data, path):
                 ax.set_ylabel(fields[index]+"\nmember MSE / SOURCE"); ax.grid(alpha=.18)
             axes[0, 0].legend(fontsize=8, ncol=2)
             axes[-1, 0].set_xlabel("Reporting epoch | fixed TRAIN800/J2 original observation law")
+            if historical_constraints:
+                fig.suptitle("Historical startup MSE targets: not the current 5% RMSE decision guard", fontsize=11)
             pdf.savefig(fig); plt.close(fig)
 
 
-def decomposition_pages(data, path):
+def decomposition_pages(data, path, *, member_rmse_limit=None):
     rows = [prior._endpoint_series(data, arm)[-1] for arm in RECIPES]
     fields = data["validation"]["field_order"]
     with PdfPages(path) as pdf:
@@ -348,10 +451,16 @@ def decomposition_pages(data, path):
                 names = ["SOURCE"]+[label(row["arm"])+f"\nepoch {row['epoch']}" for row in rows]
                 ax.bar(range(len(names)), mean, label="Ensemble-mean error", color="#2563a6")
                 ax.bar(range(len(names)), spread, bottom=mean, label="3/4 unbiased member variance", color="#d97706")
-                ax.axhline(1.03, color=".4", ls=":"); ax.axhline(1.05, color=".4", ls="--")
+                if member_rmse_limit is None:
+                    ax.axhline(1.03, color=".4", ls=":"); ax.axhline(1.05, color=".4", ls="--")
+                else:
+                    ax.axhline(member_rmse_limit**2, color=".4", ls="--")
                 ax.set_xticks(range(len(names)), names, fontsize=8); ax.set_ylabel(fields[index]+"\n/ SOURCE member MSE"); ax.grid(axis="y", alpha=.18)
             axes[0, 0].legend(fontsize=8, ncol=2)
-            fig.suptitle("Native VALIDATION member MSE = ensemble-mean error + member spread", fontsize=12)
+            title = "Native VALIDATION member MSE = ensemble-mean error + member spread"
+            if member_rmse_limit is not None:
+                title += "\nDashed 1.1025 MSE is the accepted 5% pooled-member-RMSE guard"
+            fig.suptitle(title, fontsize=12)
             pdf.savefig(fig); plt.close(fig)
 
 
@@ -388,7 +497,7 @@ def mechanism_pages(engineering, path):
     fig.savefig(path); plt.close(fig)
 
 
-def tradeoff_page(data, path):
+def tradeoff_page(data, path, *, member_rmse_limit=None):
     fig, ax = plt.subplots(figsize=(12, 6), constrained_layout=True)
     relative = all(abs(row["metrics"]["families"]["PH Shape"]["source_mean"][2]) > 1e-15 for row in data["endpoints"])
     for index, arm in enumerate(prior._arms(data)):
@@ -398,29 +507,169 @@ def tradeoff_page(data, path):
             ph = row["metrics"]["families"]["PH Shape"]
             denominator = ph["source_mean"][2]
             gain = 100*(1-ph["candidate_mean"][2]/denominator) if relative else denominator-ph["candidate_mean"][2]
-            points.append((max(field["member_ratio"] for field in row["metrics"]["field"]), gain))
+            worst = max(field["member_ratio"] for field in row["metrics"]["field"])
+            points.append((math.sqrt(worst) if member_rmse_limit is not None else worst, gain))
         ax.plot([p[0] for p in points], [p[1] for p in points], marker="o", color=prior._color(index), label=label(arm))
         for row, (x, y) in zip(rows, points, strict=True):
             ax.annotate(str(row["epoch"]), (x, y), xytext=(4, 4), textcoords="offset points", fontsize=8)
-    ax.axvline(1.03, color=".4", ls=":"); ax.axvline(1.05, color=".4", ls="--"); ax.axhline(0, color=".4", lw=.8)
-    ax.set(xlabel="Worst native field member-MSE ratio / matched SOURCE",
+    if member_rmse_limit is None:
+        ax.axvline(1.03, color=".4", ls=":"); ax.axvline(1.05, color=".4", ls="--")
+    else:
+        ax.axvline(member_rmse_limit, color=".4", ls="--")
+    ax.axhline(0, color=".4", lw=.8)
+    ax.set(xlabel=("Worst native field member-MSE ratio / matched SOURCE" if member_rmse_limit is None
+                   else "Worst native field pooled member-RMSE ratio / matched SOURCE (guard1.05)"),
            ylabel="PH fair-score improvement vs SOURCE [%]" if relative else "PH fair-score decrease (SOURCE minus candidate)",
            title="Measured held-out tradeoff; labels are actual assessed epochs")
     ax.grid(alpha=.18); ax.legend(fontsize=8, ncol=2)
     fig.savefig(path); plt.close(fig)
 
 
-def load_endpoint(path):
+def split_metrics(data, transfer, test, terminal):
+    train = next(row for row in transfer["endpoints"]
+                 if (row["arm"], row["epoch"]) == (terminal["arm"], terminal["epoch"]))
+    validation = next(row for row in data["endpoints"]
+                      if (row["arm"], row["epoch"]) == (terminal["arm"], terminal["epoch"]))
+    return (("TRAIN800", train["metrics"]), ("VALIDATION100", validation["metrics"]),
+            ("TEST100", test["metrics"]))
+
+
+def coherence_text(data, transfer, test, terminal):
+    text = "## Coherence first, with the accepted field-error guard\n\n"
+    text += ("The user’s clarified priority is coherence improvement, with per-field pooled member RMSE at most 5% above matched SOURCE "
+             "(member-MSE ratio at most 1.1025). The original 1.03/1.05 member-MSE targets are historical diagnostics and unchanged training constraints, "
+             "not the current reporting rejection rule. Lower fair S = A − R is better. Signed gains below are 100 × (1 − candidate S / SOURCE S); "
+             "State, complete Scale and PH are not combined into a new scalar. Each split uses its own matched SOURCE, so the gains are descriptive across splits.\n\n")
+    text += "| Fixed last at 1500 panel | State fair gain | Complete Scale fair gain | PH fair gain | Maximum member-RMSE increase | All fields within 5% member-RMSE guard | Maximum ensemble-mean-RMSE increase |\n| --- | ---: | ---: | ---: | ---: | --- | ---: |\n"
+    for name, metrics in split_metrics(data, transfer, test, terminal):
+        gains = [100*(1-metrics["families"][family]["candidate_mean"][2]/metrics["families"][family]["source_mean"][2])
+                 for family in FAMILIES[:3]]
+        costs = [field_costs(row) for row in metrics["field"]]
+        text += (f"| {name} | "+" | ".join(f"{value:+.4f}%" for value in gains)
+                 +f" | {100*(max(row['member_rmse_ratio'] for row in costs)-1):+.4f}%"
+                 +f" | {all(row['member_rmse_guard_pass'] for row in costs)}"
+                 +f" | {100*(max(row['ensemble_mean_rmse_ratio'] for row in costs)-1):+.4f}% |\n")
+    text += ("\nPooled RMSE is the square root after pooling condition/member MSE on the declared physical mask. It is not the mean of conditionwise RMSE. "
+             "The accepted guard concerns expected-member error; an ensemble-mean-RMSE increase above 5% is disclosed separately. "
+             "Member risk equals ensemble-mean MSE plus population spread. Lower spread can moderate member risk without improving the mean field or establishing calibration.\n\n")
+    text += "| Panel | Field | Member MSE change | Member pooled RMSE change | Ensemble-mean MSE change | Ensemble-mean pooled RMSE change |\n| --- | --- | ---: | ---: | ---: | ---: |\n"
+    for name, metrics in split_metrics(data, transfer, test, terminal):
+        for row in metrics["field"]:
+            costs = field_costs(row)
+            values = [costs[key] for key in ("member_mse_ratio", "member_rmse_ratio", "ensemble_mean_mse_ratio", "ensemble_mean_rmse_ratio")]
+            text += f"| {name} | {row['field']} | "+" | ".join(f"{100*(value-1):+.4f}%" for value in values)+" |\n"
+    return text+"\nTRAIN is a fitting diagnostic, VALIDATION is a reused development panel, and the separately authorized TEST100 comparison assesses only the fixed last at 1500 checkpoint. TEST did not select among ages or fit an observer.\n\n"
+
+
+def fixed_test_text(test):
+    text = "## Fixed terminal TEST100 assessment\n\n"
+    text += ("The actual first 100 of 1000 TEST frames share T256 observations, J4 member seeds, Q4096 observer support, native physical masks and TRAIN-fitted definitions between SOURCE and last at 1500. "
+             "The authorization opens only this declared panel; it does not retroactively change historical TEST-lock metadata. Paired-condition and ten contiguous ten-frame block intervals remain distinct.\n\n")
+    text += "| Observer | SOURCE A / R / S | Last at 1500 A / R / S | ΔS [paired 95%] | ΔS [ten-block 95%] |\n| --- | --- | --- | --- | --- |\n"
+    def score_row(name, item, temporal):
+        paired = item["candidate_minus_source"]
+        blocked = temporal["candidate_minus_source"]
+        def cell(v):
+            low, high = (bound[2] for bound in v["interval_95"])
+            return f"{number(v['mean'][2])} [{number(low)}, {number(high)}]"
+        return (f"| {name} | {' / '.join(number(x) for x in item['source_mean'])} | "
+                +f"{' / '.join(number(x) for x in item['candidate_mean'])} | {cell(paired)} | {cell(blocked)} |\n")
+    for family in FAMILIES:
+        text += score_row(family, test["metrics"]["families"][family], test["block_sensitivity"]["families"][family])
+    text += "\n| Field | SOURCE member RMSE | Last at 1500 member RMSE | Member-RMSE ratio [paired 95%; ten-block 95%] | SOURCE mean RMSE | Last at 1500 mean RMSE |\n| --- | ---: | ---: | --- | ---: | ---: |\n"
+    for row in test["metrics"]["field"]:
+        source, candidate = row["SOURCE"], row["candidate"]
+        intervals = "; ".join("["+", ".join(number(v) for v in row[f"member_rmse_ratio_{kind}_interval_95"])+"]" for kind in ("paired", "ten_block"))
+        text += (f"| {row['field']} | {number(source['member_rmse'])} | {number(candidate['member_rmse'])} | "
+                 +f"{number(row['member_rmse_ratio'])} {intervals} | {number(source['ensemble_mean_rmse'])} | {number(candidate['ensemble_mean_rmse'])} |\n")
+    text += "\nAbsolute RMSE uses decoded dataset-field units; unknown physical unit names remain explicitly unknown. Complete MSE/spread quantities and both mean/member RMSE interval sets are saved in the portable TEST evidence.\n\n"
+    text += "| Frozen component | SOURCE A / R / S | Last at 1500 A / R / S | ΔS [paired 95%] | ΔS [ten-block 95%] |\n| --- | --- | --- | --- | --- |\n"
+    for group, values in test["metrics"]["components"].items():
+        for name, item in values.items():
+            text += score_row(group+" / "+name, item, test["block_sensitivity"]["components"][group][name])
+    text += "\n| Frozen task | SOURCE raw | Last at 1500 raw | TRAIN normalizer | Normalized Δ [paired 95%] | Normalized Δ [ten-block 95%] |\n| --- | ---: | ---: | ---: | --- | --- |\n"
+    for name, item in test["tasks"].items():
+        cells = []
+        for kind in ("paired_conditions", "ten_block"):
+            value = item["candidate_minus_source_normalized"][kind]
+            cells.append(f"{number(value['mean'])} [{', '.join(number(x) for x in value['interval_95'])}]")
+        text += f"| {name} | {number(item['source_mean_raw'])} | {number(item['candidate_mean_raw'])} | {number(item['normalizer'])} | "+" | ".join(cells)+" |\n"
+    return text+"\nNegative task changes favor last at 1500. These unoptimized tasks and location remain visible even when PH improves. No cross-split paired interval or independent training-seed conclusion is claimed.\n\n"
+
+
+def coherence_pages(data, transfer, test, terminal, folder):
+    rows = sorted((row for row in data["endpoints"] if row["arm"] == terminal["arm"]), key=lambda row: row["epoch"])
+    ages = [row["epoch"] for row in rows]
+    fig, axes = plt.subplots(3, 3, figsize=(13, 9), sharex=True)
+    for i, family in enumerate(FAMILIES[:3]):
+        for j, term in enumerate(("Attraction A", "Repulsion R", "Fair score S = A - R")):
+            ax = axes[i, j]
+            ax.plot(ages, [row["metrics"]["families"][family]["candidate_mean"][j] for row in rows], "-o", ms=4)
+            ax.axhline(rows[0]["metrics"]["families"][family]["source_mean"][j], color=".4", ls="--", lw=1)
+            ax.axvspan(1000, 1500, color="#d9edf5", alpha=.5)
+            ax.set_title(family+"\n"+term, fontsize=10)
+            ax.set_xticks(ages); ax.tick_params(axis="x", rotation=45, labelsize=8); ax.grid(alpha=.15)
+            if i == 2: ax.set_xlabel("Actual reporting epoch")
+    fig.suptitle("Complete assessed VALIDATION coherence trajectory | dashed SOURCE; lower S is better", fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, .96)); fig.savefig(folder / "coherence_trajectory.pdf"); plt.close(fig)
+    pairs = ((1250, 1000), (1500, 1000), (1500, 1250))
+    fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.7))
+    for ax, family in zip(axes, FAMILIES[:3], strict=True):
+        for i, (later, earlier) in enumerate(pairs):
+            comparison = next(row for row in data["comparisons"] if row["left"] == f"{terminal['arm']}_Epoch{later}" and row["right"] == f"{terminal['arm']}_Epoch{earlier}")
+            for kind, offset, color, name in (("paired_conditions", -.08, "#23668d", "Paired 100-condition 95%"), ("ten_block", .08, "#b06b31", "Ten temporal-block 95%")):
+                item = comparison[kind]["families"][family]; mean = item["mean"][2]
+                low, high = [bound[2] for bound in item["interval_95"]]
+                ax.errorbar(mean, i+offset, xerr=[[mean-low], [high-mean]], fmt="o", ms=4, capsize=3, color=color, label=name if i == 0 else None)
+        ax.axvline(0, color=".4", lw=.8); ax.set_yticks(range(3), [f"{a} - {b}" for a, b in pairs]); ax.invert_yaxis()
+        ax.set_title(family, fontsize=10); ax.set_xlabel("Later − earlier fair S"); ax.grid(axis="x", alpha=.15)
+    fig.suptitle("Late held-out coherence changes with both cached interval summaries", fontsize=12)
+    handles, labels = axes[0].get_legend_handles_labels(); fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(.5, .91), ncol=2, fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0, 1, .79)); fig.savefig(folder / "late_coherence.pdf"); plt.close(fig)
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8), sharex=True)
+    fields = data["validation"]["field_order"]
+    for i, quantity in enumerate(("member", "ensemble_mean")):
+        for j, power in enumerate(("mse", "rmse")):
+            ax = axes[i, j]
+            for index, field in enumerate(fields):
+                values = [100*(field_costs(row["metrics"]["field"][index])[quantity+"_"+power+"_ratio"]-1) for row in rows]
+                ax.plot(ages, values, "-o", ms=3, label=field)
+            ax.axhline(0, color=".4", lw=.8)
+            if i == 0: ax.axhline(10.25 if j == 0 else 5., color="#9c3b31", ls="--", lw=1)
+            ax.set_title(("Expected member" if i == 0 else "Ensemble mean")+" "+("MSE" if j == 0 else "pooled RMSE"), fontsize=10)
+            ax.set_ylabel("Change versus SOURCE [%]"); ax.set_xticks(ages); ax.tick_params(axis="x", rotation=45, labelsize=8); ax.grid(alpha=.15)
+            if i == 1: ax.set_xlabel("Actual reporting epoch")
+    axes[0, 1].legend(fontsize=8, frameon=False, ncol=3)
+    fig.suptitle("Field costs across the trajectory | member guard 5% RMSE = 10.25% MSE; mean error separate", fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, .96)); fig.savefig(folder / "rmse_cost.pdf"); plt.close(fig)
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4.5))
+    for index, (name, metrics) in enumerate(split_metrics(data, transfer, test, terminal)):
+        offset = (index-1)*.23
+        gain = [100*(1-metrics["families"][family]["candidate_mean"][2]/metrics["families"][family]["source_mean"][2]) for family in FAMILIES[:3]]
+        axes[0].bar(np.arange(3)+offset, gain, width=.22, label=name)
+        for ax, quantity in zip(axes[1:], ("member", "ensemble_mean"), strict=True):
+            values = [100*(field_costs(row)[quantity+"_rmse_ratio"]-1) for row in metrics["field"]]
+            ax.plot(range(len(fields)), values, "-o", ms=4, label=name)
+    axes[0].set_xticks(range(3), ["State", "Complete Scale", "PH"]); axes[0].set_ylabel("Fair-score gain vs SOURCE [%]")
+    axes[0].set_title("Separate coherence gains; higher is better", fontsize=10); axes[0].legend(fontsize=8, frameon=False)
+    for ax, title in zip(axes[1:], ("Pooled member RMSE", "Ensemble-mean pooled RMSE"), strict=True):
+        ax.set_xticks(range(len(fields)), fields); ax.set_title(title, fontsize=10); ax.set_ylabel("Change versus SOURCE [%]")
+    axes[1].axhline(5., color="#9c3b31", ls="--", lw=1)
+    for ax in axes: ax.axhline(0, color=".4", lw=.8); ax.grid(axis="y", alpha=.15)
+    fig.suptitle("Fixed last at 1500 across TRAIN800 / VALIDATION100 / TEST100 | matched SOURCE per split", fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, .93)); fig.savefig(folder / "split_coherence.pdf"); plt.close(fig)
+
+
+def load_endpoint(path, *, extension_authorization=None):
     value = load(path)
     if value.get("schema") == "car_round11_validation_assessment_v1":
-        from scripts.analysis.car_round11_learning_readout import load_endpoint as current
-        return current(path)
+        return learning.load_endpoint(path, extension_authorization=extension_authorization)
     return history_engine.load_endpoint(path)
 
 
-def example_cases(data, preferred):
+def example_cases(data, preferred, *, extension_authorization=None):
     row = next(row for row in data["endpoints"] if row["arm"] == preferred["arm"] and row["epoch"] == preferred["epoch"])
-    endpoint = load_endpoint(checked_ref(row["receipt"]))
+    endpoint = load_endpoint(checked_ref(row["receipt"]), extension_authorization=extension_authorization)
     source_path = checked_ref(endpoint["assessment"]["source_native"])
     source_bank = load(source_path)
     ids = data["validation"]["sample_ids"]
@@ -481,9 +730,10 @@ def engineering_text(engineering, inputs):
     return text+"\nThese are model-field-unit squared errors on selected-plus-rotating-complement physical quadrature, not native VALIDATION errors. Negative batch risk-gradient products with the actual Adam displacement predict descent. All finite mean/spread decompositions and numerical products remain in the portable engineering summary. Independently restored batches are not a sequence of training updates.\n\n"
 
 
-def endpoint_text(data):
+def endpoint_text(data, *, coherence_first=False):
     text = "## Held-out field and represented-law results\n\nVALIDATION100 is a reused development and selection panel from one correlated trajectory. J4/T256 observation/member identities, the native physical field mask and fixed selected SSS observer are retained. Paired and ten-block intervals quantify within-panel uncertainty, not independent training seeds.\n\n"
-    text += "| Recipe | Epoch | Field | Member-MSE ratio | Declared point limit | Member RMSE in dataset units | Ensemble-mean RMSE | Spread contribution |\n| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |\n"
+    limit_heading = "Historical training MSE target (diagnostic)" if coherence_first else "Declared point limit"
+    text += f"| Recipe | Epoch | Field | Member-MSE ratio | {limit_heading} | Member RMSE in dataset units | Ensemble-mean RMSE | Spread contribution |\n| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |\n"
     for row in sorted(data["endpoints"], key=lambda x: (x["arm"], x["epoch"])):
         limit = 1+RECIPES[row["arm"]] if row["arm"] in RECIPES else 1.10
         decomposition = row["metrics"]["risk_decomposition"]
@@ -493,11 +743,16 @@ def endpoint_text(data):
             member = decomposition["member_mse"]["candidate_mean"][index]
             text += f"| `{row['arm']}` | {row['epoch']} | {data['validation']['field_order'][index]} | {number(value['member_ratio'])} | {limit:.2f} | {number(math.sqrt(max(0, member)))} | {number(math.sqrt(max(0, mean)))} | {number(.75*variance)} |\n"
     text += "\nMSE and spread contributions use squared decoded dataset-field units; RMSE uses decoded dataset-field units. Unknown unit names remain unknown. TRAIN SOURCE references and native VALIDATION denominators are distinct; the historical 1.10 rule is not a 3%/5% verdict.\n\n"
-    text += "| Recipe | Epoch | All fields at 1.03 | All fields at 1.05 | Declared pooled point limit | Declared all-field pass |\n| --- | ---: | --- | --- | ---: | --- |\n"
+    if coherence_first:
+        text += "The following flags retain the original MSE-target diagnostics. The current decision guard is 5% pooled member RMSE (MSE ratio 1.1025), shown separately above; failure of an old flag is not automatic rejection.\n\n"
+        text += "| Recipe | Epoch | Historical all-field MSE1.03 flag | Historical all-field MSE1.05 flag | Historical MSE target | Historical target flag |\n| --- | ---: | --- | --- | ---: | --- |\n"
+    else:
+        text += "| Recipe | Epoch | All fields at 1.03 | All fields at 1.05 | Declared pooled point limit | Declared all-field pass |\n| --- | ---: | --- | --- | ---: | --- |\n"
     for row in sorted(data["endpoints"], key=lambda x: (x["arm"], x["epoch"])):
         decisions = row["field_statistics"]["point_decisions"]
         text += f"| `{row['arm']}` | {row['epoch']} | {decisions['1.03']['all_fields_pass']} | {decisions['1.05']['all_fields_pass']} | {number(decisions['declared']['point_limit'])} | {decisions['declared']['all_fields_pass']} |\n"
-    text += "\nThe pooled point rule is inclusive; paired and original ten-block intervals are sensitivity summaries, not extra acceptance gates. Both interval sets and all predeclared paired recipe/age comparisons are retained in the portable numerical summary.\n\n"
+    text += ("\nThe current pooled-member-RMSE guard is inclusive; the old MSE flags remain diagnostics. " if coherence_first else "\nThe pooled point rule is inclusive; ")
+    text += "Paired and original ten-block intervals are sensitivity summaries, not extra acceptance gates. Both interval sets and all predeclared paired recipe/age comparisons are retained in the portable numerical summary.\n\n"
     text += "| Recipe | Epoch | Family | SOURCE A / R / S | Candidate A / R / S | Change A / R / S [fair-score interval] |\n| --- | ---: | --- | --- | --- | --- |\n"
     for row in sorted(data["endpoints"], key=lambda x: (x["arm"], x["epoch"])):
         for name in FAMILIES:
@@ -546,7 +801,13 @@ def cost_text(cost, histories):
         update, wait = ([value for value in values if isinstance(value, (int, float)) and np.isfinite(value)]
                         for values in (update, wait))
         text += f"| `{name}` | {len(update)} / {len(wait)} of {len(rows)} | {number(float(np.mean(update)) if update else None)} | {number(float(np.mean(wait)) if wait else None)} |\n"
-    text += f"\nThe final assessment queue tail is {number(cost.get('cpu_queue_tail_seconds'))} seconds and is distinct from the initial epoch-300 sequence tails. Complete-epoch clocks include data wait; update and wait columns are means of recorded epoch-mean action times. Failed/paused leases account for {number(cost.get('failed_or_paused_lease_seconds'))} seconds, and failed CPU work with known scope for {number(cost.get('failed_cpu_seconds_known'))} seconds. Measured CPU work with unknown lease scope is {number(cost.get('cpu_unknown_scope_seconds_known'))} seconds and stays outside the known CPU total. Source pretraining and historical SOURCE cache creation are outside this R11 ledger; absent clocks and untimed report overhead are not reconstructed as zeros.\n\n"
+    tail_name = "preserved terminal TRAIN companion queue tail" if cost.get("test_scoring_tail") else "final assessment queue tail"
+    text += f"\nThe {tail_name} is {number(cost.get('cpu_queue_tail_seconds'))} seconds and is distinct from the initial epoch-300 sequence tails. Complete-epoch clocks include data wait; update and wait columns are means of recorded epoch-mean action times. Failed/paused leases account for {number(cost.get('failed_or_paused_lease_seconds'))} seconds, and failed CPU work with known scope for {number(cost.get('failed_cpu_seconds_known'))} seconds. Measured CPU work with unknown lease scope is {number(cost.get('cpu_unknown_scope_seconds_known'))} seconds and stays outside the known CPU total. Source pretraining and historical SOURCE cache creation are outside this R11 ledger; absent clocks and untimed report overhead are not reconstructed as zeros.\n\n"
+    if cost.get("test_scoring_tail"):
+        tail, work = bound(cost["test_scoring_tail"]), cost["test_assessment_cost"]
+        text += (f"The separately authorized TEST assessment adds {work['occupied_gpu_seconds']:.3f} occupied GPU1 seconds and {work['cpu_only_seconds_known']:.3f} known standalone CPU process seconds; generation CPU remains enclosed once. "
+                 +f"Its distinct scoring tail is {tail['elapsed_seconds']:.3f} wall seconds, with {tail['active_scoring_wall_seconds']:.3f} active scoring and {tail['unattributed_elapsed_seconds']:.3f} unattributed elapsed seconds. "
+                 +"It does not replace or add to the earlier TRAIN tail as a CPU process clock.\n\n")
     return text
 
 
@@ -557,29 +818,54 @@ def formal_proposal(data, inputs, nominated, histories):
     checkpoint = load_project_checkpoint(path)
     if checkpoint["global_step"] != preferred["epoch"]*12:
         raise ValueError("proposal checkpoint age differs from its literal saved state")
-    endpoint = load_endpoint(checked_ref(nominated["receipt"]))
+    endpoint = load_endpoint(checked_ref(nominated["receipt"]),
+        extension_authorization=inputs.get("extension_authorization"))
     cfg_path = checked_ref(endpoint["training"]["saved_config"])
     cfg = yaml.safe_load(cfg_path.read_text())
     group = checkpoint["optimizer"]["param_groups"][0]
     history = histories.get(terminal["arm"], {})
-    seconds = legacy._complete_mean(history.get("complete_epoch_times", []), "wall_seconds")
+    coherent = inputs.get("coherence_authorization") is not None
+    clock_rows = history.get("complete_epoch_times", [])
+    if coherent:
+        clock_rows = [row for row in clock_rows if 1000 < row["epoch"] <= 1500]
+    seconds = legacy._complete_mean(clock_rows, "wall_seconds")
     extra = (proposal["requested_endpoint_epoch"]-preferred["epoch"] if proposal["recommendation"] == "propose_continuation" else None)
-    text = "# Round 11 formal-run proposal\n\n"+proposal["reason"]+"\n\n"
-    text += f"Recommendation: **{proposal['recommendation'].replace('_', ' ')}**. The preferred assessed checkpoint is `{preferred['arm']}` at actual epoch {preferred['epoch']}, SHA-256 `{preferred['checkpoint']['sha256']}`. Its source checkpoint path is a local DATA2 provenance locator recorded in `evidence/index.json`.\n\n"
+    title = ("Round 11 coherence-assessment outcome and formal-run proposal" if coherent else
+             "Round 11 extension closeout and formal-run proposal" if inputs.get("extension_authorization") else "Round 11 formal-run proposal")
+    text = "# "+title+"\n\n"+proposal["reason"]+"\n\n"
+    description = "assessed terminal checkpoint" if coherent else "preferred assessed checkpoint"
+    text += f"Recommendation: **{proposal['recommendation'].replace('_', ' ')}**. The {description} is `{preferred['arm']}` at actual epoch {preferred['epoch']}, SHA-256 `{preferred['checkpoint']['sha256']}`. Its source checkpoint path is a local DATA2 provenance locator recorded in `evidence/index.json`.\n\n"
     text += f"The selected recipe actually trained through epoch {terminal['epoch']}; its complete TRAIN800 transfer assessment belongs to that terminal age. "
-    text += ("The nominated earlier checkpoint has no additional implied TRAIN800 evaluation.\n\n" if preferred["epoch"] != terminal["epoch"] else "The nomination and terminal transfer ages agree.\n\n")
+    if coherent:
+        text += "The TRAIN transfer assessment belongs to this terminal state.\n\n"
+    else:
+        text += ("The nominated earlier checkpoint has no additional implied TRAIN800 evaluation.\n\n" if preferred["epoch"] != terminal["epoch"] else "The nomination and terminal transfer ages agree.\n\n")
     budget = cfg["optimization"]["multitask"]["fidelity_budget"]
     text += f"The checkpoint retains relative member-MSE allowance {budget['relative_increase']:.0%}, its saved observations/members and physical support, AdamW LR {number(group['lr'])}, betas {group['betas']}, weight decay {number(group['weight_decay'])}, and the saved PI/multiplier, RNG, sampler and recording state. Model/Adam/PI/RNG state presence is verified in this literal checkpoint; this document does not reset or relabel its age.\n\n"
+    if coherent:
+        text += "The user clarified the reporting priority after training: coherence improvement is primary, with at most 5% pooled-member-RMSE increase (member-MSE ratio 1.1025). This reporting guard does not modify the saved 3% member-MSE training constraint, its PI gains, LR, observer definitions or completed trajectory. The original 3%/5% MSE flags are retained as historical diagnostics.\n\n"
     optimization, coherence = cfg["optimization"], cfg["coherence"]
     sensors = cfg["observations"]["fields"]["T"]
     policy = optimization["multitask"]["external_policy"]["lagrangian"]
-    text += f"The saved training law uses {optimization['steps_per_epoch']} accepted B{optimization['batch_size']} actions per reporting epoch, J{coherence['families']['global_distribution']['conditional_draws']} latent members, random T-observation counts {sensors['count_min']} to {sensors['count_max']}, {coherence['compute_budget']['point_count']} fixed selected points plus {budget['rotating_complement']['points']} rotating complement points, and {cfg['rollout']['steps']} {cfg['rollout']['solver']} stages. The {policy['control_release_epochs']}-epoch field-bound release and {optimization['lr_warmup']['epochs']}-epoch LR warmup are already completed at the nominated age; the saved full-TRAIN sampling law, frozen observer/reference hashes and complete recording definitions remain bound in the evidence index.\n\n"
+    age_description = "assessed terminal age" if coherent else "nominated age"
+    text += f"The saved training law uses {optimization['steps_per_epoch']} accepted B{optimization['batch_size']} actions per reporting epoch, J{coherence['families']['global_distribution']['conditional_draws']} latent members, random T-observation counts {sensors['count_min']} to {sensors['count_max']}, {coherence['compute_budget']['point_count']} fixed selected points plus {budget['rotating_complement']['points']} rotating complement points, and {cfg['rollout']['steps']} {cfg['rollout']['solver']} stages. The {policy['control_release_epochs']}-epoch field-bound release and {optimization['lr_warmup']['epochs']}-epoch LR warmup are already completed at the {age_description}; the saved full-TRAIN sampling law, frozen observer/reference hashes and complete recording definitions remain bound in the evidence index.\n\n"
     if any(key not in checkpoint for key in ("model", "optimizer", "external_policy", "rng_state", "scalable_runtime")):
         raise ValueError("proposal checkpoint lacks required exact-state recovery content")
     text += "Useful future question: "+proposal["future_question"]+"\n\n"
     if extra is not None:
-        text += f"A continuation from actual epoch {preferred['epoch']} to {proposal['requested_endpoint_epoch']} would add {extra} reporting epochs. At the measured selected-recipe complete-epoch mean {number(seconds)} seconds, training alone forecasts {number(extra*seconds/3600 if seconds else None)} additional GPU-hours before generation, recovery and final CPU tail. Requested assessment ages are `{proposal.get('proposed_assessment_epochs', [])}`; retain the exact declared final bound, completed release and epoch-valued LR unless a separately named scientific question changes them.\n\n"
-    text += "Retain SOURCE/C8 operationally and keep TEST locked. Any run beyond 1000 needs a separate user decision; this proposal launches and queues nothing.\n"
+        clock_scope = "epochs 1001–1500" if coherent else "the selected recipe"
+        text += f"A continuation from actual epoch {preferred['epoch']} to {proposal['requested_endpoint_epoch']} would add {extra} reporting epochs. At the measured complete-epoch mean for {clock_scope}, {number(seconds)} seconds, training alone forecasts {number(extra*seconds/3600 if seconds else None)} additional GPU-hours before generation, recovery and final CPU tail. Requested assessment ages are `{proposal.get('proposed_assessment_epochs', [])}`; retain the exact declared final bound, completed release and epoch-valued LR unless a separately named scientific question changes them.\n\n"
+        if coherent:
+            text += (f"The endpoint-derived assessment budget is {proposal['assessment_gpu_hours_budget']:.2f} GPU-hours and the explicit recovery reserve is {proposal['recovery_gpu_hours_reserve']:.2f}, "
+                     +f"for {proposal['additional_gpu_hours_budget']:.6f} additional GPU-hours and {proposal['projected_inclusive_gpu_hours']:.6f} inclusive GPU-hours against the existing {proposal['existing_cap_gpu_hours']:.0f}-hour cap. "
+                     +f"CPU scoring is separately budgeted at {proposal['cpu_scoring_wall_minutes'][0]}–{proposal['cpu_scoring_wall_minutes'][1]} wall minutes plus final reporting.\n\n"
+                     +proposal["assessment"]+"\n\n"+proposal["adoption_rule"]+"\n\n"+proposal["hard_bounds"]+"\n\n")
+    horizon = 1500 if inputs.get("extension_authorization") else 1000
+    if coherent:
+        text += (inputs["decisions"].get("operational_disposition", "SOURCE/C8 remains protected; the report states the assessed terminal outcome.")
+                 +f" The separately authorized fixed TEST100 assessment is complete; other TEST data remain unopened. Any run beyond {horizon} needs a separate user decision; this proposal launches and queues nothing.\n")
+    else:
+        text += f"Retain SOURCE/C8 operationally and keep TEST locked. Any run beyond {horizon} needs a separate user decision; this proposal launches and queues nothing.\n"
     return text
 
 
@@ -619,6 +905,7 @@ def render(args):
     campaign = campaign_path(args.campaign)
     data, inputs = load(args.readout), load(args.inputs)
     engineering, transfer, cost, nominated = validate_final(data, inputs)
+    coherent = coherence_scope(inputs)
     if Path(inputs["campaign"]).resolve(strict=True) != campaign:
         raise ValueError("report manifest belongs to another campaign")
     data = deepcopy(data)
@@ -626,7 +913,8 @@ def render(args):
     data["startup"] = startup_inputs(inputs, data["validation"]["field_order"])
     data["transfer"], data["cost"] = transfer, cost
     output = args.output.resolve()
-    publication = ROOT / "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_11"
+    publication_name = "Round_11_Extension1500" if inputs.get("extension_authorization") else "Round_11"
+    publication = ROOT / "UpdatePlans/_Reports/Coherence_Adaptive_Repair" / publication_name
     if not (output.is_relative_to(campaign / "reports") or output == publication):
         raise ValueError("render to a DATA2 report version or the selected ordinary R11 publication")
     for scratch in (args.scratch_dir.resolve(), args.pdf_cache_dir.resolve()):
@@ -636,26 +924,57 @@ def render(args):
     figures = output / "figures"; figures.mkdir()
     raw = args.scratch_dir.resolve() / output.name; raw.mkdir(parents=True, exist_ok=False)
     groups = ("fidelity", "tradeoff", "morphology", "state_scale", "training", "startup", "mean_spread", "engineering", "mechanism", "physical_examples", "regional_excursion", "example_ph_scale")
-    fidelity_pages(data, raw / "fidelity.pdf")
-    tradeoff_page(data, raw / "tradeoff.pdf")
+    intro_groups = ()
+    captions = dict(CAPTIONS)
+    if coherent:
+        intro_groups = ("split_coherence", "coherence_trajectory", "late_coherence", "rmse_cost")
+        groups = intro_groups+groups
+        coherence_pages(data, transfer, coherent["test"], inputs["decisions"]["terminal"], raw)
+        captions.update(
+            split_coherence="Fixed last at 1500 State/complete Scale/PH signed fair-score gains and native member versus ensemble-mean pooled RMSE costs. Each split uses matched SOURCE. Dashed 5% guard applies to member RMSE only; no cross-split paired inference.",
+            coherence_trajectory="Complete assessed Selected03 VALIDATION trajectory: attraction A, positive separation R and fair S=A−R, with matched SOURCE. Lower S is better. The late extension is shaded; no scalar aggregate or checkpoint preference is inferred.",
+            late_coherence="Later-minus-earlier State/complete Scale/PH fair scores over epochs 1000 → 1250 → 1500, with distinct paired 100-condition and original ten-block 95% intervals. Negative changes favor the later checkpoint.",
+            rmse_cost="Fieldwise member and ensemble-mean errors as MSE and pooled-RMSE changes against SOURCE. Accepted 5% member RMSE equals 10.25% member MSE; the ensemble-mean costs remain separate.",
+            fidelity="Matched VALIDATION100/J4 native pooled-member-RMSE ratios with paired 95% intervals. The current user guard is 1.05 RMSE (1.1025 MSE); original 3%/5% MSE flags are historical diagnostics, not rejection gates.",
+            tradeoff="Held-out PH fair-score gain versus worst field pooled-member-RMSE ratio at actual assessed ages. Dashed1.05 is the accepted member-RMSE guard. Historical references retain their different learning histories.",
+            startup=CAPTIONS["startup"]+" Original 3%/5% member-MSE lines are historical training diagnostics, not the current 5% member-RMSE decision guard.",
+            mean_spread=CAPTIONS["mean_spread"]+" Dashed 1.1025 MSE corresponds to the accepted 5% pooled-member-RMSE guard.",
+            physical_examples=CAPTIONS["physical_examples"].replace("nominated checkpoint", "assessed terminal checkpoint"))
+    limit = 1.05 if coherent else None
+    fidelity_pages(data, raw / "fidelity.pdf", member_rmse_limit=limit)
+    tradeoff_page(data, raw / "tradeoff.pdf", member_rmse_limit=limit)
     score_pages(data, raw / "morphology.pdf", raw / "state_scale.pdf")
     training_pages(data, raw / "training.pdf")
-    startup_pages(data, raw / "startup.pdf")
-    decomposition_pages(data, raw / "mean_spread.pdf")
+    startup_pages(data, raw / "startup.pdf", historical_constraints=bool(coherent))
+    decomposition_pages(data, raw / "mean_spread.pdf", member_rmse_limit=limit)
     engineering_pages(engineering, raw / "engineering.pdf")
     mechanism_pages(engineering, raw / "mechanism.pdf")
-    cases = example_cases(data, inputs["decisions"]["preferred"])
+    cases = example_cases(data, inputs["decisions"]["preferred"],
+                          extension_authorization=inputs.get("extension_authorization"))
     example_evidence = legacy.example_pages(cases, data["validation"]["field_order"], data["validation"]["field_units"],
         raw / "physical_examples.pdf", raw / "regional_excursion.pdf", raw / "example_ph_scale.pdf")
     pages = []
     for group in groups:
         for index, (pdf, png) in enumerate(legacy.split_master(raw / f"{group}.pdf", figures), 1):
-            pages.append(dict(group=group, page=index, pdf=pdf.relative_to(output).as_posix(), png=png.relative_to(output).as_posix(), caption=CAPTIONS[group]))
-    text = "# Round 11: tighter member-MSE protection and fresh-gradient execution\n\n"+inputs["decisions"]["summary"]+"\n\n"
+            pages.append(dict(group=group, page=index, pdf=pdf.relative_to(output).as_posix(), png=png.relative_to(output).as_posix(), caption=captions[group]))
+    title = ("Round 11 coherence assessment: the fixed last checkpoint at epoch 1500" if coherent else
+             "Round 11 extension: the last checkpoint at epoch 1500 and the preferred assessed checkpoint"
+             if inputs.get("extension_authorization") else "Round 11: tighter member-MSE protection and fresh-gradient execution")
+    text = "# "+title+"\n\n"+inputs["decisions"]["summary"]+"\n\n"
     preferred, terminal = inputs["decisions"]["preferred"], inputs["decisions"]["terminal"]
-    text += f"The preferred measured checkpoint is `{preferred['arm']}` at epoch {preferred['epoch']}; the selected recipe's actual training terminal is epoch {terminal['epoch']}. SOURCE/C8 remains the operational reference and TEST stays locked. [Formal-run proposal](FORMAL_RUN_PROPOSAL.md).\n\n"
+    if coherent:
+        text += f"The assessed terminal is `{terminal['arm']}` at actual epoch {terminal['epoch']}; it is not labeled the best checkpoint. The separately authorized TEST100 comparison is fixed to this state and performs no checkpoint selection. [Assessment outcome and formal-run proposal](FORMAL_RUN_PROPOSAL.md).\n\n"
+        text += coherence_text(data, transfer, coherent["test"], terminal)
+    else:
+        text += f"The preferred measured checkpoint is `{preferred['arm']}` at epoch {preferred['epoch']}; the selected recipe's actual training terminal is epoch {terminal['epoch']}. SOURCE/C8 remains the operational reference and TEST stays locked. [Formal-run proposal](FORMAL_RUN_PROPOSAL.md).\n\n"
     text += inputs["decisions"].get("learning_review", "")
-    text += engineering_text(engineering, inputs)+endpoint_text(data)+legacy.transfer_text(data)+tasks_text(data)+cost_text(cost, data["histories"])
+    for index, page in enumerate(pages, 1):
+        if page["group"] in intro_groups:
+            text += f"\n![Round 11 {page['group'].replace('_', ' ')} page {page['page']}]({page['png']})\n\nFigure {index}. {page['caption']} [PDF master]({page['pdf']}).\n"
+    text += engineering_text(engineering, inputs)+endpoint_text(data, coherence_first=bool(coherent))
+    if coherent:
+        text += fixed_test_text(coherent["test"])
+    text += legacy.transfer_text(data)+tasks_text(data)+cost_text(cost, data["histories"])
     if preferred["epoch"] != terminal["epoch"]:
         text += "The complete TRAIN800 result describes the terminal learned state, not the nominated earlier checkpoint. No extra inference is implied for that earlier nomination.\n\n"
     text += "## Material limitations\n\n"+"\n\n".join(inputs.get("limitations", []))+"\n\n"
@@ -663,6 +982,8 @@ def render(args):
     for index, page in enumerate(pages, 1):
         text += f"| {index} | {page['group'].replace('_', ' ')} / {page['page']} |\n"
     for index, page in enumerate(pages, 1):
+        if page["group"] in intro_groups:
+            continue
         text += f"\n![Round 11 {page['group'].replace('_', ' ')} page {page['page']}]({page['png']})\n\nFigure {index}. {page['caption']} [PDF master]({page['pdf']}).\n"
     evidence = output / "evidence"; evidence.mkdir()
     supporting = []
@@ -678,6 +999,14 @@ def render(args):
     (output / "report.md").write_text(_normal_paragraphs(text))
     (output / "FORMAL_RUN_PROPOSAL.md").write_text(_normal_paragraphs(formal_proposal(data, inputs, nominated, data["histories"])))
     compact = legacy.publication_summary(data)
+    if coherent:
+        compact.update(test_locked=False, historical_validation_test_locked=True,
+            current_decisions=inputs["decisions"], fixed_test=coherent["test"],
+            reporting_guard=dict(observable="pooled expected-member RMSE", ratio_limit=1.05, equivalent_mse_limit=1.1025))
+        if "selection" in compact:
+            compact["historical_validation_selection"] = compact.pop("selection")
+        atomic_json(evidence / "fixed_test_summary.json", coherent["test"])
+        (evidence / "coherence_authorization.json").write_bytes(checked_ref(inputs["coherence_authorization"]).read_bytes())
     atomic_json(evidence / "numerical_summary.json", compact)
     atomic_json(evidence / "engineering_summary.json", engineering)
     atomic_json(evidence / "cost_summary.json", cost)
@@ -688,6 +1017,9 @@ def render(args):
         engineering=inputs["engineering"], cost=inputs["cost"], transfer=inputs["transfer"],
         preferred=preferred, terminal=terminal, test_locked=True, supporting_evidence=supporting,
         figures=[dict(**page, pdf_sha256=ref(output / page["pdf"])["sha256"], png_sha256=ref(output / page["png"])["sha256"]) for page in pages])
+    if coherent:
+        index.update(test_locked=False, historical_validation_test_locked=True, assessed_terminal=index.pop("preferred"),
+            coherence_authorization=inputs["coherence_authorization"], test=inputs["test"])
     atomic_json(evidence / "index.json", index)
     prior.export_main_pdf(output / "report.md", cache_dir=args.pdf_cache_dir,
         typesetting_transform=legacy._pdf_typesetting_markdown, markdown_format="markdown-implicit_figures")

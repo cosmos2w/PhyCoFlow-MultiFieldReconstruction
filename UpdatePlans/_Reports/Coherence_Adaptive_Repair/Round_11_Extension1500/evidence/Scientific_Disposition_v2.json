@@ -1,0 +1,116 @@
+{
+  "schema": "car_round11_coherence_priority_disposition_v2",
+  "status": "main_scientific_decision",
+  "recorded_utc": "2026-12-02T07:24:40.254165+00:00",
+  "authorization": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/CoherencePriority_TEST100_v1/authorization.json",
+    "sha256": "427ed31be9d4ade6a9e2391fa46f89d4c8ea3b32c3ccfee09c363bbde2d7f167"
+  },
+  "supersedes": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/Scientific_Disposition_v1.json",
+    "sha256": "93c16d5a251ef407f56869187c48442b356de54932501469fdd2c906be598cc6"
+  },
+  "test": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Last1500_TEST100_v1/readout.json",
+    "sha256": "59a4088e38f84a7b4c7f0aa34d04b25ec677499a9d04c1510fe2550fa2537d4f"
+  },
+  "cached_review": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/CoherencePriority_TEST100_v1/Main_Cached_Arithmetic_v1.json",
+    "sha256": "a4f4478c7bd4ffa122bd94f622a10672962a04370e39ab4a2159b0493f73bd7e"
+  },
+  "summary": "Epoch 1500 delivers a useful PH coherence improvement with acceptable expected-member field cost under the user’s 5% pooled-RMSE guard. TRAIN/VALIDATION/TEST PH gains are 29.27%/11.66%/12.48%, and worst member-RMSE increases are 3.00%/4.44%/3.69%; all fields pass in each panel. State and complete Scale improve on TRAIN but worsen on both held-out panels, including 7.19%/8.33% worse on TEST. This is a PH-focused improvement, not broad coherence repair. The earlier field-first epoch-300 preference is superseded.",
+  "assessed_terminal": {
+    "arm": "Progressive100_MemberMSE03_BaseShape",
+    "epoch": 1500,
+    "checkpoint": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/checkpoints/round11_epoch_1500_rolling.pt",
+      "sha256": "f62502d67ab28c2c8ffea12cf8530956dbe82dcff26bec2e59c82e4d5dc125f8"
+    }
+  },
+  "adoption": "Useful PH-focused improvement with acceptable member-RMSE cost; no broad coherence improvement or general SOURCE replacement claimed. No epoch-300 preference.",
+  "operational_disposition": "SOURCE/C8 remains protected; completed last-1500 state and all history remain intact. No further learning is queued.",
+  "member_rmse_guard": {
+    "ratio_limit": 1.05,
+    "equivalent_mse_limit": 1.1025,
+    "all_train_validation_test_fields_pass": true
+  },
+  "test_coherence_gain_percent": {
+    "State": -7.1887782015944035,
+    "Complete expanded Scale": -8.33043989121065,
+    "PH Shape": 12.484745352379134,
+    "Location / TRAIN unit": -5.721705730802551,
+    "Half(PH + location / TRAIN unit)": -2.89270739071521,
+    "Native-to-raster location / TRAIN unit": -5.570860807325384
+  },
+  "test_costs": {
+    "event_normalized_change": {
+      "paired_conditions": {
+        "mean": 0.8148546501756216,
+        "interval_95": [
+          0.6396252945263732,
+          0.9960316012709827
+        ]
+      },
+      "ten_block": {
+        "mean": 0.8148546501756216,
+        "interval_95": [
+          0.4689116013564784,
+          1.1673576005166888
+        ]
+      }
+    },
+    "regional_normalized_change": {
+      "paired_conditions": {
+        "mean": 0.015135548196022761,
+        "interval_95": [
+          -0.005091741140507393,
+          0.03617896573365281
+        ]
+      },
+      "ten_block": {
+        "mean": 0.015135548196022761,
+        "interval_95": [
+          -0.014766302403955931,
+          0.047362544311105835
+        ]
+      }
+    },
+    "max_member_rmse_change_percent": 3.6930784270976513,
+    "max_ensemble_mean_rmse_change_percent": 5.012898701024748
+  },
+  "mechanism": "On TEST, State attraction improves by 0.007457 but positive separation falls by 0.028057; complete Scale attraction improves by 0.068943 but separation falls by 0.227716. Loss of separation outweighs attraction gains, worsening fair S=A-R. PH improves through both lower attraction and greater separation. These measured observer decompositions do not establish causal training mechanisms.",
+  "ensemble_mean_limitation": "The accepted guard concerns pooled expected-member RMSE. Ensemble-mean error rises by up to 11.94% on TRAIN, 5.47% on VALIDATION and 5.01% on TEST and is reported separately; a member-guard pass does not imply a mean-field guard pass.",
+  "gpu_hours_closed": 42.758177458643914,
+  "gpu_hours_remaining": 5.241822541356086,
+  "closed_leases": 33,
+  "learning_authorized": false,
+  "hard_learning_stop_epoch": 1500,
+  "formal_run": {
+    "recommendation": "propose_continuation",
+    "requested_endpoint_epoch": 1700,
+    "additional_epochs": 200,
+    "proposed_assessment_epochs": [
+      1700
+    ],
+    "starting_checkpoint": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/checkpoints/round11_epoch_1500_rolling.pt",
+      "sha256": "f62502d67ab28c2c8ffea12cf8530956dbe82dcff26bec2e59c82e4d5dc125f8"
+    },
+    "training_seconds_per_epoch": 80.92881,
+    "training_gpu_hours": 4.496045,
+    "assessment_gpu_hours_budget": 0.11,
+    "recovery_gpu_hours_reserve": 0.35,
+    "additional_gpu_hours_budget": 4.956045,
+    "projected_inclusive_gpu_hours": 47.71422245864392,
+    "existing_cap_gpu_hours": 48,
+    "cpu_scoring_wall_minutes": [
+      10,
+      15
+    ],
+    "assessment": "One matched VALIDATION100/J4/T256 endpoint and terminal TRAIN800/J4 using frozen SOURCE caches; no more TEST. Ten-epoch curves continue.",
+    "adoption_rule": "Judge new PH gain jointly with State/Scale, location/task changes and the inclusive 5% per-field pooled-member-RMSE guard against cached 1500/1250 VALIDATION; retain separate uncertainty summaries. An unresolved endpoint tie closes this bounded comparison without an automatic further extension.",
+    "hard_bounds": "No launch without separate user authorization; proposed learning ceiling 1700 and existing inclusive 48 GPU-hour cap. Current authorized learning ceiling remains 1500. GPU1 only; no fallback.",
+    "scientific_law": "Unchanged saved scientific configuration including 3% member-MSE PI, fresh parameter-space ConFIG, Adam/PI/RNG/cursor/recording state, completed warmup/release and ten-epoch curves. The reporting 5% RMSE guard does not change training constraints.",
+    "reason": "Recommend one separately authorized exact-state continuation from last 1500 through 1700 to test whether the resolved late VALIDATION PH improvement over 1000 continues within the accepted 5% pooled-member-RMSE guard, while jointly measuring State/Scale, location and task costs. Continued TRAIN improvement and the late PH gain leave a useful learning question; passing the old 3%/5% MSE flags is not required by the clarified reporting priority. The fixed TEST result confirms a PH benefit but also resolves State/Scale and location deterioration plus a worse event task, so the proposal makes no promise of broad repair. Its selection evidence is the existing TRAIN/VALIDATION trajectory; do not reuse TEST for choosing the next checkpoint. No training beyond 1500 is currently authorized or queued."
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "admission_and_replay_qualification": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_Preparation_v1/CPU_Admission_v2/receipt.json",
+    "sha256": "d42caf935debe7c6347bd04ce4cb92907a39f07267cdf938cd650cbe2d6d4396"
+  },
+  "arm": "Progressive100_MemberMSE03_BaseShape",
+  "cpu_process_and_late_clock_qualification": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_Preparation_v1/CPU_Qualification_v1/receipt.json",
+    "sha256": "9ba16b408aeb9f5d73ffbade6caaf62b94efdf749cd105c308511c171776c906"
+  },
+  "device_policy": "Any authorized subsequent GPU operation uses the current GPU1-only guard; no device probe, reservation or launch by this reviewer.",
+  "gpu_qualification_run": false,
+  "hard_stop_epoch": 1500,
+  "main_owns_final_authorization_freeze_and_gpu_launch": true,
+  "new_focused_tests": {
+    "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/tests/test_round11_extension_qualification.py",
+    "sha256": "db2e796828232ea33d9bdf98e2cfedc038e65b5952c3713b33ca124b8cd34a91"
+  },
+  "operational_code": {
+    "assess_car_round11_extension.py": {
+      "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/scripts/posttraining/assess_car_round11_extension.py",
+      "sha256": "7f31b54a7513dcd86a40e43506ffa8212a5ce82ed4d0e1b5cb855ff742ad7e34"
+    },
+    "car_round11_extension.py": {
+      "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/scripts/posttraining/car_round11_extension.py",
+      "sha256": "674102accdb5c2cd715dae743b48efc52eac95518f3700593c66f6c28700d224"
+    },
+    "run_car_round11_extension.py": {
+      "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/scripts/posttraining/run_car_round11_extension.py",
+      "sha256": "51c54ec0c312f60092ec197c6c7efd3293522b038fa9b8d5a3263f66c46b5117"
+    },
+    "sequence_car_round11_extension.py": {
+      "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/scripts/posttraining/sequence_car_round11_extension.py",
+      "sha256": "ccb43e1a62398c0472cdefebba6eca498a4b9aa30653234ec62871f55cfc2270"
+    }
+  },
+  "passed_results": {
+    "new_admission_recovery_and_old_limit_regressions": {
+      "deselected": 2,
+      "passed": 24,
+      "seconds": 2.52
+    },
+    "real_trainer_and_late_clock": {
+      "passed": 10,
+      "seconds": 55.69
+    }
+  },
+  "preservation": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_Preparation_v1/PreExtension1000_v1/receipt.json",
+    "sha256": "bfe8731127ac32a07c558e4d7d60d1eccfa6c6d2409e6977a15c9053dd557869"
+  },
+  "preserved_fixture_failure": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_Preparation_v1/CPU_Admission_v1/receipt.json",
+    "sha256": "a9a53af70b2ac39a674690352fd171c397da5a834d221ffcdd16ff38b18c3d85"
+  },
+  "remaining_launch_blockers": [],
+  "reused_unchanged_production_qualifications": [
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/qualifications/FreshProcess_Recovery_v1/receipt.json",
+      "sha256": "591fa01835fbfe605abaae7b10dd8252658454df6d59a08f4f82f62e67a3f987"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/qualifications/JointSelectedFamilyField_Action_v2/receipt.json",
+      "sha256": "e82030d1b4c4c95504966a371ca3cc15192b4035f30524950f7e0cec39d2ff6b"
+    }
+  ],
+  "review_epoch": 1250,
+  "schema": "car_round11_extension1500_launch_qualification_v1",
+  "scientific_trainer_changed": false,
+  "scope": [
+    "Actual tiny real-trainer saved-config runtime-horizon save, fresh-process reload/resume and append versus uninterrupted execution.",
+    "Shifted fixture clocks1000/1250 test real Adam/PI/RNG saves and typed ordered accumulation; no mature-model learning claim.",
+    "Exact selected03 last1000 and1250 lineage and checkpoint/config/matrix bindings.",
+    "Only1250/1500 admitted; invalid or>1500 horizon refused before admission/scientific import.",
+    "Explicit partial12007 recovery accepted; changed current state and rewind refused.",
+    "Frozen validation prepare is reused without changing literal age; terminal TRAIN adapter only1500.",
+    "Cached task results retain exact native bank and omit scoring rerun; changed bank rejected.",
+    "Completed1250 recovery is reused once in stage replay/reservations, marker pins checked and ambiguous completed candidates refused."
+  ],
+  "start_epoch": 1000,
+  "status": "qualified_for_main_launch_review",
+  "test_locked": true,
+  "timestamp_unix": 1796151348.5187051
+}

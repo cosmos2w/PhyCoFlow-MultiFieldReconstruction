@@ -1,0 +1,39 @@
+{
+  "active_scoring_wall_seconds": 168.23743796348572,
+  "authorization": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/CoherencePriority_TEST100_v1/authorization.json",
+    "sha256": "427ed31be9d4ade6a9e2391fa46f89d4c8ea3b32c3ccfee09c363bbde2d7f167"
+  },
+  "cpu_inside_gpu_lease": false,
+  "elapsed_seconds": 170.30711030960083,
+  "end_unix": 1796195986.5295353,
+  "endpoint": {
+    "arm": "Progressive100_MemberMSE03_BaseShape",
+    "checkpoint": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/checkpoints/round11_epoch_1500_rolling.pt",
+      "sha256": "f62502d67ab28c2c8ffea12cf8530956dbe82dcff26bec2e59c82e4d5dc125f8"
+    },
+    "epoch": 1500
+  },
+  "generation_completions": [
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/66dc24fd65ae49e591e0ead74896c1df.json",
+      "sha256": "8aacdde0a65f1839d5ee4aec8c161e30c3055cb5a76fa2254b474fe61dc4cb13"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/fc2ab511ff9c4558b0485587ab6b250b.json",
+      "sha256": "82779f9bd3426897ead24aacfc50162a83fd1ea242bf95e57b0979a650408517"
+    }
+  ],
+  "gpu_work": false,
+  "schema": "car_round11_test_scoring_tail_v1",
+  "scope": "Last fixed TEST generation lease completion through completed TEST scoring/readout; excludes later arithmetic, cost and report bookkeeping. This does not replace the preserved terminal TRAIN tail.",
+  "score_receipt": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Last1500_TEST100_v1/score_receipt.json",
+    "sha256": "32ea37bb8922ec3a9ef7a0c6e6874e8b42b44135524a21b835b6405522268b49"
+  },
+  "start_unix": 1796195816.222425,
+  "status": "completed",
+  "test_locked": false,
+  "unattributed_elapsed_seconds": 2.0696723461151123
+}

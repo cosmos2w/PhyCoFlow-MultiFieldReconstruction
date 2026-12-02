@@ -27,6 +27,7 @@ from scripts.analysis import car_round9_learning_readout as engine
 from scripts.analysis.car_round8_cached_summary import checked_ref, paired_interval, ref
 from scripts.analysis.car_round8_learning_summary import check_common, same_ref
 from scripts.posttraining.assess_car_round8 import context
+from scripts.posttraining import car_round11_extension as extension
 
 HISTORICAL = ("R9_StaticBase300", "R9_StaticBase500", "R10_Base300", "R10_Base500", "R10_Base1000")
 VALIDATION_IDS = [f"trajectory_000000:{index}" for index in range(8000, 8100)]
@@ -44,7 +45,27 @@ def sample_indices():
     return indices, blocks
 
 
-def load_endpoint(path):
+def extension_contract(campaign, authorization):
+    """Read the explicit horizon amendment without changing scientific inputs."""
+    if authorization is None:
+        return None
+    path = checked_ref(authorization) if isinstance(authorization, dict) else Path(authorization)
+    return extension.validate_extension(campaign, path)
+
+
+def extension_endpoint(campaign, authorization, *, epoch, training, checkpoint, prepared=None):
+    if authorization is None:
+        raise ValueError("epochs 1250/1500 require the explicit extension authorization")
+    contract = extension_contract(campaign, authorization)
+    extension.validate_endpoint(contract, training, epoch)
+    checked_ref(checkpoint)
+    if (checkpoint["sha256"] != training["checkpoint"]["sha256"]
+            or (prepared is not None and prepared != contract["extension_matrix"])):
+        raise ValueError("assessed extension checkpoint or prepared matrix differs")
+    return contract["authorization"]
+
+
+def load_endpoint(path, *, extension_authorization=None):
     """Expose the established R9-style endpoint, including unchanged bank identities."""
     path = Path(path).resolve(strict=True)
     wrapper = engine.load(path)
@@ -94,6 +115,10 @@ def load_endpoint(path):
             plan=plan, spec=spec, panel=panel, assessment=assessment, member=member, scale=scale,
             position=position, relation=relation, decomposition=decomposition, banks=banks,
             source_bank={"path": source_path, "receipt": source}, training=training)
+        if plan["epoch"] > 1000:
+            endpoint["extension_authorization"] = extension_endpoint(spec["campaign_root"],
+                extension_authorization, epoch=plan["epoch"], training=training,
+                checkpoint=plan["checkpoint"], prepared=plan["prepared"])
         field = engine.load(checked_ref(wrapper["field"]))
         if (field.get("schema") != "car_round11_member_field_readout_v1"
                 or field.get("sample_ids") != ids or field.get("members") != 4
@@ -285,6 +310,12 @@ def comparison_pairs(items, *, historical_only=False):
     for keys in groups.values():
         keys.sort(key=lambda key: items[key]["endpoint"]["epoch"])
         pairs.update(zip(keys[1:], keys[:-1]))
+    selected = {items[key]["endpoint"]["epoch"]: key for key in candidates
+                if items[key]["endpoint"]["arm"] == extension.ARM}
+    for age in extension.AGES:
+        if age in selected:
+            pairs.update((selected[age], selected[reference]) for reference in (300, 500, 1000)
+                         if reference in selected)
     for age in (100, 300, 500, 1000):
         arms = {items[key]["endpoint"]["arm"]: key for key in candidates
                 if items[key]["endpoint"]["epoch"] == age}
@@ -295,8 +326,9 @@ def comparison_pairs(items, *, historical_only=False):
     return sorted(pairs)
 
 
-def build(campaign, assessment_paths, task_paths=(), *, historical_only=False):
+def build(campaign, assessment_paths, task_paths=(), *, historical_only=False, extension_authorization=None):
     campaign = Path(campaign).resolve(strict=True)
+    contract = extension_contract(campaign, extension_authorization)
     inherited_path = campaign / "sources/inherited_inputs.json"
     inputs = engine.load(inherited_path)
     if inputs.get("schema") != "car_round11_inherited_inputs_v1" or inputs.get("test_locked") is not True:
@@ -323,7 +355,7 @@ def build(campaign, assessment_paths, task_paths=(), *, historical_only=False):
             raise ValueError("historical assessment is not bound to the inherited plan")
         endpoints[name] = {"kind": "historical", "endpoint": endpoint}
     for path in assessment_paths:
-        endpoint = load_endpoint(path)
+        endpoint = load_endpoint(path, extension_authorization=contract["authorization"] if contract else None)
         if "round11_field" not in endpoint:
             raise ValueError("--assessment accepts R11 results; inherited controls come from the pinned index")
         if not checked_ref(endpoint["result"]["plan"]).is_relative_to(campaign / "assessment"):
@@ -374,6 +406,8 @@ def build(campaign, assessment_paths, task_paths=(), *, historical_only=False):
             "declared_allowance": endpoint["declared_allowance"], "metrics": metrics,
             "block_sensitivity": temporal, "field_statistics": field, "tasks": tasks,
             "point_decision_scope": "Formal for this R11 recipe's declared limit; 1.03/1.05 are retrospective sensitivities for historical 1.10 recipes."})
+        if "extension_authorization" in endpoint:
+            summaries[-1]["extension_authorization"] = endpoint["extension_authorization"]
     if tasks_by_identity:
         raise ValueError("explicit task wrapper does not correspond to an included endpoint")
     comparisons = []
@@ -392,7 +426,8 @@ def build(campaign, assessment_paths, task_paths=(), *, historical_only=False):
         "test_locked": True, "additional_inference": False, "observer_recomputed": False,
         "mode": "historical_qualification" if historical_only else "round11_development_review",
         "inputs": {"inherited": ref(inherited_path), "historical_task_index": task_index_ref,
-                   "readout_code": ref(Path(__file__)), "source_baseline": inputs["historical_banks"]["SOURCE_VALIDATION100"]},
+                   "readout_code": ref(Path(__file__)), "source_baseline": inputs["historical_banks"]["SOURCE_VALIDATION100"],
+                   **({"extension_authorization": contract["authorization"]} if contract else {})},
         "validation": {"split": "validation", "members": 4, "sample_ids": first["panel"]["sample_ids"],
             "field_order": first["assessment"]["field_order"], "field_units": first["assessment"]["field_units"],
             "physical_mask": first["assessment"]["physical_mask"], "selected_support": "frozen Q4096 SSS observer",
@@ -419,6 +454,7 @@ def main():
     parser.add_argument("--assessment", type=Path, action="append", default=[])
     parser.add_argument("--tasks", type=Path, action="append", default=[])
     parser.add_argument("--historical-only", action="store_true")
+    parser.add_argument("--extension-authorization", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     if os.environ.get("CAR_ROUND11_LEASE_TOKEN"):
@@ -432,7 +468,8 @@ def main():
     began, cpu = time.perf_counter(), time.process_time()
     receipt = {"schema": "car_round11_learning_readout_timing_v1", "status": "failed", "test_locked": True}
     try:
-        result = build(campaign, args.assessment, args.tasks, historical_only=args.historical_only)
+        result = build(campaign, args.assessment, args.tasks, historical_only=args.historical_only,
+                       extension_authorization=args.extension_authorization)
         atomic_json(output / "readout.json", result)
         receipt.update(status="completed", readout=ref(output / "readout.json"),
                        interpretation="CPU-only cached evidence; no model inference or ongoing-run monitoring.")

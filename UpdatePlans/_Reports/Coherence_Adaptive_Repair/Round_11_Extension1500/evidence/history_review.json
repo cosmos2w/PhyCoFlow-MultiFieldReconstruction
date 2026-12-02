@@ -1,0 +1,273 @@
+{
+  "checks": {
+    "Complete Scale_sampled_A_minus_R": true,
+    "PH_sampled_A_minus_R": true,
+    "State_sampled_A_minus_R": true,
+    "other_recipe300": true,
+    "selected1500_complete_epochs": true,
+    "selected18000_accepted_actions": true
+  },
+  "component_recording_definitions": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/logs/score_component_recording_definitions.json",
+    "sha256": "58cef82e56b7776f64af6dbf1bb3c3bc7de1359f827bc234e70736cd7491afad"
+  },
+  "curves": {
+    "coherence_history.pdf": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/logs/coherence_history.pdf",
+      "sha256": "55c750b7e9b1cd89a34d5df57b492b4ca19d606ebe573f38fc78fd362f9ad7e5"
+    },
+    "coherence_history.png": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/logs/coherence_history.png",
+      "sha256": "c836572cd4e337d2b909564eb6e6b3f91d7c280232dd2634075a775e460e68a8"
+    },
+    "loss_history.pdf": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/logs/loss_history.pdf",
+      "sha256": "c1f2404036af357ede401b319d10e64e97480bc2062f4442fe07fc63888ea4e5"
+    },
+    "loss_history.png": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/logs/loss_history.png",
+      "sha256": "2f9fb5e05f54db85002257a92a3c898b076509bd12bb51a357a9aa188a22086d"
+    },
+    "score_component_history.pdf": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/logs/score_component_history.pdf",
+      "sha256": "460f9856e1f92c026458544abd35dd7dbb60c7675ccaf3a013f9bbb61ff73cf8"
+    },
+    "score_component_history.png": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/logs/score_component_history.png",
+      "sha256": "ed72d5aa40ac093653b44935189d6d55449af194e44a7863ca351c7763ca27eb"
+    }
+  },
+  "dataset_pass_equivalents": 144.0,
+  "histories": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/histories.json",
+    "sha256": "d0e56d26e119bce7b27a77540dcf58b14cf0ca0d8ecd04c97c613bb42a0a8776"
+  },
+  "interpretation": "Saved changing-draw TRAIN family scores continue to improve with fluctuations; no scalar ConFIG objective or proof of convergence. Held-out selection follows matched cached endpoint metrics, not these training minima.",
+  "objective_condition_visits": 1152000,
+  "recording_definitions": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/logs/recording_definitions.json",
+    "sha256": "c09035758badb8297051cf13c000fe6f32ab6d19461be9b7eb0bbf5f8d5b4503"
+  },
+  "schema": "car_round11_extension1500_history_review_v1",
+  "status": "passed",
+  "test_locked": true,
+  "wall_seconds": 7.474987745285034,
+  "windows": {
+    "1001-1250": {
+      "online_source_ratios": [
+        0.9972156904891464,
+        1.0282586707774866,
+        1.0298075525347707,
+        1.0295427264434367,
+        1.0293171313470002
+      ],
+      "pi_multipliers": [
+        0.003130417803058728,
+        0.05581453385233025,
+        0.00648073467926579,
+        0.0674296869849214,
+        0.045132201477820565
+      ],
+      "sampled_endpoint_data_loss_diagnostic": 0.029739350453640026,
+      "sampled_families": {
+        "Complete Scale": {
+          "attraction": 0.45626377758067743,
+          "score": 0.24561736083704186,
+          "separation": 0.21064641674363552
+        },
+        "PH": {
+          "attraction": 1.8865208551867398,
+          "score": 1.036217226862364,
+          "separation": 0.8503036285304018
+        },
+        "State": {
+          "attraction": 0.08436838850006462,
+          "score": 0.04384806226566434,
+          "separation": 0.04052032628158729
+        }
+      },
+      "train_seconds_per_epoch": 80.76061224859208,
+      "wall_seconds_per_epoch": 81.14619034950435
+    },
+    "1251-1500": {
+      "online_source_ratios": [
+        0.998549632906018,
+        1.0301943243929168,
+        1.029774998695641,
+        1.0295766876377936,
+        1.029646411413678
+      ],
+      "pi_multipliers": [
+        0.003217984353024647,
+        0.054985943531706015,
+        0.007131127893756831,
+        0.06573509743986199,
+        0.04441789184007308
+      ],
+      "sampled_endpoint_data_loss_diagnostic": 0.029769163216774662,
+      "sampled_families": {
+        "Complete Scale": {
+          "attraction": 0.45302614195283536,
+          "score": 0.24385382700509386,
+          "separation": 0.20917231494774147
+        },
+        "PH": {
+          "attraction": 1.8771561392856142,
+          "score": 1.028072367253597,
+          "separation": 0.8490837740886491
+        },
+        "State": {
+          "attraction": 0.08360578925783436,
+          "score": 0.04348792997188866,
+          "separation": 0.040117859282220406
+        }
+      },
+      "train_seconds_per_epoch": 80.31312214788981,
+      "wall_seconds_per_epoch": 80.71142678234168
+    },
+    "1401-1500": {
+      "online_source_ratios": [
+        0.9995534940459043,
+        1.0300078105471702,
+        1.0306261800632976,
+        1.030444653053093,
+        1.0286437277818745
+      ],
+      "pi_multipliers": [
+        0.003268034885905496,
+        0.054939804066879684,
+        0.006838036450765903,
+        0.06552916361307885,
+        0.04328846693096651
+      ],
+      "sampled_endpoint_data_loss_diagnostic": 0.029775364658174416,
+      "sampled_families": {
+        "Complete Scale": {
+          "attraction": 0.4514665541892943,
+          "score": 0.24280273014278742,
+          "separation": 0.20866382404650693
+        },
+        "PH": {
+          "attraction": 1.8815283886607113,
+          "score": 1.0290502903364054,
+          "separation": 0.8524781006137588
+        },
+        "State": {
+          "attraction": 0.08344085584705077,
+          "score": 0.04332653930721182,
+          "separation": 0.040114316583300634
+        }
+      },
+      "train_seconds_per_epoch": 80.50687431792262,
+      "wall_seconds_per_epoch": 80.93884151825681
+    },
+    "1451-1500": {
+      "online_source_ratios": [
+        0.9971965587971805,
+        1.0279289295441831,
+        1.0286434342523256,
+        1.030292988911817,
+        1.028911434017372
+      ],
+      "pi_multipliers": [
+        0.0033833150670418686,
+        0.05456826472559242,
+        0.006960259451901515,
+        0.06633040134515224,
+        0.04292250383081673
+      ],
+      "sampled_endpoint_data_loss_diagnostic": 0.029737691497430205,
+      "sampled_families": {
+        "Complete Scale": {
+          "attraction": 0.4505130360872752,
+          "score": 0.24209457484404898,
+          "separation": 0.20841846124322622
+        },
+        "PH": {
+          "attraction": 1.8863011419575195,
+          "score": 1.0303256317600606,
+          "separation": 0.855975512258398
+        },
+        "State": {
+          "attraction": 0.0833478272985667,
+          "score": 0.04323070708817492,
+          "separation": 0.040117120289554206
+        }
+      },
+      "train_seconds_per_epoch": 80.53528522170149,
+      "wall_seconds_per_epoch": 81.00554225713014
+    },
+    "901-1000": {
+      "online_source_ratios": [
+        0.9975936147106904,
+        1.029636129588956,
+        1.028387933453911,
+        1.0281908048259294,
+        1.0280711243052854
+      ],
+      "pi_multipliers": [
+        0.003185970772168534,
+        0.05964301914940187,
+        0.006751883749243167,
+        0.06895685672589427,
+        0.0466409687358352
+      ],
+      "sampled_endpoint_data_loss_diagnostic": 0.029740476201598844,
+      "sampled_families": {
+        "Complete Scale": {
+          "attraction": 0.45885892085143853,
+          "score": 0.24746878551318807,
+          "separation": 0.21139013533825043
+        },
+        "PH": {
+          "attraction": 1.8957031460310103,
+          "score": 1.0445568155155827,
+          "separation": 0.851146328672039
+        },
+        "State": {
+          "attraction": 0.08509527758850405,
+          "score": 0.04428168709622695,
+          "separation": 0.04081359050624693
+        }
+      },
+      "train_seconds_per_epoch": 81.16520774468779,
+      "wall_seconds_per_epoch": 81.52883581300732
+    },
+    "951-1000": {
+      "online_source_ratios": [
+        1.0004209177563372,
+        1.0304089835889803,
+        1.0317176845932463,
+        1.0291306875057034,
+        1.0285878346110566
+      ],
+      "pi_multipliers": [
+        0.0033895208598977884,
+        0.059667589446173404,
+        0.006791350845975257,
+        0.06809614537736262,
+        0.04610513847136208
+      ],
+      "sampled_endpoint_data_loss_diagnostic": 0.02977350477129221,
+      "sampled_families": {
+        "Complete Scale": {
+          "attraction": 0.4569552516507988,
+          "score": 0.24658400182679574,
+          "separation": 0.21037124982400304
+        },
+        "PH": {
+          "attraction": 1.8965064273099415,
+          "score": 1.0448984732787356,
+          "separation": 0.8516079545350901
+        },
+        "State": {
+          "attraction": 0.08495242635098597,
+          "score": 0.044247630036746456,
+          "separation": 0.04070479631579171
+        }
+      },
+      "train_seconds_per_epoch": 80.94202047361061,
+      "wall_seconds_per_epoch": 81.34610140747391
+    }
+  }
+}
