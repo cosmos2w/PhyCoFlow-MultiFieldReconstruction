@@ -2128,6 +2128,7 @@ def run_post_training(
     budget_stop_requested=None,
     prepare_only: bool = False,
     capture_score_components: bool = False,
+    source_panel_calibration: bool = False,
 ) -> Path:
     """Create or resume one child run, optionally extending its execution horizon.
 
@@ -2160,6 +2161,8 @@ def run_post_training(
             raise ValueError("execution_end_epoch cannot shorten the configured epoch horizon")
     if prepare_only and resume is not None:
         raise ValueError("prepare_only requires a fresh immutable attempt")
+    if source_panel_calibration and not prepare_only:
+        raise ValueError("source-panel calibration is only available during fresh preparation")
     _configure_persistence_workers(config)
     seed = int(config["runtime"].get("seed", 42))
     strict_algorithms = strict_post_training_algorithms(config)
@@ -2593,10 +2596,21 @@ def run_post_training(
                 reference, reference_report = _load_shared_fidelity_reference(declaration, reference_binding)
                 reference_report = {**reference_report, "loaded_from": dict(declaration)}
             else:
-                reference, reference_report = _calibrate_fidelity_budget(
-                    source_for_fit, train_dataset, families, banks, config, family_scales, device,
-                    family_means=ordered_means, scalable_runtime=scalable_runtime,
-                )
+                if source_panel_calibration:
+                    if ordered_means is not None or scalable_runtime is None:
+                        raise ValueError("source-panel calibration requires scalable unordered policy")
+                    from .round12_source_calibration import calibrate_cached_point_source
+
+                    reference, reference_report = calibrate_cached_point_source(
+                        source_for_fit, train_dataset, families, config, family_scales, device,
+                        scalable_runtime, store.run_dir / "artifacts" / "source_panel.pt",
+                        store.run_dir / "artifacts" / "source_panel_complement.pt",
+                    )
+                else:
+                    reference, reference_report = _calibrate_fidelity_budget(
+                        source_for_fit, train_dataset, families, banks, config, family_scales, device,
+                        family_means=ordered_means, scalable_runtime=scalable_runtime,
+                    )
                 if reference_binding is not None:
                     reference_report["binding"] = reference_binding
             store.write_json("artifacts/fidelity_budget_reference.json", reference_report)

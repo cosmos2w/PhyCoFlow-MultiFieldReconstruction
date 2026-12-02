@@ -2,6 +2,8 @@
 
 This package extends the scalable C8 observer with bounded TRAIN discovery and explicit generative execution contracts. It is opt-in research infrastructure. Numerical qualification, sampler efficiency and learned-output adoption are separate decisions; implementation does not establish a learned benefit.
 
+**Current amendment, 2 December 2026.** The Round 12 selected recipe protects physical member MSE with a 3% TRAIN allowance and separately reports a 5% pooled-member RMSE assessment allowance. Historical signed mean-risk paths below retain their identities. Genuine J1 has S=A, R=0 and member MSE equal to mean-field MSE; stochastic variance and signed corrections are unavailable. Fixed SSS geometry remains separate from rotating field-risk quadrature. Each architecture owns SOURCE calibration, while the common primary observer retains its FFM-conditioned origin. The accepted R11 epoch-1500 result is PH-focused, with visible coherence/task costs, rather than a general SOURCE replacement. See the [dated endpoint contract amendment](Coherence_Endpoint_Contracts.md#current-contract-amendment-2-december-2026).
+
 ## Sources, support and risk
 
 `source.admission: frozen_snapshot` requires a hash-bound snapshot receipt. `source.weight_view: ema_materialized` strictly loads the checkpoint and its auxiliary EMA, copies the selected EMA parameters into the live model, preserves buffers, and disables child EMA. The frozen SOURCE anchor denotes that same function. This starts a new child optimizer rather than resuming pretraining.

@@ -2,6 +2,20 @@
 
 Round 8 specifies the output contract for the existing SSS-only repair route. Historical runs retain their original risk definitions, allowances and verdicts. The execution scope is in the [archived Round 8 workplan](../UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_8/WORKPLAN.md); completed measurements and decisions are in the [Round 8 report](../UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_8/report.md).
 
+## Current contract amendment: 2 December 2026
+
+Round 12 retains the accepted Round 11 progressive member-MSE recipe: three fresh parameter-space ConFIG family rows divided by the fitted SOURCE scale C0, plus the multiplier-weighted field row, followed by clipping, AdamW and projected epoch-calibrated PI. Native model-training loss remains absent. The final TRAIN allowance is **3% member MSE**, released over the first 100 reporting epochs on a fresh post-training run; an exact epoch-1500 continuation restores completed startup and controller state. Historical signed population-mean-risk recipes and their recorded allowances remain distinct.
+
+The inherited executor is `joint_selected_family_field`, with the qualified factored schedule retained for comparison. This dated amendment owns the current contract; the preceding-round descriptions below retain their historical settings.
+
+The assessment allowance is **5% pooled-member RMSE per field**, equivalently a member-MSE ratio at most 1.1025. Pool squared errors over the declared conditions, members and physical mass before taking a square root. Do not average conditionwise RMSE ratios or loosen the TRAIN target to 10.25% MSE. Under identical laws, a 3% MSE increase is about 1.49% RMSE; TRAIN feedback and matched assessment panels have different declared laws. Report finite-ensemble-mean error and spread separately.
+
+Genuine deterministic J1 supplies one prediction and uses the same represented distances as JN, with attraction A equal to paired distance, separation R=0 and score S=A. Its member MSE equals mean-field MSE; an unbiased stochastic-member variance or signed population-mean correction is unavailable. Repeating one deterministic endpoint does not create independent members. Senseiver SOURCE and child both use the declared smooth consistency and final-clamp operator; raw native SOURCE outputs are a different baseline.
+
+Nonlinear SSS stays on frozen selected geometry. Selected-plus-rotating-complement fidelity uses its declared physical masses and inclusion weights, and does not make sampled SSS an unbiased native-grid score. Senseiver fits its own TRAIN800/J1 source-dependent coefficients, risks and C0. Primary cross-architecture assessment reuses the frozen FFM-derived observer and compares each child with its own SOURCE, without ranking architectures by raw scores or percentage gains.
+
+The later Round 11 v2 disposition accepts progressive epoch 1500 as a **PH-focused research candidate**, with visible State/Scale, position and event-task costs. It supersedes the older field-first preference, while preserving SOURCE/C8 and all historical evidence. Round 12 asks whether continuation improves that tradeoff and whether the same procedure is useful for Senseiver. Its VALIDATION100 panel is development evidence; no additional TEST inference or scoring is authorized. The [Round 12 workplan](../UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_12/WORKPLAN.md) owns horizons, budget and scoped adoption rules.
+
 ## Endpoint and risk
 
 A deterministic endpoint supplies one genuine prediction. A conditional generator supplies its declared independent members. For each condition, average physical squared errors over members and valid spatial mass, then pool conditions with the declared condition weights. A shorter final batch receives its actual condition count. Do not substitute ensemble-mean MSE, an average of conditionwise risk ratios, or duplicated deterministic predictions.
