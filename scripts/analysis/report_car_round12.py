@@ -659,6 +659,18 @@ def scale_leaf_table(a):
     return table(['Scale leaf','Fields','SOURCE weighted raw','Child weighted raw','Delta / Scale unit','Paired 95%','Ten-block 95%'],rows)
 
 
+def shape_component_table(a):
+    components=a['summary']['shape_components'];rows=[]
+    for kind,label in (('self','Self'),('mutual','Mutual')):
+        keys=[(f'shape.{kind}', f'{label} total score')]
+        keys += [(f'shape.{kind}.{category}.{term}', f'{label} {category} {term}')
+                 for category in ('finite','essential') for term in ('attraction','separation')]
+        for key,title in keys:
+            item=components[key]
+            rows.append([title,num(item['mean']),interval(item['interval_95']),interval(item['ten_block_interval_95'])])
+    return table(['PH component','Child - SOURCE / frozen PH unit','Paired 95%','Ten-block 95%'],rows)
+
+
 def field_readout(a):
     fs=a['summary']['fields'];fields=a['field_order'];units=a['field_units']
     text=''
@@ -704,6 +716,8 @@ def endpoint_text(lane, endpoint):
         item=s['tasks'][key];d=item['paired_delta_frozen_unit']
         rows.append([title,num(item['source']),num(item['child']),num(d['mean']),interval(d['interval_95']),interval(d['ten_block_interval_95'])])
     text+=table(['Measure','SOURCE raw','Child raw','Delta / frozen unit','Paired 95%','Ten-block 95%'],rows)
+    text+='PH finite and essential rows are weighted attraction and positive separation contributions. Each self or mutual total is attraction minus separation, summed over its finite and essential parts. The intervals are the saved paired-condition and ten-block intervals for each displayed component.\n\n'
+    text+=shape_component_table(a)
     text+='Lower fair and task scores favor the child. Complete expanded Scale is the primary Scale readout; raw core Scale remains a diagnostic. Signed and rho field and field-pair contributions are shown below. Joint, log-power and third-order blocks remain separate; the nonadditive joint anchor is not apportioned to individual leaves. Paired-condition and ten-block intervals summarize sensitivity for this development panel, which is drawn from one trajectory.\n\n'
     text+=scale_leaf_table(a)
     return text
