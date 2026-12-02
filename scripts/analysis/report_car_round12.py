@@ -334,6 +334,13 @@ def add_page(pages, fig, folder, stem, caption):
 def history_figures(lane, folder, pages):
     history = lane['history']; rows = history['raw_epochs']; ages = [r['epoch'] for r in rows]
     name = lane['name']; fields = history['fields']
+    def mark_boundary(fig):
+        if lane['model'] != 'ffm' or ages[-1] <= 1500:
+            return ''
+        for ax in fig.axes:
+            ax.axvline(1500, color='.25', ls=':', lw=.9)
+        return f' The vertical dotted line marks inherited epoch 1500; epochs 1501 to {ages[-1]} are new Round 12 training.'
+
     fig, axes = plt.subplots(2, 2, figsize=(11, 7), constrained_layout=True)
     for i, field in enumerate(fields):
         axes[0, 0].plot(ages, [r['online_source_ratio'][i] for r in rows], lw=.8, label=field)
@@ -348,7 +355,7 @@ def history_figures(lane, folder, pages):
     axes[0, 0].legend(fontsize=7, ncol=2); axes[0, 1].legend(fontsize=7, ncol=2)
     fig.suptitle(fill(name, 90) + ' | complete recorded training history', fontsize=11)
     add_page(pages, fig, folder, f'{lane["model"]}_history_constraints',
-             'Changing-draw sampled TRAIN risk and feedback, reconstructed from every saved action; the 3% member-MSE training allowance is separate from the 5% held-out member-RMSE decision allowance. No scalar ConFIG objective is implied.')
+             'Changing-draw sampled TRAIN risk and feedback, reconstructed from every saved action; the 3% member-MSE training allowance is separate from the 5% held-out member-RMSE decision allowance. No scalar ConFIG objective is implied.' + mark_boundary(fig))
     # The epoch journal may contain loss diagnostics omitted by the compact helper.
     raw = histories.jsonl(checked_ref(history['history']))
     raw = [r for r in raw if r.get('epoch', 0) <= ages[-1]]
@@ -365,7 +372,7 @@ def history_figures(lane, folder, pages):
             axes[-1, 0].set_xlabel('Reporting epoch')
             fig.suptitle(fill(name, 90) + ' | sampled losses and direction diagnostics', fontsize=10)
             add_page(pages, fig, folder, f'{lane["model"]}_history_loss_{page:02d}',
-                     'Recorded sampled training losses and gradient-direction diagnostics are displayed individually; the plotted quantities do not define a scalar ConFIG objective.')
+                     'Recorded sampled training losses and gradient-direction diagnostics are displayed individually; the plotted quantities do not define a scalar ConFIG objective.' + mark_boundary(fig))
     grouped = defaultdict(list)
     names = next((r['sampled_components'] for r in rows if r.get('sampled_components')), {})
     for key in names:
@@ -386,7 +393,7 @@ def history_figures(lane, folder, pages):
         axes[-1, 0].set_xlabel('Reporting epoch')
         fig.suptitle(fill(name, 90) + ' | all recorded sampled components', fontsize=10)
         add_page(pages, fig, folder, f'{lane["model"]}_history_components_{page:02d}',
-                 'All saved component columns are shown with their original family, term and unit labels; missing historical prefixes stay missing. These changing-draw sampled values are distinct from held-out observer scores.')
+                 'All saved component columns are shown with their original family, term and unit labels; missing historical prefixes stay missing. These changing-draw sampled values are distinct from held-out observer scores.' + mark_boundary(fig))
 
 
 def errbar(ax, y, summary, i=None):
@@ -455,8 +462,11 @@ def field_page(lane, endpoint, folder, pages):
         axes[1].plot([], [], 'o', color=COLORS[j], label=name)
     axes[1].legend(fontsize=7, ncol=2)
     fig.suptitle(f'{lane["model"]} | VALIDATION epoch {e} | field retention', fontsize=11)
+    member_note = ('For J4, the ensemble-mean prediction error is shown separately from pooled-member error.'
+                   if lane['model'] == 'ffm' else
+                   'For J1, member and mean RMSE coincide, while stochastic variance is unavailable.')
     add_page(pages, fig, folder, f'{lane["model"]}_epoch{e}_field_retention',
-             'Each field uses its declared physical mask and decoded dataset units. Blue and orange intervals denote paired-condition and ten-block 95% intervals, respectively; dashed red denotes the 5% pooled-member-RMSE allowance. Member and mean ratios use their own SOURCE denominators. J1 member and mean RMSE coincide, while stochastic variance is unavailable.')
+             'Each field uses its declared physical mask and decoded dataset units. Blue and orange intervals denote paired-condition and ten-block 95% intervals, respectively; dashed red denotes the 5% pooled-member-RMSE allowance. Member and mean ratios use their own SOURCE denominators. ' + member_note)
 
 
 def scale_leaf_page(lane, endpoint, folder, pages):
@@ -502,7 +512,7 @@ def comparison_page(lane, folder, pages):
         errbar(axes[0], i, {'mean':f['pooled_member_rmse_ratio_2000_over_1500'][i],
             'interval_95':[f['ratio_interval_95'][0][i],f['ratio_interval_95'][1][i]],
             'ten_block_interval_95':[f['ratio_ten_block_interval_95'][0][i],f['ratio_ten_block_interval_95'][1][i]]})
-    axes[0].axvline(1,color='.4'); axes[0].set_yticks(range(len(fields)),fields); axes[0].invert_yaxis(); axes[0].set_xlabel('RMSE ratio 2000 / 1500')
+    axes[0].axvline(1,color='.4'); axes[0].set_yticks(range(len(fields)),fields); axes[0].invert_yaxis(); axes[0].set_xlabel('Pooled-member RMSE 2000 / 1500')
     names = [(key,label) for key,label in FAMILIES] + [('event','Event task'),('regional','Regional task')]
     for i,(key,_) in enumerate(names):
         item = (c['coherence'] if key in c['coherence'] else c['tasks'])[key]['delta_over_frozen_unit']
@@ -511,7 +521,7 @@ def comparison_page(lane, folder, pages):
     for ax in axes: ax.grid(axis='x',alpha=.18)
     fig.suptitle('FFM | direct comparison with the accepted epoch 1500',fontsize=11)
     add_page(pages,fig,folder,'ffm_2000_minus_accepted1500',
-             'Matched epoch 2000 versus accepted epoch 1500; blue and orange show paired-condition and ten-block 95% intervals. Field ratios and score changes use the same saved conditions, with no additional inference. Lower scores favor epoch 2000.')
+             'Matched epoch 2000 versus accepted epoch 1500; blue and orange show paired-condition and ten-block 95% intervals. Pooled-member field RMSE ratios and score changes use the same saved conditions, with no additional inference. Lower scores favor epoch 2000.')
 
 
 def example_cases(lane):
@@ -730,8 +740,25 @@ def comparison_text(c):
         rows.append([name,num(f['rmse_ratio_1500_over_source'][i]),num(f['rmse_ratio_2000_over_source'][i]),
                      num(f['pooled_member_rmse_ratio_2000_over_1500'][i]),num(f['pooled_member_rmse_delta_2000_minus_1500'][i]),
                      interval(f['ratio_interval_95'],i),interval(f['ratio_ten_block_interval_95'],i)])
-    text='## FFM epoch 2000 compared directly with accepted epoch 1500\n\n'+table(
+    text='## FFM epoch 2000 compared directly with accepted epoch 1500\n\nThe first table reports pooled-member RMSE ratios and differences.\n\n'+table(
         ['Field','1500 / SOURCE','2000 / SOURCE','2000 / 1500','RMSE 2000 - 1500','Paired ratio 95%','Ten-block ratio 95%'],rows)
+    old=bound(c['accepted_assessment']);current=bound(c['current_assessment'])
+    if (old['sample_ids'] != c['sample_ids'] or current['sample_ids'] != c['sample_ids']
+            or old['field_order'] != c['field_order'] or current['field_order'] != c['field_order']
+            or [row['sample_id'] for row in current['per_condition']['child']] != c['sample_ids']
+            or len(old['per_condition_fields']['candidate']) != len(c['sample_ids'])):
+        raise ValueError('accepted 1500 and current 2000 field readouts do not match')
+    points=[]
+    for key in ('ensemble_mean_mse','unbiased_member_variance'):
+        before=np.asarray([row[key] for row in old['per_condition_fields']['candidate']],dtype=float).mean(axis=0)
+        after=np.asarray([row['fields'][key] for row in current['per_condition']['child']],dtype=float).mean(axis=0)
+        if before.shape != (len(c['field_order']),) or after.shape != before.shape:
+            raise ValueError('accepted 1500 and current 2000 field shapes differ')
+        points.append([num(math.sqrt(y/x) if key == 'ensemble_mean_mse' else y/x) if x > 0 and y >= 0 else 'unavailable'
+                       for x,y in zip(before,after,strict=True)])
+    text+='The following descriptive ratios compare ensemble-mean RMSE and unbiased member variance on the same conditions, using condition-averaged squared errors or variance before forming each ratio. No intervals are calculated for these additional points.\n\n'
+    text+=table(['Field','Mean RMSE 2000 / 1500','Unbiased variance 2000 / 1500'],
+                [[field,points[0][i],points[1][i]] for i,field in enumerate(c['field_order'])])
     rows=[]
     for key,title in FAMILIES:
         item=c['coherence'][key];d=item['delta_over_frozen_unit']
