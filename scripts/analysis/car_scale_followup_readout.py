@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Assemble completed Scale diagnostics without inference or optimizer actions."""
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import time
+from pathlib import Path
+
 import numpy as np
 
 INPUTS = {

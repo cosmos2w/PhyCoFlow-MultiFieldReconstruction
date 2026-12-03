@@ -9,14 +9,14 @@ sampler, PI and RNG snapshots are restored; no trajectory is advanced.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
-from dataclasses import asdict
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from dataclasses import asdict
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
@@ -34,7 +34,10 @@ from phycoflow_reconstruction.training.gradient_balance import _assign_flat_grad
 from phycoflow_reconstruction.training.gradients import stable_clip_grad_norm_
 from phycoflow_reconstruction.training.model_lifecycle import load_training_aux_state
 from phycoflow_reconstruction.training.multitask import EndpointBoundary, OuterAggregator
-from phycoflow_reconstruction.training.post_training import _coherence_objective, _scheduled_model_lr
+from phycoflow_reconstruction.training.post_training import (
+    _coherence_objective,
+    _scheduled_model_lr,
+)
 from phycoflow_reconstruction.training.retention import post_training_mode
 from phycoflow_reconstruction.training.scalable_fitting import _digest
 from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime

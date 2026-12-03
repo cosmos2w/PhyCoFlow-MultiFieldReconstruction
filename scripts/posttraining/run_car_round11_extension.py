@@ -3,17 +3,25 @@
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import hashlib
 import os
-from pathlib import Path
 import signal
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from car_round11_extension import (ARM, bootstrap, checked, load, reference,
-                                   validate_extension, validate_recovery, validate_segment)
+from car_round11_extension import (
+    ARM,
+    bootstrap,
+    checked,
+    load,
+    reference,
+    validate_extension,
+    validate_recovery,
+    validate_segment,
+)
 
 
 def run(args):
@@ -36,11 +44,16 @@ def run(args):
     bootstrap(contract)
     import torch
     import yaml
+
     from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json
     from phycoflow_reconstruction.training.post_training import run_post_training
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
     from scripts.posttraining.prepare_car_round11 import campaign_path, validate_recipe
-    from scripts.posttraining.run_car_round9 import arm_writer, execution_environment, preserve_checkpoint
+    from scripts.posttraining.run_car_round9 import (
+        arm_writer,
+        execution_environment,
+        preserve_checkpoint,
+    )
 
     campaign = campaign_path(args.campaign)
     output = args.result.resolve()
@@ -93,21 +106,21 @@ def run(args):
         suffix = f"epoch_{args.stop_epoch:03d}" if reached else (
             f"extension_paused_{hashlib.sha256(token.encode()).hexdigest()[:16]}_step_{final_step:08d}")
         preserved = preserve_checkpoint(rolling, run_dir / f"checkpoints/round11_{suffix}_rolling.pt")
-        atomic_json(output, dict(schema="car_round11_training_result_v1", arm=ARM, run_dir=str(run_dir),
-            target_epoch=args.stop_epoch, start_step=start_step, global_step=final_step,
-            reporting_epoch=final_step / 12, new_epoch_exposures=(final_step - start_step) / 12,
-            condition_visits=(final_step - start_step) * 64,
-            dataset_pass_equivalents=(final_step - start_step) * 64 / 8000,
-            target_reached=reached, disposition="target_reached" if reached else "budget_paused",
-            checkpoint=reference(preserved), saved_config=reference(run_dir / "resolved_config.yaml"),
-            prepared_config=declaration["config"], matrix=contract["extension_matrix"],
-            extension_authorization=contract["authorization"], previous_training_result=reference(args.training_result),
-            continuation_decision=contract["authorization"], execution_end_epoch=args.stop_epoch,
-            recovery_decision=reference(recovery) if recovery else None,
-            lease_token=token, start_unix=started, end_unix=time.time(), test_locked=True,
-            execution_environment=execution_environment(torch, args.device),
-            memory=dict(peak_allocated_bytes=torch.cuda.max_memory_allocated(),
-                        peak_reserved_bytes=torch.cuda.max_memory_reserved())))
+        atomic_json(output, {"schema": "car_round11_training_result_v1", "arm": ARM, "run_dir": str(run_dir),
+            "target_epoch": args.stop_epoch, "start_step": start_step, "global_step": final_step,
+            "reporting_epoch": final_step / 12, "new_epoch_exposures": (final_step - start_step) / 12,
+            "condition_visits": (final_step - start_step) * 64,
+            "dataset_pass_equivalents": (final_step - start_step) * 64 / 8000,
+            "target_reached": reached, "disposition": "target_reached" if reached else "budget_paused",
+            "checkpoint": reference(preserved), "saved_config": reference(run_dir / "resolved_config.yaml"),
+            "prepared_config": declaration["config"], "matrix": contract["extension_matrix"],
+            "extension_authorization": contract["authorization"], "previous_training_result": reference(args.training_result),
+            "continuation_decision": contract["authorization"], "execution_end_epoch": args.stop_epoch,
+            "recovery_decision": reference(recovery) if recovery else None,
+            "lease_token": token, "start_unix": started, "end_unix": time.time(), "test_locked": True,
+            "execution_environment": execution_environment(torch, args.device),
+            "memory": {"peak_allocated_bytes": torch.cuda.max_memory_allocated(),
+                        "peak_reserved_bytes": torch.cuda.max_memory_reserved()}})
         print(output, flush=True)
         if not reached:
             raise RuntimeError("paused before milestone; retain the state and failed lease cost for diagnosis")

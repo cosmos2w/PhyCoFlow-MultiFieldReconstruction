@@ -1,6 +1,6 @@
 # Round 11: authorized exact-state continuation to epoch 1500
 
-The user authorized this bounded extension on 1 December 2026. Continue `Progressive100_MemberMSE03_BaseShape` from its exact last checkpoint at epoch 1000 through epoch 1500. Assess 1250 and 1500, complete terminal TRAIN transfer, and decide whether the additional learning earns a better field/coherence tradeoff. The new ceiling is 1500; no learning beyond it is authorized. This supersedes the previous 1000 ceiling for this selected trajectory only. Preserve the completed [Round 11 report](../../../../_Reports/Coherence_Adaptive_Repair/Round_11/report.md), [archived workplan](../Round_11/WORKPLAN.md) and [execution record](../Round_11/EXECUTION_COMMANDS.md) as historical evidence.
+The user authorized this bounded extension on 1 December 2026. Continue `Progressive100_MemberMSE03_BaseShape` from its exact last checkpoint at epoch 1000 through epoch 1500. Assess 1250 and 1500, complete terminal TRAIN transfer, and decide whether the additional learning earns a better field/coherence tradeoff. The new ceiling is 1500; no learning beyond it is authorized. This supersedes the previous 1000 ceiling for this selected trajectory only. Preserve the completed [Round 11 report](../../../../_Reports/Coherence_Adaptive_Repair/_bk/Round_11/report.md), [archived workplan](../Round_11/WORKPLAN.md) and [execution record](../Round_11/EXECUTION_COMMANDS.md) as historical evidence.
 
 ## Exact start and unchanged science
 

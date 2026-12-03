@@ -10,7 +10,6 @@ import argparse
 import json
 import math
 import os
-from pathlib import Path
 import platform
 import resource
 import signal
@@ -18,12 +17,15 @@ import subprocess
 import sys
 import time
 import uuid
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
 from phycoflow_reconstruction.evaluation.adaptive_campaign import (
-    atomic_json, digest, locked_ledger,
+    atomic_json,
+    digest,
+    locked_ledger,
 )
 
 CAP_SECONDS = 40 * 3600

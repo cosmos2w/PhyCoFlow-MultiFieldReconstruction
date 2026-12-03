@@ -20,12 +20,12 @@ CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get('CAR_REPO_ROOT', CODE)).resolve()
 sys.path[:0] = [str(CODE / 'src'), str(CODE)]
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest
+from scripts.posttraining.car_round10_extension import validate as validate_extension
 from scripts.posttraining.run_car_round9 import (
     arm_writer,
     execution_environment,
     preserve_checkpoint,
 )
-from scripts.posttraining.car_round10_extension import validate as validate_extension
 
 
 def ref(path):

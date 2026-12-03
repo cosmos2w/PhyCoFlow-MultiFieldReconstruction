@@ -7,13 +7,12 @@ The historical-only mode qualifies this reader without creating R11 results.
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
-import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from collections import defaultdict
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", str(CODE))).resolve()
@@ -26,8 +25,8 @@ from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json
 from scripts.analysis import car_round9_learning_readout as engine
 from scripts.analysis.car_round8_cached_summary import checked_ref, paired_interval, ref
 from scripts.analysis.car_round8_learning_summary import check_common, same_ref
-from scripts.posttraining.assess_car_round8 import context
 from scripts.posttraining import car_round11_extension as extension
+from scripts.posttraining.assess_car_round8 import context
 
 HISTORICAL = ("R9_StaticBase300", "R9_StaticBase500", "R10_Base300", "R10_Base500", "R10_Base1000")
 VALIDATION_IDS = [f"trajectory_000000:{index}" for index in range(8000, 8100)]
@@ -111,10 +110,10 @@ def load_endpoint(path, *, extension_authorization=None):
                 or training.get("reporting_epoch", -1) < plan["epoch"]):
             raise ValueError("completed R11 training receipt must cover the assessed age")
         source_path = checked_ref(assessment["source_native"])
-        endpoint = dict(arm=wrapper["arm"], epoch=wrapper["epoch"], wrapper=ref(path), result=result,
-            plan=plan, spec=spec, panel=panel, assessment=assessment, member=member, scale=scale,
-            position=position, relation=relation, decomposition=decomposition, banks=banks,
-            source_bank={"path": source_path, "receipt": source}, training=training)
+        endpoint = {"arm": wrapper["arm"], "epoch": wrapper["epoch"], "wrapper": ref(path), "result": result,
+            "plan": plan, "spec": spec, "panel": panel, "assessment": assessment, "member": member, "scale": scale,
+            "position": position, "relation": relation, "decomposition": decomposition, "banks": banks,
+            "source_bank": {"path": source_path, "receipt": source}, "training": training}
         if plan["epoch"] > 1000:
             endpoint["extension_authorization"] = extension_endpoint(spec["campaign_root"],
                 extension_authorization, epoch=plan["epoch"], training=training,
@@ -144,10 +143,10 @@ def load_endpoint(path, *, extension_authorization=None):
     epsilon = float(config["optimization"]["multitask"]["fidelity_budget"]["relative_increase"])
     if epsilon not in (0.03, 0.05, 0.1):
         raise ValueError("only declared R11 and inherited historical allowances are in scope")
-    if "round11_field" in endpoint:
-        if (endpoint["arm"] not in ALLOWANCES or epsilon != ALLOWANCES[endpoint["arm"]]
-                or endpoint["round11_field"].get("relative_member_mse_allowance") != epsilon):
-            raise ValueError("R11 arm, saved allowance and field companion differ")
+    if "round11_field" in endpoint and (
+            endpoint["arm"] not in ALLOWANCES or epsilon != ALLOWANCES[endpoint["arm"]]
+            or endpoint["round11_field"].get("relative_member_mse_allowance") != epsilon):
+        raise ValueError("R11 arm, saved allowance and field companion differ")
     endpoint["declared_allowance"] = epsilon
     return endpoint
 

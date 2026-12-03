@@ -1,15 +1,29 @@
+import json
 from copy import deepcopy
 from pathlib import Path
-import json
 
 import numpy as np
 import pytest
 
-from scripts.analysis.car_round8_learning_summary import (
-    BASE, SPATIAL, SPEC_KEYS, assemble, check_matched, component_comparison, detail_comparison, diagnostic_table, make_section, member_diagnostics, nomination_check,
-    pair_interval, released_tasks, sensor_evidence, sensor_table, training_evidence,
-)
 from scripts.analysis.car_round8_cached_summary import ref
+from scripts.analysis.car_round8_learning_summary import (
+    BASE,
+    SPATIAL,
+    SPEC_KEYS,
+    assemble,
+    check_matched,
+    component_comparison,
+    detail_comparison,
+    diagnostic_table,
+    make_section,
+    member_diagnostics,
+    nomination_check,
+    pair_interval,
+    released_tasks,
+    sensor_evidence,
+    sensor_table,
+    training_evidence,
+)
 
 
 def identity(name):
@@ -66,7 +80,7 @@ def synthetic_endpoint(arm):
                 "state_groups": {"marginal": (triplet*.5).tolist(), "mixed": (triplet*.3).tolist()},
                 "piece_mean": {"signed_error_mean_member": [signed],
                                "absolute_error_mean_member": [[abs(value)+.1 for value in signed]]}}
-            block = lambda weight: {"attraction": a*weight, "separation": r*weight, "score": (a-r)*weight}
+            block = lambda weight, a=a, r=r: {"attraction": a*weight, "separation": r*weight, "score": (a-r)*weight}
             decomp_row[side] = {"blocks": {"signed": block(.4), "joint": block(.8), "log_power_self": block(.1),
                                            "rho": block(.2), "third_order": block(.1)},
                                 "definitions": {"Complete_Expanded_Prefit": a-r}}
@@ -77,7 +91,7 @@ def synthetic_endpoint(arm):
     candidate = np.array([r["member_mse"] for r in assessment["per_condition_fields"]["candidate"]])
     rows = []
     for j, field in enumerate(fields):
-        def risk_parts(values):
+        def risk_parts(values, j=j):
             member = float(values[:, j].mean()); variance = member * .2
             mean = member - .75 * variance
             return {"member_mse": member, "ensemble_mean_mse": mean,
@@ -283,7 +297,9 @@ def test_training_exposure_is_bounded_to_endpoint_even_after_resume(tmp_path):
 
 def test_selected_continuation_preserves_100_prefix_full_history_and_distinct_leases(tmp_path):
     from scripts.analysis.car_round8_learning_summary import (
-        capture_training, coupling_comparison, selected_training_evidence,
+        capture_training,
+        coupling_comparison,
+        selected_training_evidence,
     )
 
     run = tmp_path/"run"; logs = run/"logs"; metrics = run/"metrics"
@@ -344,6 +360,7 @@ def test_selected_continuation_preserves_100_prefix_full_history_and_distinct_le
 def test_closed_historical_joint500_direct_observer_parity():
     """A closed historical fixture checks formulas; it is not Round 8 learning."""
     from pathlib import Path
+
     from scripts.analysis.car_round8_learning_summary import family_arrays, observer_identity
 
     base = Path("cases/turbulent_combustion/runs/coherence_adaptive_repair")
@@ -487,7 +504,9 @@ def test_endpoint_receipts_bind_snapshot_after_mutable_checkpoint_changes(tmp_pa
 
 def test_only_saved_source_examples_are_rendered_with_masked_physical_rmse(tmp_path, monkeypatch):
     from pathlib import Path
+
     import torch
+
     import scripts.analysis.car_round8_learning_summary as learning
 
     ids = [f"frame-{i:03}" for i in range(100)]
@@ -527,7 +546,7 @@ def test_only_saved_source_examples_are_rendered_with_masked_physical_rmse(tmp_p
     final = {"arm": SPATIAL, "epoch": 500, "banks": {"native": {"path": Path("final"), "receipt": {}}}}
     captions = learning.example_figures(data, base, spatial, final, tmp_path)
     assert len(captions) == 2 and len(errors) == 16
-    assert set(round(value * 1e6, 4) for value in errors) == {.5003, 1.0003, 2.0003, 3.0003}
+    assert {round(value * 1e6, 4) for value in errors} == {.5003, 1.0003, 2.0003, 3.0003}
     assert [ordinal for _, ordinal in calls] == [49, 49, 49, 49, 99, 99, 99, 99]
     assert {p.suffix for p in tmp_path.iterdir()} == {".png", ".pdf"}
 

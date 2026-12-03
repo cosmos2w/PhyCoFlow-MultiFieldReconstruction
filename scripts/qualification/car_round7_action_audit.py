@@ -6,20 +6,22 @@ AdamW state and multipliers for every batch. Endpoint banks support later CPU
 Scale decomposition; this is not a trajectory or VALIDATION evaluation.
 """
 from __future__ import annotations
+
 import argparse
-from copy import deepcopy
-from dataclasses import asdict
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from dataclasses import asdict
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get('CAR_REPO_ROOT', CODE)).resolve()
 sys.path[:0] = [str(CODE/'src'), str(CODE)]
 import torch
+
 from phycoflow_reconstruction.coherence.compose import three_family_order
 from phycoflow_reconstruction.data.physical_measure import batch_measure_context
 from phycoflow_reconstruction.data.training_batches import build_training_batch_source
@@ -30,7 +32,12 @@ from phycoflow_reconstruction.training.gradient_balance import _assign_flat_grad
 from phycoflow_reconstruction.training.gradients import stable_clip_grad_norm_
 from phycoflow_reconstruction.training.model_lifecycle import load_training_aux_state
 from phycoflow_reconstruction.training.multitask import OuterAggregator
-from phycoflow_reconstruction.training.post_training import _coherence_objective, _conditional_draw_seed, _scheduled_model_lr, _fidelity_reference_binding
+from phycoflow_reconstruction.training.post_training import (
+    _coherence_objective,
+    _conditional_draw_seed,
+    _fidelity_reference_binding,
+    _scheduled_model_lr,
+)
 from phycoflow_reconstruction.training.scalable_fitting import _digest
 from phycoflow_reconstruction.training.source import source_hashes
 from scripts.qualification.car_round5_panel_replay import independent_query, replay_members

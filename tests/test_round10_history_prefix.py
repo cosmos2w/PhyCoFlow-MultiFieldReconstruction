@@ -1,15 +1,18 @@
 """Completed endpoint prefixes stay byte-exact and stable while sources append."""
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 import yaml
 
-from scripts.analysis.car_round10_history_prefix import capture_history_prefix, round10_training_history
-from scripts.analysis.car_round10_learning_readout import online_action_exposure
 from scripts.analysis.car_round8_cached_summary import ref
+from scripts.analysis.car_round10_history_prefix import (
+    capture_history_prefix,
+    round10_training_history,
+)
+from scripts.analysis.car_round10_learning_readout import online_action_exposure
 
 
 def encoded(rows):

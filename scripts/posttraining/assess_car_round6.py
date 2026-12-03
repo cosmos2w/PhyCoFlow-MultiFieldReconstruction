@@ -1,17 +1,30 @@
 #!/usr/bin/env python3
 """Assess one Round 6 raw checkpoint on the frozen VALIDATION100 J4 panel."""
 from __future__ import annotations
+
 import argparse
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / 'src'), str(CODE)]
-from scripts.posttraining.assess_car_round5 import context as legacy_context, check_bank, generate, load_json, verify, paired_condition_intervals, source_task_values
-from scripts.posttraining.assess_car_round2_checkpoints import hash_file, matched_rows, score_event, sensor_mse
+from scripts.posttraining.assess_car_round2_checkpoints import (
+    hash_file,
+    matched_rows,
+    score_event,
+    sensor_mse,
+)
+from scripts.posttraining.assess_car_round5 import (
+    check_bank,
+    generate,
+    load_json,
+    source_task_values,
+    verify,
+)
+from scripts.posttraining.assess_car_round5 import context as legacy_context
 
 
 def context(campaign):
@@ -99,10 +112,14 @@ def do_generate(args, ctx):
 def review(args, ctx):
     import torch
     import yaml
+
     from phycoflow_reconstruction.coherence import build_enabled_families
     from phycoflow_reconstruction.data.factory import open_field_dataset
     from phycoflow_reconstruction.evaluation.frozen_coherence import FrozenCoherenceObserver
-    from phycoflow_reconstruction.evaluation.round2_assessment import native_risks, field_sensor_eligibility
+    from phycoflow_reconstruction.evaluation.round2_assessment import (
+        field_sensor_eligibility,
+        native_risks,
+    )
     arm = selected(ctx); bank = args.bank.resolve(strict=True)
     receipt = check_bank(bank, ctx, args.epoch, arm)
     output = args.output.resolve()
@@ -196,6 +213,7 @@ def review(args, ctx):
 
 def endpoint(args, ctx):
     import torch
+
     from phycoflow_reconstruction.evaluation.round2_assessment import scalar_task_score
     from phycoflow_reconstruction.evaluation.round2_task import regional_covariance
     from scripts.posttraining.freeze_car_event import FrozenRedesignedEvent

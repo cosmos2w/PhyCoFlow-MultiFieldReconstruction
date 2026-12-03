@@ -536,6 +536,7 @@ def test_axis_scale_trend_and_freeze_marker_preserve_observations():
 
 def test_common_prefit_is_frozen_before_first_logged_epoch(tmp_path):
     import yaml
+
     from phycoflow_reconstruction.training.history_plotting import find_calibration_freeze
     config = {'coherence': {'families': {}, 'scalable_anchored_coherence': {
         'enabled': True, 'common_prefit': {'path': 'frozen.json', 'sha256': 'a' * 64}}}}

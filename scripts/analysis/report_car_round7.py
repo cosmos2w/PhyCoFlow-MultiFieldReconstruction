@@ -5,6 +5,7 @@ Run `template` for the manifest contract. This tool never performs model inferen
 chooses a checkpoint, releases deferred tasks, publishes, or edits source evidence.
 """
 from __future__ import annotations
+
 import argparse
 import hashlib
 import itertools
@@ -12,18 +13,19 @@ import json
 import math
 import os
 import re
-from pathlib import Path
 import subprocess
 import sys
 import time
+from pathlib import Path
+
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/'src'), str(ROOT)]
-from scripts.analysis.report_car_round5 import bound, doc, sha, save_figure, rows_for_case
+from scripts.analysis.car_round7_preparation_report import preparation_lines, validate_preparation
 from scripts.analysis.car_round7_render import render
+from scripts.analysis.report_car_round5 import bound, doc, rows_for_case, save_figure, sha
 from scripts.analysis.report_car_round6 import regional
-from scripts.analysis.car_round7_preparation_report import validate_preparation, preparation_lines
 
 ARMS = ('FFM_Round7_Composite_Scale_Control','FFM_Round7_Joint_Anchor_Scale')
 BLOCKS = ('signed','joint','log_power_self','rho','third_order')
@@ -399,8 +401,9 @@ def named_evidence(inputs,loaded,campaign,logical_campaign,output):
 
 
 def scale_figures(snapshots,loaded,figures):
+    import matplotlib
     import numpy as np
-    import matplotlib;matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     captions={}
     for entry in snapshots:
@@ -441,8 +444,9 @@ def scale_figures(snapshots,loaded,figures):
 
 
 def field_figure(snapshots,loaded,figures):
+    import matplotlib
     import numpy as np
-    import matplotlib;matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     entries=[e for e in snapshots if e['split']=='validation'];fig,axes=plt.subplots(len(entries),2,figsize=(12,3.3*len(entries)),squeeze=False,constrained_layout=True)
     for row,entry in enumerate(entries):
@@ -455,8 +459,9 @@ def field_figure(snapshots,loaded,figures):
 
 def localization_figures(snapshots, loaded, figures):
     """Show every saved localized Scale view without recomputing scores."""
+    import matplotlib
     import numpy as np
-    import matplotlib; matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     import yaml
     captions = {}; co_rows = []
@@ -539,8 +544,9 @@ def localization_figures(snapshots, loaded, figures):
 
 
 def shape_component_figures(snapshots, loaded, figures):
+    import matplotlib
     import numpy as np
-    import matplotlib; matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     captions = {}
     for entry in snapshots:
@@ -635,8 +641,9 @@ def resolve_visual_cases(policy_ref, assessment, task_ref):
 
 
 def round7_case_figures(assessment, visual, figures):
+    import matplotlib
     import numpy as np
-    import matplotlib; matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     source_path=bound(assessment['source_native']);source=doc(assessment['source_native'])
     child_path=bound(assessment['child_native']);child=doc(assessment['child_native'])
@@ -678,8 +685,9 @@ def round7_case_figures(assessment, visual, figures):
 
 
 def training_figures(training,field_names,figures):
+    import matplotlib
     import numpy as np
-    import matplotlib;matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     captions={}
     for run in training:
@@ -714,8 +722,9 @@ def training_figures(training,field_names,figures):
 
 
 def engineering_figure(engineering,figures):
+    import matplotlib
     import numpy as np
-    import matplotlib;matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     measurements=engineering['complete_epoch_measurements'];breakdown=engineering['measured_breakdown']
     if len(measurements)<2 or not breakdown: raise ValueError('measured full-epoch comparisons and cost breakdown required')
@@ -733,8 +742,8 @@ def engineering_figure(engineering,figures):
 
 
 def action_figure(audit,figures):
-    import numpy as np
-    import matplotlib;matplotlib.use('Agg')
+    import matplotlib
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     rows=audit['comparisons'];fig,axes=plt.subplots(len(rows),1,figsize=(10,2.0*len(rows)),squeeze=False,constrained_layout=True)
     for ax,row in zip(axes.flat,rows):
@@ -766,7 +775,7 @@ temp=output/'report_relinked.pdf';document.save(temp,garbage=3,deflate=True);doc
     subprocess.run([interpreter,'-c',worker,str(output),json.dumps(expected)],check=True,capture_output=True,text=True)
     urls=subprocess.run(['pdfinfo','-url',str(output/'report.pdf')],check=True,capture_output=True,text=True).stdout.splitlines()[1:]
     actual=[row.split(None,2)[2] for row in urls if row.strip()]
-    if set(actual)!=set('figures/'+name for name in expected):raise ValueError('PDF figure links are not portable')
+    if set(actual)!={'figures/'+name for name in expected}:raise ValueError('PDF figure links are not portable')
 
 
 def produce(inputs_path,campaign,output):

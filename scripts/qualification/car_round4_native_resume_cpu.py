@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Bounded CPU execution parity: actual FFM SOURCE, two TRAIN truths, no efficacy claim."""
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import resource
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 PROCESS_START = time.time()
 CPU_START = time.process_time()
@@ -28,6 +29,7 @@ def digest(path):
 def child(args):
     import torch
     from prepare_car_round4 import resolve_config
+
     from phycoflow_reconstruction.data.manifest import SensorManifest
     from phycoflow_reconstruction.training.native_amortization import run_native_amortization
     from phycoflow_reconstruction.training.scalable_fitting import _digest

@@ -3,11 +3,11 @@ from copy import deepcopy
 
 import pytest
 import torch
+from test_fidelity_budget_config_direction import _reference, _TwoParameterModel
 
+from phycoflow_reconstruction.training.fidelity_budget import ExternalPolicy
 from phycoflow_reconstruction.training.gradient_balance import _flat_gradient
 from phycoflow_reconstruction.training.multitask import EndpointBoundary, OuterAggregator
-from phycoflow_reconstruction.training.fidelity_budget import ExternalPolicy
-from test_fidelity_budget_config_direction import _TwoParameterModel, _reference
 
 
 @pytest.mark.parametrize('members', [1, 2])

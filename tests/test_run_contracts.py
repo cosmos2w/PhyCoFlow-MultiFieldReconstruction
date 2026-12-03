@@ -17,5 +17,5 @@ def test_create_checkpoint_and_resume(tmp_path):
     assert not latest.exists()
     resumed = RunStore.resume(store.run_dir, _config())
     assert resumed.load_checkpoint()["step"] == 1
-    with pytest.raises(ValueError, match="config hash"):
+    with pytest.raises(ValueError, match="changed case: saved='fixture', incoming='changed'"):
         RunStore.resume(store.run_dir, {**_config(), "case": "changed"})

@@ -11,17 +11,29 @@ import argparse
 import fcntl
 import importlib.util
 import os
-from pathlib import Path
 import resource
 import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from car_round11_extension import (AGES, ARM, RESERVATIONS, bootstrap, budget_seconds,
-    checked, load, reference, validate_endpoint, validate_extension, validate_segment, write_new)
-from car_round11_extension import validate_recovery
+from car_round11_extension import (
+    AGES,
+    ARM,
+    RESERVATIONS,
+    bootstrap,
+    budget_seconds,
+    checked,
+    load,
+    reference,
+    validate_endpoint,
+    validate_extension,
+    validate_recovery,
+    validate_segment,
+    write_new,
+)
 
 
 def runtime_admission(campaign, runtime):
@@ -100,9 +112,9 @@ def run(args):
     output = args.attempt.resolve()
     if not output.is_relative_to(campaign / "operations/Extension1500_v1"):
         raise ValueError("extension orchestration evidence must remain in its new operation group")
-    identity = dict(authorization=contract["authorization"], runtime=reference(args.runtime),
-        policy=admission["policy"], guard=admission["guard"], name=args.name,
-        orchestration=reference(__file__), device=args.device)
+    identity = {"authorization": contract["authorization"], "runtime": reference(args.runtime),
+        "policy": admission["policy"], "guard": admission["guard"], "name": args.name,
+        "orchestration": reference(__file__), "device": args.device}
     if args.recover:
         launch = load(output / "launch.json")
         if launch.get("contract") != identity:
@@ -120,9 +132,9 @@ def run(args):
     if ledger.get("active") or budget_seconds(ledger) + reservation > 48 * 3600:
         raise ValueError("extension reservations do not fit the closed inclusive 48-GPU-hour ledger")
     if args.validate_only:
-        print(dict(status="qualified_for_main_review", reservation_seconds=reservation,
-            occupied_gpu_seconds=budget_seconds(ledger), hard_stop_epoch=1500,
-            runtime_policy=admission["policy"], device_probe=False, gpu_work=False), flush=True)
+        print({"status": "qualified_for_main_review", "reservation_seconds": reservation,
+            "occupied_gpu_seconds": budget_seconds(ledger), "hard_stop_epoch": 1500,
+            "runtime_policy": admission["policy"], "device_probe": False, "gpu_work": False}, flush=True)
         return
     lock_path = campaign / "operations/locks" / f"{ARM}_orchestration.lock"
     lock_path.parent.mkdir(parents=True, exist_ok=True)
@@ -137,17 +149,17 @@ def run(args):
     else:
         output.mkdir(parents=True, exist_ok=False)
         write_new(output / "gpu_ledger_prelaunch.json", ledger)
-        write_new(output / "launch.json", dict(schema="car_round11_extension1500_launch_v1", status="launched",
-            contract=identity, start_unix=started, ledger=reference(output / "gpu_ledger_prelaunch.json"),
-            reservations_seconds=RESERVATIONS, total_reservation_seconds=reservation,
-            outer_gpu_lease=False, cpu_scoring_workers=1, test_locked=True))
+        write_new(output / "launch.json", {"schema": "car_round11_extension1500_launch_v1", "status": "launched",
+            "contract": identity, "start_unix": started, "ledger": reference(output / "gpu_ledger_prelaunch.json"),
+            "reservations_seconds": RESERVATIONS, "total_reservation_seconds": reservation,
+            "outer_gpu_lease": False, "cpu_scoring_workers": 1, "test_locked": True})
         stages = []
     receipt_path = output / "receipt.json"
-    receipt = dict(schema="car_round11_extension1500_pipeline_v1", status="running", launch=reference(output / "launch.json"),
-        authorization=contract["authorization"], arm=ARM, run_dir=contract["run_dir"],
-        start_epoch=1000, review_epoch=1250, target_epoch=1500, hard_learning_stop_epoch=1500,
-        automatic_continuation_beyond_1500=False, cpu_scoring_workers=1, cpu_threads=2,
-        stages=stages, start_unix=started, test_locked=True)
+    receipt = {"schema": "car_round11_extension1500_pipeline_v1", "status": "running", "launch": reference(output / "launch.json"),
+        "authorization": contract["authorization"], "arm": ARM, "run_dir": contract["run_dir"],
+        "start_epoch": 1000, "review_epoch": 1250, "target_epoch": 1500, "hard_learning_stop_epoch": 1500,
+        "automatic_continuation_beyond_1500": False, "cpu_scoring_workers": 1, "cpu_threads": 2,
+        "stages": stages, "start_unix": started, "test_locked": True}
     def stop(sig, _frame):
         nonlocal requested
         requested = True
@@ -173,11 +185,11 @@ def run(args):
         finally:
             child = None
             after = resource.getrusage(resource.RUSAGE_CHILDREN)
-            value = dict(label=label, command=list(map(str, command)), log=str(output / f"{stem}.log"),
-                start_unix=start, end_unix=time.time(), wall_seconds=time.time() - start,
-                cpu_seconds=after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime,
-                cpu_inside_gpu_lease=None if gpu else False, exit_code=exit_code,
-                status="completed" if exit_code == 0 else "failed_or_paused")
+            value = {"label": label, "command": list(map(str, command)), "log": str(output / f"{stem}.log"),
+                "start_unix": start, "end_unix": time.time(), "wall_seconds": time.time() - start,
+                "cpu_seconds": after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime,
+                "cpu_inside_gpu_lease": None if gpu else False, "exit_code": exit_code,
+                "status": "completed" if exit_code == 0 else "failed_or_paused"}
             write_new(output / f"{stem}.json", value)
             receipt["stages"].append(reference(output / f"{stem}.json"))
             atomic_json(receipt_path, receipt)
@@ -258,10 +270,10 @@ def run(args):
                     raise ValueError("completed matching extension scores/tasks are required")
             marker = output / f"epoch_{epoch}_validation_completed.json"
             if not marker.exists():
-                atomic_json(marker, dict(schema="car_round11_extension_validation_event_v1", status="completed",
-                    epoch=epoch, training_result=reference(training), assessment=reference(assessment / "round11_assessment.json"),
-                    tasks=reference(assessment / "round11_tasks.json"), time_unix=time.time(),
-                    metric_gate=False, next_learning_epoch=1500 if epoch == 1250 else None, test_locked=True))
+                atomic_json(marker, {"schema": "car_round11_extension_validation_event_v1", "status": "completed",
+                    "epoch": epoch, "training_result": reference(training), "assessment": reference(assessment / "round11_assessment.json"),
+                    "tasks": reference(assessment / "round11_tasks.json"), "time_unix": time.time(),
+                    "metric_gate": False, "next_learning_epoch": 1500 if epoch == 1250 else None, "test_locked": True})
             previous_result = training
         terminal = campaign / "assessment" / f"{ARM}_Epoch1500_{args.name}_TRAIN800"
         if not (terminal / "plan.json").exists():
@@ -285,14 +297,14 @@ def run(args):
         checked(contract["saved_config"])
         checked(contract["start_checkpoint"])
         completion = campaign / "operations/completions" / f"{terminal_generation['lease_token']}.json"
-        report_refs = dict(schema="car_round11_extension1500_result_refs_v1", status="completed",
-            authorization=contract["authorization"], training_result=reference(previous_result),
-            last_checkpoint=load(previous_result)["checkpoint"], terminal_transfer=reference(terminal / "round11_transfer.json"),
-            terminal_generation_completion=reference(completion),
-            validations=[reference(output / f"epoch_{epoch}_validation_completed.json") for epoch in AGES],
-            last_preferred_assessed_ages=[300, 500, 1000, 1250, 1500], nomination=None,
-            pending="Cached terminal State/position companions, matched readout, final closed cost and report; no further model inference or learning.",
-            hard_learning_stop_epoch=1500, learning_queued=False, test_locked=True)
+        report_refs = {"schema": "car_round11_extension1500_result_refs_v1", "status": "completed",
+            "authorization": contract["authorization"], "training_result": reference(previous_result),
+            "last_checkpoint": load(previous_result)["checkpoint"], "terminal_transfer": reference(terminal / "round11_transfer.json"),
+            "terminal_generation_completion": reference(completion),
+            "validations": [reference(output / f"epoch_{epoch}_validation_completed.json") for epoch in AGES],
+            "last_preferred_assessed_ages": [300, 500, 1000, 1250, 1500], "nomination": None,
+            "pending": "Cached terminal State/position companions, matched readout, final closed cost and report; no further model inference or learning.",
+            "hard_learning_stop_epoch": 1500, "learning_queued": False, "test_locked": True}
         atomic_json(output / "report_refs.json", report_refs)
         receipt.update(status="completed", training_result=reference(previous_result),
             report_refs=reference(output / "report_refs.json"), learning_queued=False,

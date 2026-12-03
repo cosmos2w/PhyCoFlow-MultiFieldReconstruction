@@ -1,13 +1,14 @@
-import copy
 import json
-import math
 
 import numpy as np
 import pytest
 import torch
 
-from scripts.posttraining.assess_car_round6 import check_terminal, intervals, summarize_fields
-from phycoflow_reconstruction.evaluation.round2_assessment import native_risks, field_sensor_eligibility
+from phycoflow_reconstruction.evaluation.round2_assessment import (
+    field_sensor_eligibility,
+    native_risks,
+)
+from scripts.posttraining.assess_car_round6 import check_terminal, intervals
 
 
 def test_signed_risk_allowance_and_matched_intervals():
@@ -41,10 +42,12 @@ def test_endpoint_requires_explicit_decision_matching_review_and_bank():
 
 
 def test_report_figure_case_uses_physical_mask_and_predeclared_cases(tmp_path):
-    import matplotlib;matplotlib.use('Agg')
-    from scripts.analysis.report_car_round6 import case_figures
-    from scripts.analysis.report_car_round5 import sha
+    import matplotlib
+
+    matplotlib.use('Agg')
     from phycoflow_reconstruction.evaluation.adaptive_assessment import _identity
+    from scripts.analysis.report_car_round5 import sha
+    from scripts.analysis.report_car_round6 import case_figures
     from scripts.posttraining.freeze_car_event import FrozenRedesignedEvent
     names=['T','CO','CH4']; masses=torch.tensor([1.,2.,0.]); coords=torch.tensor([[0.,0.],[1.,0.],[2.,0.]])
     truth=torch.tensor([[[1.,1.,0.],[0.,1.,0.],[0.,0.,0.]]]);members=truth.repeat(4,1,1,1)
@@ -95,8 +98,8 @@ def test_preparation_figures_keep_action_products_distinct_from_finite_shape(tmp
 
 
 def test_grouped_query_report_uses_bound_geometry_and_saved_field_units(tmp_path):
-    from scripts.analysis.report_car_round6 import grouped_query_diagnostic
     from scripts.analysis.report_car_round5 import sha
+    from scripts.analysis.report_car_round6 import grouped_query_diagnostic
     fields=['CH4','CO','T','U_1','p']; families=['global_distribution','multiscale_spectrum','topology']
     def summary(post,variances,decreases):
         return {'field_pre':[.2]*5,'field_post':post,

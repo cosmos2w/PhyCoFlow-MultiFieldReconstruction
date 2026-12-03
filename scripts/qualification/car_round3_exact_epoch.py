@@ -11,9 +11,9 @@ from pathlib import Path
 import torch
 import yaml
 
+from phycoflow_reconstruction.coherence import query_runtime
+from phycoflow_reconstruction.training import scalable_runtime
 from phycoflow_reconstruction.training.post_training import run_post_training
-import phycoflow_reconstruction.training.scalable_runtime as scalable_runtime
-import phycoflow_reconstruction.coherence.query_runtime as query_runtime
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--config', type=Path, required=True)
@@ -31,7 +31,7 @@ steps = int(config['optimization']['steps_per_epoch'])
 old_source = subprocess.check_output(['git', 'show', f'{args.baseline_ref}:src/phycoflow_reconstruction/coherence/state_compute.py'], text=True)
 old = types.ModuleType('phycoflow_reconstruction.coherence._historical_state')
 old.__package__ = 'phycoflow_reconstruction.coherence'
-exec(compile(old_source, 'historical_state.py', 'exec'), old.__dict__)
+exec(compile(old_source, 'historical_state.py', 'exec'), old.__dict__)  # noqa: S102  # Trusted Git baseline source, executed only for historical parity.
 original_score = query_runtime.score
 if args.implementation == 'historical':
     scalable_runtime.group_projection_scores = old.group_projection_scores

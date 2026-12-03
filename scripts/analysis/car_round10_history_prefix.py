@@ -4,16 +4,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 import yaml
 
 CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
 from scripts.analysis.car_round8_cached_summary import checked_ref, ref
-
 
 STATIC_FILES = ("resolved_config.yaml", "logs/recording_definitions.json",
                 "logs/score_component_recording_definitions.json")
@@ -158,7 +157,7 @@ def capture_history_prefix(endpoint, prefix_root):
     history_columns = _column_names(history_defs, "type")
     component_columns = _column_names(component_defs, "dtype")
     if not isinstance(history_defs.get("loss_component_accumulation_order"), list):
-        raise ValueError("saved loss-component accumulation order is required")
+        raise ValueError("saved loss-component accumulation order is required")  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
     start = component_defs.get("start_step")
     if (not isinstance(start, int) or isinstance(start, bool) or start < 0
             or start > identity["global_step"] or start % steps or component_defs.get("steps_per_epoch") != steps):

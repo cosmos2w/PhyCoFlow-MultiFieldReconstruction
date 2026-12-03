@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Compare sensor and seed manifests of two cached SOURCE TRAIN800 artifacts."""
 from __future__ import annotations
-import argparse,json,time
+
+import argparse
+import json
+import time
 from pathlib import Path
+
 import torch
+
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--bank',type=Path,required=True);p.add_argument('--panel',type=Path,required=True);p.add_argument('--output',type=Path,required=True)

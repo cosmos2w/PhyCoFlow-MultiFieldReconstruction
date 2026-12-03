@@ -137,8 +137,9 @@ def test_terminal_student_report_with_bound_fixed_case_atlas(tmp_path, monkeypat
 
 def test_case_relationship_uses_member_mixture_and_frozen_task(tmp_path):
     import hashlib
-    from phycoflow_reconstruction.coherence.measures import measure_fingerprint
+
     from phycoflow_reconstruction.coherence.families.topology.geometry import coordinate_digest
+    from phycoflow_reconstruction.coherence.measures import measure_fingerprint
     from phycoflow_reconstruction.evaluation.round2_task import regional_covariance
     torch.manual_seed(9)
     coords=torch.tensor([[0.,0.],[1.,0.],[0.,1.],[1.,1.]])

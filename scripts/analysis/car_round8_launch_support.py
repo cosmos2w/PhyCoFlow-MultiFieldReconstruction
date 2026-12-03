@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Launch one bounded cached support readout and write its terminal receipt."""
 from __future__ import annotations
+
 import argparse
 import json
 import os

@@ -1,10 +1,18 @@
 import copy
 import json
 from pathlib import Path
+
 import pytest
 import torch
 import yaml
-from scripts.analysis.car_round7_review100_readout import capture_training_evidence, matched_configs, ref, streams, window
+
+from scripts.analysis.car_round7_review100_readout import (
+    capture_training_evidence,
+    matched_configs,
+    ref,
+    streams,
+    window,
+)
 
 
 def test_terminal_training_snapshot_survives_continuation_and_status_change(tmp_path):
@@ -15,8 +23,8 @@ def test_terminal_training_snapshot_survives_continuation_and_status_change(tmp_
         path=tmp_path/'run'/name;path.parent.mkdir(exist_ok=True);path.write_text('{"step":1200}\n')
         originals[key]=ref(path)
     saved=capture_training_evidence(originals,tmp_path/'review'/'training_evidence'/'Composite_Scale_Control')
-    for key in names:
-        path=tmp_path/'run'/names[key]
+    for key, name in names.items():
+        path=tmp_path/'run'/name
         path.write_text('{"step":6000}\n' if key=='status' else path.read_text()+'{"step":1201}\n')
         assert ref(saved[key]['path'])['sha256']==originals[key]['sha256']
         assert saved[key]['original']==originals[key]
@@ -43,10 +51,8 @@ def test_streams_detect_changed_member_or_group_query():
 
 def test_late_windows_use_action_level_controller_and_epoch_means():
     hist=[{'coherence_component/multiscale_spectrum/joint/raw':float(i)} for i in range(1,101)]
-    campaign=Path('cases/turbulent_combustion/runs/coherence_adaptive_repair/round_7')
-    path=next((campaign/'runs/qualification/Balanced_Mature_Executor_Epochs_v1/Epoch_02_factored').glob('*/logs/epoch_calibrated_pi_updates.jsonl'))
-    example=json.loads(path.open().readline())
-    fields=json.loads((campaign/'artifacts/TrainingLaw_SOURCE_Reference_v2/reference.json').read_text())['reference']['field_names']
+    fields=['density', 'temperature', 'tracer']
+    example={'multipliers_after': [0.5]*len(fields), 'z_after': [0.25]*len(fields)}
     journal=[]
     for i in range(1200):
         row=copy.deepcopy(example)
@@ -62,9 +68,11 @@ def test_late_windows_use_action_level_controller_and_epoch_means():
 
 
 def test_scientific_config_mismatch_rejected(tmp_path):
-    root=Path('cases/turbulent_combustion/runs/coherence_adaptive_repair/round_6/configs')
-    cfg=yaml.safe_load((root/'FFM_SSS_EpochCalibrated_PI_Repair.yaml').read_text())
-    cfg['coherence']['scalable_anchored_coherence'].update(scale_objective='composite',scale_joint_kappa=1.)
+    cfg={
+        'coherence': {'scalable_anchored_coherence': {'scale_objective': 'composite', 'scale_joint_kappa': 1.}},
+        'optimization': {'epochs': 500, 'steps_per_epoch': 12, 'batch_size': 64, 'lr_warmup': {'epochs': 50}},
+        'output': {'experiment_name': 'Composite_Scale_Control'}, 'runtime': {'device': 'cpu'},
+    }
     candidate=copy.deepcopy(cfg)
     candidate['coherence']['scalable_anchored_coherence'].update(scale_objective='joint_anchor',scale_joint_kappa=2.)
     p,q=tmp_path/'control.yaml',tmp_path/'joint.yaml'
@@ -79,6 +87,8 @@ def test_terminal_source_baseline_and_bank_match_readout_contract():
     campaign=Path('cases/turbulent_combustion/runs/coherence_adaptive_repair/round_7')
     baseline=campaign/'assessment/SOURCE_Baseline_VALIDATION100_v1'
     source=campaign/'assessment/SOURCE_Selected_VALIDATION100_v1'
+    if not all(path.is_file() for path in (baseline/'0000.pt', source/'0000.pt', campaign/'configs/training_law_base.yaml')):
+        pytest.skip('historical Round 7 prediction payloads are local artifacts, not clone fixtures')
     cached=torch.load(baseline/'0000.pt',map_location='cpu',weights_only=True)
     bank=torch.load(source/'0000.pt',map_location='cpu',weights_only=True)
     assert cached['sample_id']==bank['sample_id'] and len(bank['member_seeds'])==4

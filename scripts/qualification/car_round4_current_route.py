@@ -26,7 +26,12 @@ def main():
     from scripts.posttraining.prepare_car_round4 import device_identity, resolve_config, sha
     device = device_identity()
     import torch
-    from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, locked_ledger, spent
+
+    from phycoflow_reconstruction.evaluation.adaptive_campaign import (
+        atomic_json,
+        locked_ledger,
+        spent,
+    )
     from phycoflow_reconstruction.training.post_training import run_post_training
 
     campaign = args.campaign.resolve(strict=True)
@@ -41,10 +46,10 @@ def main():
             raise ValueError('qualification exceeds the campaign ceiling')
         if any(row['gpu_uuid'] == device['uuid'] for row in state['active'].values()):
             raise ValueError('selected GPU has an active campaign lease')
-        state['active'][token] = dict(gpu_uuid=device['uuid'], phase='current_route_timing', start_unix=start, pid=os.getpid(), max_seconds=args.max_seconds)
-    receipt = dict(schema='car_round4_current_route_timing_v1', status='failed', token=token,
-                   start_unix=start, device=device, inherited_config=binding, script_sha256=sha(__file__),
-                   scope='one complete existing SourceScaledRisk reporting epoch, with the unchanged historical conditioning protocol; timing qualification only')
+        state['active'][token] = {'gpu_uuid': device['uuid'], 'phase': 'current_route_timing', 'start_unix': start, 'pid': os.getpid(), 'max_seconds': args.max_seconds}
+    receipt = {'schema': 'car_round4_current_route_timing_v1', 'status': 'failed', 'token': token,
+                   'start_unix': start, 'device': device, 'inherited_config': binding, 'script_sha256': sha(__file__),
+                   'scope': 'one complete existing SourceScaledRisk reporting epoch, with the unchanged historical conditioning protocol; timing qualification only'}
     output = campaign / 'operations/current_route_timing' / f'{token}.json'
     def timeout(_signal, _frame):
         raise TimeoutError('current-route qualification reached its declared limit')

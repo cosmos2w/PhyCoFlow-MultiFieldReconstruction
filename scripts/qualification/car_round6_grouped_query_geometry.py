@@ -1,32 +1,38 @@
 #!/usr/bin/env python3
 """Paired mature B64 shared/eight-group query geometry; diagnostic, not efficacy."""
 from __future__ import annotations
+
 import argparse
-from copy import deepcopy
-from itertools import islice
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from itertools import islice
+from pathlib import Path
+
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
 import numpy as np
 import torch
+
 from phycoflow_reconstruction.coherence.compose import three_family_order
 from phycoflow_reconstruction.data.physical_measure import batch_measure_context
 from phycoflow_reconstruction.training.fidelity_budget import MeanRiskDifferenceBudget
-from phycoflow_reconstruction.training.gradient_balance import _assign_flat_gradient,_flat_gradient
+from phycoflow_reconstruction.training.gradient_balance import _assign_flat_gradient, _flat_gradient
 from phycoflow_reconstruction.training.gradients import stable_clip_grad_norm_
 from phycoflow_reconstruction.training.multitask import OuterAggregator
-from phycoflow_reconstruction.training.post_training import _coherence_objective,_physical_endpoint_risk
+from phycoflow_reconstruction.training.post_training import (
+    _coherence_objective,
+    _physical_endpoint_risk,
+)
 from phycoflow_reconstruction.training.retention import post_training_mode
 from phycoflow_reconstruction.training.source import set_trainable_scope
-from scripts.qualification.car_round5_panel_replay import load_context,batches,replay_members
-from scripts.qualification.car_round5_query_parameter_replay import plan
+from scripts.qualification.car_round5_panel_replay import batches, load_context, replay_members
 from scripts.qualification.car_round5_query_endpoint_replay import gram_summary
-from scripts.qualification.car_round6_joint_audit import sha256,weighted_mean
+from scripts.qualification.car_round5_query_parameter_replay import plan
+from scripts.qualification.car_round6_joint_audit import sha256, weighted_mean
 from scripts.qualification.car_round6_mature_first_batch import flattened
 
 
@@ -129,7 +135,7 @@ def main():
                         generator=torch.Generator(device=a.device).manual_seed(rollout_seed),family_scales=scales,
                         family_losses=initial,endpoint_context=endpoint,scalable_runtime=runtime,scalable_probe=False)
                     selected=endpoint['coupling_selected_batch'];target=endpoint['target']
-                    def score(members,query_draw):
+                    def score(members,query_draw, batch=batch, selected=selected, target=target):
                         context={'sample_ids':batch.sample_ids,'reference_ids':batch.sample_ids,
                             **batch_measure_context(selected),'conditional_draws':(members[1],)}
                         result={}

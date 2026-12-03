@@ -4,7 +4,7 @@ Date: 25 November 2026. Audited checkout: `Coherence_Adaptive_Repair`, commit `b
 
 ## 1. Evidence and the missing TRAIN component readout
 
-The [original Round 6 report](../../../../../_Reports/Coherence_Adaptive_Repair/Round_6/report.md) and [Scale alignment supplement](../../../../../_Reports/Coherence_Adaptive_Repair/Round_6/Scale_Alignment_Followup/report.md) retain SOURCE/C8. The supplement established that the original epoch-500 model improves the complete Scale composite on TRAIN800 but worsens it on the reused VALIDATION100 panel, even when both splits use the exact trained coefficients and complete query population. Definition mismatch was real, but correcting the scoring definition did not remove the transfer failure.
+The [original Round 6 report](../../../../../_Reports/Coherence_Adaptive_Repair/_bk/Round_6/report.md) and [Scale alignment supplement](../../../../../_Reports/Coherence_Adaptive_Repair/_bk/Round_6/Scale_Alignment_Followup/report.md) retain SOURCE/C8. The supplement established that the original epoch-500 model improves the complete Scale composite on TRAIN800 but worsens it on the reused VALIDATION100 panel, even when both splits use the exact trained coefficients and complete query population. Definition mismatch was real, but correcting the scoring definition did not remove the transfer failure.
 
 The following additional table was reconstructed from already recorded `component_paired_summary` values, using the saved positive weights and the original frozen TRAIN unit `u = 0.25978530736085925`. No endpoints or metrics were regenerated. For each semantic block, its recorded raw attraction, separation and score changes were multiplied by its exact training weight and divided by `u`.
 

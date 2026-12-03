@@ -20,9 +20,15 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 import numpy as np
 import torch
 
-from phycoflow_reconstruction.coherence.families.topology.geometry import build_physical_cell_overlap_map, rasterize_fields
+from phycoflow_reconstruction.coherence.families.topology.geometry import (
+    build_physical_cell_overlap_map,
+    rasterize_fields,
+)
 from phycoflow_reconstruction.coherence.query_runtime import _scale_statistics
-from phycoflow_reconstruction.coherence.state_compute import common_distance, exact_common_embeddings
+from phycoflow_reconstruction.coherence.state_compute import (
+    common_distance,
+    exact_common_embeddings,
+)
 from scripts.analysis.car_round8_cached_summary import checked_ref, ref
 from scripts.posttraining.assess_car_round2_checkpoints import matched_rows
 from scripts.posttraining.assess_car_round7 import read_row, verify_selected_reference
@@ -31,6 +37,7 @@ from scripts.posttraining.assess_car_round7 import read_row, verify_selected_ref
 def build_state_scale(spec, source):
     """Load only unchanged families used here; the historical PH source is not reloaded."""
     import yaml
+
     from phycoflow_reconstruction.coherence import build_enabled_families
     from phycoflow_reconstruction.data.factory import open_field_dataset
     config_path = checked_ref(spec["core_config"])

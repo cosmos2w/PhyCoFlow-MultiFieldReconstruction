@@ -23,8 +23,14 @@ import torch
 
 from phycoflow_reconstruction.coherence.physical_risk import physical_ensemble_risk
 from phycoflow_reconstruction.coherence.query_runtime import _scale_statistics
-from phycoflow_reconstruction.coherence.state_compute import common_distance, exact_common_embeddings
-from phycoflow_reconstruction.training.fidelity_quadrature import complement_indices, stratified_field_risks
+from phycoflow_reconstruction.coherence.state_compute import (
+    common_distance,
+    exact_common_embeddings,
+)
+from phycoflow_reconstruction.training.fidelity_quadrature import (
+    complement_indices,
+    stratified_field_risks,
+)
 from scripts.analysis.car_round8_cached_summary import checked_ref, ref
 from scripts.analysis.car_round8_support_readout import build_state_scale
 from scripts.analysis.car_scale_cached_decomposition import fair_terms
@@ -104,7 +110,7 @@ def audit_row(native, selected, query, ordinal, draws):
     members = native["members_model"].double().permute(1, 0, 2, 3)
     truth = native["truth_model"].double()
     mass = native["native_masses"].double()
-    n, count = len(mass), len(query)
+    n, _count = len(mass), len(query)
     total = mass.sum()
     mean = members.mean(1)
     mse = physical_ensemble_risk(members, truth, mass, metric="member_mse")[0]
@@ -197,8 +203,8 @@ def main():
                 members = selected["members_model"].double()
                 truth = selected["truth_model"].double()
                 masses = selected["native_masses"].double()
-                state = lambda x: state_parts(families["global_distribution"], core["state_bank"], x, truth, masses)
-                power = lambda x: logpower_parts(families["multiscale_spectrum"], x, truth)
+                state = lambda x, masses=masses, truth=truth: state_parts(families["global_distribution"], core["state_bank"], x, truth, masses)
+                power = lambda x, truth=truth: logpower_parts(families["multiscale_spectrum"], x, truth)
                 probes.append({"sample_id": sample_id,
                     "state": probe_score(state, members, truth, masses, epsilon=0.01),
                     "scale_logpower_self": probe_score(power, members, truth, masses, epsilon=0.01),

@@ -1,10 +1,12 @@
 """Create an independently recorded identical-science continuation fork."""
-from copy import deepcopy
 import json
-from pathlib import Path
 import shutil
+from copy import deepcopy
+from pathlib import Path
+
 import torch
 import yaml
+
 from .run_store import RunStore, file_sha256
 
 

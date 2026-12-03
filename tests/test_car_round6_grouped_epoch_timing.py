@@ -1,12 +1,18 @@
 """Input coupling and initial-state boundaries for query cost comparisons."""
-from copy import deepcopy
 import json
 import sys
+from copy import deepcopy
 
 import pytest
 import torch
-from scripts.qualification.car_round6_grouped_epoch_timing import common_artifact_digest, common_initial_state_digest, completed_epoch_record, read_coupling
+
 from scripts.qualification import car_round6_grouped_epoch_timing as driver
+from scripts.qualification.car_round6_grouped_epoch_timing import (
+    common_artifact_digest,
+    common_initial_state_digest,
+    completed_epoch_record,
+    read_coupling,
+)
 
 
 def test_common_state_fingerprint_excludes_only_query_group_metadata(tmp_path):

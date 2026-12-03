@@ -1,23 +1,43 @@
 import copy
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 import yaml
 
-from scripts.posttraining.run_car_round7 import prepare, validate_common, validate_reference
 from phycoflow_reconstruction.evaluation.adaptive_campaign import digest
+from scripts.posttraining.run_car_round7 import prepare, validate_common, validate_reference
 
 
 def base_config():
-    path = 'cases/turbulent_combustion/runs/coherence_adaptive_repair/round_6/configs/FFM_SSS_EpochCalibrated_PI_Repair.yaml'
-    cfg = yaml.safe_load(open(path))
-    cfg['optimization']['multitask']['fidelity_budget'].update(
-        reference_law='training_selected_complement_v1',
-        rotating_complement={'points': 512, 'seed': 20261125})
-    cfg['coherence']['scalable_anchored_coherence']['condition_query_groups'] = 8
-    cfg['runtime']['plot_every_steps'] = 10
-    return cfg
+    # Portable frozen-contract fixture; no local campaign payload is required.
+    return {
+        "source": {"weight_view": "ema_materialized"},
+        "optimization": {
+            "sampling": "full_pass", "train_fraction": 1.0, "batch_size": 64,
+            "steps_per_epoch": 12, "lr_warmup": {"enabled": True, "epochs": 50},
+            "multitask": {
+                "fidelity_budget": {"reference_law": "training_selected_complement_v1",
+                    "rotating_complement": {"points": 512, "seed": 20261125}},
+                "external_policy": {"method": "lagrangian", "lagrangian": {
+                    "epoch_calibrated_pi": {"gamma": 11.621005062848388,
+                        "tau_epochs": 1.0, "horizon_epochs": 10.0, "steps_per_epoch": 12}}},
+                "coherence_aggregation": {"method": "torchjd_config"},
+            },
+        },
+        "coherence": {"compute_budget": {"batch_size": 64, "point_count": 4096},
+            "families": {"global_distribution": {"enabled": True, "conditional_draws": 2},
+                "multiscale_spectrum": {"enabled": True, "objective": {"conditional_draws": 2}},
+                "topology": {"enabled": True}},
+            "scalable_anchored_coherence": {"condition_query_groups": 8}},
+        "objectives": {"data_retention": {"enabled": False, "weight": 0}},
+        "rollout": {"steps": 4, "solver": "euler"},
+        "observations": {"fields": {"temperature": {"count": 3}}},
+        "runtime": {"plot_every_steps": 10, "seed": 11},
+        "output": {}, "checkpointing": {},
+    }
+
 
 
 def inputs(tmp_path):
@@ -74,7 +94,7 @@ def test_prepare_records_executor_and_preserves_common_streams(tmp_path):
     manifest = json.loads((tmp_path/'configs/prepared.json').read_text())
     assert manifest['executor'] == {'family_vjp':'factored', 'vjp_chunk_size':2,
                                     'rollout_checkpointing':False, 'context_cache':'static_features'}
-    arms = [yaml.safe_load(open(item['path'])) for item in manifest['arms'].values()]
+    arms = [yaml.safe_load(Path(item['path']).read_text()) for item in manifest['arms'].values()]
     for cfg in arms:
         assert cfg['optimization']['multitask']['coherence_aggregation']['vjp_chunk_size'] == 2
         assert cfg['optimization']['rollout_execution']['checkpointing'] is False

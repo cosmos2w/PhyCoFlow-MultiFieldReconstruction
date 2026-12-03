@@ -8,13 +8,13 @@ exactly the same observations and RFF draws, without extra model rollouts.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
@@ -29,12 +29,19 @@ from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, d
 from phycoflow_reconstruction.training.fidelity_budget import MeanRiskDifferenceBudget
 from phycoflow_reconstruction.training.fidelity_quadrature import rotating_field_risks
 from phycoflow_reconstruction.training.gradient_balance import _flat_gradient
-from phycoflow_reconstruction.training.post_training import _coherence_objective, _fidelity_reference_binding
+from phycoflow_reconstruction.training.post_training import (
+    _coherence_objective,
+    _fidelity_reference_binding,
+)
 from phycoflow_reconstruction.training.retention import post_training_mode
 from phycoflow_reconstruction.training.scalable_fitting import _digest
 from phycoflow_reconstruction.training.scalable_prefit import prepare_scalable_artifacts
 from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
-from phycoflow_reconstruction.training.source import load_source_model, set_trainable_scope, source_hashes
+from phycoflow_reconstruction.training.source import (
+    load_source_model,
+    set_trainable_scope,
+    source_hashes,
+)
 
 
 def load_context(config_path, output, device):
@@ -55,7 +62,7 @@ def load_context(config_path, output, device):
         families[name] = family.to(device)
     source_identity = source_hashes(cfg)
     artifacts_path = output / "scalable_coherence.pt"
-    core, provenance, cost = prepare_scalable_artifacts(
+    core, provenance, _cost = prepare_scalable_artifacts(
         model, dataset, families, cfg, source_sha256=source_identity["checkpoint"],
         device=device, artifact_path=artifacts_path)
     if not artifacts_path.exists():

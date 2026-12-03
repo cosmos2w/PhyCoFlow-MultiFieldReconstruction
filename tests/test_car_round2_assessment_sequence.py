@@ -71,6 +71,7 @@ def test_train_batch_only_runs_requested_arm_and_epochs_without_nominations(tmp_
 
 def test_train_batch_binds_existing_checkpoint_without_terminal_run(tmp_path):
     import hashlib
+
     import yaml
 
     options = args(tmp_path)

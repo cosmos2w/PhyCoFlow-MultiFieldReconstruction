@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
 import math
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()
@@ -45,15 +45,16 @@ def completed_epoch_evidence(run, origin, final):
             or final["global_step"] != origin+12 or final["external_policy"]["completed_updates"] != origin+12
             or final["scalable_runtime"]["step"] != origin+12):
         raise ValueError("a complete 12-action mature epoch with active field feedback is required")
-    return dict(epoch_timing=timing[0], actions_with_active_field_gradient=12,
-        pre_action_feedback_actions=active_actions, active_field_row_fraction=1.0,
-        constraint_gradient_finite_count=12, recorded_constraint_gradient_norm=history[0]["constraint_gradient_norm"],
-        complete_epoch_evidence={name: ref(path) for name, path in paths.items()})
+    return {"epoch_timing": timing[0], "actions_with_active_field_gradient": 12,
+        "pre_action_feedback_actions": active_actions, "active_field_row_fraction": 1.0,
+        "constraint_gradient_finite_count": 12, "recorded_constraint_gradient_norm": history[0]["constraint_gradient_norm"],
+        "complete_epoch_evidence": {name: ref(path) for name, path in paths.items()}}
 
 
 def worker(args):
     import torch
     import yaml
+
     from phycoflow_reconstruction.training.post_training import run_post_training
     from phycoflow_reconstruction.training.run_store import RunStore, load_project_checkpoint
     from phycoflow_reconstruction.training.scalable_fitting import _digest
@@ -91,8 +92,8 @@ def worker(args):
     checkpoint["scalable_runtime"]["artifact_sha256"] = core["sha256"]
     checkpoint["coherence_calibration_sha256"] = manifest["coherence_calibration_sha256"]
     checkpoint["config_sha256"] = store.config_hash
-    checkpoint["fork_origin"] = dict(parent_run=str(parent), parent_checkpoint_sha256=inputs["mature_checkpoint"]["sha256"],
-        absolute_step=origin, scientific_transition="round11_exact_executor_timing_only")
+    checkpoint["fork_origin"] = {"parent_run": str(parent), "parent_checkpoint_sha256": inputs["mature_checkpoint"]["sha256"],
+        "absolute_step": origin, "scientific_transition": "round11_exact_executor_timing_only"}
     store.save_checkpoint("last", checkpoint)
     store.update_manifest(fork_origin=checkpoint["fork_origin"])
     store.set_status("fork_initialized", global_step=origin, reporting_epoch=0, absolute_reporting_epoch=300)
@@ -121,9 +122,9 @@ def orchestrate(args):
     args.output.mkdir(parents=True, exist_ok=False)
     inputs = json.loads((campaign / "sources/inherited_inputs.json").read_text())
     started = time.time()
-    receipt = dict(schema="car_round11_mature_timing_v1", status="failed", attempts=[], test_locked=True,
-        scope="two restored complete epochs per executor in balanced order; identical historical Base300 10% objective and state",
-        parent_checkpoint=inputs["mature_checkpoint"], start_unix=started)
+    receipt = {"schema": "car_round11_mature_timing_v1", "status": "failed", "attempts": [], "test_locked": True,
+        "scope": "two restored complete epochs per executor in balanced order; identical historical Base300 10% objective and state",
+        "parent_checkpoint": inputs["mature_checkpoint"], "start_unix": started}
     try:
         for index, method in enumerate(("factored", "joint_selected_family_field", "joint_selected_family_field", "factored"), 1):
             label = f"Epoch_{index:02d}_{method}"

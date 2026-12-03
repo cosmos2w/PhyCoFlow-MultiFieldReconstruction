@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 """One mature real-B64 Shape semantic-component gradient fixture."""
 from __future__ import annotations
+
 import argparse
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
+
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
 import torch
+
 from phycoflow_reconstruction.coherence.query_runtime import _shape_grid
 from phycoflow_reconstruction.training.gradient_balance import _flat_gradient
 from phycoflow_reconstruction.training.post_training import _coherence_objective
 from phycoflow_reconstruction.training.retention import post_training_mode
 from phycoflow_reconstruction.training.source import set_trainable_scope
-from scripts.qualification.car_round5_panel_replay import load_context,batches
+from scripts.qualification.car_round5_panel_replay import batches, load_context
 from scripts.qualification.car_round6_joint_audit import sha256
 
 

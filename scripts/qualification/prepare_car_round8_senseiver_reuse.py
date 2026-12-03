@@ -8,10 +8,10 @@ This CPU-only preparation performs no model inference or optimizer action.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
-from pathlib import Path
 import sys
+from copy import deepcopy
+from pathlib import Path
 from types import SimpleNamespace
 
 CODE = Path(__file__).resolve().parents[2]
@@ -27,11 +27,21 @@ def ref(path):
 def prepare(args):
     import torch
     import yaml
+
     from phycoflow_reconstruction.coherence import build_enabled_families
     from phycoflow_reconstruction.config.validate import validate_config
-    from phycoflow_reconstruction.training.coherence_sampling import _fit_source_calibrations, _fit_training_references
-    from phycoflow_reconstruction.training.post_training import _fidelity_reference_binding, _load_shared_fidelity_reference
-    from phycoflow_reconstruction.training.scalable_fitting import _digest, validate_scalable_artifacts
+    from phycoflow_reconstruction.training.coherence_sampling import (
+        _fit_source_calibrations,
+        _fit_training_references,
+    )
+    from phycoflow_reconstruction.training.post_training import (
+        _fidelity_reference_binding,
+        _load_shared_fidelity_reference,
+    )
+    from phycoflow_reconstruction.training.scalable_fitting import (
+        _digest,
+        validate_scalable_artifacts,
+    )
     from phycoflow_reconstruction.training.source import load_source_model, source_hashes
 
     run = args.failed_run.resolve(strict=True)

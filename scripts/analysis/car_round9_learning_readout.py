@@ -3,20 +3,27 @@
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
 import json
 import math
-from pathlib import Path
 import sys
+from collections import defaultdict
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
+
+import itertools
 
 import numpy as np
 import yaml
 
 from scripts.analysis.car_round8_cached_summary import checked_ref, paired_interval, ref
-from scripts.analysis.car_round8_learning_summary import check_common, component_arrays, detail_comparison, family_arrays
+from scripts.analysis.car_round8_learning_summary import (
+    check_common,
+    component_arrays,
+    detail_comparison,
+    family_arrays,
+)
 from scripts.posttraining.assess_car_round8 import context
 
 REPLICATES = 2000
@@ -234,9 +241,7 @@ def training_history(endpoint):
         filter_state = np.asarray([item["z_after"] for item in actions_epoch], float)
         scalar = {key: float(value) for key, value in row.items() if isinstance(value, (int, float))
                   and not isinstance(value, bool) and math.isfinite(value)
-                  and (key in {"optimizer_lr", "coherence_loss", "gradient_clip_coefficient",
-                               "coherence_direction_norm", "constraint_gradient_norm", "update_seconds", "data_wait_seconds"}
-                       or key.startswith("coherence_family/") or key.startswith("coherence_component/"))}
+                  and (key in {"optimizer_lr", "coherence_loss", "gradient_clip_coefficient", "coherence_direction_norm", "constraint_gradient_norm", "update_seconds", "data_wait_seconds"} or key.startswith(("coherence_family/", "coherence_component/")))}
         epochs.append({"epoch": int(row["epoch"]), "online_member_mse": risk.mean(0).tolist(),
             "online_source_ratio": (risk / reference).mean(0).tolist(),
             "final_violation": final.mean(0).tolist(), "control_violation": control.mean(0).tolist(),
@@ -373,7 +378,7 @@ def probe_summary(items, fields, histories=None):
         points.sort(key=lambda value: value["epoch"])
         if len({value["epoch"] for value in points}) != len(points):
             raise ValueError("duplicate TRAIN64 probe age")
-        x = np.asarray([0] + [item["epoch"] for item in points], dtype=float)
+        _x = np.asarray([0] + [item["epoch"] for item in points], dtype=float)
         ratios = np.asarray([[1.0] * len(fields)] + [item["ratio"] for item in points])
         integrate = getattr(np, "trapezoid", np.trapz)
         result[arm] = {"points": points, "peak_ratio": ratios.max(0).tolist(),
@@ -389,7 +394,7 @@ def probe_summary(items, fields, histories=None):
                                        & {p["epoch"] for p in by_arm[right] if p["epoch"] <= 100}))
             if len(common_ages) < 2:
                 continue
-            def areas(arm, subset=None):
+            def areas(arm, subset=None, common_ages=common_ages):
                 source = common_source if subset is None else common_source[subset]
                 denominator = source.mean(axis=-2)
                 ratios = [np.ones_like(denominator)]
@@ -735,7 +740,7 @@ def attributable_quality_costs(quality, endpoints, trajectory_paths, campaign):
                 positions = [index for index, value in enumerate(tokens) if value == token]
                 if positions != list(range(positions[0], positions[-1] + 1)):
                     raise ValueError("noncontiguous shared lease ownership")
-                for first, second in zip(positions, positions[1:]):
+                for first, second in itertools.pairwise(positions):
                     end = chain[first][1].get("end_unix")
                     start = chain[second][1].get("start_unix")
                     if (not isinstance(end, (int, float)) or not isinstance(start, (int, float))

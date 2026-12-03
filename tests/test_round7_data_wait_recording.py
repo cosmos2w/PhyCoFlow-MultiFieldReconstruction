@@ -1,7 +1,9 @@
 """Round 7 batch wait is an ordered, explicitly defined epoch time."""
 import json
+
 import pytest
 import yaml
+
 from phycoflow_reconstruction.training.monitoring import TrainingMonitor
 
 

@@ -1,6 +1,11 @@
 import pytest
 
-from scripts.qualification.assess_car_round5_startup import analyze_replay, candidate_actions, coupling, assessment_forecast
+from scripts.qualification.assess_car_round5_startup import (
+    analyze_replay,
+    assessment_forecast,
+    candidate_actions,
+    coupling,
+)
 
 
 def replay_row(sample_id,lr,decrease,tol=.001):
@@ -53,7 +58,9 @@ def test_assessment_writes_launcher_compatible_qualification(tmp_path):
     import json
     from pathlib import Path
     from types import SimpleNamespace
+
     import yaml
+
     from scripts.qualification import assess_car_round5_startup as assess
     round3=Path(__file__).resolve().parents[1]/'cases/turbulent_combustion/runs/coherence_adaptive_repair/round_3'
     if not round3.exists():pytest.skip('historical receipts unavailable')
@@ -65,7 +72,7 @@ def test_assessment_writes_launcher_compatible_qualification(tmp_path):
     unitdir=tmp_path/'units';unitdir.mkdir();panel=write(unitdir/'panel.json',{'sample_ids':ids})
     units=write(unitdir/'result.json',{'schema':'car_round5_source_units_v1','status':'completed','sample_count':800,
         'split':'train','members':2,'floor_active':{},'panel_sha256':assess.digest(panel),
-        'units':dict(native=1,state=1,scale=1,shape=1)})
+        'units':{'native': 1,'state': 1,'scale': 1,'shape': 1}})
     actiondir=tmp_path/'actions';actiondir.mkdir()
     replay=[replay_row(i,lr,.01) for lr in (5e-6,5e-5) for i in ids]
     jsonlines(actiondir/'actions.jsonl',replay)
@@ -80,7 +87,7 @@ def test_assessment_writes_launcher_compatible_qualification(tmp_path):
         run=tmp_path/role/'run';(run/'logs').mkdir(parents=True)
         opt={'lr':5e-5,'lr_warmup':{'start_lr':5e-6},'adam_betas':[.9,.999],
              'batch_size':64,'steps_per_epoch':12,'sampling':'full_pass'}
-        if mode:opt['direct_supervision']={'mode':mode,'units':dict(native=1,state=1,scale=1,shape=1),'dot_tolerance':0,'field_tolerance':[0]*5}
+        if mode:opt['direct_supervision']={'mode':mode,'units':{'native': 1,'state': 1,'scale': 1,'shape': 1},'dot_tolerance':0,'field_tolerance':[0]*5}
         cfg=tmp_path/role/'config.yaml';cfg.write_text(yaml.safe_dump({'optimization':opt}))
         jsonlines(run/'logs/epoch_timing.jsonl',[{'epoch':i,'step':12*i,'wall_seconds':10+i} for i in range(1,epochs+1)])
         if mode:

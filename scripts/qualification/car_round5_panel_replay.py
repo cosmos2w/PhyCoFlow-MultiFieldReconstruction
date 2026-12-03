@@ -8,14 +8,13 @@ Partial panels remain execution evidence and cannot qualify a model diagnostic.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
-from dataclasses import replace
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
@@ -27,10 +26,16 @@ from phycoflow_reconstruction.coherence.query_sampling import ConditionQueryGrou
 from phycoflow_reconstruction.data.physical_measure import batch_measure_context
 from phycoflow_reconstruction.data.training_batches import build_training_batch_source
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest
-from phycoflow_reconstruction.models.flows.pointcloud.adapters.gl_rbf_cq_adapter import _generator_rng_context
+from phycoflow_reconstruction.models.flows.pointcloud.adapters.gl_rbf_cq_adapter import (
+    _generator_rng_context,
+)
 from phycoflow_reconstruction.training.direct_supervision import direct_scalar, finite_field_action
-from phycoflow_reconstruction.training.gradient_balance import _assign_flat_gradient, _flat_gradient
-from phycoflow_reconstruction.training.post_training import _coherence_objective, _physical_endpoint_risk, _conditional_draw_seed
+from phycoflow_reconstruction.training.gradient_balance import _flat_gradient
+from phycoflow_reconstruction.training.post_training import (
+    _coherence_objective,
+    _conditional_draw_seed,
+    _physical_endpoint_risk,
+)
 from phycoflow_reconstruction.training.rollout import differentiable_reconstruction
 from phycoflow_reconstruction.training.scalable_fitting import _digest, validate_scalable_artifacts
 from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
@@ -151,7 +156,7 @@ def fit_source_units(args, ctx):
                 runtime.begin_step(index)
                 values = {}
                 original_score = runtime.score_family
-                def capture(name, family, prediction, reference, **kwargs):
+                def capture(name, family, prediction, reference, *, original_score=original_score, values=values, **kwargs):
                     result = original_score(name, family, prediction, reference, **kwargs)
                     label = LABELS[three_family_order(runtime.families).index(name)]
                     values[label] = (result.per_sample_cost * scales[name] *
@@ -303,10 +308,10 @@ def action_replay(args, ctx):
                 old_direction = None
                 if not args.candidate_only:
                     # Historical SOURCE composition with fresh zero dual moments.
-                    old_direction, old_diagnostics = OuterAggregator({'method':'torchjd_config'})._aggregate(gradients.double())
+                    old_direction, _old_diagnostics = OuterAggregator({'method':'torchjd_config'})._aggregate(gradients.double())
                     old_direction = old_direction / float(reference['reference']['objective_scale'])
                 independent_batch = independent_query(runtime, index)
-                def score_endpoints(members, query):
+                def score_endpoints(members, query, batch=batch, endpoint=endpoint, family_order=family_order, native_seed=native_seed):
                     context={'sample_ids':batch.sample_ids,'reference_ids':batch.sample_ids,
                         **batch_measure_context(endpoint['coupling_selected_batch']),
                         'conditional_draws':(members[1],)}
@@ -340,7 +345,7 @@ def action_replay(args, ctx):
                             piece=direction[offset:offset+p.numel()].reshape_as(p); offset+=p.numel()
                             term=(p*piece).sum(); surrogate=surrogate+term-term.detach()
                         if name=='Direct_Scalar_AdamW':
-                            def excess():
+                            def excess(endpoint=endpoint, seed=seed, source_risk=source_risk):
                                 return _physical_endpoint_risk(dict(endpoint,members=replay_members(model,endpoint,cfg,seed)),dataset,mean_risk=True).mean(0)-source_risk
                             action=finite_field_action(model,optimizer,surrogate,pre,source_mse,tolerance,excess,grad_clip=1.0)
                         else:

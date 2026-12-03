@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
@@ -22,7 +22,6 @@ from phycoflow_reconstruction.coherence.query_sampling import full_target_query_
 from phycoflow_reconstruction.coherence.shape_compute import LazyPooledShape
 from scripts.analysis.car_round8_cached_summary import checked_ref, ref
 from scripts.posttraining.assess_car_round7 import read_row
-
 
 METRICS = ("occupancy", "absolute_filtration_derivative", "pixel_near_empty_mass_fraction",
            "pixel_near_full_mass_fraction", "window_near_empty_fraction", "window_near_full_fraction")

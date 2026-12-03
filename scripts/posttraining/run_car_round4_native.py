@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Bounded Round 4 native students; requires an admitted teacher and campaign gate."""
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import signal
 import sys
 import time
 import uuid
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get('CAR_REPO_ROOT', CODE)).resolve()
@@ -38,8 +39,13 @@ def main():
     cpu_started = time.process_time()
     device = device_identity()
     import torch
+
     from phycoflow_reconstruction.data.manifest import SensorManifest
-    from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, locked_ledger, spent
+    from phycoflow_reconstruction.evaluation.adaptive_campaign import (
+        atomic_json,
+        locked_ledger,
+        spent,
+    )
     from phycoflow_reconstruction.training.native_amortization import run_native_amortization
     from phycoflow_reconstruction.training.scalable_fitting import _digest
     from phycoflow_reconstruction.training.source import load_source_model, source_checkpoint_path
@@ -189,7 +195,7 @@ def main():
         signal.alarm(0); signal.signal(signal.SIGALRM, old_alarm)
         if torch.cuda.is_initialized():
             try: torch.cuda.synchronize()
-            except Exception as exc: receipt.update(status='failed', teardown_error=str(exc))
+            except Exception as exc: receipt.update(status='failed', teardown_error=str(exc))  # noqa: BLE001  # Record CUDA teardown failure and still close the lease receipt.
         if data is not None: data.close()
         receipt['end_unix'] = time.time(); receipt['wall_seconds'] = receipt['end_unix'] - started
         receipt['process_cpu_seconds'] = time.process_time() - cpu_started

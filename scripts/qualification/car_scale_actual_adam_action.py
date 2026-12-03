@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """Independently reset epoch-500 J2 production actions on a fixed TRAIN800 panel."""
 from __future__ import annotations
+
 import argparse
-from copy import deepcopy
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 ROOT = Path(os.environ.get('CAR_EXECUTION_ROOT', os.environ.get('CAR_REPO_ROOT', Path(__file__).resolve().parents[2]))).resolve(strict=True)
 sys.path[:0] = [str(ROOT/'src'), str(ROOT)]
 import torch
+
 from phycoflow_reconstruction.coherence.compose import three_family_order
 from phycoflow_reconstruction.coherence.query_sampling import full_target_query_batch
 from phycoflow_reconstruction.data.physical_measure import batch_measure_context
@@ -22,14 +24,21 @@ from phycoflow_reconstruction.training.gradient_balance import _assign_flat_grad
 from phycoflow_reconstruction.training.gradients import stable_clip_grad_norm_
 from phycoflow_reconstruction.training.model_lifecycle import load_training_aux_state
 from phycoflow_reconstruction.training.multitask import OuterAggregator, batched_family_gradients
-from phycoflow_reconstruction.training.post_training import _coherence_objective, _physical_endpoint_risk
+from phycoflow_reconstruction.training.post_training import (
+    _coherence_objective,
+    _physical_endpoint_risk,
+)
 from phycoflow_reconstruction.training.retention import post_training_mode
+from phycoflow_reconstruction.training.scalable_fitting import _digest
 from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
 from phycoflow_reconstruction.training.source import set_trainable_scope
-from scripts.qualification.car_round5_panel_replay import load_context, replay_members, independent_query
+from scripts.qualification.car_round5_panel_replay import (
+    independent_query,
+    load_context,
+    replay_members,
+)
 from scripts.qualification.car_round6_joint_audit import sha256
 from scripts.qualification.car_round6_mature_first_batch import flattened
-from phycoflow_reconstruction.training.scalable_fitting import _digest
 
 
 def rollback_shadow(runtime):
@@ -61,7 +70,7 @@ def helper_bindings():
 
 def full_core_scale(runtime, members, target, selected, sample_ids, *, prefit=False):
     """Exhaustive unary/pair core with unit or fixed prefit coefficients, no triples."""
-    family=runtime.families['multiscale_spectrum']
+    _family=runtime.families['multiscale_spectrum']
     context={'sample_ids':sample_ids,'reference_ids':sample_ids,**batch_measure_context(selected),
              'conditional_draws':(members[1],),'scoring_mode':runtime.scoring_mode,'field_order':runtime.fields}
     coeff=runtime.coefficients if prefit else {k:1.0 for k in ('scale.signed','scale.joint','scale.log_power_self','scale.rho')}

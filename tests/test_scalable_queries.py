@@ -142,21 +142,21 @@ def test_default_scale_values_and_gradients_match_pinned_round4(mode):
         'de86b1f:src/phycoflow_reconstruction/coherence/scale_compute.py'], cwd=root)
     old = types.ModuleType('phycoflow_reconstruction.coherence._round4_scale')
     old.__package__ = 'phycoflow_reconstruction.coherence'
-    exec(compile(source, '<round4 scale>', 'exec'), old.__dict__)
+    exec(compile(source, '<round4 scale>', 'exec'), old.__dict__)  # noqa: S102 - execute pinned historical source for parity
     torch.manual_seed(203)
     members, count, k, fields, bands = (1 if mode == 'paired' else 2), 3, 4, 3, 2
     draws = torch.randn(members, count, k, fields, dtype=torch.double, requires_grad=True)
     target = torch.randn(count, k, fields, dtype=torch.double)
-    kwargs = dict(filters=torch.rand(bands, k, dtype=torch.double),
-        scales=torch.ones(bands, fields, dtype=torch.double), mass=torch.ones(k, dtype=torch.double),
-        power_floor=torch.ones(bands, fields, dtype=torch.double),
-        band_weights=torch.ones(bands, dtype=torch.double) / bands,
-        self_descriptors=torch.randn(members, count, bands*fields, dtype=torch.double),
-        target_self_descriptor=torch.randn(count, bands*fields, dtype=torch.double),
-        mean_kwargs={'draw_piece_means':torch.randn(members, count, 1, fields, dtype=torch.double),
+    kwargs = {"filters": torch.rand(bands, k, dtype=torch.double),
+        "scales": torch.ones(bands, fields, dtype=torch.double), "mass": torch.ones(k, dtype=torch.double),
+        "power_floor": torch.ones(bands, fields, dtype=torch.double),
+        "band_weights": torch.ones(bands, dtype=torch.double) / bands,
+        "self_descriptors": torch.randn(members, count, bands*fields, dtype=torch.double),
+        "target_self_descriptor": torch.randn(count, bands*fields, dtype=torch.double),
+        "mean_kwargs": {'draw_piece_means':torch.randn(members, count, 1, fields, dtype=torch.double),
             'target_piece_means':torch.randn(count, 1, fields, dtype=torch.double),
             'piece_weights':torch.ones(1, dtype=torch.double),
-            'mean_scales':torch.ones(1, fields, dtype=torch.double), 'mean_weight':1.0}, mode=mode)
+            'mean_scales':torch.ones(1, fields, dtype=torch.double), 'mean_weight':1.0}, "mode": mode}
     query = SharedQuerySampler(['a', 'b', 'c'], seed=91).draw()
     previous = old.sampled_scale(draws, target, query, **kwargs)
     current = sampled_scale(draws, target, query, **kwargs)
@@ -266,10 +266,12 @@ def test_fitted_relation_adapter_complete_anchor_and_gradients():
 def test_condition_groups_scale_and_shape_match_per_condition(monkeypatch):
     from dataclasses import replace
     from types import SimpleNamespace
+
     from scalable_test_helpers import _fitted, _states, config
+
+    from phycoflow_reconstruction.coherence import query_runtime
     from phycoflow_reconstruction.coherence.query_runtime import score
     from phycoflow_reconstruction.coherence.query_sampling import ConditionQueryGroups
-    import phycoflow_reconstruction.coherence.query_runtime as query_runtime
 
     torch.manual_seed(83)
     states = _states()

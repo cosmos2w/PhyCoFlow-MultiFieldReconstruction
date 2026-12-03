@@ -1,6 +1,7 @@
 """Fixed native/SSS objective and transactional finite field action."""
-from copy import deepcopy
 import math
+from copy import deepcopy
+
 import torch
 
 FAMILY_ORDER = ("global_distribution", "cross_spectrum", "topology")

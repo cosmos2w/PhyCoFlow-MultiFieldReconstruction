@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Read R11 member-field limits from cached native physical assessment rows."""
 from __future__ import annotations
 
@@ -41,13 +40,13 @@ def summarize_member_fields(assessment, *, epsilon, bootstrap=2000, seed=6042026
     margin = paired_interval(child["member_mse"]-(1+epsilon)*source["member_mse"], indices)
     table = []
     for index, field in enumerate(fields):
-        entry = dict(field=field, unit=assessment["field_units"][index], member_ratio=float(ratio[index]),
-            member_ratio_interval_95=ratio_ci[:, index].tolist(), point_limit=1+epsilon,
-            member_point_pass=bool(ratio[index] <= 1+epsilon),
-            member_mse_change=float(delta["mean"][index]),
-            member_mse_change_interval_95=[row[index] for row in delta["interval_95"]],
-            member_margin=float(margin["mean"][index]),
-            member_margin_interval_95=[row[index] for row in margin["interval_95"]])
+        entry = {"field": field, "unit": assessment["field_units"][index], "member_ratio": float(ratio[index]),
+            "member_ratio_interval_95": ratio_ci[:, index].tolist(), "point_limit": 1+epsilon,
+            "member_point_pass": bool(ratio[index] <= 1+epsilon),
+            "member_mse_change": float(delta["mean"][index]),
+            "member_mse_change_interval_95": [row[index] for row in delta["interval_95"]],
+            "member_margin": float(margin["mean"][index]),
+            "member_margin_interval_95": [row[index] for row in margin["interval_95"]]}
         for side in ("SOURCE", "candidate"):
             entry[side] = {key: float(value[:, index].mean()) for key, value in arrays[side].items()}
             entry[side]["member_rmse"] = float(np.sqrt(entry[side]["member_mse"]))
@@ -65,15 +64,15 @@ def summarize_member_fields(assessment, *, epsilon, bootstrap=2000, seed=6042026
         block_ci = np.quantile(block_ratios, [.025, .975], axis=0)
         for index, row in enumerate(table):
             row["temporal_block_member_ratio_interval_95"] = block_ci[:, index].tolist()
-        temporal = dict(blocks=10, frames_per_block=10, seed=seed,
-            definition="Existing R10 ten fixed contiguous VALIDATION100 blocks in manifest order.")
-    return dict(schema="car_round11_member_field_readout_v1", status="completed", split=assessment["split"],
-        sample_ids=ids, members=4, field_order=fields, relative_member_mse_allowance=epsilon, fields=table,
-        all_field_point_limits_pass=all(row["member_point_pass"] for row in table),
-        mask=assessment.get("physical_mask", "native physical area weights on the declared mask"),
-        bootstrap=dict(replicates=bootstrap, seed=seed, temporal_sensitivity=temporal),
-        interpretation="Native member MSE with this panel's matched SOURCE denominator; units are decoded dataset units. Point bounds remain point bounds. Intervals describe within-panel uncertainty, not training-seed uncertainty. Historical signed-risk allowances are not the R11 limit.",
-        test_locked=True)
+        temporal = {"blocks": 10, "frames_per_block": 10, "seed": seed,
+            "definition": "Existing R10 ten fixed contiguous VALIDATION100 blocks in manifest order."}
+    return {"schema": "car_round11_member_field_readout_v1", "status": "completed", "split": assessment["split"],
+        "sample_ids": ids, "members": 4, "field_order": fields, "relative_member_mse_allowance": epsilon, "fields": table,
+        "all_field_point_limits_pass": all(row["member_point_pass"] for row in table),
+        "mask": assessment.get("physical_mask", "native physical area weights on the declared mask"),
+        "bootstrap": {"replicates": bootstrap, "seed": seed, "temporal_sensitivity": temporal},
+        "interpretation": "Native member MSE with this panel's matched SOURCE denominator; units are decoded dataset units. Point bounds remain point bounds. Intervals describe within-panel uncertainty, not training-seed uncertainty. Historical signed-risk allowances are not the R11 limit.",
+        "test_locked": True}
 
 
 def write_member_readout(attempt, spec, *, assessment_path=None):

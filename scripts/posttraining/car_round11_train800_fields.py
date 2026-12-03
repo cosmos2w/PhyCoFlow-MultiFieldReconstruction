@@ -5,8 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
@@ -47,12 +47,12 @@ def main():
         engine.run(args)
     finally:
         os.environ.pop("CAR_ROUND10_LEASE_TOKEN", None)
-    atomic_json(args.output / "round11_startup.json", dict(schema="car_round11_startup_fields_v1",
-        status="completed", epoch=epoch, legacy_engine_result=ref(args.output / "result.json"),
-        original_manifest=inputs["startup_draw_manifest"], source_baseline=inputs["startup_source"],
-        members=2, observation_law="Original padded T192–384 observations, S4096 support and independent RFF members; native field errors.",
-        purpose="Fixed TRAIN800 startup field drift; no PH scoring or held-out assessment.",
-        lease_token=token, test_locked=True))
+    atomic_json(args.output / "round11_startup.json", {"schema": "car_round11_startup_fields_v1",
+        "status": "completed", "epoch": epoch, "legacy_engine_result": ref(args.output / "result.json"),
+        "original_manifest": inputs["startup_draw_manifest"], "source_baseline": inputs["startup_source"],
+        "members": 2, "observation_law": "Original padded T192–384 observations, S4096 support and independent RFF members; native field errors.",
+        "purpose": "Fixed TRAIN800 startup field drift; no PH scoring or held-out assessment.",
+        "lease_token": token, "test_locked": True})
 
 
 if __name__ == "__main__":

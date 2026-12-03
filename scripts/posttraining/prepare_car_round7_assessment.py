@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / "src"), str(CODE)]

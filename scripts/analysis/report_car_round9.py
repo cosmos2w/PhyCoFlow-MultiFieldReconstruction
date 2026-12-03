@@ -6,12 +6,12 @@ import argparse
 import json
 import math
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 
 def _configure_cli_export_cache(argv):
@@ -37,11 +37,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.lines import Line2D
-import numpy as np
 
 from scripts.analysis.car_round8_cached_summary import checked_ref, ref
 from scripts.analysis.report_car_round8 import native_grid, physical_native, physical_rmse
@@ -197,7 +198,7 @@ def score_figures(data, morphology_path, state_scale_path, *,
         fig = _ars_page(data, morphology, "Matched PH and position: candidate minus SOURCE")
         pdf.savefig(fig); plt.close(fig)
         arms = [arm for arm in _arms(data) if not arm.startswith("SecondSeed_")] or _arms(data)
-        common = set.intersection(*(set(row["epoch"] for row in _endpoint_series(data, arm)) for arm in arms))
+        common = set.intersection(*({row["epoch"] for row in _endpoint_series(data, arm)} for arm in arms))
         if common:
             age = max(common)
             rows = [next(row for row in _endpoint_series(data, arm) if row["epoch"] == age) for arm in arms]
@@ -353,7 +354,7 @@ def example_figure(data, path):
     main_arms = [arm for arm in _arms(data) if not arm.startswith("SecondSeed_")]
     if not main_arms:
         main_arms = _arms(data)
-    common = set.intersection(*(set(row["epoch"] for row in _endpoint_series(data, arm)) for arm in main_arms))
+    common = set.intersection(*({row["epoch"] for row in _endpoint_series(data, arm)} for arm in main_arms))
     if not common:
         raise ValueError("physical examples require at least one common assessed age")
     age = max(common)
@@ -660,7 +661,7 @@ def export_main_pdf(markdown, *, cache_dir, typesetting_transform=None, markdown
                "--resource-path", str(markdown.parent), "--output", str(temporary_pdf), str(typeset_source)]
     try:
         result = subprocess.run(command, cwd=markdown.parent, env=env, text=True,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180, check=False)
         (build / "pandoc.log").write_text(result.stdout)
         if result.returncode:
             raise RuntimeError(f"Round 9 PDF export failed; see {build / 'pandoc.log'}")

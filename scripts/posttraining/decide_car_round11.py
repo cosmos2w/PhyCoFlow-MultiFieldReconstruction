@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
@@ -38,10 +38,10 @@ def main():
         raise ValueError("record a useful question for the literal eligible R11 recovery state")
     check(result["matrix"])
     selection_path = campaign / "operations/selected_continuation.json"
-    decision = dict(schema="car_round11_continuation_decision_v1", selected_arm=result["arm"],
-        matrix=result["matrix"], run_dir=str(run), start_checkpoint=result["checkpoint"],
-        training_result=ref(args.training_result), through_epoch=args.through_epoch,
-        evidence=[ref(path) for path in args.evidence], reason=args.reason.strip(), test_locked=True)
+    decision = {"schema": "car_round11_continuation_decision_v1", "selected_arm": result["arm"],
+        "matrix": result["matrix"], "run_dir": str(run), "start_checkpoint": result["checkpoint"],
+        "training_result": ref(args.training_result), "through_epoch": args.through_epoch,
+        "evidence": [ref(path) for path in args.evidence], "reason": args.reason.strip(), "test_locked": True}
     if selection_path.exists():
         selected = json.loads(selection_path.read_text())
         if any(selected.get(key) != decision[key] for key in ("selected_arm", "matrix", "run_dir")):

@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Prepare and execute the two fresh-SOURCE Round 7 trajectories under a lease."""
 from __future__ import annotations
+
 import argparse
 import copy
 import json
 import math
 import os
-from pathlib import Path
 import signal
 import sys
 import time
 import uuid
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get('CAR_REPO_ROOT', CODE)).resolve()
@@ -154,6 +155,7 @@ def prepare(args):
 
 def train(args):
     import yaml
+
     from phycoflow_reconstruction.training.post_training import run_post_training
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
     if not os.environ.get('CAR_ROUND7_LEASE_TOKEN'):

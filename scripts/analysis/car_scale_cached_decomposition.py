@@ -1,21 +1,35 @@
 #!/usr/bin/env python3
 """Decompose cached matched Scale scores without model inference or Shape scoring."""
 from __future__ import annotations
-import argparse, hashlib, itertools, json, math, os, time
-from pathlib import Path
+
+import argparse
+import hashlib
+import itertools
+import json
+import math
+import os
 import sys
+import time
+from pathlib import Path
+
 ROOT=Path(os.environ.get('CAR_REPO_ROOT',Path(__file__).resolve().parents[2])).resolve()
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
 import numpy as np
 import torch
 import yaml
+
 from phycoflow_reconstruction.coherence import build_enabled_families
-from phycoflow_reconstruction.coherence.adaptive_fitting import spectral_filter, validate_bank, validate_bank_target_binding
+from phycoflow_reconstruction.coherence.adaptive_fitting import (
+ spectral_filter,
+ validate_bank,
+ validate_bank_target_binding,
+)
 from phycoflow_reconstruction.coherence.query_runtime import _scale_statistics
-from phycoflow_reconstruction.coherence.query_sampling import full_target_query_batch, index_pair
+from phycoflow_reconstruction.coherence.query_sampling import full_target_query_batch
 from phycoflow_reconstruction.coherence.scale_compute import sampled_scale, third_order_scores
 from phycoflow_reconstruction.data.factory import open_field_dataset
 from scripts.posttraining.assess_car_round2_checkpoints import matched_rows
+
 
 def sha(path):
  h=hashlib.sha256()
@@ -58,7 +72,7 @@ def triple_parts(family,draws,target,bank):
  xs=[];ys=[]
  for region,terms in bank['triples']:
   w=mass[region]
-  def desc(x):
+  def desc(x, region=region, terms=terms, w=w):
    factors=[]
    for band,field in terms:
     value=x[...,band,:,field];center=(value*w).sum(-1,keepdim=True)
@@ -75,7 +89,7 @@ def decompose(family,draws,target,bank,prefit):
  """Inputs J,B,N,C; all transformed inputs are model-unit matched endpoints."""
  ts=_scale_statistics(family,target);ds=[_scale_statistics(family,x) for x in draws]
  coef,means,desc=(torch.stack([x[i] for x in ds]) for i in range(3));tc,tm,td=ts
- j,b,k,c=coef.shape;f=family.filters.to(coef);s=family.band_scale.to(coef);m=family.mass.to(coef);bw=family._band_weights(family.compute_dtype,coef.device);floor=family.power_floor.to(coef)
+ j,b,_k,c=coef.shape;f=family.filters.to(coef);s=family.band_scale.to(coef);m=family.mass.to(coef);bw=family._band_weights(family.compute_dtype,coef.device);floor=family.power_floor.to(coef)
  z=coef.unsqueeze(-3)*f[None,None,:,:,None]/s[None,None,:,None,:]/m.sum().sqrt()
  y=tc.unsqueeze(-3)*f[None,:,:,None]/s[None,:,None,:]/m.sum().sqrt()
  # Convert [J,B,S,K,C] to [J,B,S,C,K].

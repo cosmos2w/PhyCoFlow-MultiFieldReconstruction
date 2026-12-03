@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """Fixed TRAIN/VALID source-cache condition support summaries, no model evaluation."""
 from __future__ import annotations
-import argparse,hashlib,json,os,sys,time
+
+import argparse
+import hashlib
+import json
+import time
 from pathlib import Path
+
 import numpy as np
 import torch
+
 
 def sha(p):
  h=hashlib.sha256()
@@ -44,7 +50,7 @@ def main():
  p=argparse.ArgumentParser();p.add_argument('--train-spec',type=Path,required=True);p.add_argument('--validation-spec',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--fixture',action='store_true');a=p.parse_args();start=time.time();cpu=time.process_time();torch.set_num_threads(2)
  ts=json.loads(a.train_spec.read_text());vs=json.loads(a.validation_spec.read_text());campaign=Path(ts['campaign']).resolve(strict=True);out=a.output.resolve()
  if campaign/'assessment' not in out.parents or out.exists() or Path(vs['campaign']).resolve()!=campaign:raise ValueError('new same-campaign assessment attempt required')
- tr,trr,trp=load_rows(ts['source_receipt'],ts['panel'],fixture=a.fixture);va,var,vap=load_rows(vs['source_receipt'],vs['panel'],fixture=a.fixture)
+ tr,trr,_trp=load_rows(ts['source_receipt'],ts['panel'],fixture=a.fixture);va,var,_vap=load_rows(vs['source_receipt'],vs['panel'],fixture=a.fixture)
  if (trr['source_sha256']!=var['source_sha256'] or trr['normalizer_sha256']!=var['normalizer_sha256'] or trr['field_order']!=var['field_order'] or trr['population']!=8000 or var['population']!=1000):raise ValueError('source, units, fields or population differ')
  fields=trr['field_order'];names=['observation_T_mean','observation_T_std']+['target_'+n+'_mass_mean' for n in fields]+['target_'+n+'_mass_rms' for n in fields]
  result={'schema':'car_condition_support_v1','status':'completed_fixture_only' if a.fixture else 'completed','script':ref(__file__),'inputs':{'train_spec':ref(a.train_spec),'validation_spec':ref(a.validation_spec),'train_source_receipt':ts['source_receipt'],'validation_source_receipt':vs['source_receipt'],'train_panel':ts['panel'],'validation_panel':vs['panel']},'feature_order':names,'feature_definition':'256 observed T values mean and population std; target native mass-normalized field mean and root-mean-square, all in frozen model units; physical mask represented by nonnegative native physical masses','standardization':'each feature uses TRAIN800 population mean and population standard deviation; no VALIDATION fitting','interpretation':'target-derived features are retrospective and unavailable for input-only deployment; panel and nearest-neighbor descriptions on one chronological trajectory, not causal or independent generalization evidence','train':tr,'validation':va,'test_locked':True}

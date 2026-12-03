@@ -5,15 +5,16 @@ Qualification is execution/timing evidence only, never a learning result. It
 consumes existing qualification SOURCE rows and does not create a teacher bank.
 """
 from __future__ import annotations
+
 import argparse
 import json
 import os
 import re
-from pathlib import Path
 import signal
 import sys
 import time
 import uuid
+from pathlib import Path
 
 PROCESS_STARTED = time.time()
 PROCESS_CPU_STARTED = time.process_time()
@@ -48,6 +49,7 @@ def frozen_allowance(cfg, manifest):
 
 def frozen_runtime(cfg, dataset, round3, device, manifest, *, seed=None):
     import torch
+
     from phycoflow_reconstruction.coherence import build_enabled_families
     from phycoflow_reconstruction.coherence.adaptive_fitting import validate_bank_target_binding
     from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
@@ -141,6 +143,7 @@ def load_rows(rowdir, count, manifest, manifest_hash, device, normalizer, *, ind
 def cached_scale_reference(cache, selected, reference, family):
     """Cache immutable reference transforms by condition in host memory."""
     import torch
+
     from phycoflow_reconstruction.coherence.query_runtime import _scale_statistics
     missing = [(position, index) for position, index in enumerate(selected) if index not in cache]
     if missing:
@@ -155,10 +158,20 @@ def cached_scale_reference(cache, selected, reference, family):
 def qualify(args):
     device = device_identity()
     import torch
+
+    from phycoflow_reconstruction.coherence.empirical_teacher import (
+        FAMILIES,
+        empirical_family_scores,
+        normalized_teacher_loss,
+        teacher_step,
+    )
     from phycoflow_reconstruction.data.factory import open_field_dataset
     from phycoflow_reconstruction.data.training_batches import fixed_query_indices
-    from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, locked_ledger, spent
-    from phycoflow_reconstruction.coherence.empirical_teacher import empirical_family_scores, normalized_teacher_loss, teacher_step, FAMILIES
+    from phycoflow_reconstruction.evaluation.adaptive_campaign import (
+        atomic_json,
+        locked_ledger,
+        spent,
+    )
     from phycoflow_reconstruction.training.source import source_checkpoint_path
     campaign, rowdir = args.campaign.resolve(), args.rowdir.resolve()
     manifest_path = campaign / 'configs/train_manifest.json'
@@ -170,7 +183,7 @@ def qualify(args):
         raise ValueError('TRAIN manifest support differs from frozen query operator')
     if binding != manifest['config'] or sha(source_checkpoint_path(cfg)) != manifest['source_checkpoint_sha256']:
         raise ValueError('Inherited SOURCE or configuration changed')
-    allowance, allowance_sha = frozen_allowance(cfg, manifest)
+    allowance, _allowance_sha = frozen_allowance(cfg, manifest)
     token, started = uuid.uuid4().hex, time.time()
     ledger = campaign / 'operations/gpu_ledger.json'
     with locked_ledger(ledger) as state:
@@ -207,7 +220,7 @@ def qualify(args):
             receipt['source_parameter_buffer_sha256'] = source_identity
             torch.cuda.synchronize(); io_seconds = time.perf_counter() - wall
             runtime.begin_step(runtime.step)
-            def loss_fn(native):
+            def loss_fn(native, context=context, coords=coords, query=query, reference=reference):
                 scores = empirical_family_scores(runtime, native, reference, lambda x: x.index_select(-2, query),
                                                  coordinates=coords, context=context)
                 return normalized_teacher_loss(scores, dict.fromkeys(FAMILIES, 1.0))
@@ -240,7 +253,7 @@ def qualify(args):
         signal.alarm(0); signal.signal(signal.SIGALRM, old)
         if torch.cuda.is_initialized():
             try: torch.cuda.synchronize()
-            except Exception as exc: receipt.update(status='failed', teardown_error=str(exc))
+            except Exception as exc: receipt.update(status='failed', teardown_error=str(exc))  # noqa: BLE001  # Record CUDA teardown failure and still close the lease receipt.
         if dataset is not None: dataset.close()
         receipt['end_unix'] = time.time(); receipt['wall_seconds'] = receipt['end_unix'] - started
         with locked_ledger(ledger) as state:
@@ -288,7 +301,7 @@ def _changed_paths(saved, incoming, prefix=''):
 
 def _ordered_names(values, label, *, columns=False):
     if not isinstance(values, list):
-        raise ValueError(f'{label} must be an ordered list')
+        raise ValueError(f'{label} must be an ordered list')  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
     names = [item.get('name') if isinstance(item, dict) else None for item in values] if columns else values
     if any(not isinstance(name, str) or not name for name in names):
         raise ValueError(f'{label} must contain named definitions')
@@ -301,7 +314,7 @@ def _ordered_names(values, label, *, columns=False):
 def validate_resume_identity(saved, incoming, *, origin='saved configuration'):
     """Explain scientific and ordered-recording incompatibility without mutation."""
     if not isinstance(saved, dict) or not isinstance(incoming, dict):
-        raise ValueError(f'{origin} identity must be a mapping')
+        raise ValueError(f'{origin} identity must be a mapping')  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
     saved_columns = saved.get('recording_columns', [])
     incoming_columns = incoming.get('recording_columns', [])
     old = _ordered_names(saved_columns, f'{origin} recording_columns', columns=True)
@@ -456,6 +469,7 @@ def finish_endpoint_field_diagnostics(sums, sample_count, field_order, scale, fi
 def configure_numerical_execution(cfg):
     """Apply inherited numerical settings before CUDA and checkpoint restore."""
     import torch
+
     from phycoflow_reconstruction.utils.reproducibility import seed_everything
     deterministic = bool(cfg['runtime'].get('deterministic', True))
     strict = bool(cfg.get('coherence', {}).get('scalable_anchored_coherence', {}).get('common_prefit'))
@@ -471,6 +485,7 @@ def configure_numerical_execution(cfg):
 def validate_driver_amendment(origin, execution):
     """Allow only an operational teacher-driver amendment to an intact capsule."""
     import ast
+
     from phycoflow_reconstruction.evaluation.adaptive_campaign import _capsule_inventory
     origin, execution = Path(origin).resolve(strict=True), Path(execution).resolve(strict=True)
     old, new = _capsule_inventory(origin), _capsule_inventory(execution)
@@ -564,11 +579,22 @@ def formal(args):
     """One bounded teacher attempt. Never called by the qualification command."""
     device = device_identity()
     import torch
+
+    from phycoflow_reconstruction.coherence.empirical_teacher import (
+        FAMILIES,
+        empirical_family_scores,
+        normalized_teacher_loss,
+        teacher_step,
+    )
+    from phycoflow_reconstruction.coherence.teacher_stream import TeacherStream
     from phycoflow_reconstruction.data.factory import open_field_dataset
     from phycoflow_reconstruction.data.training_batches import fixed_query_indices
-    from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, locked_ledger, spent, _capsule_inventory
-    from phycoflow_reconstruction.coherence.empirical_teacher import empirical_family_scores, normalized_teacher_loss, teacher_step, FAMILIES
-    from phycoflow_reconstruction.coherence.teacher_stream import TeacherStream
+    from phycoflow_reconstruction.evaluation.adaptive_campaign import (
+        _capsule_inventory,
+        atomic_json,
+        locked_ledger,
+        spent,
+    )
     from phycoflow_reconstruction.training.source import source_checkpoint_path
     campaign = args.campaign.resolve()
     manifest_path = campaign / 'configs/train_manifest.json'
@@ -720,7 +746,7 @@ def formal(args):
                              dataset.normalizer.scale, dataset.data_spec.field_units)
             return means, diagnostics
         if args.resume:
-            recorded, saved = load_resume_checkpoint(scientific_path, checkpoint_path, identity)
+            _recorded, saved = load_resume_checkpoint(scientific_path, checkpoint_path, identity)
             corrections = saved['corrections']; history = saved['history']; normalizers = saved['normalizers']
             if float(saved['cpu_worker_seconds']) > cpu_carried + 1.0:
                 raise ValueError('Teacher checkpoint CPU cost exceeds completed job ledger')
@@ -777,7 +803,7 @@ def formal(args):
                 source, ref, coords, masses, obs, support, context, _ = rows(selected)
                 current = apply_corrections(source, selected, support, corrections)
                 runtime.begin_step(runtime.step); captured = {}
-                def loss_fn(value):
+                def loss_fn(value, captured=captured, context=context, coords=coords, ref=ref, selected=selected, support=support):
                     scores = score_batch(runtime, value, ref, coords, support, context, selected)
                     captured.update({name:scores[name].detach() for name in FAMILIES})
                     return normalized_teacher_loss(scores, normalizers)
@@ -818,7 +844,7 @@ def formal(args):
                 source, ref, coords, masses, obs, support, context, _ = rows(selected)
                 candidate = apply_corrections(source, selected, support, corrections)
                 weight = masses / masses.sum(-1, keepdim=True)
-                def measures(value):
+                def measures(value, ref=ref, source=source, weight=weight):
                     err=value-ref.unsqueeze(0)
                     return ((err.mean(0).square()*weight[:,:,None]).sum(1),
                             (err.square()*weight[None,:,:,None]).sum(2).mean(0),
@@ -844,7 +870,7 @@ def formal(args):
         signal.alarm(0); signal.signal(signal.SIGALRM, old)
         if torch.cuda.is_initialized():
             try: torch.cuda.synchronize()
-            except Exception as exc: receipt.update(status='failed', teardown_error=str(exc))
+            except Exception as exc: receipt.update(status='failed', teardown_error=str(exc))  # noqa: BLE001  # Record CUDA teardown failure and still close the lease receipt.
         if dataset is not None: dataset.close()
         receipt['end_unix'] = time.time(); receipt['wall_seconds'] = receipt['end_unix'] - started
         receipt['cpu_worker_seconds'] = cpu_carried + time.process_time() - cpu_started

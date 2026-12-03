@@ -1,13 +1,15 @@
 """Round 7 Scale decomposition with reusable frozen target statistics."""
 import itertools
 import math
+
 import torch
+
+from phycoflow_reconstruction.coherence.adaptive_fitting import spectral_filter
 from phycoflow_reconstruction.coherence.query_runtime import _scale_statistics
 from phycoflow_reconstruction.coherence.query_sampling import full_target_query_batch
-from phycoflow_reconstruction.coherence.scale_compute import sampled_scale
-from phycoflow_reconstruction.coherence.adaptive_fitting import spectral_filter
-from phycoflow_reconstruction.coherence.scale_compute import third_order_scores
-from scripts.analysis.car_scale_cached_decomposition import fair_terms, attributed_fair
+from phycoflow_reconstruction.coherence.scale_compute import sampled_scale, third_order_scores
+from scripts.analysis.car_scale_cached_decomposition import attributed_fair, fair_terms
+
 
 def triple_parts(family,draws,target,bank, *, target_filtered=None):
  fm=spectral_filter(family,draws);ft=spectral_filter(family,target) if target_filtered is None else target_filtered
@@ -16,7 +18,7 @@ def triple_parts(family,draws,target,bank, *, target_filtered=None):
  xs=[];ys=[]
  for region,terms in bank['triples']:
   w=mass[region]
-  def desc(x):
+  def desc(x, region=region, terms=terms, w=w):
    factors=[]
    for band,field in terms:
     value=x[...,band,:,field];center=(value*w).sum(-1,keepdim=True)
@@ -33,7 +35,7 @@ def decompose(family,draws,target,bank,prefit, *, target_statistics=None, target
  """Inputs J,B,N,C; all transformed inputs are model-unit matched endpoints."""
  ts=_scale_statistics(family,target) if target_statistics is None else target_statistics;ds=[_scale_statistics(family,x) for x in draws]
  coef,means,desc=(torch.stack([x[i] for x in ds]) for i in range(3));tc,tm,td=ts
- j,b,k,c=coef.shape;f=family.filters.to(coef);s=family.band_scale.to(coef);m=family.mass.to(coef);bw=family._band_weights(family.compute_dtype,coef.device);floor=family.power_floor.to(coef)
+ j,b,_k,c=coef.shape;f=family.filters.to(coef);s=family.band_scale.to(coef);m=family.mass.to(coef);bw=family._band_weights(family.compute_dtype,coef.device);floor=family.power_floor.to(coef)
  z=coef.unsqueeze(-3)*f[None,None,:,:,None]/s[None,None,:,None,:]/m.sum().sqrt()
  y=tc.unsqueeze(-3)*f[None,:,:,None]/s[None,:,None,:]/m.sum().sqrt()
  # Convert [J,B,S,K,C] to [J,B,S,C,K].

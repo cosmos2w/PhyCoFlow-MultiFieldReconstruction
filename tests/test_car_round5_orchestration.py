@@ -1,4 +1,5 @@
 import json
+
 import pytest
 
 
@@ -16,8 +17,8 @@ def test_rejected_attempt_is_timed_without_being_counted_as_accepted(tmp_path, m
     assert timing['attempted_updates'] == 2 and timing['accepted_updates'] == 1
     assert timing['wall_seconds'] >= timing['train_seconds'] > 0
 
-from scripts.posttraining.run_car_round5 import acquire, forecast
 from scripts.posttraining.assess_car_round5 import ARMS, finalize_decision
+from scripts.posttraining.run_car_round5 import acquire, forecast
 
 
 def state():
@@ -79,10 +80,12 @@ def test_control_only_forecast_and_terminal_rejection():
 def test_prepare_configurations_control_and_qualified_grouping(tmp_path, monkeypatch):
     import json
     from types import SimpleNamespace
+
     import yaml
-    from scripts.posttraining import run_car_round5 as driver
-    import scripts.posttraining.prepare_car_round4 as inherited
+
     import phycoflow_reconstruction.config.validate as validation
+    import scripts.posttraining.prepare_car_round4 as inherited
+    from scripts.posttraining import run_car_round5 as driver
     old = tmp_path / 'old.json'
     old.write_text(json.dumps({'risk_reference_panel': {'source_member_mse': [1]*5}}))
     cfg = {'optimization': {'multitask': {'fidelity_budget': {'reference_artifact': driver.reference(old)}}},
@@ -140,13 +143,16 @@ def test_failed_lease_records_child_cpu_and_elapsed(tmp_path, monkeypatch):
     import json
     import sys
     from types import SimpleNamespace
+
     from scripts.posttraining import run_car_round5 as driver
     monkeypatch.setattr(driver, 'device_identity', lambda: {'uuid':'GPU-example'})
     monkeypatch.setenv('CUDA_VISIBLE_DEVICES','0')
     monkeypatch.setenv('KEOPS_CACHE_FOLDER','/tmp')
     args = SimpleNamespace(command=[sys.executable,'-c','sum(range(500000)); raise SystemExit(3)'],
         phase='startup_initial', max_seconds=30, correction_evidence=None)
-    with pytest.raises(Exception):
+    import subprocess
+
+    with pytest.raises(subprocess.CalledProcessError):
         driver.lease(args,tmp_path)
     result = json.loads(next((tmp_path/'operations/completions').glob('*.json')).read_text())
     assert result['status'] == 'failed' and result['seconds'] > 0
@@ -158,6 +164,7 @@ def test_prepared_configs_pass_real_historical_validator(tmp_path, monkeypatch):
     import json
     from pathlib import Path
     from types import SimpleNamespace
+
     import scripts.posttraining.prepare_car_round4 as historical
     from scripts.posttraining import run_car_round5 as driver
     path = Path(__file__).resolve().parents[1] / 'cases/turbulent_combustion/runs/coherence_adaptive_repair/round_3'
@@ -192,7 +199,10 @@ def test_prepared_configs_pass_real_historical_validator(tmp_path, monkeypatch):
 
 
 def test_terminal_task_intervals_include_source_and_matched_arm_pairs():
-    from scripts.posttraining.assess_car_round5 import paired_condition_intervals, source_task_values
+    from scripts.posttraining.assess_car_round5 import (
+        paired_condition_intervals,
+        source_task_values,
+    )
     source_events=[2.,4.,6.]
     baseline={'scores':{'event':4.}}
     ctx={'baseline':{'reserved_task':{'source_score':2.,'source_per_condition':[1.,2.,3.]}}}
@@ -205,7 +215,7 @@ def test_terminal_task_intervals_include_source_and_matched_arm_pairs():
     direct={'per_condition_scores':scores(-2.),'reused_tasks':{'event_per_condition':[0.,1.,2.],
              'regional_per_condition':[-1.,0.,1.]}}
     data={'sample_ids':['one','two','three'],'source':source,'candidates':{ARMS[0]:native,ARMS[1]:direct},
-          'normalizers':dict(state=1.,scale=1.,shape=1.),'task_normalizers':dict(event=2.,regional=2.)}
+          'normalizers':{'state': 1.,'scale': 1.,'shape': 1.},'task_normalizers':{'event': 2.,'regional': 2.}}
     pairs=paired_condition_intervals(data)
     assert pairs[ARMS[0]]['regional_score_difference_negative_better']['mean']==-.5
     assert pairs[ARMS[1]]['regional_score_difference_negative_better']['mean']==-1.

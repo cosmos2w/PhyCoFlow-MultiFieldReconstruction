@@ -6,7 +6,7 @@ Date: 2026-11-28. Planning only; inspected checkout `Coherence_Adaptive_Repair` 
 
 ## What the implementation actually does
 
-The [Round 9 workplan](../../Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md), [completed report](../../../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md), and [startup diagnosis](../../../../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_DIAGNOSIS.md) agree with the inspected implementation. The workplan's earlier current-reading path has been archived; its literal source remains unchanged.
+The [Round 9 workplan](../../Round_9/PHYCOFLOW_ROUND9_WORKPLAN.md), [completed report](../../../../../_Reports/Coherence_Adaptive_Repair/_bk/Round_9/ROUND9_REPORT.md), and [startup diagnosis](../../../../../_Reports/Coherence_Adaptive_Repair/_bk/Round_9/ROUND9_DIAGNOSIS.md) agree with the inspected implementation. The workplan's earlier current-reading path has been archived; its literal source remains unchanged.
 
 For field f, let M0 be the frozen TRAIN SOURCE member-MSE reference, d the saved positive normalization denominator, e the cumulative reporting age, and Mhat the current sampled member MSE. The implemented progressive path is
 

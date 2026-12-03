@@ -5,15 +5,16 @@ No model is loaded or evaluated. Inputs must be explicit, completed receipts;
 this does not poll a run, infer efficacy, or decide executor adoption.
 """
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 
 import yaml
 from PIL import Image

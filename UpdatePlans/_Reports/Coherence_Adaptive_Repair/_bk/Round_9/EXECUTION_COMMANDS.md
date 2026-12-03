@@ -37,7 +37,7 @@ cat "$ROUND9/assessment/AllSix_Final_Review_v1/FINAL_SCIENTIFIC_REVIEW.md"
 
 ## Future bounded start, stop and resume
 
-The following examples are syntax-checked, unlaunched instructions for a future separately authorized run. Select an available permitted physical device and keep it a runtime choice. The case CLI resolves config paths against its case directory, so `realpath` converts the repository-relative published path at execution time. Use a fresh run, one writer and a persistent session. Follow the [monitoring policy](../../../../AGENTS.md): assign a low-effort Luna monitor an expected completion check around 40 minutes for a 25-epoch segment, adjusted for setup and observed rates, plus actionable-failure notification.
+The following examples are syntax-checked, unlaunched instructions for a future separately authorized run. Select an available permitted physical device and keep it a runtime choice. The case CLI resolves config paths against its case directory, so `realpath` converts the repository-relative published path at execution time. Use a fresh run, one writer and a persistent session. Follow the [monitoring policy](../../../../../AGENTS.md): assign a low-effort Luna monitor an expected completion check around 40 minutes for a 25-epoch segment, adjusted for setup and observed rates, plus actionable-failure notification.
 
 ```bash
 GPU_DEVICE=REPLACE_WITH_AVAILABLE_DEVICE_INDEX

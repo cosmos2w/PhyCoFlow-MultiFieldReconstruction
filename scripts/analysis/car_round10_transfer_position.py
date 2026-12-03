@@ -7,14 +7,14 @@ inference, refitting, persistence evaluation, or parameter VJP occurs here.
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from dataclasses import asdict
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
@@ -23,14 +23,22 @@ import numpy as np
 import torch
 
 from phycoflow_reconstruction.coherence.families.topology.geometry import (
-    build_physical_cell_overlap_map, rasterize_fields,
+    build_physical_cell_overlap_map,
+    rasterize_fields,
 )
 from phycoflow_reconstruction.coherence.query_sampling import SharedQuerySampler
 from phycoflow_reconstruction.coherence.shape_compute import LazyPooledShape
 from scripts.analysis.car_round8_position_readout import feature_triplet, historical_ph
 from scripts.posttraining import car_round10_transfer as transfer
 from scripts.posttraining.assess_car_round7 import (
-    checked, digest, load, read_row, ref, verify_bank, verify_selected_reference, write,
+    checked,
+    digest,
+    load,
+    read_row,
+    ref,
+    verify_bank,
+    verify_selected_reference,
+    write,
 )
 
 KINDS = ("self", "mutual")

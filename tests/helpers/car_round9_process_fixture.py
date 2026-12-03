@@ -3,11 +3,11 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
@@ -84,9 +84,9 @@ def orphan(args):
 
 
 def lease(args):
+    from phycoflow_reconstruction.training import run_store
     from scripts.posttraining import lease_car_round9 as launcher
     from scripts.posttraining import prepare_car_round4
-    from phycoflow_reconstruction.training import run_store
 
     real_path = Path
     launcher.Path = lambda value: (args.campaign.parent if str(value) == "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction"

@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
 import torch
+
 from phycoflow_reconstruction.contracts import DataSpec, FieldSample
 from phycoflow_reconstruction.data.sensor_protocols import SensorProtocol, build_observation_batch
 from phycoflow_reconstruction.models import build_model
@@ -137,7 +138,7 @@ def main():
         record.update(status='passed' if all(x['passed'] for x in (endpoint, gradients, updates)) else 'failed',
                       endpoint=endpoint, gradients=gradients, parameters_after_action=updates,
                       none=a_cost, static_features=b_cost)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # Save failed parity qualification evidence for either execution route.
         record.update(status='error', error_type=type(exc).__name__, error=str(exc))
     with args.output.open('x', encoding='utf-8') as stream:
         json.dump(record, stream, indent=2, allow_nan=False)

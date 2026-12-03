@@ -10,9 +10,9 @@ import hashlib
 import json
 import random
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, replace
 from pathlib import Path
-from typing import Callable, Mapping
 
 import numpy as np
 import torch
@@ -20,8 +20,12 @@ import torch
 from ..data.manifest import SensorManifest, dataset_fingerprint
 from ..data.sensor_protocols import SensorProtocol, build_observation_batch
 from ..utils.reproducibility import seed_everything
-from .model_lifecycle import (add_training_aux_state, after_optimizer_step,
-                              backward_and_clip_model_loss, load_training_aux_state)
+from .model_lifecycle import (
+    add_training_aux_state,
+    after_optimizer_step,
+    backward_and_clip_model_loss,
+    load_training_aux_state,
+)
 from .run_store import checkpoint_model_state, config_digest, load_model_state_strict
 
 # This ordered definition is owned by each run and is compared on resume.

@@ -1,12 +1,14 @@
 import json
 import os
 from pathlib import Path
+
 import pytest
 import torch
 import yaml
+
+from phycoflow_reconstruction.training.checkpointing import PeriodicCheckpointManager
 from phycoflow_reconstruction.training.fork_control import create_control_fork
 from phycoflow_reconstruction.training.monitoring import TrainingMonitor
-from phycoflow_reconstruction.training.checkpointing import PeriodicCheckpointManager
 from phycoflow_reconstruction.training.run_store import RunStore, file_sha256
 
 PARENT=Path(os.environ['CAR_FORK_PARENT_RUN']) if os.environ.get('CAR_FORK_PARENT_RUN') else None
@@ -43,7 +45,9 @@ def test_origin_monitor_and_checkpoint_mapping(tmp_path):
  assert _phase_milestone_path(run,1200,12)==run/'checkpoints/epoch_100.pt'
 
 def test_fork_fresh_process_partial_recording_matches_full(tmp_path):
- import os, subprocess, sys
+ import os
+ import subprocess
+ import sys
  worker=tmp_path/'worker.py'
  worker.write_text('''\nimport json,sys\nfrom pathlib import Path\nfrom phycoflow_reconstruction.training.monitoring import TrainingMonitor\nroot,mode=Path(sys.argv[1]),sys.argv[2]\n(root/'logs').mkdir(parents=True,exist_ok=True)\n(root/'resolved_config.yaml').write_text("coherence:\\n  families:\\n    state: {enabled: true}\\n    scale: {enabled: true}\\n  scalable_anchored_coherence:\\n    common_prefit: {path: unused}\\n")\nTrainingMonitor._plot=lambda self: None\nstate=json.loads((root/'state.json').read_text()) if mode=='resume' else None\nstart=6017 if mode=='resume' else 6000\nm=TrainingMonitor(root,start_step=start,final_step=6024,configured_steps=12000,steps_per_epoch=12,origin_step=6000,description='fork',enabled=False,resume_state=state)\nsteps=range(6001,6025) if mode=='full' else range(6001,6018) if mode=='partial' else range(6018,6025)\nfor step in steps:\n m.record({'step':step,'coherence_loss':float(step),'update_accepted':True});m.finish_step()\nif mode=='partial':(root/'state.json').write_text(json.dumps(m.checkpoint_state()))\nm.close()\n''')
  for name,mode in [('full','full'),('resume','partial'),('resume','resume')]:subprocess.run([sys.executable,str(worker),str(tmp_path/name),mode],env=os.environ,check=True)

@@ -9,13 +9,13 @@ Assessment is a separate, once-per-endpoint operation on the matched panel.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
 import os
-from pathlib import Path
 import signal
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()
@@ -62,6 +62,7 @@ def matched_configs(base, position):
 def prepare(args):
     import torch
     import yaml
+
     from phycoflow_reconstruction.training.scalable_prefit import attach_position_artifact
 
     base = yaml.safe_load(args.base_config.read_text())
@@ -120,11 +121,14 @@ def prepare(args):
 def train(args):
     import torch
     import yaml
+
     from phycoflow_reconstruction.training.post_training import (
-        prepare_post_training_cuda_workspace, run_post_training, strict_post_training_algorithms,
+        prepare_post_training_cuda_workspace,
+        run_post_training,
+        strict_post_training_algorithms,
     )
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
-    from scripts.posttraining.lease_car_round8 import admitted_ceiling, TOTAL_SECONDS
+    from scripts.posttraining.lease_car_round8 import TOTAL_SECONDS, admitted_ceiling
 
     if not os.environ.get("CAR_ROUND8_LEASE_TOKEN"):
         raise ValueError("training requires an enclosing Round 8 GPU lease")

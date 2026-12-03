@@ -1,5 +1,7 @@
+import functools
 import importlib.util
 import json
+import operator
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,7 +18,7 @@ def test_native_first_epoch_stream_uses_independent_generators():
     rows=list(m.first_epoch_stream(seed,8000,torch))
     assert len(rows)==12 and all(len(x[0])==len(x[2])==64 for x in rows)
     expected=torch.randperm(8000,generator=torch.Generator().manual_seed(seed+17)).tolist()
-    assert sum((x[0] for x in rows),[])==expected[:768]
+    assert functools.reduce(operator.iadd, (x[0] for x in rows), [])==expected[:768]
     queries=torch.Generator().manual_seed(seed+37)
     atoms=torch.Generator().manual_seed(seed+59)
     for _,q,a in rows:

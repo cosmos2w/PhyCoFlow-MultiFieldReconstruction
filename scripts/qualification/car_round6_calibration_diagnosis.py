@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Summarize terminal TRAIN800 calibration without additional model evaluation."""
 from __future__ import annotations
-import argparse,json,math
+
+import argparse
+import json
+import math
 from pathlib import Path
+
 import numpy as np
 
 

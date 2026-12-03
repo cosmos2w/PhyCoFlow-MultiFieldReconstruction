@@ -8,12 +8,12 @@ unchanged age-100 controls are linked directly to their completed Round 8 banks.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
 import os
-from pathlib import Path
 import shutil
 import sys
+from copy import deepcopy
+from pathlib import Path
 
 import yaml
 

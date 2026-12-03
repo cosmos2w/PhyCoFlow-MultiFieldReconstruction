@@ -1,28 +1,43 @@
 #!/usr/bin/env python3
 """Paired real-input FFM execution comparison against the historical implementation."""
-import argparse, copy, hashlib, json, subprocess, time, types
+import argparse
+import copy
+import hashlib
+import json
+import subprocess
+import time
+import types
 from pathlib import Path
-import torch, yaml
+
+import torch
+import yaml
+
+import phycoflow_reconstruction.coherence.query_runtime as qr
+import phycoflow_reconstruction.training.fidelity_budget as fb
+import phycoflow_reconstruction.training.scalable_runtime as sr
 from phycoflow_reconstruction.coherence import build_enabled_families
 from phycoflow_reconstruction.coherence.compose import three_family_order
 from phycoflow_reconstruction.data.topology_subset import iter_full_pass_indices
 from phycoflow_reconstruction.data.training_batches import build_training_batch_source
 from phycoflow_reconstruction.training.fidelity_budget import ExternalPolicy, _budget_from_state
 from phycoflow_reconstruction.training.multitask import FamilyScalarizer, OuterAggregator
-from phycoflow_reconstruction.training.post_training import _coherence_objective, _physical_endpoint_risk
+from phycoflow_reconstruction.training.post_training import (
+    _coherence_objective,
+    _physical_endpoint_risk,
+)
 from phycoflow_reconstruction.training.retention import post_training_mode
-from phycoflow_reconstruction.training.run_store import load_model_state_strict, load_project_checkpoint
+from phycoflow_reconstruction.training.run_store import (
+    load_model_state_strict,
+    load_project_checkpoint,
+)
 from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
 from phycoflow_reconstruction.training.source import load_source_model, set_trainable_scope
-import phycoflow_reconstruction.training.scalable_runtime as sr
-import phycoflow_reconstruction.coherence.query_runtime as qr
-import phycoflow_reconstruction.training.fidelity_budget as fb
 
 p=argparse.ArgumentParser(); p.add_argument('--run',type=Path,required=True); p.add_argument('--output',type=Path,required=True); p.add_argument('--device',default='cuda:0'); p.add_argument('--steps',type=int,default=12); p.add_argument('--baseline-ref',default='e1366b9'); args=p.parse_args()
 run=args.run.resolve(strict=True); cfg=yaml.safe_load((run/'resolved_config.yaml').read_text()); ck=load_project_checkpoint(run/'checkpoints/epoch_000.pt'); device=torch.device(args.device)
 if cfg['model']['name'] != 'gl_rbf_cq' or ck['global_step'] != 0: raise ValueError('FFM epoch zero required')
 old_source=subprocess.check_output(['git','show',f'{args.baseline_ref}:src/phycoflow_reconstruction/coherence/state_compute.py'],text=True)
-old=types.ModuleType('phycoflow_reconstruction.coherence._historical_state'); old.__package__='phycoflow_reconstruction.coherence'; exec(compile(old_source,'historical_state.py','exec'),old.__dict__)
+old=types.ModuleType('phycoflow_reconstruction.coherence._historical_state'); old.__package__='phycoflow_reconstruction.coherence'; exec(compile(old_source,'historical_state.py','exec'),old.__dict__)  # noqa: S102  # Trusted Git baseline source, executed only for historical parity.
 new_group=sr.group_projection_scores; new_score=qr.score; assign=fb._assign_flat_gradient
 model,dataset,identity=load_source_model(cfg,device); set_trainable_scope(model,cfg['trainable']); model.rollout_checkpointing=True; params=tuple(p for p in model.parameters() if p.requires_grad)
 families=build_enabled_families(cfg['coherence'],dataset.data_spec,dataset.normalizer)

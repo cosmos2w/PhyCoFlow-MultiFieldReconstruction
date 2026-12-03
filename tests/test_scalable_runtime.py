@@ -67,8 +67,9 @@ def test_runtime_deploys_and_restores_fixed_profile(monkeypatch):
                               allocation_mode="uniform", condition_query_groups=8)
     grouped.calibration.load_prefit(prefit)
     # The actual-action diagnostic resets its transaction for every shadow.
-    from copy import deepcopy
     import weakref
+    from copy import deepcopy
+
     from scripts.qualification.car_scale_actual_adam_action import rollback_shadow
     saved = deepcopy(grouped.state_dict())
     for _ in range(2):

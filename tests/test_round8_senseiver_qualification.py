@@ -1,6 +1,6 @@
 """Scope and early-failure checks for real J1 truncated qualification."""
-from copy import deepcopy
 import json
+from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
@@ -98,6 +98,7 @@ def test_boundary_diagnostic_survives_final_comparison_failure(tmp_path, monkeyp
 
 def test_strict_runtime_resolution_and_config_validation(tmp_path):
     from helpers.coherence import _post_config
+
     from phycoflow_reconstruction.config.validate import validate_config
     from phycoflow_reconstruction.training.post_training import strict_post_training_algorithms
 
@@ -135,6 +136,7 @@ def test_strict_option_reaches_production_seed_before_source_loading(tmp_path, m
 
 def test_qualification_sets_cublas_workspace_before_cuda_init_and_records_mode(tmp_path, monkeypatch):
     import os
+
     import phycoflow_reconstruction.training.post_training as post
     cfg = {"runtime": {"seed": 47, "device": "cuda:0", "deterministic": True, "strict_algorithms": True},
         "optimization": {"epochs": 10, "multitask": {"fidelity_budget": {

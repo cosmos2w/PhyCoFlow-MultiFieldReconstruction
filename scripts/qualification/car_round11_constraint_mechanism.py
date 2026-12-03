@@ -8,14 +8,14 @@ action's observation tensors and selected support. No learning run is resumed.
 from __future__ import annotations
 
 import argparse
+import json
+import os
+import sys
+import time
 from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import asdict
-import json
-import os
 from pathlib import Path
-import sys
-import time
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", str(CODE))).resolve()
@@ -26,7 +26,10 @@ import yaml
 
 from phycoflow_reconstruction.data.training_batches import build_training_batch_source
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest
-from phycoflow_reconstruction.training.fidelity_quadrature import rotating_field_risks, stratified_field_risks
+from phycoflow_reconstruction.training.fidelity_quadrature import (
+    rotating_field_risks,
+    stratified_field_risks,
+)
 from phycoflow_reconstruction.training.model_lifecycle import load_training_aux_state
 from phycoflow_reconstruction.training.post_training import _coherence_objective
 from phycoflow_reconstruction.training.retention import post_training_mode

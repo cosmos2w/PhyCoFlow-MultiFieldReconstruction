@@ -1,11 +1,15 @@
 import json
-from pathlib import Path
 
 import pytest
 
 from scripts.analysis.assemble_car_round8_report import (
-    LEARNING_ARMS, copy_publication, dated_section, lead_report, localize_links,
-    require_final_readouts, verify_bundle,
+    LEARNING_ARMS,
+    copy_publication,
+    dated_section,
+    lead_report,
+    localize_links,
+    require_final_readouts,
+    verify_bundle,
 )
 from scripts.analysis.car_round8_cached_summary import ref
 from scripts.analysis.report_car_round8 import add_extra_figures

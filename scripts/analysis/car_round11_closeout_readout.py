@@ -8,14 +8,14 @@ nomination, TEST assessment or live-run discovery is performed.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()

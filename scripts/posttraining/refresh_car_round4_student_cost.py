@@ -5,8 +5,8 @@ Requires an admitted terminal teacher. This produces evidence, not a launch or
 adoption decision, and does not invoke a model or alter the frozen learner.
 """
 from __future__ import annotations
+
 import argparse
-from dataclasses import replace
 import fcntl
 import hashlib
 import json
@@ -14,6 +14,7 @@ import math
 import os
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 
@@ -203,11 +204,15 @@ def execute(c,args):
     sys.path[:0]=[str(code/'src'),str(code),str(code/'scripts/posttraining')]
     os.environ['CUDA_VISIBLE_DEVICES']=''
     import torch
+    from prepare_car_round4 import resolve_config
+
     from phycoflow_reconstruction.data.factory import open_field_dataset
     from phycoflow_reconstruction.data.manifest import SensorManifest, dataset_fingerprint
-    from phycoflow_reconstruction.data.sensor_protocols import SensorProtocol, build_observation_batch
+    from phycoflow_reconstruction.data.sensor_protocols import (
+        SensorProtocol,
+        build_observation_batch,
+    )
     from phycoflow_reconstruction.training.source import source_checkpoint_path
-    from prepare_car_round4 import resolve_config
     torch.set_num_threads(4)
     cfg, config_binding=resolve_config(c.parent/'round_3')
     if config_binding!=manifest['config'] or sha(source_checkpoint_path(cfg))!=manifest['source_checkpoint_sha256']:
@@ -240,7 +245,7 @@ def execute(c,args):
         bank_dir=bank_path.parent
         # Match the native learner's reader: hash once per row, then compare its
         # sidecar with the receipt-bound digest, without a redundant second read.
-        def exact_reader(sample_ids, atoms, queries):
+        def exact_reader(sample_ids, atoms, queries, corrections=corrections):
             outputs=[]
             for sid,atom,query in zip(sample_ids,atoms,queries):
                 index=id_index[sid]; row_path=bank_dir/f'{index:04d}.pt'
@@ -272,6 +277,7 @@ def execute(c,args):
             rows.append({'condition_indices':indices,'query_seed':query_seed,'teacher_atom_indices':atoms.tolist(),
                          'batch_input_wall_seconds':base_wall,'batch_input_cpu_seconds':base_cpu,
                          'target_wall_seconds':time.perf_counter()-a,'target_cpu_seconds':time.process_time()-b})
+        del exact_reader
         del teacher,corrections
     finally:
         data.close()

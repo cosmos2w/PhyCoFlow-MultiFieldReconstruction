@@ -6,11 +6,12 @@ failed-startup charges are included conservatively in the candidate components;
 control and unrelated work are separately identified.
 """
 from __future__ import annotations
+
 import argparse
-from datetime import datetime
 import hashlib
 import json
 import math
+from datetime import datetime
 from pathlib import Path
 
 TEACHER = 'FFM_SSS_Target_Amortization'
@@ -209,10 +210,11 @@ def aggregate(ledger, jobs, failed, *, attempt, epoch, teacher_only=False, parti
             teacher_terminal = True
         if partial_teacher and phase == 'endpoint_teacher' and job.get('status') == 'paused' and job.get('completed_epochs') == epoch:
             teacher_terminal = True
-        if phase == TEACHER:
-            # Unknown/other attempts are charged conservatively, never dropped.
-            if job.get('attempt') == attempt and job.get('status') in ('completed','paused') and job.get('completed_epochs') == epoch:
-                native_terminal = True
+        # Unknown/other attempts are charged conservatively, never dropped.
+        if (phase == TEACHER and job.get('attempt') == attempt
+                and job.get('status') in ('completed','paused')
+                and job.get('completed_epochs') == epoch):
+            native_terminal = True
         if phase == 'round4_assessment' and job.get('status') == 'completed':
             assess_epochs.add(job.get('epoch'))
         seconds = entry.get('cpu_seconds') if phase == 'endpoint_teacher' else job.get('process_cpu_seconds')

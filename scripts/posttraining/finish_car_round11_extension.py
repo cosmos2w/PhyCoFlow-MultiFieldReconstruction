@@ -10,10 +10,10 @@ import argparse
 import importlib.util
 import json
 import os
-from pathlib import Path
 import resource
 import sys
 import time
+from pathlib import Path
 
 
 def main():
@@ -77,15 +77,15 @@ def main():
         return admission.checked(item)
     began = time.time()
     receipt_path = output / "receipt.json"
-    receipt = dict(schema="car_round11_extension1500_cpu_pipeline_v1", status="running",
-        authorization=contract["authorization"], pipeline=ref(pipeline / "receipt.json"),
-        code=ref(__file__), learning_queued=False, hard_learning_stop_epoch=1500,
-        gpu_work=False, cpu_inside_gpu_lease=False, cpu_scoring_workers=1, cpu_threads=2,
-        start_unix=began, stages=[], test_locked=True)
+    receipt = {"schema": "car_round11_extension1500_cpu_pipeline_v1", "status": "running",
+        "authorization": contract["authorization"], "pipeline": ref(pipeline / "receipt.json"),
+        "code": ref(__file__), "learning_queued": False, "hard_learning_stop_epoch": 1500,
+        "gpu_work": False, "cpu_inside_gpu_lease": False, "cpu_scoring_workers": 1, "cpu_threads": 2,
+        "start_unix": began, "stages": [], "test_locked": True}
     def timed(label, function):
         start, cpu, children = time.time(), time.process_time(), resource.getrusage(resource.RUSAGE_CHILDREN)
-        timer = dict(schema="car_round11_extension1500_cpu_stage_v1", status="failed", label=label,
-            start_unix=start, cpu_inside_gpu_lease=False, lease_token=None, covers=[], test_locked=True)
+        timer = {"schema": "car_round11_extension1500_cpu_stage_v1", "status": "failed", "label": label,
+            "start_unix": start, "cpu_inside_gpu_lease": False, "lease_token": None, "covers": [], "test_locked": True}
         try:
             value = function(timer)
             timer["status"] = "completed"
@@ -179,20 +179,20 @@ def main():
             if (value.get("cpu_inside_gpu_lease") is False
                     and completion["end_unix"] <= value.get("start_unix", 0)
                     and value.get("end_unix", ended + 1) <= ended):
-                active.append(dict(receipt=ref(path), wall_seconds=value.get("wall_seconds"),
-                    cpu_seconds=value.get("cpu_seconds")))
+                active.append({"receipt": ref(path), "wall_seconds": value.get("wall_seconds"),
+                    "cpu_seconds": value.get("cpu_seconds")})
         known_wall = sum(row["wall_seconds"] for row in active if isinstance(row["wall_seconds"], (int, float)))
-        tail = dict(schema="car_round11_final_cpu_tail_v1", status="completed", test_locked=True,
-            extension_authorization=contract["authorization"], cpu_inside_gpu_lease=False,
-            terminal=transfer["terminal"], generation_completion=ref(completion_path),
-            start_unix=completion["end_unix"], end_unix=ended,
-            cpu_queue_tail_seconds=ended - completion["end_unix"],
-            scope="Elapsed terminal TRAIN generation lease completion through required cached TRAIN/VALIDATION readout and State/position companions, including scoring and any interruption; excludes later cost/report bookkeeping.",
-            active_cpu_timers=active, active_cpu_wall_seconds_known=known_wall,
-            unattributed_elapsed_seconds=max(0, ended - completion["end_unix"] - known_wall),
-            elapsed_scope_note="Unattributed elapsed time can include queue/interruption, orchestration and missing CPU clocks; it is not all asserted idle time.",
-            active_companion_timing=ref(output / "companions.json"),
-            active_readout_timing=ref(output / "validation_readout.json") if not args.validation_readout else None)
+        tail = {"schema": "car_round11_final_cpu_tail_v1", "status": "completed", "test_locked": True,
+            "extension_authorization": contract["authorization"], "cpu_inside_gpu_lease": False,
+            "terminal": transfer["terminal"], "generation_completion": ref(completion_path),
+            "start_unix": completion["end_unix"], "end_unix": ended,
+            "cpu_queue_tail_seconds": ended - completion["end_unix"],
+            "scope": "Elapsed terminal TRAIN generation lease completion through required cached TRAIN/VALIDATION readout and State/position companions, including scoring and any interruption; excludes later cost/report bookkeeping.",
+            "active_cpu_timers": active, "active_cpu_wall_seconds_known": known_wall,
+            "unattributed_elapsed_seconds": max(0, ended - completion["end_unix"] - known_wall),
+            "elapsed_scope_note": "Unattributed elapsed time can include queue/interruption, orchestration and missing CPU clocks; it is not all asserted idle time.",
+            "active_companion_timing": ref(output / "companions.json"),
+            "active_readout_timing": ref(output / "validation_readout.json") if not args.validation_readout else None}
         atomic_json(output / "final_cpu_tail.json", tail)
         snapshot = analysis / "gpu_ledger_snapshot.json"
         snapshot.write_bytes((campaign / "operations/gpu_ledger.json").read_bytes())
@@ -220,12 +220,12 @@ def main():
             atomic_json(analysis / "cost.json", value)
             return value
         timed("closed_cost", cost)
-        report_refs = dict(schema="car_round11_extension1500_final_refs_v1", status="completed",
-            authorization=contract["authorization"], validation=ref(validation_path), transfer=ref(analysis / "transfer.json"),
-            cost=ref(analysis / "cost.json"), final_cpu_tail=ref(output / "final_cpu_tail.json"),
-            training_result=refs["training_result"], actual_last_checkpoint=training["checkpoint"],
-            preferred_assessed=None, candidate_ages=[300, 500, 1000, 1250, 1500],
-            learning_queued=False, hard_learning_stop_epoch=1500, test_locked=True)
+        report_refs = {"schema": "car_round11_extension1500_final_refs_v1", "status": "completed",
+            "authorization": contract["authorization"], "validation": ref(validation_path), "transfer": ref(analysis / "transfer.json"),
+            "cost": ref(analysis / "cost.json"), "final_cpu_tail": ref(output / "final_cpu_tail.json"),
+            "training_result": refs["training_result"], "actual_last_checkpoint": training["checkpoint"],
+            "preferred_assessed": None, "candidate_ages": [300, 500, 1000, 1250, 1500],
+            "learning_queued": False, "hard_learning_stop_epoch": 1500, "test_locked": True}
         atomic_json(output / "report_refs.json", report_refs)
         receipt.update(status="completed", report_refs=ref(output / "report_refs.json"))
     except BaseException as exc:

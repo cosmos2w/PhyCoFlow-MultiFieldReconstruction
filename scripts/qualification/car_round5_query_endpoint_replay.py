@@ -10,9 +10,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 import time
 from pathlib import Path
-import sys
 
 import torch
 import yaml
@@ -21,12 +21,15 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from phycoflow_reconstruction.coherence import build_enabled_families
 from phycoflow_reconstruction.coherence.query_runtime import _shape_grid
-from phycoflow_reconstruction.coherence.query_sampling import ConditionQueryGroups, SharedQuerySampler
+from phycoflow_reconstruction.coherence.query_sampling import (
+    ConditionQueryGroups,
+    SharedQuerySampler,
+)
 from phycoflow_reconstruction.coherence.shape_compute import LazyPooledShape
 from phycoflow_reconstruction.data.factory import open_field_dataset
+from phycoflow_reconstruction.training.internal_calibration import InternalCalibration
 from phycoflow_reconstruction.training.run_store import file_sha256
 from phycoflow_reconstruction.training.scalable_fitting import validate_scalable_artifacts
-from phycoflow_reconstruction.training.internal_calibration import InternalCalibration
 
 
 def query_groups(fields, seed, start, count):

@@ -21,7 +21,7 @@ def _write(path, value):
     ("round9_epoch_200_rolling.pt", False), ("round9_epoch_200_rolling.pt", True),
 ])
 def test_prepare_binds_one_immutable_epoch_to_the_existing_panel(tmp_path, monkeypatch, arm, checkpoint_name, explicit):
-    import phycoflow_reconstruction.training.run_store as run_store
+    from phycoflow_reconstruction.training import run_store
 
     campaign = tmp_path / "round_9"
     run = campaign / "runs/formal" / arm / "run"

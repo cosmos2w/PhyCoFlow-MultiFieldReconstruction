@@ -4,23 +4,28 @@ from __future__ import annotations
 
 import argparse
 import copy
-from dataclasses import replace
 import json
 import math
 import os
-from pathlib import Path
 import platform
 import signal
 import subprocess
 import sys
 import time
 import uuid
+from dataclasses import replace
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT))
-from scripts.posttraining.assess_car_round2_checkpoints import (hash_file, matched_rows,
-    panel_contract, score_event, sensor_mse)
+from scripts.posttraining.assess_car_round2_checkpoints import (
+    hash_file,
+    matched_rows,
+    panel_contract,
+    score_event,
+    sensor_mse,
+)
 
 ARMS = ('Native_GT_Continuation', 'Native_GT_SSS_Safeguarded_Continuation')
 
@@ -70,10 +75,10 @@ def context(campaign):
         raise ValueError('prepared source snapshot differs from cached SOURCE')
     for ref in prepared['arms'].values():
         verify(ref)
-    return dict(campaign=campaign, prepared=prepared, prepared_path=prepared_path,
-        freeze=freeze, freeze_path=freeze_path, panel=panel, panel_path=panel_path,
-        source_dir=source_dir, source=source, source_receipt=receipt_path,
-        baseline=baseline, baseline_path=baseline_path, artifact=artifact)
+    return {'campaign': campaign, 'prepared': prepared, 'prepared_path': prepared_path,
+        'freeze': freeze, 'freeze_path': freeze_path, 'panel': panel, 'panel_path': panel_path,
+        'source_dir': source_dir, 'source': source, 'source_receipt': receipt_path,
+        'baseline': baseline, 'baseline_path': baseline_path, 'artifact': artifact}
 
 
 def check_bank(bank, ctx, epoch, arm):
@@ -181,14 +186,21 @@ def selected_banks(args):
 def generate(args, ctx, *, config_name='resolved_config.yaml'):
     import torch
     import yaml
+
     from phycoflow_reconstruction.data.factory import open_field_dataset
     from phycoflow_reconstruction.data.manifest import dataset_fingerprint
-    from phycoflow_reconstruction.data.sensor_protocols import SensorProtocol, build_observation_batch
+    from phycoflow_reconstruction.data.sensor_protocols import (
+        SensorProtocol,
+        build_observation_batch,
+    )
     from phycoflow_reconstruction.training.model_lifecycle import load_training_aux_state
     from phycoflow_reconstruction.training.rollout import differentiable_reconstruction
-    from phycoflow_reconstruction.training.run_store import load_model_state_strict, load_project_checkpoint
-    from phycoflow_reconstruction.training.source import load_source_model
+    from phycoflow_reconstruction.training.run_store import (
+        load_model_state_strict,
+        load_project_checkpoint,
+    )
     from phycoflow_reconstruction.training.scalable_fitting import _digest
+    from phycoflow_reconstruction.training.source import load_source_model
     from scripts.posttraining.assess_car_round2_checkpoints import same_scientific_config
 
     run = args.run.resolve(strict=True)
@@ -210,12 +222,12 @@ def generate(args, ctx, *, config_name='resolved_config.yaml'):
         raise ValueError('bank must be in Round 5 assessment storage')
     output.mkdir(parents=True, exist_ok=False)
     started = time.time()
-    receipt = dict(schema='car_round3_native_bank_v1', status='failed', arm=args.arm, epoch=args.epoch,
-        checkpoint=str(checkpoint), checkpoint_sha256=checkpoint_sha,
-        config_path=str(config_path), config_sha256=hash_file(config_path), prepared_sha256=hash_file(ctx['prepared_path']),
-        source_bank_sha256=hash_file(ctx['source_receipt']), panel_sha256=hash_file(ctx['panel_path']),
-        source_checkpoint_sha256=ctx['source']['source_sha256'], device=args.device, start_unix=started,
-        code_sha256=hash_file(Path(__file__)), members=4, sample_ids=ctx['source']['sample_ids'])
+    receipt = {'schema': 'car_round3_native_bank_v1', 'status': 'failed', 'arm': args.arm, 'epoch': args.epoch,
+        'checkpoint': str(checkpoint), 'checkpoint_sha256': checkpoint_sha,
+        'config_path': str(config_path), 'config_sha256': hash_file(config_path), 'prepared_sha256': hash_file(ctx['prepared_path']),
+        'source_bank_sha256': hash_file(ctx['source_receipt']), 'panel_sha256': hash_file(ctx['panel_path']),
+        'source_checkpoint_sha256': ctx['source']['source_sha256'], 'device': args.device, 'start_unix': started,
+        'code_sha256': hash_file(Path(__file__)), 'members': 4, 'sample_ids': ctx['source']['sample_ids']}
     receipt.update(args.runtime_device)
     receipt.update(torch_version=torch.__version__, torch_cuda_version=torch.version.cuda)
     train = dataset = None
@@ -251,12 +263,12 @@ def generate(args, ctx, *, config_name='resolved_config.yaml'):
                 members = [differentiable_reconstruction(model, inputs, steps=int(cfg['rollout']['steps']),
                     solver=cfg['rollout']['solver'], generator=torch.Generator(device=device).manual_seed(seed),
                     observation_config=cfg['observation_consistency']).detach().cpu() for seed in source['member_seeds']]
-                row = dict(sample_id=sample_id, sample_index=index, members_model=torch.stack(members),
-                    truth_model=truth, coordinates_model=batch.query_coords.detach().cpu(),
-                    coordinates_raw=sample.coordinates_raw.cpu(), native_masses=dataset.physical_weights.cpu(),
-                    obs_indices=batch.obs_indices.detach().cpu(), obs_values=batch.obs_values.detach().cpu(),
-                    obs_fields=batch.obs_field_ids.detach().cpu(), member_seeds=source['member_seeds'],
-                    normalizer_offset=dataset.normalizer.offset.cpu(), normalizer_scale=dataset.normalizer.scale.cpu())
+                row = {'sample_id': sample_id, 'sample_index': index, 'members_model': torch.stack(members),
+                    'truth_model': truth, 'coordinates_model': batch.query_coords.detach().cpu(),
+                    'coordinates_raw': sample.coordinates_raw.cpu(), 'native_masses': dataset.physical_weights.cpu(),
+                    'obs_indices': batch.obs_indices.detach().cpu(), 'obs_values': batch.obs_values.detach().cpu(),
+                    'obs_fields': batch.obs_field_ids.detach().cpu(), 'member_seeds': source['member_seeds'],
+                    'normalizer_offset': dataset.normalizer.offset.cpu(), 'normalizer_scale': dataset.normalizer.scale.cpu()}
                 matched_rows(source, row)
                 path = output / f'{ordinal:04d}.pt'
                 torch.save(row, path)
@@ -275,7 +287,11 @@ def generate(args, ctx, *, config_name='resolved_config.yaml'):
 
 def generate_with_lease(args, ctx):
     """Bound and charge the entire occupied device interval, including failures."""
-    from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, locked_ledger, spent
+    from phycoflow_reconstruction.evaluation.adaptive_campaign import (
+        atomic_json,
+        locked_ledger,
+        spent,
+    )
 
     selected = os.environ.get('CUDA_VISIBLE_DEVICES')
     if not selected or ',' in selected or not os.environ.get('KEOPS_CACHE_FOLDER') or args.device != 'cuda:0':
@@ -297,11 +313,11 @@ def generate_with_lease(args, ctx):
             raise ValueError('assessment exceeds remaining 45 GPU-hour budget')
         if any(item['gpu_uuid'] == gpu_uuid for item in state['active'].values()):
             raise ValueError('runtime GPU already leased')
-        state['active'][token] = dict(gpu_uuid=gpu_uuid, phase='round3_native_assessment', start_unix=started, pid=os.getpid())
-    args.runtime_device = dict(gpu_uuid=gpu_uuid, gpu_index=index, gpu_name=name,
-        cuda_visible_devices=selected, platform=platform.platform(), python=sys.version,
-        keops_cache=os.environ['KEOPS_CACHE_FOLDER'], lease_token=token,
-        max_seconds=args.max_seconds, save_margin_seconds=args.save_margin_seconds)
+        state['active'][token] = {'gpu_uuid': gpu_uuid, 'phase': 'round3_native_assessment', 'start_unix': started, 'pid': os.getpid()}
+    args.runtime_device = {'gpu_uuid': gpu_uuid, 'gpu_index': index, 'gpu_name': name,
+        'cuda_visible_devices': selected, 'platform': platform.platform(), 'python': sys.version,
+        'keops_cache': os.environ['KEOPS_CACHE_FOLDER'], 'lease_token': token,
+        'max_seconds': args.max_seconds, 'save_margin_seconds': args.save_margin_seconds}
     launch = dict(schema='car_round3_assessment_launch_v1', token=token, arm=args.arm, epoch=args.epoch,
         start_unix=started, pid=os.getpid(), **args.runtime_device)
     outcome = {'status':'failed'}
@@ -330,10 +346,15 @@ def generate_with_lease(args, ctx):
 def score(args, ctx):
     import torch
     import yaml
+
     from phycoflow_reconstruction.coherence import build_enabled_families
     from phycoflow_reconstruction.data.factory import open_field_dataset
     from phycoflow_reconstruction.evaluation.frozen_coherence import FrozenCoherenceObserver
-    from phycoflow_reconstruction.evaluation.round2_assessment import native_risks, field_sensor_eligibility, scalar_task_score
+    from phycoflow_reconstruction.evaluation.round2_assessment import (
+        field_sensor_eligibility,
+        native_risks,
+        scalar_task_score,
+    )
     from phycoflow_reconstruction.evaluation.round2_task import regional_covariance
     from scripts.posttraining.freeze_car_event import FrozenRedesignedEvent
 
@@ -344,7 +365,7 @@ def score(args, ctx):
         raise ValueError('score output must be in Round 5 assessment storage')
     output.mkdir(parents=True, exist_ok=False)
     started, cpu = time.time(), time.process_time()
-    status = dict(schema='car_round3_cpu_score_v1', status='failed', epoch=args.epoch, start_unix=started)
+    status = {'schema': 'car_round3_cpu_score_v1', 'status': 'failed', 'epoch': args.epoch, 'start_unix': started}
     dataset = None
     try:
         baseline = next(row for row in ctx['baseline']['rows'] if row['alpha'] == 0.)
@@ -406,7 +427,7 @@ def score(args, ctx):
                 row = rows[arm]
                 values = {key: float(vals[key].mean()) for key in ('state','scale','shape')}
                 row['per_condition_scores'].append(values)
-                for key in values: row['scores'][key] += values[key]
+                for key, condition_score in values.items(): row['scores'][key] += condition_score
                 risks = native_risks(physical, truth_physical, mass, model_family='ffm')
                 for key in ('member_mse','ensemble_mean_mse','signed_mean_risk','unbiased_member_variance'):
                     row['risk'][key] = row['risk'].get(key, torch.zeros_like(risks[key], dtype=torch.float64)) + risks[key].double()
@@ -433,40 +454,40 @@ def score(args, ctx):
                 absolute_mean_allowance=contract['mean_allowance_physical'], source_sensor_mse=source_sensor,
                 child_sensor_mse=sensor, sensor_equality_tolerance=contract['sensor_equality_tolerance'])
             differences = {k:(scores[k]-baseline['scores'][k])/norm[k] for k in scores}
-            result = dict(scores=scores, normalized_core_differences=differences, risk=risk,
-                sensor_mse=[v if n else None for v,n in zip(sensor,row['sensor_counts'].tolist(),strict=True)],
-                sensor_observation_counts=row['sensor_counts'].tolist(), fidelity=fidelity,
-                per_condition_scores=row['per_condition_scores'], per_condition_member_mse=row['per_condition_member_mse'])
+            result = {'scores': scores, 'normalized_core_differences': differences, 'risk': risk,
+                'sensor_mse': [v if n else None for v,n in zip(sensor,row['sensor_counts'].tolist(),strict=True)],
+                'sensor_observation_counts': row['sensor_counts'].tolist(), 'fidelity': fidelity,
+                'per_condition_scores': row['per_condition_scores'], 'per_condition_member_mse': row['per_condition_member_mse']}
             if endpoint:
                 event_score = sum(row['event'])/count
                 regional_score = sum(row['regional'])/count
                 regional_source = ctx['baseline']['reserved_task']['source_score']
                 task_norm = ctx['freeze']['task_units']['ffm']['normalizer']
-                result['reused_tasks'] = dict(event_score=event_score,
-                    event_normalized_difference=(event_score-baseline['scores']['event'])/norm['event'],
-                    regional_score=regional_score, regional_source_score=regional_source,
-                    regional_normalized_improvement=(regional_source-regional_score)/task_norm,
-                    event_per_condition=row['event'], regional_per_condition=row['regional'])
+                result['reused_tasks'] = {'event_score': event_score,
+                    'event_normalized_difference': (event_score-baseline['scores']['event'])/norm['event'],
+                    'regional_score': regional_score, 'regional_source_score': regional_source,
+                    'regional_normalized_improvement': (regional_source-regional_score)/task_norm,
+                    'event_per_condition': row['event'], 'regional_per_condition': row['regional']}
             result_rows[arm] = result
-        source_view = dict(scores={k:baseline['scores'][k] for k in ('state','scale','shape')},
-            risk=baseline['risk'], sensor_mse=baseline['sensor_mse'],
-            per_condition_scores=baseline['per_condition_scores'], per_condition_member_mse=baseline['per_condition_member_mse'])
+        source_view = {'scores': {k:baseline['scores'][k] for k in ('state','scale','shape')},
+            'risk': baseline['risk'], 'sensor_mse': baseline['sensor_mse'],
+            'per_condition_scores': baseline['per_condition_scores'], 'per_condition_member_mse': baseline['per_condition_member_mse']}
         if endpoint:
             source_view['reused_tasks'] = source_task_values(ctx, baseline, source_event, count)
-        result = dict(schema='car_round3_matched_validation_v1', epoch=args.epoch, split='validation',
-            population=ctx['panel']['population'],
-            selection_use='previously accessed same-trajectory development validation',
-            sample_ids=ctx['source']['sample_ids'], field_order=ctx['source']['field_order'], members=4,
-            checkpoint_sha256={arm:receipts[arm]['checkpoint_sha256'] for arm in banks},
-            source_checkpoint_sha256=ctx['source']['source_sha256'],
-            bank_receipt_sha256={arm:hash_file(banks[arm]/'receipt.json') for arm in banks},
-            source_bank_sha256=hash_file(ctx['source_receipt']), panel_sha256=hash_file(ctx['panel_path']),
-            source_baseline_sha256=hash_file(ctx['baseline_path']), contract_sha256=hash_file(verify(ctx['artifact']['contract'])),
-            assessment_code_sha256=hash_file(Path(__file__)), prepared_sha256=hash_file(ctx['prepared_path']),
-            core_sha256=hash_file(verify(ctx['artifact']['core'])), freeze_sha256=hash_file(ctx['freeze_path']),
-            source=source_view, candidates=result_rows, normalizers={k:norm[k] for k in ('state','scale','shape')},
-            task_scope='reused development tasks at endpoint' if endpoint else 'both tasks excluded',
-            wall_seconds=time.time()-started, cpu_seconds=time.process_time()-cpu)
+        result = {'schema': 'car_round3_matched_validation_v1', 'epoch': args.epoch, 'split': 'validation',
+            'population': ctx['panel']['population'],
+            'selection_use': 'previously accessed same-trajectory development validation',
+            'sample_ids': ctx['source']['sample_ids'], 'field_order': ctx['source']['field_order'], 'members': 4,
+            'checkpoint_sha256': {arm:receipts[arm]['checkpoint_sha256'] for arm in banks},
+            'source_checkpoint_sha256': ctx['source']['source_sha256'],
+            'bank_receipt_sha256': {arm:hash_file(banks[arm]/'receipt.json') for arm in banks},
+            'source_bank_sha256': hash_file(ctx['source_receipt']), 'panel_sha256': hash_file(ctx['panel_path']),
+            'source_baseline_sha256': hash_file(ctx['baseline_path']), 'contract_sha256': hash_file(verify(ctx['artifact']['contract'])),
+            'assessment_code_sha256': hash_file(Path(__file__)), 'prepared_sha256': hash_file(ctx['prepared_path']),
+            'core_sha256': hash_file(verify(ctx['artifact']['core'])), 'freeze_sha256': hash_file(ctx['freeze_path']),
+            'source': source_view, 'candidates': result_rows, 'normalizers': {k:norm[k] for k in ('state','scale','shape')},
+            'task_scope': 'reused development tasks at endpoint' if endpoint else 'both tasks excluded',
+            'wall_seconds': time.time()-started, 'cpu_seconds': time.process_time()-cpu}
         if endpoint:
             result['task_normalizers'] = {'event': norm['event'],
                 'regional': ctx['freeze']['task_units']['ffm']['normalizer']}
@@ -486,6 +507,7 @@ def score(args, ctx):
 def score_early_endpoint_tasks(args, ctx):
     """Score task functions only after an explicit terminal epoch-100 decision."""
     import torch
+
     from phycoflow_reconstruction.evaluation.round2_assessment import scalar_task_score
     from phycoflow_reconstruction.evaluation.round2_task import regional_covariance
     from scripts.posttraining.freeze_car_event import FrozenRedesignedEvent
@@ -516,7 +538,7 @@ def score_early_endpoint_tasks(args, ctx):
         raise ValueError('score output must be in Round 5 assessment storage')
     output.mkdir(parents=True, exist_ok=False)
     started, cpu = time.time(), time.process_time()
-    status = dict(schema='car_round3_early_endpoint_task_job_v1', status='failed', start_unix=started)
+    status = {'schema': 'car_round3_early_endpoint_task_job_v1', 'status': 'failed', 'start_unix': started}
     try:
         event = FrozenRedesignedEvent(load_json(verify(ctx['freeze']['event'])))
         task = load_json(verify(ctx['freeze']['reserved_task']))

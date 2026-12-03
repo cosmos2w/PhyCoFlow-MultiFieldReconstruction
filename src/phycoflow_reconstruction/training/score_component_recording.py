@@ -100,12 +100,12 @@ class ScoreComponentRecorder:
         values = torch.stack([value.to(device=device, dtype=torch.float64) for value in tensors]).cpu().tolist()
         if not all(math.isfinite(value) for value in values):
             raise FloatingPointError("nonfinite detached score component")
-        columns = [dict(name=name, dtype="float64", units=unit, meaning=meaning)
+        columns = [{"name": name, "dtype": "float64", "units": unit, "meaning": meaning}
                    for name, unit, meaning in zip(names, units, meanings, strict=True)]
         if self.definitions is None:
-            self.definitions = dict(schema="score_component_recording_v2" if explicit_mixture else "score_component_recording_v1", start_step=self.cursor,
-                steps_per_epoch=self.steps_per_epoch, columns=columns,
-                accumulation_order=names, semantics="observational A/R/S; S=A-R; not a scalar ConFIG objective")
+            self.definitions = {"schema": "score_component_recording_v2" if explicit_mixture else "score_component_recording_v1", "start_step": self.cursor,
+                "steps_per_epoch": self.steps_per_epoch, "columns": columns,
+                "accumulation_order": names, "semantics": "observational A/R/S; S=A-R; not a scalar ConFIG objective"}
             self.definitions_path.write_text(json.dumps(self.definitions, indent=2) + "\n")
         elif self.definitions["columns"] != columns:
             old = [item["name"] for item in self.definitions["columns"]]
@@ -120,8 +120,8 @@ class ScoreComponentRecorder:
             reordered = {"saved": old, "incoming": names} if old != names and not added and not missing else None
             raise ValueError(f"component definitions incompatible: added={added}, missing={missing}, "
                 f"reordered={reordered}, semantic_changes={changed}")
-        row = dict(step=step, epoch=step/self.steps_per_epoch,
-                   values=dict(zip(names, values, strict=True)))
+        row = {"step": step, "epoch": step/self.steps_per_epoch,
+                   "values": dict(zip(names, values, strict=True))}
         with self.path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(row, allow_nan=False) + "\n")
         self.cursor = step

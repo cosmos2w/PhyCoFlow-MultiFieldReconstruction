@@ -1,8 +1,8 @@
 """CPU-only checks for runtime admission and the existing lease signal path."""
-from argparse import Namespace
 import json
-from pathlib import Path
 import signal
+from argparse import Namespace
+from pathlib import Path
 
 import pytest
 
@@ -16,15 +16,15 @@ def admitted(tmp_path):
     policy_dir = operations / "runtime_policy"
     policy_dir.mkdir(parents=True)
     runtime = operations / "runtime_gpu1.json"
-    runtime.write_text(json.dumps(dict(cuda_visible_devices="1")))
+    runtime.write_text(json.dumps({"cuda_visible_devices": "1"}))
     snapshot = policy_dir / "lease_car_round11_runtime.py"
     snapshot.write_bytes(Path(guard.__file__).read_bytes())
-    relative_ref = lambda path: dict(path=str(path.relative_to(campaign)), sha256=guard.reference(path)["sha256"])
+    relative_ref = lambda path: {"path": str(path.relative_to(campaign)), "sha256": guard.reference(path)["sha256"]}
     policy = policy_dir / "policy.json"
-    policy.write_text(json.dumps(dict(schema="car_round11_runtime_device_policy_v1", status="enforced",
-        identifier_kind="physical_index", allowed_cuda_visible_devices=["1"], protected_runtime=relative_ref(runtime))))
-    (operations / "runtime_policy_active.json").write_text(json.dumps(dict(
-        schema="car_round11_active_runtime_policy_v1", status="active", policy=relative_ref(policy), guard=relative_ref(snapshot))))
+    policy.write_text(json.dumps({"schema": "car_round11_runtime_device_policy_v1", "status": "enforced",
+        "identifier_kind": "physical_index", "allowed_cuda_visible_devices": ["1"], "protected_runtime": relative_ref(runtime)}))
+    (operations / "runtime_policy_active.json").write_text(json.dumps({
+        "schema": "car_round11_active_runtime_policy_v1", "status": "active", "policy": relative_ref(policy), "guard": relative_ref(snapshot)}))
     ledger = operations / "gpu_ledger.json"
     ledger.write_bytes(b'{"closed":[{"token":"retained","seconds":100}],"active":{}}\n')
     code = campaign / "sources/code/qualified"
@@ -32,8 +32,8 @@ def admitted(tmp_path):
     lease.parent.mkdir(parents=True)
     lease.write_text("# CPU fixture: never executed\n")
     receipt = code / "execution_receipt.json"
-    receipt.write_text(json.dumps(dict(status="frozen", code_root=str(code), files=[
-        dict(path="scripts/posttraining/lease_car_round11.py", sha256=guard.reference(lease)["sha256"])])))
+    receipt.write_text(json.dumps({"status": "frozen", "code_root": str(code), "files": [
+        {"path": "scripts/posttraining/lease_car_round11.py", "sha256": guard.reference(lease)["sha256"]}]}))
     args = Namespace(campaign=campaign, runtime=runtime, code_receipt=receipt, phase="learning",
         label="Runtime_Policy_CPU_Qualification", max_seconds=1., validate_only=False, command=["--", "qualified_worker"])
     return args, ledger, snapshot
@@ -44,7 +44,7 @@ def test_denied_selector_never_reaches_lease_or_reservation(admitted, monkeypatc
     args, ledger, snapshot = admitted
     previous = ledger.read_bytes()
     candidate = args.campaign / "operations/candidate_runtime.json"
-    candidate.write_text(json.dumps(dict(cuda_visible_devices=selector)))
+    candidate.write_text(json.dumps({"cuda_visible_devices": selector}))
     args.runtime = candidate
     def forbidden(*_args, **_kwargs):
         pytest.fail("denied selector reached lease/device admission")

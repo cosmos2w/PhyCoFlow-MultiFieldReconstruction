@@ -1,12 +1,19 @@
 """Changed field-risk semantics, calibration reuse, and controller contracts."""
-from itertools import combinations
 import json
+from itertools import combinations
 
 import pytest
 import torch
 
-from phycoflow_reconstruction.coherence.physical_risk import physical_ensemble_risk, physical_ensemble_risks
-from phycoflow_reconstruction.training.fidelity_budget import ExternalPolicy, FidelityBudget, MeanRiskDifferenceBudget
+from phycoflow_reconstruction.coherence.physical_risk import (
+    physical_ensemble_risk,
+    physical_ensemble_risks,
+)
+from phycoflow_reconstruction.training.fidelity_budget import (
+    ExternalPolicy,
+    FidelityBudget,
+    MeanRiskDifferenceBudget,
+)
 from phycoflow_reconstruction.training.fidelity_quadrature import stratified_field_risks
 from phycoflow_reconstruction.training.post_training import _load_shared_fidelity_reference
 from phycoflow_reconstruction.training.run_store import file_sha256
@@ -102,11 +109,16 @@ def test_existing_signed_panel_is_reused_only_under_matching_law(tmp_path):
 @pytest.mark.parametrize("member_count,structured", [(1, False), (1, True), (3, False)])
 def test_rotating_complement_replays_genuine_members_and_grid(monkeypatch, member_count, structured):
     from types import SimpleNamespace
+    from typing import ClassVar
+
     from phycoflow_reconstruction.contracts import FieldSample
-    from phycoflow_reconstruction.data.sensor_protocols import SensorProtocol, build_observation_batch
+    from phycoflow_reconstruction.data.sensor_protocols import (
+        SensorProtocol,
+        build_observation_batch,
+    )
+    from phycoflow_reconstruction.training import rollout
     from phycoflow_reconstruction.training.coherence_sampling import _conditional_draw_seed
     from phycoflow_reconstruction.training.fidelity_quadrature import rotating_field_risks
-    import phycoflow_reconstruction.training.rollout as rollout
 
     coords = torch.arange(9, dtype=torch.float32).reshape(-1, 1) / 9
     sample = FieldSample(values=coords.clone(), coordinates=coords, coordinates_raw=coords,
@@ -117,12 +129,12 @@ def test_rotating_complement_replays_genuine_members_and_grid(monkeypatch, membe
         manifest_indices={"frame:0": [(1, 0), (7, 0)]})
     class Dataset:
         physical_weights = torch.arange(1, 10, dtype=torch.float32)
-        trajectory_ids = ["frame"]
-        _items = [(0, 0)]
+        trajectory_ids: ClassVar[list] = ["frame"]
+        _items: ClassVar[list] = [(0, 0)]
         def __getitem__(self, index):
             assert index == 0
             return sample
-    model = SimpleNamespace(capabilities=SimpleNamespace(structured_grid_required=structured))
+    model = SimpleNamespace(capabilities=SimpleNamespace(structured_grid_required=structured), training=False)
     parameter = torch.tensor(0.8, requires_grad=True)
     calls = []
     def fake(_model, batch, *, generator, **_kwargs):
@@ -155,6 +167,7 @@ def test_rotating_complement_replays_genuine_members_and_grid(monkeypatch, membe
 
 def test_actual_senseiver_calibrates_its_own_j1_complement_reference(tmp_path):
     from helpers.coherence import _post_config, _write_fixture
+
     from phycoflow_reconstruction.data.factory import open_field_dataset
     from phycoflow_reconstruction.models import build_model
     from phycoflow_reconstruction.training.post_training import _fit_source_physical_risk

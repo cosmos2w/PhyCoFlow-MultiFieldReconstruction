@@ -28,6 +28,7 @@ ASSESSMENT_RESERVE_SECONDS = 3600
 
 def prepare(campaign):
     import yaml
+
     from phycoflow_reconstruction.evaluation.adaptive_campaign import digest, immutable_json
     from phycoflow_reconstruction.training.scalable_fitting import _digest
 
@@ -84,7 +85,11 @@ def prepare(campaign):
 
 
 def freeze(campaign):
-    from phycoflow_reconstruction.evaluation.adaptive_campaign import digest, freeze_execution_code, immutable_json
+    from phycoflow_reconstruction.evaluation.adaptive_campaign import (
+        digest,
+        freeze_execution_code,
+        immutable_json,
+    )
     prepared = json.loads((campaign / "configs/prepared.json").read_text())
     for ref in prepared["arms"].values():
         if digest(Path(ref["path"])) != ref["sha256"]:
@@ -116,7 +121,13 @@ def freeze(campaign):
 
 def train(args, campaign):
     import yaml
-    from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest, locked_ledger, spent
+
+    from phycoflow_reconstruction.evaluation.adaptive_campaign import (
+        atomic_json,
+        digest,
+        locked_ledger,
+        spent,
+    )
 
     manifest = json.loads((campaign / "configs/formal_freeze.json").read_text())
     if manifest["schema"] != "car_round3_freeze_v1" or args.stop_epoch not in (100, 500):

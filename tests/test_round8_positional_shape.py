@@ -1,10 +1,10 @@
 """Bounded geometry, scoring and frozen-observer contracts for Round 8."""
 
-from copy import deepcopy
 import os
 import subprocess
 import sys
 import types
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -15,7 +15,6 @@ pytest.importorskip("gudhi")
 from phycoflow_reconstruction.coherence.positional_shape import PositionalShapeFitter
 from phycoflow_reconstruction.coherence.query_sampling import full_target_query_batch
 from phycoflow_reconstruction.coherence.shape_compute import LazyPooledShape
-
 
 # Keep the pre-Round-8 observer fixed after the new implementation is committed.
 PRE_ROUND8_COMMIT = "f303d464aab2bd970a805de484a41c01a015f4da"
@@ -28,7 +27,7 @@ def test_disabled_ph_matches_saved_pre_round8_values_and_gradients(member_count)
         f"{PRE_ROUND8_COMMIT}:src/phycoflow_reconstruction/coherence/shape_compute.py"], cwd=root)
     historical = types.ModuleType("phycoflow_reconstruction.coherence._saved_ph_shape")
     historical.__package__ = "phycoflow_reconstruction.coherence"
-    exec(compile(source, "<saved PH Shape>", "exec"), historical.__dict__)
+    exec(compile(source, "<saved PH Shape>", "exec"), historical.__dict__)  # noqa: S102 - execute pinned historical source for parity
     current, _, batch, _, source, target = fitted_shape(fields=2, size=(4, 5))
     previous = historical.LazyPooledShape.from_state_dict(current.state_dict())
     members = torch.stack((source, source + .11)).detach().requires_grad_()
@@ -181,7 +180,7 @@ def test_periodic_window_seam_and_fixed_target_weights():
 
 
 def test_position_artifact_fresh_process_reload(tmp_path):
-    shape, position, batch, queries, source, target = fitted_shape(size=(4, 5))
+    shape, position, batch, _queries, source, target = fitted_shape(size=(4, 5))
     shape.set_position(position)
     expected = shape.score(source, None, target, batch, exhaustive=True, mode="paired")["self"]
     file = tmp_path / "artifact.pt"
@@ -201,8 +200,8 @@ torch.save(v,sys.argv[2])
 
 
 def test_train_sensitivity_uses_fixed_mass_and_equal_members():
-    from scripts.analysis.car_round8_position_sensitivity import METRICS, observe
     from phycoflow_reconstruction.coherence.positional_shape import _key
+    from scripts.analysis.car_round8_position_sensitivity import METRICS, observe
 
     shape, position, _, queries, source, target = fitted_shape(fields=2, size=(4, 5))
     mass = torch.arange(1, 21, dtype=torch.double).reshape(4, 5)
@@ -232,6 +231,7 @@ def test_train_sensitivity_uses_fixed_mass_and_equal_members():
 
 def test_action_fixture_restores_saved_scale_contract():
     from types import SimpleNamespace
+
     from scripts.qualification.car_round8_j3_position_action import restore_scale_contract
 
     runtime = SimpleNamespace(bank={"fixed": True}, scale_objective="composite", scale_joint_kappa=1.)
@@ -243,6 +243,7 @@ def test_action_fixture_restores_saved_scale_contract():
 
 def test_position_frozen_observer_export_reload_and_components():
     from test_frozen_coherence_observer import make_observer
+
     from phycoflow_reconstruction.coherence.query_runtime import _shape_grid
     from phycoflow_reconstruction.evaluation.frozen_coherence import FrozenCoherenceObserver
     from phycoflow_reconstruction.training.scalable_fitting import _digest
@@ -262,10 +263,10 @@ def test_position_frozen_observer_export_reload_and_components():
     artifact = deepcopy(artifact)
     artifact["shape_artifact"] = shape.state_dict()
     artifact["sha256"] = _digest({key: value for key, value in artifact.items() if key != "sha256"})
-    kwargs = dict(expected_provenance=artifact["provenance"], reference=original.reference,
-                  coordinates=original.coordinates, sample_ids=original.receipt["sample_ids"],
-                  member_weights=original.member_weights, reference_weights=original.reference_weights,
-                  mode="conditional", query_seed=3, query_batches=2)
+    kwargs = {"expected_provenance": artifact["provenance"], "reference": original.reference,
+                  "coordinates": original.coordinates, "sample_ids": original.receipt["sample_ids"],
+                  "member_weights": original.member_weights, "reference_weights": original.reference_weights,
+                  "mode": "conditional", "query_seed": 3, "query_batches": 2}
     observer = FrozenCoherenceObserver(artifact, families, **kwargs)
     assert observer.receipt["sha256"] != original.receipt["sha256"]
     cache = observer.export_compiled_target()
@@ -280,7 +281,10 @@ def test_position_frozen_observer_export_reload_and_components():
     broken["position_features"].add_(1)
     with pytest.raises(ValueError, match="cache changed"):
         FrozenCoherenceObserver(artifact, families, compiled_target=broken, **kwargs)
-    from phycoflow_reconstruction.coherence.query_sampling import ConditionQueryGroups, SharedQuerySampler
+    from phycoflow_reconstruction.coherence.query_sampling import (
+        ConditionQueryGroups,
+        SharedQuerySampler,
+    )
     from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
     runtime = ScalableRuntime(artifact, families, steps_per_epoch=1,
                               expected_provenance=artifact["provenance"])
@@ -302,7 +306,11 @@ def test_position_frozen_observer_export_reload_and_components():
 
 def test_grouped_j3_real_core_values_and_member_gradients():
     from test_frozen_coherence_observer import make_observer
-    from phycoflow_reconstruction.coherence.query_sampling import ConditionQueryGroups, SharedQuerySampler
+
+    from phycoflow_reconstruction.coherence.query_sampling import (
+        ConditionQueryGroups,
+        SharedQuerySampler,
+    )
     from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
 
     observer, draws, families, artifact = make_observer("conditional")
@@ -319,7 +327,7 @@ def test_grouped_j3_real_core_values_and_member_gradients():
     context = {"generated_weights": observer.member_weights,
                "reference_weights": observer.reference_weights}
     for name in families:
-        def evaluate(indices):
+        def evaluate(indices, name=name):
             chosen = members[list(indices)]
             result, _, _ = runtime._score(name, families[name], chosen[0], observer.reference,
                 observer.coordinates, {**context, "conditional_draws": tuple(chosen[1:])}, groups)
@@ -338,7 +346,6 @@ def test_grouped_j3_real_core_values_and_member_gradients():
 
 
 def test_j3_expanded_group_and_triple_scores_use_all_members(monkeypatch):
-    from types import SimpleNamespace
     import phycoflow_reconstruction.training.scalable_runtime as module
 
     runtime = object.__new__(module.ScalableRuntime)
@@ -357,7 +364,7 @@ def test_j3_expanded_group_and_triple_scores_use_all_members(monkeypatch):
     members = torch.randn(3, 2, 4, 3, generator=generator, dtype=torch.double, requires_grad=True)
     reference = torch.randn(2, 4, 3, generator=generator, dtype=torch.double)
     for name in ("global_distribution", "multiscale_spectrum"):
-        def evaluate(indices):
+        def evaluate(indices, name=name):
             chosen = members[list(indices)]
             return runtime._expanded(name, chosen[0], reference,
                                      {"conditional_draws": tuple(chosen[1:])})[1]

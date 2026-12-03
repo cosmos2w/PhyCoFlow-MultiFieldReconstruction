@@ -1,5 +1,5 @@
-from scripts.analysis.diagnose_car_round3_shape_queries import query_plan
 from phycoflow_reconstruction.coherence.query_sampling import SharedQuerySampler
+from scripts.analysis.diagnose_car_round3_shape_queries import query_plan
 
 
 def test_query_plans_preserve_production_law_and_coupled_batch_anchor():
@@ -20,8 +20,10 @@ def test_query_plans_preserve_production_law_and_coupled_batch_anchor():
 
 def test_replay_enforces_deadline_and_records_partial_panel():
     import time
+
     import pytest
     import torch
+
     from scripts.analysis.diagnose_car_round3_shape_queries import BudgetExpired, replay
 
     fields = ('temperature', 'co', 'oxygen', 'velocity', 'pressure')

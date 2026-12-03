@@ -9,26 +9,29 @@ and must run inside one enclosing preparation lease.
 from __future__ import annotations
 
 import argparse
-import copy
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CASE_ROOT = Path(os.environ.get('CAR_REPO_ROOT', ROOT)).resolve()
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest
 from scripts.posttraining.qualify_car_round2_resume import (
-    differences, rows, scientific_checkpoint_view, scientific_history_view,
+    differences,
+    rows,
+    scientific_checkpoint_view,
+    scientific_history_view,
 )
 
 
 def worker(args):
     import torch
     import yaml
+
     from phycoflow_reconstruction.training.post_training import run_post_training
     torch.set_num_threads(4)
     cfg = yaml.safe_load((args.resume / 'resolved_config.yaml' if args.resume else args.config).read_text())

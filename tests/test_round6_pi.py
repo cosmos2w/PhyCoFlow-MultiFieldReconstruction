@@ -7,7 +7,11 @@ from pathlib import Path
 
 import pytest
 import torch
-from phycoflow_reconstruction.training.fidelity_budget import ExternalPolicy, MeanRiskDifferenceBudget
+
+from phycoflow_reconstruction.training.fidelity_budget import (
+    ExternalPolicy,
+    MeanRiskDifferenceBudget,
+)
 
 
 def make_policy():
@@ -88,8 +92,9 @@ def test_fresh_process_resume_and_append(tmp_path):
 
 @pytest.mark.parametrize('change', ['units', 'meaning', 'key_order'])
 def test_saved_recording_semantics_own_resume_append(tmp_path, change):
-    from phycoflow_reconstruction.training.monitoring import TrainingMonitor
     import yaml
+
+    from phycoflow_reconstruction.training.monitoring import TrainingMonitor
 
     (tmp_path / 'resolved_config.yaml').write_text(yaml.safe_dump({
         'coherence': {'scalable_anchored_coherence': {'common_prefit': True},

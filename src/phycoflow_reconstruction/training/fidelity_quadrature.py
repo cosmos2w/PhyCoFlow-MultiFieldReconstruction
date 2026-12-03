@@ -56,8 +56,9 @@ def stratified_mean_risks(selected_members, selected_truth, complement_members, 
 
 def rotating_field_risks(model, endpoint, dataset, config, *, absolute_step, rollout_seed, device,
                          endpoint_boundary=None, capture_endpoints=False):
-    """Replay only C with the original observation batch and paired RFF member draws."""
+    """Gather native endpoints or replay C with the original member streams."""
     from dataclasses import replace
+
     from ..data.sensor_protocols import build_observation_batch
     from .common import sensor_protocol_from_config
     from .post_training import _conditional_draw_seed, _gather_prediction, _without_target
@@ -112,8 +113,15 @@ def rotating_field_risks(model, endpoint, dataset, config, *, absolute_step, rol
         metadata=metadata)
     batch.validate()
     structured = bool(getattr(getattr(model, 'capabilities', None), 'structured_grid_required', False))
+    cached_native = endpoint.get('native_members') if structured and not model.training else None
     model_batch = batch
-    if structured:
+    if cached_native is not None:
+        model_batch = endpoint['rollout_complete_batch']
+        if len(cached_native) != len(endpoint['members']) or any(
+            value.shape[:2] != model_batch.query_coords.shape[:2] for value in cached_native
+        ):
+            raise ValueError('native endpoint members or complete support differ')
+    elif structured:
         full = build_observation_batch(samples, sensor_protocol_from_config(config),
             query_indices=None, manifest_indices=observations).to(device)
         model_batch = replace(selected, query_coords=full.query_coords,
@@ -122,14 +130,17 @@ def rotating_field_risks(model, endpoint, dataset, config, *, absolute_step, rol
         model_batch.validate()
     members = []
     for member in range(len(endpoint['members'])):
-        generator = torch.Generator(device=device)
-        if member == 0: generator.set_state(endpoint['rollout_generator_state'])
-        else: generator.manual_seed(_conditional_draw_seed(rollout_seed, member))
-        with torch.autograd.profiler.record_function('complement_endpoint_forward'):
-            value = differentiable_reconstruction(model, _without_target(model_batch),
-                steps=int(config['rollout']['steps']), solver=config['rollout']['solver'],
-                generator=generator, observation_config=dict(config['observation_consistency']))
-            members.append(_gather_prediction(value, model_batch, batch) if structured else value)
+        if cached_native is not None:
+            members.append(_gather_prediction(cached_native[member], model_batch, batch))
+        else:
+            generator = torch.Generator(device=device)
+            if member == 0: generator.set_state(endpoint['rollout_generator_state'])
+            else: generator.manual_seed(_conditional_draw_seed(rollout_seed, member))
+            with torch.autograd.profiler.record_function('complement_endpoint_forward'):
+                value = differentiable_reconstruction(model, _without_target(model_batch),
+                    steps=int(config['rollout']['steps']), solver=config['rollout']['solver'],
+                    generator=generator, observation_config=dict(config['observation_consistency']))
+                members.append(_gather_prediction(value, model_batch, batch) if structured else value)
     if endpoint_boundary is not None:
         members = [endpoint_boundary.leaf(member, complement=True) for member in members]
     if capture_endpoints:

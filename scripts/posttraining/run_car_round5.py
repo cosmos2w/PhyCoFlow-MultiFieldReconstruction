@@ -5,6 +5,7 @@ Use lease to charge every GPU job, including failed attempts and assessments. Th
 child must write its own scientific result; a lease receipt is not qualification.
 """
 from __future__ import annotations
+
 import argparse
 import copy
 import json
@@ -12,16 +13,22 @@ import math
 import os
 import platform
 import resource
-from pathlib import Path
 import signal
 import subprocess
 import sys
 import time
 import uuid
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
-from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest, immutable_json, locked_ledger, spent
+from phycoflow_reconstruction.evaluation.adaptive_campaign import (
+    atomic_json,
+    digest,
+    immutable_json,
+    locked_ledger,
+    spent,
+)
 from scripts.posttraining.prepare_car_round4 import device_identity
 
 CAP = 45 * 3600
@@ -54,8 +61,8 @@ def acquire(state, *, token, gpu_uuid, phase, now, duration):
         used += sum(float(x['max_seconds']) for x in active)
         if used + duration > limit:
             raise ValueError(f'{phase} exceeds its two GPU-hour allocation')
-    state['active'][token] = dict(gpu_uuid=gpu_uuid, phase=phase, start_unix=now,
-                                  pid=os.getpid(), max_seconds=duration)
+    state['active'][token] = {'gpu_uuid': gpu_uuid, 'phase': phase, 'start_unix': now,
+                                  'pid': os.getpid(), 'max_seconds': duration}
 
 
 def lease(args, campaign):
@@ -93,11 +100,11 @@ def lease(args, campaign):
                 raise ValueError('formal lease would consume the frozen assessment and contingency reserve')
         acquire(state, token=token, gpu_uuid=device['uuid'], phase=args.phase,
                 now=started, duration=args.max_seconds)
-    receipt = dict(schema='car_round5_lease_v1', token=token, phase=args.phase,
-        start_unix=started, max_seconds=args.max_seconds, device=device,
-        cuda_visible_devices=os.environ['CUDA_VISIBLE_DEVICES'], command=args.command,
-        correction_evidence=str(args.correction_evidence) if args.correction_evidence else None,
-        status='failed')
+    receipt = {'schema': 'car_round5_lease_v1', 'token': token, 'phase': args.phase,
+        'start_unix': started, 'max_seconds': args.max_seconds, 'device': device,
+        'cuda_visible_devices': os.environ['CUDA_VISIBLE_DEVICES'], 'command': args.command,
+        'correction_evidence': str(args.correction_evidence) if args.correction_evidence else None,
+        'status': 'failed'}
     atomic_json(campaign / 'operations/launches' / f'{token}.json', receipt)
     child = None
     usage_before = resource.getrusage(resource.RUSAGE_CHILDREN)
@@ -170,7 +177,7 @@ def qualification(startup, units_hash):
 def cpu_forecast(startup):
     info = startup.get('cpu_assessment_forecast')
     if not isinstance(info, dict):
-        raise ValueError('whole-assessment CPU forecast is required')
+        raise ValueError('whole-assessment CPU forecast is required')  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
     for key in ('worker_hours', 'wall_seconds', 'tail_seconds'):
         value = info.get(key)
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
@@ -199,6 +206,7 @@ def checked(ref):
 
 def prepare(args, campaign):
     import yaml
+
     from scripts.posttraining.prepare_car_round4 import resolve_config
     units_doc = json.loads(args.units.read_text())
     startup = json.loads(args.startup.read_text())
@@ -279,7 +287,7 @@ def prepare(args, campaign):
         current['runtime'].update(device='cuda:0', plot_every_steps=10)
         current['evaluation'].update(split='validation', max_samples=100, external_assessment=True)
         current['output']['experiment_name'] = f'coherence_adaptive_repair/round_5/runs/formal/{arm}'
-        current['checkpointing'].update(every_epochs=25, epochs=sorted(set([100, endpoint])), panel_milestones_only=True, selection_metric='native_validation_loss')
+        current['checkpointing'].update(every_epochs=25, epochs=sorted({100, endpoint}), panel_milestones_only=True, selection_metric='native_validation_loss')
         from phycoflow_reconstruction.config.validate import validate_config
         validate_config(current)
         dest = campaign / 'configs' / f'{arm}.yaml'
@@ -341,6 +349,7 @@ def freeze(campaign):
 
 def train_internal(args, campaign):
     import yaml
+
     from phycoflow_reconstruction.training.post_training import run_post_training
     manifest = json.loads((campaign/'configs/formal_freeze.json').read_text())
     if manifest.get('schema') != 'car_round5_freeze_v1' or ROOT.resolve() != Path(manifest['code_root']).resolve():

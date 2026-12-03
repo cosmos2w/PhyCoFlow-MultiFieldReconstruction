@@ -7,12 +7,11 @@ scientific configuration, selected-arm decision or qualified scientific code.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import hashlib
 import json
-import os
-from pathlib import Path
 import sys
+from copy import deepcopy
+from pathlib import Path
 
 ARM = "Progressive100_MemberMSE03_BaseShape"
 AGES = (1250, 1500)
@@ -150,11 +149,11 @@ def validate_segment(contract, result, target_epoch, *, checkpoint_ref=None):
     if not checkpoint.is_relative_to(Path(contract["run_dir"]) / "checkpoints"):
         raise ValueError("segment checkpoint must remain inside the retained run")
     checked(result["saved_config"])
-    if checkpoint_ref is not None and checked(checkpoint_ref) != checkpoint:
-        # A preserved copy and last.pt may use different names, but both hashes
-        # must be checked; content identity owns continuation, not path strings.
-        if checkpoint_ref["sha256"] != result["checkpoint"]["sha256"]:
-            raise ValueError("current checkpoint differs from the admitted retained state")
+    # A preserved copy and last.pt may use different names, but both hashes
+    # must be checked; content identity owns continuation, not path strings.
+    if (checkpoint_ref is not None and checked(checkpoint_ref) != checkpoint
+            and checkpoint_ref["sha256"] != result["checkpoint"]["sha256"]):
+        raise ValueError("current checkpoint differs from the admitted retained state")
     return start
 
 
@@ -238,15 +237,15 @@ def prepare(args):
     if args.output.exists() or target.exists():
         raise FileExistsError("preserve the previous extension authorization/matrix")
     operational_root = Path(__file__).resolve().parent
-    record = dict(schema="car_round11_extension1500_authorization_v1", status="authorized",
-        selected_arm=ARM, start_epoch=1000, review_epoch=1250, through_epoch=1500,
-        run_dir=result["run_dir"], training_result=reference(args.training_result),
-        start_checkpoint=result["checkpoint"], saved_config=result["saved_config"],
-        original_matrix=reference(original), selected_continuation=reference(campaign / "operations/selected_continuation.json"),
-        code_receipt=reference(args.code_receipt), reason=args.reason.strip(),
-        evidence=[reference(path) for path in args.evidence], reservations_seconds=RESERVATIONS,
-        operational_root=str(operational_root), operational_code={name: reference(operational_root / name) for name in FILES},
-        test_locked=True)
+    record = {"schema": "car_round11_extension1500_authorization_v1", "status": "authorized",
+        "selected_arm": ARM, "start_epoch": 1000, "review_epoch": 1250, "through_epoch": 1500,
+        "run_dir": result["run_dir"], "training_result": reference(args.training_result),
+        "start_checkpoint": result["checkpoint"], "saved_config": result["saved_config"],
+        "original_matrix": reference(original), "selected_continuation": reference(campaign / "operations/selected_continuation.json"),
+        "code_receipt": reference(args.code_receipt), "reason": args.reason.strip(),
+        "evidence": [reference(path) for path in args.evidence], "reservations_seconds": RESERVATIONS,
+        "operational_root": str(operational_root), "operational_code": {name: reference(operational_root / name) for name in FILES},
+        "test_locked": True}
     write_new(target, extension_matrix(load(original)))
     record["extension_matrix"] = reference(target)
     write_new(args.output, record)
@@ -258,11 +257,11 @@ def prepare(args):
 def record_recovery(args):
     contract = validate_extension(args.campaign, args.authorization)
     retained = load(args.retained_state)
-    decision = dict(schema="car_round11_extension1500_recovery_decision_v1",
-        authorization=contract["authorization"], previous_training_result=reference(args.previous_training_result),
-        retained_state=reference(args.retained_state), checkpoint=retained["checkpoint"],
-        run_dir=contract["run_dir"], target_epoch=args.through_epoch,
-        reason=args.reason.strip(), evidence=[reference(path) for path in args.evidence], test_locked=True)
+    decision = {"schema": "car_round11_extension1500_recovery_decision_v1",
+        "authorization": contract["authorization"], "previous_training_result": reference(args.previous_training_result),
+        "retained_state": reference(args.retained_state), "checkpoint": retained["checkpoint"],
+        "run_dir": contract["run_dir"], "target_epoch": args.through_epoch,
+        "reason": args.reason.strip(), "evidence": [reference(path) for path in args.evidence], "test_locked": True}
     write_new(args.output, decision)
     validate_recovery(contract, args.output, decision["previous_training_result"], args.through_epoch)
     print(args.output, flush=True)

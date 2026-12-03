@@ -11,17 +11,17 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
 import time
 import uuid
+from pathlib import Path
 
 
 def reference(path):
     path = Path(path).resolve(strict=True)
-    return dict(path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    return {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
 def runtime_reference(campaign, item):
@@ -54,8 +54,8 @@ def authorize_runtime(campaign, runtime):
     # Preserve the hash-bound manifest used by the active job; never rewrite it.
     runtime_reference(campaign, policy["protected_runtime"])
     guard = runtime_reference(campaign, active["guard"])
-    return dict(selector=selector, runtime=declaration, runtime_ref=reference(runtime),
-        active_policy=reference(active_path), policy=reference(policy_path), guard=reference(guard))
+    return {"selector": selector, "runtime": declaration, "runtime_ref": reference(runtime),
+        "active_policy": reference(active_path), "policy": reference(policy_path), "guard": reference(guard)}
 
 
 def frozen_lease(receipt_path):
@@ -92,8 +92,8 @@ def run(args):
         raise ValueError("invoke the current snapshotted runtime guard")
     lease = frozen_lease(args.code_receipt)
     if args.validate_only:
-        print(json.dumps(dict(status="allowed", selector=admission["selector"], policy=admission["policy"],
-            code_receipt=reference(args.code_receipt), device_probe=False, lease_attempted=False), sort_keys=True))
+        print(json.dumps({"status": "allowed", "selector": admission["selector"], "policy": admission["policy"],
+            "code_receipt": reference(args.code_receipt), "device_probe": False, "lease_attempted": False}, sort_keys=True))
         return
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command:
@@ -107,10 +107,10 @@ def run(args):
     with snapshot.open("x") as handle:
         json.dump(admission["runtime"], handle, sort_keys=True, indent=2); handle.write("\n")
     snapshot.chmod(0o444)
-    record = dict(schema="car_round11_runtime_admission_v1", status="admitted", start_unix=time.time(),
-        selector=admission["selector"], original_runtime=admission["runtime_ref"], runtime_snapshot=reference(snapshot),
-        policy=admission["policy"], active_policy=admission["active_policy"], guard=admission["guard"],
-        code_receipt=reference(args.code_receipt), no_fallback=True, no_reservation_retry=True, test_locked=True)
+    record = {"schema": "car_round11_runtime_admission_v1", "status": "admitted", "start_unix": time.time(),
+        "selector": admission["selector"], "original_runtime": admission["runtime_ref"], "runtime_snapshot": reference(snapshot),
+        "policy": admission["policy"], "active_policy": admission["active_policy"], "guard": admission["guard"],
+        "code_receipt": reference(args.code_receipt), "no_fallback": True, "no_reservation_retry": True, "test_locked": True}
     record_path = folder / f"{token}_admission.json"
     with record_path.open("x") as handle:
         json.dump(record, handle, sort_keys=True, indent=2); handle.write("\n")

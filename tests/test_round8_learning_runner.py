@@ -9,8 +9,8 @@ from scripts.posttraining.run_car_round8 import BASE, SPATIAL, matched_configs
 
 
 def test_matched_arms_differ_only_in_position_and_run_name(monkeypatch):
-    import scripts.posttraining.run_car_round8 as runner
     import phycoflow_reconstruction.config.validate as validation
+    import scripts.posttraining.run_car_round8 as runner
 
     monkeypatch.setattr(runner, "validate_common", lambda _config: None)
     monkeypatch.setattr(validation, "validate_config", lambda _config: None)
@@ -36,6 +36,7 @@ def test_matched_arms_differ_only_in_position_and_run_name(monkeypatch):
 def test_position_binding_keeps_ph_and_member_reference_unchanged(tmp_path):
     pytest.importorskip("gudhi")
     from test_frozen_coherence_observer import make_observer
+
     from phycoflow_reconstruction.coherence.positional_shape import PositionalShapeFitter
     from phycoflow_reconstruction.coherence.query_runtime import _shape_grid
     from phycoflow_reconstruction.coherence.query_sampling import full_target_query_batch
@@ -87,7 +88,9 @@ def test_position_binding_keeps_ph_and_member_reference_unchanged(tmp_path):
 
 def test_member_recording_uses_actual_clock_and_preserves_earlier_schema(tmp_path):
     import json
+
     import yaml
+
     from phycoflow_reconstruction.training.monitoring import TrainingMonitor
 
     (tmp_path / "resolved_config.yaml").write_text(yaml.safe_dump({
@@ -127,10 +130,12 @@ def test_member_recording_uses_actual_clock_and_preserves_earlier_schema(tmp_pat
 
 def test_training_requires_a_bound_admitted_arm_and_stops_at_epoch_100(tmp_path, monkeypatch):
     import json
+
     import yaml
-    import scripts.posttraining.run_car_round8 as runner
+
     import phycoflow_reconstruction.training.post_training as training
     import phycoflow_reconstruction.training.run_store as store
+    import scripts.posttraining.run_car_round8 as runner
 
     campaign = tmp_path / "campaign"
     (campaign / "configs").mkdir(parents=True)
@@ -182,10 +187,12 @@ def test_training_requires_a_bound_admitted_arm_and_stops_at_epoch_100(tmp_path,
 def test_formal_runner_prepares_existing_prefit_workspace_before_cuda_init(tmp_path, monkeypatch):
     import json
     import os
+
     import yaml
-    import scripts.posttraining.run_car_round8 as runner
+
     import phycoflow_reconstruction.training.post_training as training
     import phycoflow_reconstruction.training.run_store as store
+    import scripts.posttraining.run_car_round8 as runner
 
     campaign = tmp_path / "campaign"
     (campaign / "configs").mkdir(parents=True)

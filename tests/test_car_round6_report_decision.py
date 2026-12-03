@@ -1,6 +1,6 @@
 """The resumed report permits measured judgment while retaining field safeguards."""
-from copy import deepcopy
 import hashlib
+from copy import deepcopy
 
 import pytest
 
@@ -38,6 +38,7 @@ def test_authorized_margin_miss_is_distinct_from_physical_failure(tmp_path):
 
 def test_completed_learning_binds_inputs_and_labels_distinct_measurements(tmp_path):
     import json
+
     from scripts.analysis.report_car_round6 import completed_learning_section
     def write(name, value):
         path = tmp_path / name
@@ -78,6 +79,7 @@ def test_report_evidence_binds_outputs_and_resource_timing(tmp_path):
     import json
     import resource
     import time
+
     from scripts.analysis.report_car_round6 import finish_report_evidence
     evidence=tmp_path/'assessment.json';evidence.write_text('{"complete": true}')
     ref={'path':str(evidence),'sha256':hashlib.sha256(evidence.read_bytes()).hexdigest()}
@@ -96,13 +98,14 @@ def test_report_evidence_binds_outputs_and_resource_timing(tmp_path):
 
 
 def test_round6_pdf_links_are_portable_after_relocation(tmp_path, monkeypatch):
+    import os
     import shutil
     import subprocess
-    from scripts.analysis.report_car_round6 import repair_round6_pdf
-    import os
     import sys
+
+    from scripts.analysis.report_car_round6 import repair_round6_pdf
     pdf_python=os.environ.get('CAR_REPORT_PDF_PYTHON',sys.executable)
-    if 'CAR_REPORT_PDF_PYTHON' not in os.environ and subprocess.run([pdf_python,'-c','import fitz'],capture_output=True).returncode:
+    if 'CAR_REPORT_PDF_PYTHON' not in os.environ and subprocess.run([pdf_python,'-c','import fitz'],capture_output=True,check=False).returncode:
         pytest.skip('default interpreter lacks optional PyMuPDF')
     output=tmp_path/'original';(output/'figures').mkdir(parents=True)
     (output/'figures/master.pdf').write_bytes(b'figure fixture')

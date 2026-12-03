@@ -10,14 +10,14 @@ from scripts.posttraining.prepare_car_round11 import RECIPES, configured, valida
 
 def assessment():
     # Ratios straddle both tighter limits while every field passes historical10%.
-    source = [dict(member_mse=[1., 2.], ensemble_mean_mse=[.85, 1.7],
-                   unbiased_member_variance=[.2, .4]) for _ in range(10)]
-    candidate = [dict(member_mse=[1.04, 2.12], ensemble_mean_mse=[.89, 1.82],
-                      unbiased_member_variance=[.2, .4]) for _ in range(10)]
-    return dict(status="completed", members=4, split="validation",
-        sample_ids=[f"trajectory_000000:{8000+index}" for index in range(10)],
-        field_order=["temperature", "pressure"], field_units=["unknown", "unknown"],
-        per_condition_fields=dict(SOURCE=source, candidate=candidate))
+    source = [{"member_mse": [1., 2.], "ensemble_mean_mse": [.85, 1.7],
+                   "unbiased_member_variance": [.2, .4]} for _ in range(10)]
+    candidate = [{"member_mse": [1.04, 2.12], "ensemble_mean_mse": [.89, 1.82],
+                      "unbiased_member_variance": [.2, .4]} for _ in range(10)]
+    return {"status": "completed", "members": 4, "split": "validation",
+        "sample_ids": [f"trajectory_000000:{8000+index}" for index in range(10)],
+        "field_order": ["temperature", "pressure"], "field_units": ["unknown", "unknown"],
+        "per_condition_fields": {"SOURCE": source, "candidate": candidate}}
 
 
 def test_tighter_native_verdicts_and_spread_preserve_actual_risk():
@@ -45,17 +45,18 @@ def test_member_identity_and_test_lock_are_not_silently_reinterpreted():
 
 def test_inclusive_budget_counts_failed_work_and_active_reservations():
     assert CAP_SECONDS == 48*3600
-    state = dict(closed=[dict(seconds=1000, status="failed")], active={})
-    acquire(state, token="first", device=dict(uuid="runtime-device"), phase="preparation", duration=2000, now=1)
+    state = {"closed": [{"seconds": 1000, "status": "failed"}], "active": {}}
+    acquire(state, token="first", device={"uuid": "runtime-device"}, phase="preparation", duration=2000, now=1)
     with pytest.raises(ValueError, match="48-hour"):
-        acquire(state, token="next", device=dict(uuid="other-device"), phase="learning", duration=CAP_SECONDS-2000, now=2)
+        acquire(state, token="next", device={"uuid": "other-device"}, phase="learning", duration=CAP_SECONDS-2000, now=2)
     with pytest.raises(ValueError, match="already"):
-        acquire(state, token="next", device=dict(uuid="runtime-device"), phase="learning", duration=1000, now=2)
+        acquire(state, token="next", device={"uuid": "runtime-device"}, phase="learning", duration=1000, now=2)
 
 
 def test_round11_prepared_science_is_only_a_tighter_allowance_and_epoch_envelope():
-    import yaml
     from pathlib import Path
+
+    import yaml
     root = Path(__file__).resolve().parents[1]
     prior = root / "cases/turbulent_combustion/runs/coherence_adaptive_repair/round_10/configs/Progressive100_BaseShape.yaml"
     if not prior.exists():
@@ -79,6 +80,7 @@ def test_round11_prepared_science_is_only_a_tighter_allowance_and_epoch_envelope
 
 def test_no_horizon_above1000_reaches_training_or_state_mutation():
     from argparse import Namespace
+
     from scripts.posttraining.run_car_round11 import run
     for age in (1001, 2000, True):
         with pytest.raises(ValueError, match="through epoch 1000"):
@@ -87,6 +89,7 @@ def test_no_horizon_above1000_reaches_training_or_state_mutation():
 
 def test_single_selected_continuation_binds_arm_matrix_checkpoint_and_question(tmp_path):
     import json
+
     from scripts.posttraining.prepare_car_round10 import ref
     from scripts.posttraining.run_car_round11 import continuation
     campaign = tmp_path / "round_11"
@@ -102,9 +105,9 @@ def test_single_selected_continuation_binds_arm_matrix_checkpoint_and_question(t
     evidence = campaign / "measured_review.json"
     evidence.write_text("{}")
     arm = "Progressive100_MemberMSE05_BaseShape"
-    decision = dict(schema="car_round11_continuation_decision_v1", selected_arm=arm,
-        matrix=ref(matrix), through_epoch=500, run_dir=str(run), reason="Measured useful field and PH recovery question.",
-        evidence=[ref(evidence)], start_checkpoint=ref(preserved), test_locked=True)
+    decision = {"schema": "car_round11_continuation_decision_v1", "selected_arm": arm,
+        "matrix": ref(matrix), "through_epoch": 500, "run_dir": str(run), "reason": "Measured useful field and PH recovery question.",
+        "evidence": [ref(evidence)], "start_checkpoint": ref(preserved), "test_locked": True}
     selected = campaign / "operations/selected_continuation.json"
     path = campaign / "operations/review300.json"
     selected.write_text(json.dumps(decision))
@@ -125,7 +128,9 @@ def test_single_selected_continuation_binds_arm_matrix_checkpoint_and_question(t
 
 def test_failed_worker_keeps_a_concrete_partial_state_without_fabricating_cost(tmp_path):
     import json
+
     import torch
+
     from scripts.posttraining.prepare_car_round10 import ref
     from scripts.posttraining.sequence_car_round11 import retain_failed_worker
     campaign = tmp_path / "round_11"
@@ -133,13 +138,13 @@ def test_failed_worker_keeps_a_concrete_partial_state_without_fabricating_cost(t
     run = campaign / "runs/formal" / arm / "saved_attempt"
     (run / "checkpoints").mkdir(parents=True)
     (run / "resolved_config.yaml").write_text("saved: scientific_config\n")
-    (run / "run_manifest.json").write_text(json.dumps(dict(config_sha256="saved-config-binding")))
-    torch.save(dict(global_step=120, config_sha256="saved-config-binding", model=dict(weight=torch.ones(1))),
+    (run / "run_manifest.json").write_text(json.dumps({"config_sha256": "saved-config-binding"}))
+    torch.save({"global_step": 120, "config_sha256": "saved-config-binding", "model": {"weight": torch.ones(1)}},
                run / "checkpoints/last.pt")
     cfg = campaign / "prepared.yaml"
     cfg.write_text("saved: scientific_config\n")
     matrix = campaign / "run_matrix.json"
-    matrix.write_text(json.dumps(dict(arms={arm: dict(config=ref(cfg))})))
+    matrix.write_text(json.dumps({"arms": {arm: {"config": ref(cfg)}}}))
     output = campaign / "operations/sequences/recovery_attempt/partial.json"
     output.parent.mkdir(parents=True)
     result = retain_failed_worker(campaign, arm, matrix, 50, None, output)

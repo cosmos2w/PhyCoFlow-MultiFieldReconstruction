@@ -3,7 +3,10 @@ from types import SimpleNamespace
 import torch
 
 from phycoflow_reconstruction.coherence.physical_risk import physical_ensemble_risks
-from scripts.qualification.car_round7_training_reference import reference_from_moments, stratified_risks
+from scripts.qualification.car_round7_training_reference import (
+    reference_from_moments,
+    stratified_risks,
+)
 
 
 def test_reference_uses_new_member_scale_and_floor_does_not_enlarge_allowance():

@@ -5,6 +5,7 @@ Original thresholds are reported as references. This helper does not select a
 checkpoint, run a model, infer a continuation from one scalar, or unlock TEST.
 """
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
@@ -42,7 +43,7 @@ def assessment_identity(doc, *, terminal=False):
     required='reused development tasks at selected endpoint' if terminal else 'both tasks excluded'
     if doc.get('task_scope')!=required:raise ValueError('assessment task scope does not match decision stage')
     arm=doc.get('arm');candidate=doc.get('candidates',{}).get(arm)
-    if not isinstance(candidate,dict):raise ValueError('one matched raw candidate required')
+    if not isinstance(candidate,dict):raise ValueError('one matched raw candidate required')  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
     if not terminal and ('reused_tasks' in candidate or 'reused_tasks' in doc.get('source',{})):
         raise ValueError('task-free review cannot consume endpoint task outcomes')
     if terminal and ('reused_tasks' not in candidate or 'reused_tasks' not in doc.get('source',{})):

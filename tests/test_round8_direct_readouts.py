@@ -1,18 +1,22 @@
-from copy import deepcopy
 import itertools
 import math
+from copy import deepcopy
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 import torch
 
-from scripts.analysis import car_round8_support_readout as support
-from scripts.analysis.car_round8_child_relations import (
-    FROZEN_KEYS, summarize_direct, validate_direct_companion,
+from phycoflow_reconstruction.coherence.families.multiscale_spectrum.statistics import (
+    piecewise_means,
 )
+from scripts.analysis import car_round8_support_readout as support
 from scripts.analysis.car_round8_cached_summary import ref
-from phycoflow_reconstruction.coherence.families.multiscale_spectrum.statistics import piecewise_means
+from scripts.analysis.car_round8_child_relations import (
+    FROZEN_KEYS,
+    summarize_direct,
+    validate_direct_companion,
+)
 
 
 def test_state_groups_are_direct_weighted_root_norms_on_one_shared_embedding(monkeypatch):

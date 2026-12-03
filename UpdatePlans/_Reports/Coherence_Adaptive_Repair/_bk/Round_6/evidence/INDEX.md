@@ -12,7 +12,7 @@ Engineering evidence retains batched VJPs as an opt-in and eight query groups as
 
 Completed model assessments carry 25.227 charged GPU-hours, including 7,800 seconds charged conservatively at lease caps because exact occupation is unknown; formal training accounts for 21.357 hours. The split epoch's full duration is unavailable, and separate CPU scoring/report costs are not added as GPU occupation. The manifest binds the cost evidence and closed ledger; report production cost is separately recorded in the completed report evidence.
 
-VALIDATION was reused for selection and endpoint assessment; condition-bootstrap intervals do not provide independent trajectory confirmation. TEST remains locked. The superseded [preparation-close publication](../../_bk/Round_6_Preparation_20261123/report.md) retains its historical evidence and states its later supersession; it does not describe the final decision.
+VALIDATION was reused for selection and endpoint assessment; condition-bootstrap intervals do not provide independent trajectory confirmation. TEST remains locked. The superseded [preparation-close publication](../../Round_6_Preparation_20261123/report.md) retains its historical evidence and states its later supersession; it does not describe the final decision.
 
 The original endpoint study above is complete. A separately authorized Scale-alignment followup is active under its own additional maximum 30 occupied GPU-hours, with a phase-epoch-100 review and conditional phase maximum 500 including that review. Its diagnostic and learning claims remain separate from this original endpoint publication.
 

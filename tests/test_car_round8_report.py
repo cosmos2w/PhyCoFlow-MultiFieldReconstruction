@@ -6,13 +6,17 @@ import pytest
 import torch
 from PIL import Image
 
+from scripts.analysis.car_round8_cached_summary import ref
 from scripts.analysis.car_round8_reference_strata import reference_moments, summarize_strata
+from scripts.analysis.car_round8_relation_intervals import paired_triplet, relation_intervals
 from scripts.analysis.report_car_round8 import (
-    add_extra_figures, event_mask, figure_sections, physical_relative_l2, physical_rmse,
+    add_extra_figures,
+    event_mask,
+    figure_sections,
+    physical_relative_l2,
+    physical_rmse,
     rebase_section_figure_links,
 )
-from scripts.analysis.car_round8_cached_summary import ref
-from scripts.analysis.car_round8_relation_intervals import paired_triplet, relation_intervals
 
 
 def test_native_reference_moments_use_physical_masses_and_affine_units():

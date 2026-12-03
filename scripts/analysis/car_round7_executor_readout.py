@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Bind completed Round 7 mature executor epochs into a provisional report adapter."""
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import statistics
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]

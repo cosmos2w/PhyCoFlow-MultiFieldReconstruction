@@ -30,13 +30,13 @@ def main():
         stream.flush()
         os.fsync(stream.fileno())
     write_seconds = time.perf_counter()-write_start
-    receipt = dict(schema='car_round4_teacher_recovery_io_v1',status='completed',
-                   shape=list(shape),dtype='float64',array_bytes=tensor.numel()*tensor.element_size(),
-                   file_bytes=output.stat().st_size,write_and_fsync_seconds=write_seconds,
-                   wall_seconds=time.time()-start,process_cpu_seconds=time.process_time()-cpu,
-                   start_unix=start,end_unix=time.time(),gpu_seconds=0.,
-                   scope='CPU-only uncompressed full-size correction checkpoint write including fsync; no CUDA, model or scoring',
-                   cache_file=str(output),teacher_checkpoint_writes=100)
+    receipt = {'schema': 'car_round4_teacher_recovery_io_v1','status': 'completed',
+                   'shape': list(shape),'dtype': 'float64','array_bytes': tensor.numel()*tensor.element_size(),
+                   'file_bytes': output.stat().st_size,'write_and_fsync_seconds': write_seconds,
+                   'wall_seconds': time.time()-start,'process_cpu_seconds': time.process_time()-cpu,
+                   'start_unix': start,'end_unix': time.time(),'gpu_seconds': 0.,
+                   'scope': 'CPU-only uncompressed full-size correction checkpoint write including fsync; no CUDA, model or scoring',
+                   'cache_file': str(output),'teacher_checkpoint_writes': 100}
     with receipt_path.open('x') as stream:
         json.dump(receipt,stream,indent=2,allow_nan=False); stream.write('\n')
     print(json.dumps(receipt,indent=2))

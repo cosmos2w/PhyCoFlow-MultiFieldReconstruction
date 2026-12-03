@@ -37,10 +37,10 @@ import hashlib
 import html
 import json
 import math
-from pathlib import Path
 import re
 import subprocess
 import time
+from pathlib import Path
 
 ARMS = ('FFM_RawRisk_Uniform_Repair', 'FFM_SourceScaledRisk_Uniform_Repair')
 SHORT = {ARMS[0]: 'Raw-risk control', ARMS[1]: 'SOURCE-scaled feedback'}
@@ -479,11 +479,11 @@ def produce(inputs_path, campaign, output):
     lines.append('')
     markdown='\n'.join(lines); (output/'report.md').write_text(markdown,encoding='utf-8')
     render_and_validate(output, captions)
-    receipt = dict(schema='car_round3_report_v1', status='incomplete' if pending else 'completed', pending=pending,
-        report_sha256=digest(output/'report.md'), html_sha256=digest(output/'report.html'),
-        inputs_sha256=digest(inputs_path), script_sha256=digest(Path(__file__)),
-        figures={name:{'png_sha256':digest(figdir/f'{name}.png'),'pdf_sha256':digest(figdir/f'{name}.pdf')} for name in captions},
-        start_unix=started, end_unix=time.time(), wall_seconds=time.time()-started, cpu_seconds=time.process_time()-cpu_started)
+    receipt = {'schema': 'car_round3_report_v1', 'status': 'incomplete' if pending else 'completed', 'pending': pending,
+        'report_sha256': digest(output/'report.md'), 'html_sha256': digest(output/'report.html'),
+        'inputs_sha256': digest(inputs_path), 'script_sha256': digest(Path(__file__)),
+        'figures': {name:{'png_sha256':digest(figdir/f'{name}.png'),'pdf_sha256':digest(figdir/f'{name}.pdf')} for name in captions},
+        'start_unix': started, 'end_unix': time.time(), 'wall_seconds': time.time()-started, 'cpu_seconds': time.process_time()-cpu_started}
     (output/'report_receipt.json').write_text(json.dumps(receipt,indent=2,allow_nan=False)+'\n')
     return receipt
 

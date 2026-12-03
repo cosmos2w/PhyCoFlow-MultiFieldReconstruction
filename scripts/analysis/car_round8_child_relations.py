@@ -11,9 +11,9 @@ import argparse
 import itertools
 import json
 import math
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
@@ -22,7 +22,10 @@ import torch
 
 from scripts.analysis.car_round8_cached_summary import checked_ref, paired_interval, ref
 from scripts.analysis.car_round8_support_readout import (
-    build_state_scale, direct_readout_metadata, scale_context, state_triplet,
+    build_state_scale,
+    direct_readout_metadata,
+    scale_context,
+    state_triplet,
 )
 from scripts.posttraining.assess_car_round2_checkpoints import matched_rows
 from scripts.posttraining.assess_car_round7 import read_row, validate_spec, verify_bank

@@ -1,9 +1,14 @@
 import hashlib
 import json
 from argparse import Namespace
-from pathlib import Path
+
 import pytest
-from scripts.posttraining.review_car_round6_learning import decide_review, decide_disposition, historical_comparison
+
+from scripts.posttraining.review_car_round6_learning import (
+    decide_disposition,
+    decide_review,
+    historical_comparison,
+)
 
 
 def put(path, value):
@@ -46,7 +51,7 @@ def sample(tmp_path):
 
 
 def test_learning_continuation_is_explicit_and_not_numeric_margin_gate(tmp_path):
-    args,assessment,bank,protocol=sample(tmp_path)
+    args,assessment,_bank,_protocol=sample(tmp_path)
     result=decide_review(args)
     assert result['continue_to_500'] is True
     assert result['authorize_endpoint_tasks'] is False
@@ -88,7 +93,7 @@ def test_disposition_permits_margin_miss_but_never_silent_physical_failure(tmp_p
 
 
 def test_resolved_config_and_core_unit_bindings(tmp_path):
-    args,assessment,bank,protocol=sample(tmp_path)
+    args,assessment,_bank,_protocol=sample(tmp_path)
     args.resolved_config.write_text('changed after bank generation')
     with pytest.raises(ValueError,match='resolved configuration'):decide_review(args)
     keys=('split','population','members','field_order','sample_ids','source_checkpoint_sha256','source_bank_sha256',

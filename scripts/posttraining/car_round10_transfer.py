@@ -66,12 +66,12 @@ def prepare(args):
     engine.verify_bank(checked(baseline["source_selected"]), spec, panel, source, "selected")
     spec_path = attempt / "train_spec.json"
     write(spec_path, spec)
-    write(attempt / "plan.json", dict(schema="car_round10_transfer_plan_v1", label=args.label,
-        epoch=args.epoch, spec=ref(spec_path), checkpoint=ref(preserved),
-        source_baseline=ref(baseline_path), source_selected=baseline["source_selected"],
-        position_fit=old_plan["position_fit"], members=4, split="train", sample_ids=panel["sample_ids"],
-        interpretation="Fixed TRAIN diagnostic under the same observers and J4/T256 law as VALIDATION; no new independent regime.",
-        test_locked=True))
+    write(attempt / "plan.json", {"schema": "car_round10_transfer_plan_v1", "label": args.label,
+        "epoch": args.epoch, "spec": ref(spec_path), "checkpoint": ref(preserved),
+        "source_baseline": ref(baseline_path), "source_selected": baseline["source_selected"],
+        "position_fit": old_plan["position_fit"], "members": 4, "split": "train", "sample_ids": panel["sample_ids"],
+        "interpretation": "Fixed TRAIN diagnostic under the same observers and J4/T256 law as VALIDATION; no new independent regime.",
+        "test_locked": True})
 
 
 def generate(args):
@@ -83,8 +83,8 @@ def generate(args):
     if path.exists():
         raise FileExistsError(path)
     began = time.time()
-    receipt = dict(schema="car_round10_transfer_generation_v1", status="failed", plan=ref(args.attempt/"plan.json"),
-                   lease_token=token, banks={}, start_unix=began, test_locked=True)
+    receipt = {"schema": "car_round10_transfer_generation_v1", "status": "failed", "plan": ref(args.attempt/"plan.json"),
+                   "lease_token": token, "banks": {}, "start_unix": began, "test_locked": True}
     os.environ["CAR_ROUND7_LEASE_TOKEN"] = token
     try:
         for support in ("native", "selected"):
@@ -128,14 +128,14 @@ def score(args):
         raise ValueError("cached transfer scores differ from their bank or observer contract")
     summary = summarize(assessment, load(output/"decomposition.json"))
     historical._write_or_verify(args.attempt/"member_mse_summary.json", summary)
-    write(args.attempt/"transfer_result.json", dict(schema="car_round10_transfer_result_v1", status="completed",
-        label=plan["label"], epoch=plan["epoch"], plan=ref(args.attempt/"plan.json"),
-        assessment=ref(output/"assessment.json"), scale=ref(output/"scale_summary.json"),
-        member=ref(args.attempt/"member_mse_summary.json"), split="train", members=4,
-        sample_ids=panel["sample_ids"], source_baseline=plan["source_baseline"],
-        core_reused=core_reused, core_receipt=ref(output/"receipt.json") if (output/"receipt.json").exists() else None,
-        cpu_inside_gpu_lease=False, lease_token=None,
-        cpu_seconds=time.process_time()-cpu, wall_seconds=time.time()-began, test_locked=True))
+    write(args.attempt/"transfer_result.json", {"schema": "car_round10_transfer_result_v1", "status": "completed",
+        "label": plan["label"], "epoch": plan["epoch"], "plan": ref(args.attempt/"plan.json"),
+        "assessment": ref(output/"assessment.json"), "scale": ref(output/"scale_summary.json"),
+        "member": ref(args.attempt/"member_mse_summary.json"), "split": "train", "members": 4,
+        "sample_ids": panel["sample_ids"], "source_baseline": plan["source_baseline"],
+        "core_reused": core_reused, "core_receipt": ref(output/"receipt.json") if (output/"receipt.json").exists() else None,
+        "cpu_inside_gpu_lease": False, "lease_token": None,
+        "cpu_seconds": time.process_time()-cpu, "wall_seconds": time.time()-began, "test_locked": True})
 
 
 def main():

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Run one leased phase of a bound epoch-500 Scale continuation fork."""
 from __future__ import annotations
+
 import argparse
-from copy import deepcopy
 import json
 import math
 import os
-from pathlib import Path
 import signal
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 ROOT=Path(os.environ.get('CAR_EXECUTION_ROOT',os.environ.get('CAR_REPO_ROOT',Path(__file__).resolve().parents[2]))).resolve()
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
@@ -93,11 +94,11 @@ def main():
     p.add_argument('--resume',type=Path);p.add_argument('--device',required=True);p.add_argument('--result',type=Path,required=True)
     args=p.parse_args()
     if not os.environ.get('CAR_ROUND6_LEASE_TOKEN'):raise ValueError('training requires an enclosing campaign GPU lease')
-    import torch
     import yaml
+
+    from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json
     from phycoflow_reconstruction.training.post_training import run_post_training
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
-    from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json
     campaign=args.campaign.resolve(strict=True);result=args.result.resolve();target=target_step(args.phase_epoch)
     if campaign/'operations' not in result.parents or result.exists():raise ValueError('new campaign-owned result receipt required')
     config_ref=ref(args.config);snapshot_ref=ref(args.parent_snapshot)
@@ -128,9 +129,13 @@ def main():
         if args.resume is None:
             if args.phase_epoch!=100:raise ValueError('new fork must start with phase100 review')
             if args.variant==CONTROL:
-                from phycoflow_reconstruction.training.fork_control import create_control_fork as creator
+                from phycoflow_reconstruction.training.fork_control import (
+                    create_control_fork as creator,
+                )
             else:
-                from phycoflow_reconstruction.training.fork_control import create_fidelity_quadrature_fork as creator
+                from phycoflow_reconstruction.training.fork_control import (
+                    create_fidelity_quadrature_fork as creator,
+                )
             run=Path(creator(campaign,cfg,parent,parent_checkpoint_sha256=parent_checkpoint['sha256'])).resolve(strict=True)
         else:
             run=args.resume.resolve(strict=True)

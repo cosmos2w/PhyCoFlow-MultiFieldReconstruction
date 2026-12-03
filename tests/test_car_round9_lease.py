@@ -1,6 +1,6 @@
 """Round 9 reserves concurrent work against both explicit resource ceilings."""
-from copy import deepcopy
 import json
+from copy import deepcopy
 
 import pytest
 
@@ -9,8 +9,8 @@ from scripts.posttraining.run_car_round9 import ref
 
 
 def reserve(state, **changes):
-    args=dict(token="trajectory",device={"uuid":"runtime-device"},phase="learning",
-              duration=3600,epochs=100,now=0)
+    args={"token": "trajectory","device": {"uuid":"runtime-device"},"phase": "learning",
+              "duration": 3600,"epochs": 100,"now": 0}
     args.update(changes)
     acquire(state, **args)
 
@@ -25,7 +25,7 @@ def test_active_gpu_reservations_count_in_full():
 
 
 def test_failed_jobs_still_count_epoch_reservations():
-    state={"closed":[dict(token="failed",phase="learning",seconds=1,epoch_exposures=2600)],"active":{}}
+    state={"closed":[{"token": "failed","phase": "learning","seconds": 1,"epoch_exposures": 2600}],"active":{}}
     with pytest.raises(ValueError,match="2,630"):
         reserve(state,epochs=31)
 

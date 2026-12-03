@@ -1,12 +1,25 @@
 #!/usr/bin/env python3
 """Render a completed same-parent Scale followup from immutable evidence only."""
 from __future__ import annotations
-import argparse,json,math,shutil,sys,time
+
+import argparse
+import json
+import math
+import shutil
+import sys
+import time
 from pathlib import Path
+
 ROOT=Path(__file__).resolve().parents[2];sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
-from scripts.analysis.report_car_round5 import sha,save_figure,render
-from scripts.analysis.report_car_round6 import repair_round6_pdf,learning,outcomes,regional,case_figures
-from scripts.posttraining.assess_car_round6 import intervals,check_terminal
+from scripts.analysis.report_car_round5 import render, save_figure, sha
+from scripts.analysis.report_car_round6 import (
+ case_figures,
+ learning,
+ outcomes,
+ regional,
+ repair_round6_pdf,
+)
+from scripts.posttraining.assess_car_round6 import check_terminal, intervals
 
 ARM='FFM_SSS_EpochCalibrated_PI_Repair'
 FAMILIES=('state','scale','shape')
@@ -29,7 +42,7 @@ def configure_relocation(mapping):
  RELOCATION=(old,new)
 
 def bound(ref):
- if not isinstance(ref,dict) or set(('path','sha256'))-ref.keys():raise ValueError('required hash-bound evidence is missing')
+ if not isinstance(ref,dict) or {'path','sha256'}-ref.keys():raise ValueError('required hash-bound evidence is missing')
  path=Path(ref['path'])
  if RELOCATION:
   try:relative=path.relative_to(RELOCATION[0])
@@ -208,8 +221,9 @@ def relative_score(a,b):
  return {k:intervals([r[k] for r in left],[r[k] for r in right],scale=norm[k]) for k in FAMILIES}
 
 def comparison_figures(views,states,aligned,keys,directory):
+ import matplotlib
  import numpy as np
- import matplotlib;matplotlib.use('Agg')
+ matplotlib.use('Agg')
  import matplotlib.pyplot as plt
  fig,axes=plt.subplots(1,3,figsize=(15,4.5),constrained_layout=True)
  names=('start','control','candidate');labels=('Original epoch 500','Control +100',f"Candidate +{views['candidate']['epoch']}");x=np.arange(3);width=.24

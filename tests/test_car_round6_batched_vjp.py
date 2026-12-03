@@ -1,22 +1,30 @@
 """Contract checks for the opt-in fresh-family batched backward."""
-from copy import deepcopy
 import json
 import sys
+from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
 import torch
+from test_fidelity_budget_config_direction import (
+    _family_losses,
+    _reference,
+    _risk_vector,
+    _TwoParameterModel,
+)
 from torch.utils.checkpoint import checkpoint
 
+from phycoflow_reconstruction.coherence.query_sampling import SharedQuerySampler
 from phycoflow_reconstruction.config.validate import _validate_coherence_aggregation
+from phycoflow_reconstruction.training.fidelity_budget import ExternalPolicy
 from phycoflow_reconstruction.training.gradient_balance import _flat_gradient
 from phycoflow_reconstruction.training.multitask import OuterAggregator, batched_family_gradients
-from test_fidelity_budget_config_direction import _TwoParameterModel, _family_losses, _reference, _risk_vector
-from phycoflow_reconstruction.training.fidelity_budget import ExternalPolicy
-from scripts.qualification.car_round6_grouped_query_geometry import paired_replay_discrepancy, pooled_feasibility
 from scripts.qualification import car_round6_batched_epoch_timing as timing
 from scripts.qualification.car_round5_query_parameter_replay import plan
-from phycoflow_reconstruction.coherence.query_sampling import SharedQuerySampler
+from scripts.qualification.car_round6_grouped_query_geometry import (
+    paired_replay_discrepancy,
+    pooled_feasibility,
+)
 
 
 def test_batched_rows_match_checkpointed_separate_rows_with_unused_parameter():

@@ -5,7 +5,10 @@ import pytest
 import torch
 
 from phycoflow_reconstruction.coherence.empirical_teacher import (
-    FAMILIES, empirical_family_scores, normalized_teacher_loss, teacher_step,
+    FAMILIES,
+    empirical_family_scores,
+    normalized_teacher_loss,
+    teacher_step,
 )
 
 
@@ -82,7 +85,7 @@ def test_real_state_and_shape_empirical_match_pairwise_value_and_gradient():
     pytest.importorskip("gudhi")
     from phycoflow_reconstruction.coherence.query_sampling import Draw, QueryBatch
     from phycoflow_reconstruction.coherence.shape_compute import LazyPooledShape
-    from phycoflow_reconstruction.coherence.state_compute import select_directions, score_family
+    from phycoflow_reconstruction.coherence.state_compute import score_family, select_directions
     torch.manual_seed(42)
     atoms = torch.randn(4, 1, 16, 1, dtype=torch.double, requires_grad=True)
     ref = torch.randn(1, 16, 1, dtype=torch.double)
@@ -94,7 +97,7 @@ def test_real_state_and_shape_empirical_match_pairwise_value_and_gradient():
     shape.accumulate(raster(atoms[0].detach()), raster(ref), batch)
     shape.freeze(provenance={"split": "train", "sample_ids": ["a"], "source_checkpoint_sha256": "a" * 64})
     for family in ("state", "shape"):
-        def score(indices, empirical=False):
+        def score(indices, empirical=False, family=family):
             a = atoms[list(indices)]
             if family == "state":
                 return score_family(a, ref, weights, weights, bank, mode="paired" if len(a) == 1 else "conditional", empirical=empirical)[0].per_sample_cost
@@ -139,8 +142,8 @@ def test_scale_empirical_all_blocks_match_pairwise_value_and_gradient():
 
 
 def test_expanded_empirical_leaves_match_pairwise_reduction():
-    from phycoflow_reconstruction.coherence.state_compute import group_projection_scores
     from phycoflow_reconstruction.coherence.scale_compute import third_order_scores
+    from phycoflow_reconstruction.coherence.state_compute import group_projection_scores
     torch.manual_seed(512)
     atoms = torch.randn(4, 1, 5, 3, dtype=torch.double, requires_grad=True)
     ref = torch.randn(1, 5, 3, dtype=torch.double)
@@ -165,7 +168,12 @@ def test_expanded_empirical_leaves_match_pairwise_reduction():
 
 def test_observer_compatibility_is_limited_to_pinned_changes():
     from itertools import product
-    from phycoflow_reconstruction.coherence.observer_compatibility import _PAIRS, compatible_pooled_source, compatible_scale_source
+
+    from phycoflow_reconstruction.coherence.observer_compatibility import (
+        _PAIRS,
+        compatible_pooled_source,
+        compatible_scale_source,
+    )
     for name, key, check in (("pooled", "source_sha256", compatible_pooled_source), ("scale", "sources", compatible_scale_source)):
         saved = {key: {k: hashes[0] for k, hashes in _PAIRS[name].items()}, 'backend': 'fixed'}
         current = {key: {k: hashes[1] for k, hashes in _PAIRS[name].items()}, 'backend': 'fixed'}
@@ -182,8 +190,9 @@ def test_observer_compatibility_is_limited_to_pinned_changes():
 def test_query_group_addition_preserves_all_prior_sampler_ast():
     import ast
     import hashlib
-    from pathlib import Path
     import subprocess
+    from pathlib import Path
+
     from phycoflow_reconstruction.coherence.observer_compatibility import _PAIRS
 
     root = Path(__file__).resolve().parents[1]
@@ -202,6 +211,7 @@ def test_reference_transform_cache_reuses_condition_identity(monkeypatch):
     import importlib.util
     import sys
     from pathlib import Path
+
     from phycoflow_reconstruction.coherence import query_runtime
     root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(root / 'scripts/posttraining'))

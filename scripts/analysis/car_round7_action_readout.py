@@ -5,14 +5,15 @@ This reads already generated J2 endpoints, performs no inference, and reports
 one-action diagnostics separately for SOURCE and mature optimizer states.
 """
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get('CAR_REPO_ROOT', CODE)).resolve()
@@ -20,10 +21,14 @@ sys.path[:0] = [str(CODE/'src'), str(CODE)]
 import numpy as np
 import torch
 import yaml
+
 from phycoflow_reconstruction.coherence import build_enabled_families
-from phycoflow_reconstruction.coherence.adaptive_fitting import spectral_filter, validate_bank_target_binding
+from phycoflow_reconstruction.coherence.adaptive_fitting import (
+    spectral_filter,
+    validate_bank_target_binding,
+)
 from phycoflow_reconstruction.coherence.query_runtime import _scale_statistics, _shape_grid
-from phycoflow_reconstruction.coherence.query_sampling import Draw, QueryBatch, ConditionQueryGroups
+from phycoflow_reconstruction.coherence.query_sampling import ConditionQueryGroups, Draw, QueryBatch
 from phycoflow_reconstruction.coherence.shape_compute import LazyPooledShape
 from phycoflow_reconstruction.data.factory import open_field_dataset
 from phycoflow_reconstruction.training.scalable_fitting import _digest, validate_scalable_artifacts
@@ -127,7 +132,7 @@ def summarize_conditions(records, *, bootstrap, seed):
             for category in ('finite','essential'):
                 shape[query][kind][category]={}
                 for term in TERMS:
-                    def vals(model): return [r['models'][model]['shape'][query][kind][category][term] for r in records]
+                    def vals(model, category=category, kind=kind, query=query, term=term): return [r['models'][model]['shape'][query][kind][category][term] for r in records]
                     shape[query][kind][category][term]={
                         'levels':{model:mean(vals(model)) for model in ('pre','composite','joint_anchor')},
                         'composite_minus_pre':compare(vals('pre'),vals('composite')),
@@ -151,26 +156,26 @@ def summarize_actions(rows):
     result={'sample_count':sum(row['sample_count'] for row in rows), 'batch_count':len(rows),
         'weighting':'sample-count weighted batch diagnostics; no condition bootstrap because each action is shared by the batch',
         'scale_row_cosine':mean(lambda r:r['scale_row_cosine']),
-        'scale_row_norms':{arm:mean(lambda r:r['scale_row_norms'][arm]) for arm in ARMS},
+        'scale_row_norms':{arm:mean(lambda r, arm=arm:r['scale_row_norms'][arm]) for arm in ARMS},
         'field_row_norm':mean(lambda r:r['weighted_field_row_norm']),'arms':{}}
     family_order=tuple(rows[0]['family_row_norms'])
     for arm in ARMS:
-        result['arms'][arm]={key:mean(lambda r,key=key:r['arms'][arm][key]) for key in
+        result['arms'][arm]={key:mean(lambda r,key=key, arm=arm:r['arms'][arm][key]) for key in
             ('direction_norm','displacement_norm','clip_input_norm','learning_rate','joint_row_dot_displacement','weighted_field_row_dot_displacement')}
-        result['arms'][arm]['family_row_dot_displacement']={name:mean(lambda r,name=name:r['arms'][arm]['row_dot_displacement'][name]) for name in family_order}
-        result['arms'][arm]['field_risk_change']=mean(lambda r:np.asarray(r['arms'][arm]['field_risk_post'])-np.asarray(r['field_risk_pre']))
+        result['arms'][arm]['family_row_dot_displacement']={name:mean(lambda r,name=name, arm=arm:r['arms'][arm]['row_dot_displacement'][name]) for name in family_order}
+        result['arms'][arm]['field_risk_change']=mean(lambda r, arm=arm:np.asarray(r['arms'][arm]['field_risk_post'])-np.asarray(r['field_risk_pre']))
         result['arms'][arm]['shape']={}
         for query in ('fixed','independent'):
             pre='shape_'+query+'_pre';post='shape_'+query+'_post'
-            info={'pre_scalar':mean(lambda r:r[pre]['scalar']),
-                  'post_scalar':mean(lambda r:r['arms'][arm][post]['scalar']),
-                  'change':mean(lambda r:r['arms'][arm][post]['scalar']-r[pre]['scalar'])}
+            info={'pre_scalar':mean(lambda r, pre=pre:r[pre]['scalar']),
+                  'post_scalar':mean(lambda r, arm=arm, post=post:r['arms'][arm][post]['scalar']),
+                  'change':mean(lambda r, arm=arm, post=post, pre=pre:r['arms'][arm][post]['scalar']-r[pre]['scalar'])}
             component_names=tuple(rows[0][pre]['components'])
-            info['component_change']={name:{term:mean(lambda r:r['arms'][arm][post]['components'][name][term]-r[pre]['components'][name][term])
+            info['component_change']={name:{term:mean(lambda r, arm=arm, name=name, post=post, pre=pre, term=term:r['arms'][arm][post]['components'][name][term]-r[pre]['components'][name][term])
                                              for term in ('raw','weighted')} for name in component_names}
             result['arms'][arm]['shape'][query]=info
         result['arms'][arm]['shape']['independent_minus_fixed_pre']=mean(lambda r:r['shape_independent_pre']['scalar']-r['shape_fixed_pre']['scalar'])
-        result['arms'][arm]['shape']['independent_minus_fixed_post']=mean(lambda r:r['arms'][arm]['shape_independent_post']['scalar']-r['arms'][arm]['shape_fixed_post']['scalar'])
+        result['arms'][arm]['shape']['independent_minus_fixed_post']=mean(lambda r, arm=arm:r['arms'][arm]['shape_independent_post']['scalar']-r['arms'][arm]['shape_fixed_post']['scalar'])
     return result
 
 

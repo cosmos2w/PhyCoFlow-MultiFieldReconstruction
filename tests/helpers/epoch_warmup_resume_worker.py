@@ -1,7 +1,8 @@
 """Fresh-process fixture worker for epoch-warmup resume qualification."""
-import sys
 import os
+import sys
 from pathlib import Path
+
 import yaml
 
 from helpers.coherence import _base_config, _post_config, _write_fixture

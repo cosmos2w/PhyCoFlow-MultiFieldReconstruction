@@ -1,6 +1,6 @@
 # Round 10 execution addendum: both recipes to epoch 1000
 
-> Historical authorization and launch record. Dated statements below describe the execution state at authorization; the [Round 10 report](../../../../_Reports/Coherence_Adaptive_Repair/Round_10/report.md) supplies the subsequent evidence and disposition once published.
+> Historical authorization and launch record. Dated statements below describe the execution state at authorization; the [Round 10 report](../../../../_Reports/Coherence_Adaptive_Repair/_bk/Round_10/report.md) supplies the subsequent evidence and disposition once published.
 
 29 November 2026 (UTC). The user explicitly authorized both `Progressive100_BaseShape` and `Progressive100_PH_Preserving_SpatialShape` to resume their exact 500 states and complete 1000, superseding the previous optional closure and single-extension allocation. The inclusive 64 occupied-GPU-hour cap and all frozen scientific definitions remain. The original [workplan](WORKPLAN.md) is preserved unchanged; the full separate authorization and cost reforecast are local-only campaign provenance at `cases/turbulent_combustion/runs/coherence_adaptive_repair/round_10/operations/Both1000_Authorization_20261129_v1/`.
 

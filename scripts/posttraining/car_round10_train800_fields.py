@@ -46,9 +46,9 @@ def run(args):
     backend = engine.configure_backend(cfg)
     args.output.mkdir(parents=True, exist_ok=False)
     began = time.time()
-    receipt = dict(schema="car_round10_train800_field_probe_v1", status="failed", test_locked=True,
-        config_sha256=digest(cfg_path), lease_token=os.environ["CAR_ROUND10_LEASE_TOKEN"],
-        start_unix=began, backend=backend, device=str(args.device), batches=[])
+    receipt = {"schema": "car_round10_train800_field_probe_v1", "status": "failed", "test_locked": True,
+        "config_sha256": digest(cfg_path), "lease_token": os.environ["CAR_ROUND10_LEASE_TOKEN"],
+        "start_unix": began, "backend": backend, "device": str(args.device), "batches": []}
     dataset = None
     try:
         torch.set_num_threads(4)
@@ -87,10 +87,10 @@ def run(args):
                 raise ValueError("child changed the frozen RFF prior")
             receipt.update(checkpoint_sha256=digest(args.checkpoint), reporting_epoch=checkpoint["global_step"]//12)
         baseline = json.loads(args.source_baseline.read_text()) if args.source_baseline else None
-        binding = dict(reference_sha256=declaration["sha256"], manifest_sha256=panel["draw_manifest"]["sha256"],
-            source_checkpoint_sha256=source_hashes(cfg)["checkpoint"], sample_ids=panel["sample_ids"],
-            field_order=list(dataset.field_names), normalizer_sha256=dataset.normalizer.digest(),
-            native_points=dataset.physical_weights.numel(), condition_batch_size=args.condition_batch_size)
+        binding = {"reference_sha256": declaration["sha256"], "manifest_sha256": panel["draw_manifest"]["sha256"],
+            "source_checkpoint_sha256": source_hashes(cfg)["checkpoint"], "sample_ids": panel["sample_ids"],
+            "field_order": list(dataset.field_names), "normalizer_sha256": dataset.normalizer.digest(),
+            "native_points": dataset.physical_weights.numel(), "condition_batch_size": args.condition_batch_size}
         if baseline and (baseline.get("status") != "completed" or baseline.get("binding") != binding):
             raise ValueError("cached TRAIN800 SOURCE uses a different panel or law")
         receipt.update(binding=binding, members=2, observation_law=panel["observation_law"],
@@ -120,11 +120,11 @@ def run(args):
             metrics = engine.evaluate(model, complete, dataset, cfg, seed, state, weights,
                 condition_batch_size=args.condition_batch_size, prediction_path=bank_path)
             results.append(metrics)
-            receipt["batches"].append(dict(batch=batch_index, count=count, sample_ids=ids,
-                observation_sha256=_digest([selected.obs_indices, selected.obs_field_ids, selected.obs_coords,
+            receipt["batches"].append({"batch": batch_index, "count": count, "sample_ids": ids,
+                "observation_sha256": _digest([selected.obs_indices, selected.obs_field_ids, selected.obs_coords,
                                            selected.obs_values, selected.obs_valid_mask]),
-                rff_coefficients_sha256=_digest(weights), selected_sha256=draw["selected_sha256"],
-                prediction_bank=dict(path=str(bank_path.resolve()), sha256=digest(bank_path))))
+                "rff_coefficients_sha256": _digest(weights), "selected_sha256": draw["selected_sha256"],
+                "prediction_bank": {"path": str(bank_path.resolve()), "sha256": digest(bank_path)}})
             cursor += count
             del complete, selected, weights
         pooled = concatenate(results)

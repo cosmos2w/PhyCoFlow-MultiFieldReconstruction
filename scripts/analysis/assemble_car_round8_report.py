@@ -10,10 +10,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import sys
+from pathlib import Path
 
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 os.environ.setdefault("OMP_NUM_THREADS", "2")
@@ -95,7 +95,7 @@ def require_final_readouts(bundle):
     summary = json.loads((bundle["folder"] / "summary.json").read_text())
     nomination_ref = summary.get("inputs", {}).get("nomination")
     if not isinstance(nomination_ref, dict):
-        raise ValueError("final learning report requires the sealed epoch-100 nomination")
+        raise ValueError("final learning report requires the sealed epoch-100 nomination")  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
     nomination = json.loads(checked_ref(nomination_ref).read_text())
     if (nomination.get("schema") != "car_round8_learning_review_epoch_100_v1"
             or nomination.get("status") != "sealed"
@@ -240,8 +240,8 @@ def main():
             figure_sources.update(additions)
     recording_location = locator(learning["folder"] / "recordings", campaign)
     sections += [f"The complete saved learning histories, coupling journals and ordered recording definitions remain in `{recording_location}`. Individual recording files and hashes are identified in the compact evidence index.",
-                 cost, "Raw artifact locators in this report are relative to the DATA2-owned Round 8 campaign. "
-                 "The compact evidence index identifies the immutable input hashes; native histories remain in that campaign."]
+                 cost, ("Raw artifact locators in this report are relative to the DATA2-owned Round 8 campaign. "
+                 "The compact evidence index identifies the immutable input hashes; native histories remain in that campaign.")]
     section_path, manifest_path = stage / "extra_sections.md", stage / "figure_captions.json"
     section_path.write_text("\n\n".join(sections) + "\n")
     manifest_path.write_text(json.dumps(captions, indent=2, allow_nan=False) + "\n")

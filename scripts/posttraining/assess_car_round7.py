@@ -5,15 +5,16 @@ All file inputs in --spec are hash-bound {path, sha256} references. See
 `--help` and `spec-template` for the complete configuration contract.
 """
 from __future__ import annotations
+
 import argparse
-from dataclasses import replace
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from dataclasses import replace
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
@@ -120,13 +121,20 @@ def read_row(path, receipt, ordinal):
 def generate(args, spec, panel, source):
     import torch
     import yaml
+
     from phycoflow_reconstruction.data.factory import open_field_dataset
-    from phycoflow_reconstruction.data.sensor_protocols import SensorProtocol, build_observation_batch
+    from phycoflow_reconstruction.data.sensor_protocols import (
+        SensorProtocol,
+        build_observation_batch,
+    )
     from phycoflow_reconstruction.training.model_lifecycle import load_training_aux_state
     from phycoflow_reconstruction.training.rollout import differentiable_reconstruction
-    from phycoflow_reconstruction.training.run_store import load_model_state_strict, load_project_checkpoint
-    from phycoflow_reconstruction.training.source import load_source_model
+    from phycoflow_reconstruction.training.run_store import (
+        load_model_state_strict,
+        load_project_checkpoint,
+    )
     from phycoflow_reconstruction.training.scalable_fitting import _digest
+    from phycoflow_reconstruction.training.source import load_source_model
     from scripts.posttraining.assess_car_round2_checkpoints import matched_rows
     token = os.environ.get('CAR_ROUND7_LEASE_TOKEN')
     if not token:
@@ -179,12 +187,12 @@ def generate(args, spec, panel, source):
                     generator=torch.Generator(device=device).manual_seed(seed),
                     observation_config=cfg['observation_consistency']).detach().cpu() for seed in base['member_seeds']]
                 indices = torch.as_tensor(query if query is not None else list(range(len(sample.values))), dtype=torch.long)
-                row = dict(sample_id=sid, sample_index=index, members_model=torch.stack(members),
-                    truth_model=batch.target_fields.detach().cpu(), coordinates_model=batch.query_coords.detach().cpu(),
-                    coordinates_raw=sample.coordinates_raw[indices].cpu(), native_masses=dataset.physical_weights[indices].cpu(),
-                    obs_indices=batch.obs_indices.detach().cpu(), obs_values=batch.obs_values.detach().cpu(),
-                    obs_fields=batch.obs_field_ids.detach().cpu(), member_seeds=base['member_seeds'],
-                    normalizer_offset=dataset.normalizer.offset.cpu(), normalizer_scale=dataset.normalizer.scale.cpu())
+                row = {'sample_id': sid, 'sample_index': index, 'members_model': torch.stack(members),
+                    'truth_model': batch.target_fields.detach().cpu(), 'coordinates_model': batch.query_coords.detach().cpu(),
+                    'coordinates_raw': sample.coordinates_raw[indices].cpu(), 'native_masses': dataset.physical_weights[indices].cpu(),
+                    'obs_indices': batch.obs_indices.detach().cpu(), 'obs_values': batch.obs_values.detach().cpu(),
+                    'obs_fields': batch.obs_field_ids.detach().cpu(), 'member_seeds': base['member_seeds'],
+                    'normalizer_offset': dataset.normalizer.offset.cpu(), 'normalizer_scale': dataset.normalizer.scale.cpu()}
                 if args.support == 'native':
                     matched_rows(base, row)
                 else:
@@ -213,8 +221,12 @@ def generate(args, spec, panel, source):
 def build_observer(spec, source):
     import torch
     import yaml
+
     from phycoflow_reconstruction.coherence import build_enabled_families
-    from phycoflow_reconstruction.coherence.adaptive_fitting import validate_bank, validate_bank_target_binding
+    from phycoflow_reconstruction.coherence.adaptive_fitting import (
+        validate_bank,
+        validate_bank_target_binding,
+    )
     from phycoflow_reconstruction.data.factory import open_field_dataset
     cfg = yaml.safe_load(checked(spec['core_config']).read_text())
     dataset = open_field_dataset(cfg['dataset'], split='train')
@@ -263,7 +275,6 @@ def baseline_binding(spec):
 
 
 def native_field_row(row, observation_row, field_count):
-    import torch
     from phycoflow_reconstruction.evaluation.round2_assessment import native_risks
     from scripts.posttraining.assess_car_round2_checkpoints import sensor_mse
     scale, offset = row['normalizer_scale'], row['normalizer_offset']
@@ -309,6 +320,7 @@ def verify_selected_reference(native, selected, query):
 
 def baseline(args, spec, panel, source):
     import torch
+
     from phycoflow_reconstruction.coherence.adaptive_fitting import spectral_filter
     from phycoflow_reconstruction.evaluation.frozen_coherence import FrozenCoherenceObserver
     from scripts.analysis.car_round7_scale_decompose import decompose
@@ -366,11 +378,14 @@ def baseline(args, spec, panel, source):
 def score(args, spec, panel, source):
     import numpy as np
     import torch
+
     from phycoflow_reconstruction.evaluation.frozen_coherence import FrozenCoherenceObserver
-    from phycoflow_reconstruction.evaluation.round2_assessment import native_risks, field_sensor_eligibility
-    from scripts.analysis.car_round7_scale_decompose import decompose
+    from phycoflow_reconstruction.evaluation.round2_assessment import (
+        field_sensor_eligibility,
+    )
     from scripts.analysis.car_round7_paired_summary import paired_summary, summarize_scale
-    from scripts.posttraining.assess_car_round2_checkpoints import matched_rows, sensor_mse
+    from scripts.analysis.car_round7_scale_decompose import decompose
+    from scripts.posttraining.assess_car_round2_checkpoints import matched_rows
     source_path, source_receipt = source_native_bank(spec, panel, source)
     native_path, native_receipt = verify_bank(args.child_native, spec, panel, source, 'native')
     selected_source_path, selected_source_receipt = verify_bank(args.source_selected, spec, panel, source, 'selected')
@@ -497,6 +512,7 @@ def score(args, spec, panel, source):
 def tasks(args, spec, panel, source):
     import numpy as np
     import torch
+
     from phycoflow_reconstruction.evaluation.round2_assessment import scalar_task_score
     from phycoflow_reconstruction.evaluation.round2_task import regional_covariance
     from scripts.analysis.car_round7_paired_summary import paired_summary
@@ -559,7 +575,7 @@ def tasks(args, spec, panel, source):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='command', required=True)
-    t = sub.add_parser('spec-template', help='print the required JSON fields; fill all references from the frozen campaign')
+    _t = sub.add_parser('spec-template', help='print the required JSON fields; fill all references from the frozen campaign')
     f = sub.add_parser('forecast', help='scale measured bank/scoring receipts to a declared remaining workload')
     f.add_argument('--scoring-receipt',type=Path,required=True); f.add_argument('--prediction-receipt',type=Path,required=True)
     f.add_argument('--conditions',type=int,required=True); f.add_argument('--remaining-pairs',type=int,required=True)

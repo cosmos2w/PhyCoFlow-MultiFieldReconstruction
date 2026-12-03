@@ -1,11 +1,11 @@
 """Versioned PH/location mixture and detached sampled component contracts."""
 
-from copy import deepcopy
-from dataclasses import replace
-from pathlib import Path
 import random
 import subprocess
 import types
+from copy import deepcopy
+from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -13,17 +13,19 @@ import torch
 
 pytest.importorskip("gudhi")
 
-from phycoflow_reconstruction.coherence.query_sampling import (
-    ConditionQueryGroups, SharedQuerySampler,
-)
-from phycoflow_reconstruction.coherence.shape_compute import (
-    LazyPooledShape, resolve_shape_mixture,
-)
-from phycoflow_reconstruction.training.scalable_fitting import _digest
-from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
 from test_frozen_coherence_observer import make_observer
 from test_round8_positional_shape import fitted_shape
 
+from phycoflow_reconstruction.coherence.query_sampling import (
+    ConditionQueryGroups,
+    SharedQuerySampler,
+)
+from phycoflow_reconstruction.coherence.shape_compute import (
+    LazyPooledShape,
+    resolve_shape_mixture,
+)
+from phycoflow_reconstruction.training.scalable_fitting import _digest
+from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
 
 DECLARATION = {"version": "ph_location_epoch_smoothstep_v1", "ph_coefficient": 1.0,
                "location_coefficient": 0.2, "ramp_epochs": 100.0}
@@ -62,7 +64,7 @@ def test_zero_location_equals_base_values_gradients_and_rng(member_count):
     spatial = LazyPooledShape.from_state_dict(base.state_dict())
     spatial.set_position(position)
     members = torch.stack([source + .11 * i for i in range(member_count)]).requires_grad_()
-    kwargs = dict(exhaustive=True, mode="paired" if member_count == 1 else "conditional")
+    kwargs = {"exhaustive": True, "mode": "paired" if member_count == 1 else "conditional"}
     second = None if member_count == 1 else members[1]
     rng = torch.random.get_rng_state().clone()
     python_rng, numpy_rng = random.getstate(), np.random.get_state()
@@ -102,8 +104,8 @@ def test_declared_mixture_compiled_direct_and_detached_components(member_count):
     shape, position, batch, queries, source, target = fitted_shape(fields=2, size=(4, 5))
     shape.set_position(position)
     members = torch.stack([source + .11 * i for i in range(member_count)]).requires_grad_()
-    args = dict(exhaustive=True, mode="paired" if member_count == 1 else "conditional",
-                ph_coefficient=1., location_coefficient=.2)
+    args = {"exhaustive": True, "mode": "paired" if member_count == 1 else "conditional",
+                "ph_coefficient": 1., "location_coefficient": .2}
     second = None if member_count == 1 else members[1]
     direct, parts = shape.score(members[0], second, target, batch, **args,
                                 capture_score_components=True, capture_unweighted_components=True)
@@ -164,7 +166,7 @@ def test_legacy_absent_declaration_matches_round9_code_exactly():
         "ded38d3263e532c8ad4dbbdf1667ef9b24b7c3dc:src/phycoflow_reconstruction/coherence/shape_compute.py"], cwd=root)
     historical = types.ModuleType("phycoflow_reconstruction.coherence._round9_shape")
     historical.__package__ = "phycoflow_reconstruction.coherence"
-    exec(compile(source, "<round9 Shape>", "exec"), historical.__dict__)
+    exec(compile(source, "<round9 Shape>", "exec"), historical.__dict__)  # noqa: S102 - execute pinned historical source for parity
     shape, position, batch, queries, source, target = fitted_shape(fields=2, size=(4, 5))
     shape.set_position(position)
     previous = historical.LazyPooledShape.from_state_dict(shape.state_dict())
@@ -193,7 +195,9 @@ def test_legacy_absent_declaration_matches_round9_code_exactly():
 def test_pooled_compatibility_accepts_pinned_round9_shape_only():
     from phycoflow_reconstruction.coherence.families.topology.family import _pooled_source
     from phycoflow_reconstruction.coherence.observer_compatibility import (
-        _PAIRS, _ROUND9_SHAPE, compatible_pooled_source,
+        _PAIRS,
+        _ROUND9_SHAPE,
+        compatible_pooled_source,
     )
 
     current = _pooled_source()

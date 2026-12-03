@@ -1,6 +1,6 @@
 # Explicit endpoint, fidelity and spatial contracts
 
-Round 8 specifies the output contract for the existing SSS-only repair route. Historical runs retain their original risk definitions, allowances and verdicts. The execution scope is in the [archived Round 8 workplan](../UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_8/WORKPLAN.md); completed measurements and decisions are in the [Round 8 report](../UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_8/report.md).
+Round 8 specifies the output contract for the existing SSS-only repair route. Historical runs retain their original risk definitions, allowances and verdicts. The execution scope is in the [archived Round 8 workplan](../UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_8/WORKPLAN.md); completed measurements and decisions are in the [Round 8 report](../UpdatePlans/_Reports/Coherence_Adaptive_Repair/_bk/Round_8/report.md).
 
 ## Current contract amendment: 2 December 2026
 

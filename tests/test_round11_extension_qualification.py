@@ -4,9 +4,9 @@ Late-clock fixtures exercise real process saves and ordered append, not mature
 model learning. Unchanged production action/gradient qualifications are reused.
 """
 
+import json
 from argparse import Namespace
 from copy import deepcopy
-import json
 from pathlib import Path
 
 import pytest
@@ -33,48 +33,48 @@ def authorized(tmp_path):
     prepared = campaign / "configs/selected03.yaml"
     prepared.parent.mkdir(parents=True)
     prepared.write_bytes(saved.read_bytes())
-    original = dict(schema="car_round11_run_matrix_v1", test_locked=True,
-        steps_per_epoch=12, validation_count=100, validation_members=4,
-        checkpoint_ages=[100, 300, 500, 1000], maximum_selected_endpoint_epoch=1000,
-        arms={extension.ARM: dict(config=extension.reference(prepared),
-            relative_member_mse_allowance=.03, maximum_selected_age=1000),
-            "Progressive100_MemberMSE05_BaseShape": dict(relative_member_mse_allowance=.05)})
+    original = {"schema": "car_round11_run_matrix_v1", "test_locked": True,
+        "steps_per_epoch": 12, "validation_count": 100, "validation_members": 4,
+        "checkpoint_ages": [100, 300, 500, 1000], "maximum_selected_endpoint_epoch": 1000,
+        "arms": {extension.ARM: {"config": extension.reference(prepared),
+            "relative_member_mse_allowance": .03, "maximum_selected_age": 1000},
+            "Progressive100_MemberMSE05_BaseShape": {"relative_member_mse_allowance": .05}}}
     matrix = write(campaign / "configs/run_matrix.json", original)
     extended = write(campaign / "configs/extension_matrix.json", extension.extension_matrix(original))
-    selected = write(campaign / "operations/selected_continuation.json", dict(
-        selected_arm=extension.ARM, run_dir=str(run), matrix=extension.reference(matrix), test_locked=True))
-    source = dict(schema="car_round11_training_result_v1", arm=extension.ARM,
-        run_dir=str(run), target_epoch=1000, reporting_epoch=1000, global_step=12000,
-        target_reached=True, disposition="target_reached", test_locked=True,
-        checkpoint=extension.reference(checkpoint), saved_config=extension.reference(saved),
-        prepared_config=extension.reference(prepared), matrix=extension.reference(matrix))
+    selected = write(campaign / "operations/selected_continuation.json", {
+        "selected_arm": extension.ARM, "run_dir": str(run), "matrix": extension.reference(matrix), "test_locked": True})
+    source = {"schema": "car_round11_training_result_v1", "arm": extension.ARM,
+        "run_dir": str(run), "target_epoch": 1000, "reporting_epoch": 1000, "global_step": 12000,
+        "target_reached": True, "disposition": "target_reached", "test_locked": True,
+        "checkpoint": extension.reference(checkpoint), "saved_config": extension.reference(saved),
+        "prepared_config": extension.reference(prepared), "matrix": extension.reference(matrix)}
     source_path = write(campaign / "operations/completed1000.json", source)
     code = campaign / "sources/code/Qualified_InitialComparison_v1"
     code.mkdir(parents=True)
     science = code / "scientific_trainer.py"
     science.write_text("# unchanged qualified scientific implementation\n")
-    capsule = write(code / "execution_receipt.json", dict(status="frozen", code_root=str(code),
-        files=[dict(path=science.name, sha256=extension.reference(science)["sha256"])]))
+    capsule = write(code / "execution_receipt.json", {"status": "frozen", "code_root": str(code),
+        "files": [{"path": science.name, "sha256": extension.reference(science)["sha256"]}]})
     operations = campaign / "operations/Extension1500_v1/frozen_operations"
     operations.mkdir(parents=True)
     for name in extension.FILES:
         (operations / name).write_text("# bounded operational adapter " + name + "\n")
-    evidence = write(campaign / "operations/authorization_evidence.json", dict(user_authorized=True))
-    authorization = write(campaign / "operations/Extension1500_v1/authorization.json", dict(
-        schema="car_round11_extension1500_authorization_v1", status="authorized",
-        selected_arm=extension.ARM, start_epoch=1000, review_epoch=1250, through_epoch=1500,
-        run_dir=str(run), training_result=extension.reference(source_path),
-        start_checkpoint=source["checkpoint"], saved_config=source["saved_config"],
-        original_matrix=extension.reference(matrix), extension_matrix=extension.reference(extended),
-        selected_continuation=extension.reference(selected), code_receipt=extension.reference(capsule),
-        operational_root=str(operations), operational_code={name: extension.reference(operations / name)
+    evidence = write(campaign / "operations/authorization_evidence.json", {"user_authorized": True})
+    authorization = write(campaign / "operations/Extension1500_v1/authorization.json", {
+        "schema": "car_round11_extension1500_authorization_v1", "status": "authorized",
+        "selected_arm": extension.ARM, "start_epoch": 1000, "review_epoch": 1250, "through_epoch": 1500,
+        "run_dir": str(run), "training_result": extension.reference(source_path),
+        "start_checkpoint": source["checkpoint"], "saved_config": source["saved_config"],
+        "original_matrix": extension.reference(matrix), "extension_matrix": extension.reference(extended),
+        "selected_continuation": extension.reference(selected), "code_receipt": extension.reference(capsule),
+        "operational_root": str(operations), "operational_code": {name: extension.reference(operations / name)
                                                          for name in extension.FILES},
-        reason="User-authorized unchanged last1000 continuation, bounded at1500.",
-        evidence=[extension.reference(evidence)], reservations_seconds=extension.RESERVATIONS,
-        test_locked=True))
-    return dict(campaign=campaign, run=run, source=source, source_path=source_path,
-        authorization=authorization, original=original,
-        contract=extension.validate_extension(campaign, authorization))
+        "reason": "User-authorized unchanged last1000 continuation, bounded at1500.",
+        "evidence": [extension.reference(evidence)], "reservations_seconds": extension.RESERVATIONS,
+        "test_locked": True})
+    return {"campaign": campaign, "run": run, "source": source, "source_path": source_path,
+        "authorization": authorization, "original": original,
+        "contract": extension.validate_extension(campaign, authorization)}
 
 
 def completed(fixture, epoch):
@@ -158,11 +158,11 @@ def test_explicit_partial_recovery_admits_exact_step_and_refuses_changed_current
         disposition="budget_paused", global_step=12007, reporting_epoch=12007 / 12,
         checkpoint=extension.reference(checkpoint), matrix=contract["extension_matrix"])
     state_path = write(authorized["campaign"] / "operations/Extension1500_v1/retained.json", retained)
-    decision = dict(schema="car_round11_extension1500_recovery_decision_v1",
-        authorization=contract["authorization"], previous_training_result=extension.reference(authorized["source_path"]),
-        retained_state=extension.reference(state_path), checkpoint=retained["checkpoint"],
-        run_dir=contract["run_dir"], target_epoch=1250, reason="Diagnosed interruption; exact retained state.",
-        evidence=[contract["authorization"]], test_locked=True)
+    decision = {"schema": "car_round11_extension1500_recovery_decision_v1",
+        "authorization": contract["authorization"], "previous_training_result": extension.reference(authorized["source_path"]),
+        "retained_state": extension.reference(state_path), "checkpoint": retained["checkpoint"],
+        "run_dir": contract["run_dir"], "target_epoch": 1250, "reason": "Diagnosed interruption; exact retained state.",
+        "evidence": [contract["authorization"]], "test_locked": True}
     path = write(authorized["authorization"].parent / "recovery.json", decision)
     assert extension.validate_recovery(contract, path, extension.reference(authorized["source_path"]), 1250) == 12007
     rolling.write_bytes(b"a later current state; do not rewind")
@@ -186,8 +186,8 @@ def test_validation_prepare_reuses_frozen_prepare_without_age_aliases(monkeypatc
     seen = []
     monkeypatch.setattr(frozen, "prepare", lambda value: seen.append(vars(value)))
     adapter.prepare(args)
-    assert seen == [dict(campaign=args.campaign, training_result=args.training_result,
-                         attempt=args.attempt, epoch=None, checkpoint=None)]
+    assert seen == [{"campaign": args.campaign, "training_result": args.training_result,
+                         "attempt": args.attempt, "epoch": None, "checkpoint": None}]
 
 
 def test_terminal_adapter_admits1500_and_refuses1250_before_bootstrap(monkeypatch, authorized):
@@ -218,12 +218,12 @@ def test_completed_recovery_is_reused_once_by_replay_and_remaining_reservations(
                      completed(authorized, 1250))
     assert sequence.completed_training(output, prefix, 1250) == recovery
     generation = authorized["campaign"] / "assessment" / f"{prefix}_VALIDATION100/generation_result.json"
-    write(generation, dict(status="completed"))
+    write(generation, {"status": "completed"})
     assert sequence.remaining_reservation(output, authorized["campaign"], name) == (
         extension.RESERVATIONS["learning_each"] + extension.RESERVATIONS["validation_each"]
         + extension.RESERVATIONS["terminal_train"])
-    marker = write(output / "epoch_1250_validation_completed.json", dict(
-        status="completed", epoch=1250, training_result=extension.reference(recovery)))
+    marker = write(output / "epoch_1250_validation_completed.json", {
+        "status": "completed", "epoch": 1250, "training_result": extension.reference(recovery)})
     duplicate = write(output / f"{prefix}_Recovery_other_diagnosis_training.json",
                       completed(authorized, 1250))
     assert sequence.completed_training(output, prefix, 1250) == recovery
@@ -249,15 +249,15 @@ def test_cached_task_adapter_reuses_same_native_bank_and_rejects_mismatched_resu
     attempt.mkdir(parents=True)
     endpoint = completed(authorized, 1250)
     result_path = write(attempt / "training.json", endpoint)
-    native = write(attempt / "native_receipt.json", dict(status="completed"))
-    plan = dict(campaign_round=11, arm=extension.ARM, epoch=1250,
-                checkpoint=endpoint["checkpoint"], round11_training_result=extension.reference(result_path))
+    native = write(attempt / "native_receipt.json", {"status": "completed"})
+    plan = {"campaign_round": 11, "arm": extension.ARM, "epoch": 1250,
+                "checkpoint": endpoint["checkpoint"], "round11_training_result": extension.reference(result_path)}
     write(attempt / "plan.json", plan)
     source = {"path": "immutable_source", "sha256": "source_hash"}
     monkeypatch.setattr(frozen.engine, "context", lambda *_: (plan, {"source_native_receipt": source}, {}, {}))
-    write(attempt / "generation_result.json", dict(status="completed", banks={"native": extension.reference(native)}))
-    tasks = dict(status="completed", plan=extension.reference(attempt / "plan.json"),
-                 native_bank=extension.reference(native), tasks={"event": {"mean": .1}})
+    write(attempt / "generation_result.json", {"status": "completed", "banks": {"native": extension.reference(native)}})
+    tasks = {"status": "completed", "plan": extension.reference(attempt / "plan.json"),
+                 "native_bank": extension.reference(native), "tasks": {"event": {"mean": .1}}}
     write(attempt / "task_result.json", tasks)
     args = Namespace(campaign=authorized["campaign"], authorization=authorized["authorization"],
                      attempt=attempt, threads=2, allow_enclosed_cpu=False)

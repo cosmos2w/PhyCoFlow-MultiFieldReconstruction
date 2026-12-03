@@ -4,9 +4,9 @@ import argparse
 import importlib.util
 import json
 import os
-from pathlib import Path
 import time
 import uuid
+from pathlib import Path
 
 START_WALL, START_CPU = time.perf_counter(), time.process_time()
 os.environ['CUDA_VISIBLE_DEVICES'] = ''
@@ -17,9 +17,9 @@ os.environ['OPENBLAS_NUM_THREADS'] = '2'
 import numpy as np
 
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json
-from scripts.analysis import car_round10_learning_readout as round10
 from scripts.analysis import car_round8_learning_summary as round8
 from scripts.analysis import car_round9_learning_readout as engine
+from scripts.analysis import car_round10_learning_readout as round10
 from scripts.analysis.car_round8_cached_summary import checked_ref, paired_interval, ref
 from scripts.analysis.car_round10_history_prefix import build_readout_with_prefixes
 

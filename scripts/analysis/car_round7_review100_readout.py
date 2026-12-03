@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Assemble completed matched-100 evidence without inference or selecting an arm."""
 from __future__ import annotations
+
 import argparse
 import copy
 import hashlib
 import json
 import math
 import shutil
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/'src'), str(ROOT)]
 import numpy as np
 import yaml
+
 from scripts.analysis.car_round7_paired_summary import paired_summary, summarize_scale
 from scripts.analysis.report_car_round7 import check_snapshot
 

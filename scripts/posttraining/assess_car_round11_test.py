@@ -8,21 +8,20 @@ and never trains, fits an observer, or selects a checkpoint using TEST.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
-from dataclasses import replace
 import hashlib
 import importlib.util
 import json
 import os
-from pathlib import Path
-import sys
 import time
 import uuid
+from copy import deepcopy
+from dataclasses import replace
+from pathlib import Path
 
 ARM = "Progressive100_MemberMSE03_BaseShape"
-SCOPE = dict(split="test", count=100, selection="first_in_dataset_order", members=4,
-             sensor_count=256, supports=["native", "selected"],
-             use_for_checkpoint_selection=False, learning_authorized=False)
+SCOPE = {"split": "test", "count": 100, "selection": "first_in_dataset_order", "members": 4,
+             "sensor_count": 256, "supports": ["native", "selected"],
+             "use_for_checkpoint_selection": False, "learning_authorized": False}
 
 
 def digest(path):
@@ -35,7 +34,7 @@ def digest(path):
 
 def ref(path):
     path = Path(path).resolve(strict=True)
-    return dict(path=str(path), sha256=digest(path))
+    return {"path": str(path), "sha256": digest(path)}
 
 
 def checked(value):
@@ -96,8 +95,8 @@ def admit(campaign, authorization):
     from scripts.posttraining import assess_car_round7 as engine
     if Path(engine.__file__).resolve() != Path(contract["code_root"]) / "scripts/posttraining/assess_car_round7.py":
         raise ValueError("numerical assessment engine did not load from the qualified capsule")
-    return dict(value=value, authorization=amendment, campaign=campaign, contract=contract,
-                training=training, checkpoint=checkpoint, template=template, engine=engine)
+    return {"value": value, "authorization": amendment, "campaign": campaign, "contract": contract,
+                "training": training, "checkpoint": checkpoint, "template": template, "engine": engine}
 
 
 def panel_contract(panel):
@@ -131,6 +130,7 @@ def context(args):
 def prepare(args):
     admitted = admit(args.campaign, args.authorization)
     import yaml
+
     from phycoflow_reconstruction.data.factory import open_field_dataset
     from phycoflow_reconstruction.data.manifest import dataset_fingerprint
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
@@ -156,22 +156,22 @@ def prepare(args):
             sample_ids=[f"{test.trajectory_ids[test._items[i][0]]}:{test._items[i][1]}" for i in range(100)],
             authorization=admitted["authorization"], test_locked=False,
             normalization_scope="Unchanged TRAIN-fitted normalization; no TEST fitting.",
-            preparation_timer=dict(start_unix=began,end_unix=time.time(),cpu_seconds=time.process_time()-cpu))
+            preparation_timer={"start_unix": began,"end_unix": time.time(),"cpu_seconds": time.process_time()-cpu})
         panel_contract(panel)
         attempt = args.attempt.resolve()
         if attempt != admitted["campaign"] / "assessment/Last1500_TEST100_v1":
             raise ValueError("use the one declared last1500 TEST assessment attempt")
         attempt.mkdir(parents=True, exist_ok=False)
         write(attempt / "panel.json", panel)
-        write(attempt / "plan.json", dict(schema="car_round11_fixed_test_plan_v1",
-            campaign_root=str(admitted["campaign"]), authorization=admitted["authorization"],
-            template_spec=admitted["value"]["template_spec"], panel=ref(attempt / "panel.json"),
-            fixed_checkpoint=admitted["value"]["checkpoint"], training_result=admitted["value"]["training_result"],
-            arm=ARM, epoch=1500, members=4, split="test", supports=["native", "selected"],
-            checkpoint_selection=False, learning_authorized=False, test_locked=False))
-        write(attempt / "prepare_receipt.json", dict(status="completed", cpu_inside_gpu_lease=False,
-            authorization=admitted["authorization"], test_locked=False, gpu_work=False,
-            wall_seconds=time.time()-began, cpu_seconds=time.process_time()-cpu))
+        write(attempt / "plan.json", {"schema": "car_round11_fixed_test_plan_v1",
+            "campaign_root": str(admitted["campaign"]), "authorization": admitted["authorization"],
+            "template_spec": admitted["value"]["template_spec"], "panel": ref(attempt / "panel.json"),
+            "fixed_checkpoint": admitted["value"]["checkpoint"], "training_result": admitted["value"]["training_result"],
+            "arm": ARM, "epoch": 1500, "members": 4, "split": "test", "supports": ["native", "selected"],
+            "checkpoint_selection": False, "learning_authorized": False, "test_locked": False})
+        write(attempt / "prepare_receipt.json", {"status": "completed", "cpu_inside_gpu_lease": False,
+            "authorization": admitted["authorization"], "test_locked": False, "gpu_work": False,
+            "wall_seconds": time.time()-began, "cpu_seconds": time.process_time()-cpu})
     finally:
         if test is not None: test.close()
         train.close()
@@ -192,11 +192,18 @@ def generate(args):
     if not token: raise ValueError("one guarded inclusive Round11 GPU lease required")
     import torch
     import yaml
+
     from phycoflow_reconstruction.data.factory import open_field_dataset
-    from phycoflow_reconstruction.data.sensor_protocols import SensorProtocol, build_observation_batch
+    from phycoflow_reconstruction.data.sensor_protocols import (
+        SensorProtocol,
+        build_observation_batch,
+    )
     from phycoflow_reconstruction.training.model_lifecycle import load_training_aux_state
     from phycoflow_reconstruction.training.rollout import differentiable_reconstruction
-    from phycoflow_reconstruction.training.run_store import load_model_state_strict, load_project_checkpoint
+    from phycoflow_reconstruction.training.run_store import (
+        load_model_state_strict,
+        load_project_checkpoint,
+    )
     from phycoflow_reconstruction.training.scalable_fitting import _digest
     from phycoflow_reconstruction.training.source import load_source_model
     from scripts.posttraining.assess_car_round2_checkpoints import matched_rows, member_seed
@@ -209,9 +216,9 @@ def generate(args):
     device = torch.device(args.device)
     if device.type != "cuda": raise ValueError("an explicitly isolated CUDA device is required")
     began, cpu = time.time(), time.process_time()
-    receipt = dict(schema="car_round11_test_generation_v1", status="failed", role=role,
-        authorization=admitted["authorization"], plan=ref(args.attempt / "plan.json"),
-        lease_token=token, banks={}, test_locked=False, split="test", start_unix=began)
+    receipt = {"schema": "car_round11_test_generation_v1", "status": "failed", "role": role,
+        "authorization": admitted["authorization"], "plan": ref(args.attempt / "plan.json"),
+        "lease_token": token, "banks": {}, "test_locked": False, "split": "test", "start_unix": began}
     train = dataset = None
     try:
         model, train, _ = load_source_model(cfg, device)
@@ -257,12 +264,12 @@ def generate(args):
                         generator=torch.Generator(device=device).manual_seed(seed),
                         observation_config=cfg["observation_consistency"]).detach().cpu() for seed in seeds]
                     indices = torch.as_tensor(query if query is not None else list(range(40300)), dtype=torch.long)
-                    row = dict(sample_id=sid, sample_index=index, member_seeds=seeds, members_model=torch.stack(members),
-                        truth_model=batch.target_fields.detach().cpu(), coordinates_model=batch.query_coords.detach().cpu(),
-                        coordinates_raw=sample.coordinates_raw[indices].cpu(), native_masses=dataset.physical_weights[indices].cpu(),
-                        obs_indices=batch.obs_indices.detach().cpu(), obs_values=batch.obs_values.detach().cpu(),
-                        obs_fields=batch.obs_field_ids.detach().cpu(), normalizer_offset=dataset.normalizer.offset.cpu(),
-                        normalizer_scale=dataset.normalizer.scale.cpu())
+                    row = {"sample_id": sid, "sample_index": index, "member_seeds": seeds, "members_model": torch.stack(members),
+                        "truth_model": batch.target_fields.detach().cpu(), "coordinates_model": batch.query_coords.detach().cpu(),
+                        "coordinates_raw": sample.coordinates_raw[indices].cpu(), "native_masses": dataset.physical_weights[indices].cpu(),
+                        "obs_indices": batch.obs_indices.detach().cpu(), "obs_values": batch.obs_values.detach().cpu(),
+                        "obs_fields": batch.obs_field_ids.detach().cpu(), "normalizer_offset": dataset.normalizer.offset.cpu(),
+                        "normalizer_scale": dataset.normalizer.scale.cpu()}
                     if base is not None:
                         if support == "native": matched_rows(base, row)
                         else: engine.verify_selected_reference(base, row, indices)
@@ -271,17 +278,17 @@ def generate(args):
                         matched_rows(engine.read_row(p, load(p), ordinal), row)
                     path = output / f"{ordinal:04d}.pt"; torch.save(row, path); files.append(digest(path))
             source_ref = ref(native_path) if native_path.exists() else None
-            bank = dict(schema="car_round11_test_prediction_bank_v1", status="completed", split="test", support=support,
-                authorization=admitted["authorization"], sample_ids=panel["sample_ids"], sample_indices=panel["sample_indices"],
-                panel_sha256=plan["panel"]["sha256"], members=4, native_points=40300, population=1000,
-                source_sha256=admitted["template"]["source_checkpoint"]["sha256"],
-                source_parameter_buffer_sha256=source_meta["source_parameter_buffer_sha256"],
-                source_weight_view=source_meta.get("source_weight_view"), field_order=source_meta["field_order"],
-                normalizer_sha256=dataset.normalizer.digest(), files_sha256=files,
-                source_bank_sha256=source_ref["sha256"] if source_ref else None,
-                run_config_sha256=admitted["template"]["run_config"]["sha256"],
-                checkpoint_sha256=plan["fixed_checkpoint"]["sha256"] if role=="last1500" else admitted["template"]["source_checkpoint"]["sha256"],
-                test_locked=False, lease_token=token, device=str(device), device_name=torch.cuda.get_device_name(device))
+            bank = {"schema": "car_round11_test_prediction_bank_v1", "status": "completed", "split": "test", "support": support,
+                "authorization": admitted["authorization"], "sample_ids": panel["sample_ids"], "sample_indices": panel["sample_indices"],
+                "panel_sha256": plan["panel"]["sha256"], "members": 4, "native_points": 40300, "population": 1000,
+                "source_sha256": admitted["template"]["source_checkpoint"]["sha256"],
+                "source_parameter_buffer_sha256": source_meta["source_parameter_buffer_sha256"],
+                "source_weight_view": source_meta.get("source_weight_view"), "field_order": source_meta["field_order"],
+                "normalizer_sha256": dataset.normalizer.digest(), "files_sha256": files,
+                "source_bank_sha256": source_ref["sha256"] if source_ref else None,
+                "run_config_sha256": admitted["template"]["run_config"]["sha256"],
+                "checkpoint_sha256": plan["fixed_checkpoint"]["sha256"] if role=="last1500" else admitted["template"]["source_checkpoint"]["sha256"],
+                "test_locked": False, "lease_token": token, "device": str(device), "device_name": torch.cuda.get_device_name(device)}
             write(output / "receipt.json", bank)
             receipt["banks"][support] = ref(output / "receipt.json")
         if role == "SOURCE":
@@ -315,10 +322,10 @@ def field_metrics(assessment,paired,blocks):
     """Pooled physical RMSE uses the square root after pooling member MSE."""
     import numpy as np
     spec=assessment
-    source=dict(field_order=assessment["field_order"])
+    source={"field_order": assessment["field_order"]}
     field=[]
     for i,name in enumerate(source["field_order"]):
-        row=dict(field=name,unit=spec["field_units"][i])
+        row={"field": name,"unit": spec["field_units"][i]}
         arrays={side:{key:np.asarray([x[key][i] for x in assessment["per_condition_fields"][side]],dtype=np.float64) for key in ("member_mse","ensemble_mean_mse","unbiased_member_variance")} for side in ("SOURCE","candidate")}
         if any(not np.isfinite(a).all() or (a<0).any() for values in arrays.values() for a in values.values()):
             raise ValueError("finite nonnegative native field moments required")
@@ -346,11 +353,12 @@ def score(args):
     admitted,plan,panel=context(args)
     import numpy as np
     import torch
-    from scripts.analysis.car_round8_support_readout import build_state_scale, state_triplet
+
     from scripts.analysis import car_round10_transfer_position as position
-    from scripts.analysis.car_round8_learning_summary import family_arrays, component_arrays
-    from scripts.analysis.car_round9_learning_readout import _triplet_summary
     from scripts.analysis.car_round8_cached_summary import paired_interval
+    from scripts.analysis.car_round8_learning_summary import component_arrays, family_arrays
+    from scripts.analysis.car_round8_support_readout import build_state_scale, state_triplet
+    from scripts.analysis.car_round9_learning_readout import _triplet_summary
     engine=admitted["engine"];torch.set_num_threads(2)
     result_path=args.attempt/"readout.json"
     if result_path.exists(): raise FileExistsError("reuse the immutable completed TEST readout")
@@ -364,9 +372,9 @@ def score(args):
     cpu_root.mkdir(exist_ok=True)
     before={path.resolve() for path in cpu_root.rglob("receipt.json")}
     began,cpu=time.time(),time.process_time()
-    timer=dict(schema="car_round11_test_cpu_scoring_v1",status="failed",start_unix=began,
-        authorization=admitted["authorization"],cpu_inside_gpu_lease=False,test_locked=False,covers=[],
-        recovery_reason=args.recovery_reason,cpu_attempt=str(cpu_root))
+    timer={"schema": "car_round11_test_cpu_scoring_v1","status": "failed","start_unix": began,
+        "authorization": admitted["authorization"],"cpu_inside_gpu_lease": False,"test_locked": False,"covers": [],
+        "recovery_reason": args.recovery_reason,"cpu_attempt": str(cpu_root)}
     try:
         generated={role:load(args.attempt/f"{role}_generation.json") for role in ("SOURCE","last1500")}
         if any(v.get("status")!="completed" or v.get("authorization")!=admitted["authorization"] for v in generated.values()):
@@ -393,7 +401,7 @@ def score(args):
         fit_ref=admitted["value"]["position_fit"];fit=load(checked(fit_ref))
         train_spec=dict(spec,panel=fit["inputs"]["panel"],source_native_receipt=fit["inputs"]["source_native_receipt"])
         train_panel=load(checked(train_spec["panel"]));train_source=load(checked(train_spec["source_native_receipt"]))
-        fit_plan=dict(position_fit=fit_ref,source_selected=fit["inputs"]["source_selected_receipt"])
+        fit_plan={"position_fit": fit_ref,"source_selected": fit["inputs"]["source_selected_receipt"]}
         _,shape,raster,batches,queries,weights=position.load_frozen_observer(fit_plan,train_spec,train_panel,train_source)
         companions=cpu_root/"state_position.json"
         if not companions.exists():
@@ -421,31 +429,31 @@ def score(args):
                             nv=position.feature_triplet(shape,dense,None,queries,weights,target_features=native_target)
                             ph=position.historical_ph(assessment["per_condition_scores"][side][i])
                             models[side]=dict(state=state,state_groups=groups,**position.pack_components(ph,sv,nv,shape.position.unit))
-                        records.append(dict(sample_id=sid,models=models))
-                write(companions,dict(status="completed",split="test",members=4,sample_ids=panel["sample_ids"],records=records,
-                    position_fit=fit_ref,location_unit=shape.position.unit,query_batches=[str(x) for x in batches],
-                    authorization=admitted["authorization"],test_locked=False))
+                        records.append({"sample_id": sid,"models": models})
+                write(companions,{"status": "completed","split": "test","members": 4,"sample_ids": panel["sample_ids"],"records": records,
+                    "position_fit": fit_ref,"location_unit": shape.position.unit,"query_batches": [str(x) for x in batches],
+                    "authorization": admitted["authorization"],"test_locked": False})
             finally:
                 if dataset is not None:dataset.close()
         companion=load(companions)
         task_dir=cpu_root/"tasks"
         if not (task_dir/"tasks.json").exists():
             release=args.attempt/"task_release.json"
-            if not release.exists():write(release,dict(schema="car_round7_task_release_v1",status="sealed",split="test",
-                child_checkpoint_sha256=plan["fixed_checkpoint"]["sha256"],child_native_receipt_sha256=generated["last1500"]["banks"]["native"]["sha256"],
-                reason="Explicit fixed-terminal TEST100 authorization; no checkpoint selection.",authorization=admitted["authorization"],test_locked=False))
+            if not release.exists():write(release,{"schema": "car_round7_task_release_v1","status": "sealed","split": "test",
+                "child_checkpoint_sha256": plan["fixed_checkpoint"]["sha256"],"child_native_receipt_sha256": generated["last1500"]["banks"]["native"]["sha256"],
+                "reason": "Explicit fixed-terminal TEST100 authorization; no checkpoint selection.","authorization": admitted["authorization"],"test_locked": False})
             engine.tasks(argparse.Namespace(spec=args.attempt/"candidate_spec.json",child_native=checked(generated["last1500"]["banks"]["native"]),
                 decision=release,threads=2,output=task_dir),spec,panel,source)
             truthful_outputs(task_dir,admitted["authorization"])
         truthful_outputs(cpu_root,admitted["authorization"])
         tasks=load(task_dir/"tasks.json")
-        endpoint=dict(assessment=assessment,decomposition=decomposition,relation=companion,position=companion)
+        endpoint={"assessment": assessment,"decomposition": decomposition,"relation": companion,"position": companion}
         families,factors=family_arrays(endpoint);components=component_arrays(endpoint)
         rng=np.random.default_rng(6042026);paired=rng.integers(0,100,size=(2000,100))
         draw=np.random.default_rng(6042026).integers(0,10,size=(2000,10))
         blocks=np.arange(100).reshape(10,10)[draw].reshape(2000,100)
         def metrics(indices):
-            summary=dict(families={name:_triplet_summary(a,families["candidate"][name],indices) for name,a in families["SOURCE"].items()},components={})
+            summary={"families": {name:_triplet_summary(a,families["candidate"][name],indices) for name,a in families["SOURCE"].items()},"components": {}}
             for group,items in components["SOURCE"].items():
                 summary["components"][group]={name:_triplet_summary(a,components["candidate"][group][name],indices) for name,a in items.items()}
             summary["components"]["State groups"]={name:_triplet_summary(np.asarray([row["models"]["SOURCE"]["state_groups"][name] for row in companion["records"]]),np.asarray([row["models"]["candidate"]["state_groups"][name] for row in companion["records"]]),indices) for name in ("marginal","mixed")}
@@ -456,15 +464,15 @@ def score(args):
         task_summary={}
         for name in ("event","regional"):
             a=np.asarray([x[name+"_score"] for x in tasks["rows"]["SOURCE"]]);b=np.asarray([x[name+"_score"] for x in tasks["rows"]["candidate"]]);unit=spec["task_normalizers"][name]
-            task_summary[name]=dict(source_mean_raw=float(a.mean()),candidate_mean_raw=float(b.mean()),normalizer=unit,
-                candidate_minus_source_normalized=dict(paired_conditions=paired_interval((b-a)/unit,paired),ten_block=paired_interval((b-a)/unit,blocks)))
-        write(result_path,dict(schema="car_round11_fixed_test_readout_v1",status="completed",authorization=admitted["authorization"],test_locked=False,
-            checkpoint_selection=False,learning_authorized=False,fixed_endpoint=dict(arm=ARM,epoch=1500,checkpoint=plan["fixed_checkpoint"]),
-            split="test",members=4,panel=plan["panel"],sample_ids=panel["sample_ids"],field_order=source["field_order"],field_units=spec["field_units"],physical_mask=spec["physical_mask"],
-            banks={"SOURCE":generated["SOURCE"]["banks"],"candidate":generated["last1500"]["banks"]},metrics=summary,block_sensitivity=temporal,tasks=task_summary,
-            all_field_member_rmse_guard_pass=all(row["member_rmse_point_pass"] for row in field),member_rmse_point_limit=1.05,equivalent_member_mse_limit=1.05**2,
-            scale_aggregation_factors=factors,inputs=dict(spec=ref(args.attempt/"candidate_spec.json"),assessment=ref(scored/"assessment.json"),decomposition=ref(scored/"decomposition.json"),companions=ref(companions),tasks=ref(task_dir/"tasks.json"),position_fit=fit_ref),
-            interpretation="One fixed-terminal TEST100 comparison; coherence primary, pooled-member RMSE guard only. TRAIN-fitted definitions reused; no fitting, checkpoint selection or additional inference in CPU scoring."))
+            task_summary[name]={"source_mean_raw": float(a.mean()),"candidate_mean_raw": float(b.mean()),"normalizer": unit,
+                "candidate_minus_source_normalized": {"paired_conditions": paired_interval((b-a)/unit,paired),"ten_block": paired_interval((b-a)/unit,blocks)}}
+        write(result_path,{"schema": "car_round11_fixed_test_readout_v1","status": "completed","authorization": admitted["authorization"],"test_locked": False,
+            "checkpoint_selection": False,"learning_authorized": False,"fixed_endpoint": {"arm": ARM,"epoch": 1500,"checkpoint": plan["fixed_checkpoint"]},
+            "split": "test","members": 4,"panel": plan["panel"],"sample_ids": panel["sample_ids"],"field_order": source["field_order"],"field_units": spec["field_units"],"physical_mask": spec["physical_mask"],
+            "banks": {"SOURCE":generated["SOURCE"]["banks"],"candidate":generated["last1500"]["banks"]},"metrics": summary,"block_sensitivity": temporal,"tasks": task_summary,
+            "all_field_member_rmse_guard_pass": all(row["member_rmse_point_pass"] for row in field),"member_rmse_point_limit": 1.05,"equivalent_member_mse_limit": 1.05**2,
+            "scale_aggregation_factors": factors,"inputs": {"spec": ref(args.attempt/"candidate_spec.json"),"assessment": ref(scored/"assessment.json"),"decomposition": ref(scored/"decomposition.json"),"companions": ref(companions),"tasks": ref(task_dir/"tasks.json"),"position_fit": fit_ref},
+            "interpretation": "One fixed-terminal TEST100 comparison; coherence primary, pooled-member RMSE guard only. TRAIN-fitted definitions reused; no fitting, checkpoint selection or additional inference in CPU scoring."})
         timer.update(status="completed",readout=ref(result_path))
     except BaseException as error:
         timer.update(error_type=type(error).__name__,error=str(error));raise

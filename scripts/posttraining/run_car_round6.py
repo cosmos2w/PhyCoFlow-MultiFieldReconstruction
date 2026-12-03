@@ -11,7 +11,6 @@ import copy
 import json
 import math
 import os
-from pathlib import Path
 import platform
 import resource
 import signal
@@ -19,12 +18,18 @@ import subprocess
 import sys
 import time
 import uuid
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
 from phycoflow_reconstruction.evaluation.adaptive_campaign import (
-    atomic_json, digest, freeze_execution_code, immutable_json, locked_ledger, spent,
+    atomic_json,
+    digest,
+    freeze_execution_code,
+    immutable_json,
+    locked_ledger,
+    spent,
 )
 
 CAP_SECONDS = 30 * 3600
@@ -156,6 +161,7 @@ def lease(args, campaign):
 
 def prepare(args, campaign):
     import yaml
+
     from scripts.posttraining.prepare_car_round4 import resolve_config
     audit = json.loads(args.audit.read_text())
     gamma, admission_basis = controller_admission(audit)
@@ -292,7 +298,7 @@ def validate_pilot_epoch_timing(rows):
     walls = []
     for epoch, row in enumerate(rows, 1):
         if not isinstance(row, dict):
-            raise ValueError(f"invalid pilot timing row at epoch {epoch}")
+            raise ValueError(f"invalid pilot timing row at epoch {epoch}")  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
         for key, expected in (("epoch", epoch), ("step", 12 * epoch),
                               ("attempted_updates", 12), ("accepted_updates", 12)):
             value = row.get(key)
@@ -348,6 +354,7 @@ def forecast(args, campaign):
 
 def train(args, campaign):
     import yaml
+
     from phycoflow_reconstruction.training.post_training import run_post_training
     if not os.environ.get("CAR_ROUND6_LEASE_TOKEN"):
         raise ValueError("training must run under the Round 6 enclosing GPU lease")

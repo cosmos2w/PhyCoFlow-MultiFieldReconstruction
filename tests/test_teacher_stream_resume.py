@@ -1,10 +1,10 @@
 """Fresh-process checkpoint/reload contract for endpoint visits and accumulation."""
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import textwrap
+from pathlib import Path
 
 
 def test_teacher_stream_fresh_process_resume_matches_uninterrupted(tmp_path):
@@ -100,6 +100,7 @@ def test_teacher_stream_fresh_process_resume_matches_uninterrupted(tmp_path):
 
 def test_teacher_curves_save_pdf_and_decodable_png(tmp_path):
     import importlib.util
+
     from PIL import Image
     root = Path(__file__).resolve().parents[1]
     spec = importlib.util.spec_from_file_location('teacher_plot_driver', root/'scripts/posttraining/run_car_round4_teacher.py')
@@ -121,10 +122,11 @@ def test_teacher_curves_save_pdf_and_decodable_png(tmp_path):
 
 def test_resume_diagnostics_and_rejection_do_not_write(tmp_path):
     import copy
+    import hashlib
     import importlib.util
+
     import pytest
     import torch
-    import hashlib
     root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(root / 'scripts/posttraining'))
     spec = importlib.util.spec_from_file_location('teacher_resume_driver', root/'scripts/posttraining/run_car_round4_teacher.py')
@@ -176,6 +178,7 @@ def test_resume_diagnostics_and_rejection_do_not_write(tmp_path):
 
 def test_resource_admission_checks_reserve_and_bound_receipts(tmp_path, monkeypatch):
     import importlib.util
+
     import pytest
     root=Path(__file__).resolve().parents[1]
     sys.path.insert(0,str(root/'scripts/posttraining'))
@@ -218,6 +221,7 @@ def test_resource_admission_checks_reserve_and_bound_receipts(tmp_path, monkeypa
 def test_driver_amendment_allows_only_operational_edits(tmp_path):
     import hashlib
     import importlib.util
+
     import pytest
     root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'scripts/posttraining'))
     spec=importlib.util.spec_from_file_location('teacher_capsule_test',root/'scripts/posttraining/run_car_round4_teacher.py')

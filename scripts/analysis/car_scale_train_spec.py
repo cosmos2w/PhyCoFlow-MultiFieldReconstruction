@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Bind completed matched TRAIN800 banks to the existing Scale decomposition spec."""
-import argparse,hashlib,json
+import argparse
+import hashlib
+import json
 from pathlib import Path
+
 
 def sha(path):
  h=hashlib.sha256()

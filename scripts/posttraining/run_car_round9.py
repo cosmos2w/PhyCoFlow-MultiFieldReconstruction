@@ -7,20 +7,20 @@ SOURCE. No command in this driver admits a trajectory beyond 500 epochs.
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
-from copy import deepcopy
 import fcntl
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import shutil
 import signal
 import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
+from copy import deepcopy
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()
@@ -133,6 +133,7 @@ def reusable_historical_probe(baseline, arm, run, checkpoint):
         return False
     try:
         import yaml
+
         from phycoflow_reconstruction.training.coherence_sampling import _conditional_draw_seed
         from phycoflow_reconstruction.training.source import source_checkpoint_path
 
@@ -206,6 +207,7 @@ def preserve_checkpoint(source, destination):
 
 def prepare(args):
     import yaml
+
     from phycoflow_reconstruction.config.validate import validate_config
 
     campaign = args.campaign.resolve(strict=True)
@@ -239,19 +241,19 @@ def prepare(args):
             path = campaign / f"configs/{name}.yaml"
             with path.open("x") as stream:
                 yaml.safe_dump(cfg, stream, sort_keys=False)
-            arms[name] = dict(config=ref(path), shape=shape,
-                control_schedule="fixed_10_percent" if prefix == "StaticBudget" else "lr_warmup_smoothstep",
-                initial_age=100 if prefix == "StaticBudget" else 0, final_age=500,
-                additional_epochs=400 if prefix == "StaticBudget" else 500,
-                parent_result=ref(result_path) if prefix == "StaticBudget" else None,
-                historical_run=result["run_dir"] if prefix == "StaticBudget" else None,
-                source_run=base["source_run"], source_checkpoint=base["source_checkpoint"])
-    matrix = dict(schema="car_round9_run_matrix_v1", arms=arms, steps_per_epoch=12,
-        main_additional_epochs=1800, second_seed_additional_epochs=600,
-        qualification_epoch_ceiling=30, restart_reserve_epochs=200,
-        additional_epoch_ceiling=2630, gpu_ceiling_seconds=72*3600,
-        checkpoint_ages=[100, 200, 300, 400, 500], validation_count=100, validation_members=4,
-        train_probe_count=64, test_locked=True, no_5000_epoch_launch=True)
+            arms[name] = {"config": ref(path), "shape": shape,
+                "control_schedule": "fixed_10_percent" if prefix == "StaticBudget" else "lr_warmup_smoothstep",
+                "initial_age": 100 if prefix == "StaticBudget" else 0, "final_age": 500,
+                "additional_epochs": 400 if prefix == "StaticBudget" else 500,
+                "parent_result": ref(result_path) if prefix == "StaticBudget" else None,
+                "historical_run": result["run_dir"] if prefix == "StaticBudget" else None,
+                "source_run": base["source_run"], "source_checkpoint": base["source_checkpoint"]}
+    matrix = {"schema": "car_round9_run_matrix_v1", "arms": arms, "steps_per_epoch": 12,
+        "main_additional_epochs": 1800, "second_seed_additional_epochs": 600,
+        "qualification_epoch_ceiling": 30, "restart_reserve_epochs": 200,
+        "additional_epoch_ceiling": 2630, "gpu_ceiling_seconds": 72*3600,
+        "checkpoint_ages": [100, 200, 300, 400, 500], "validation_count": 100, "validation_members": 4,
+        "train_probe_count": 64, "test_locked": True, "no_5000_epoch_launch": True}
     matrix["second_seed_selection_rule"] = ("At matched age300, prefer the fixed Shape package showing the clearest "
         "reduction of early per-field integrated drift with retained useful PH/relationship benefit. "
         "Report conflicting axes. If neither package shows a useful scheduled benefit, replicate the BaseShape "
@@ -259,13 +261,14 @@ def prepare(args):
     atomic_json(manifest_path, matrix)
     for index in (0, 1):
         atomic_json(campaign / f"operations/runtime_gpu{index}.json",
-            dict(schema="car_round9_execution_runtime_v1", cuda_visible_devices=str(index),
-                 purpose="runtime device selection only; not a scientific restriction"))
+            {"schema": "car_round9_execution_runtime_v1", "cuda_visible_devices": str(index),
+                 "purpose": "runtime device selection only; not a scientific restriction"})
     print(manifest_path, flush=True)
 
 
 def prepare_second_seed(args):
     import yaml
+
     from phycoflow_reconstruction.config.validate import validate_config
 
     campaign = args.campaign.resolve(strict=True)
@@ -343,10 +346,10 @@ def _fork_control(args, campaign):
                     round9_continuation=True)
     atomic_json(manifest_path, manifest)
     atomic_json(campaign / f"sources/{args.arm}_historical_prefix.json",
-        dict(schema="car_round9_control_prefix_v1", source_run=str(source), continuation_run=str(target),
-             parent_result=arm["parent_result"], checkpoint=original["checkpoint"],
-             continuation_checkpoint=ref(prefix_checkpoint),
-             copied_prefix_epochs=100, saved_config_unchanged=True, original_untouched=True))
+        {"schema": "car_round9_control_prefix_v1", "source_run": str(source), "continuation_run": str(target),
+             "parent_result": arm["parent_result"], "checkpoint": original["checkpoint"],
+             "continuation_checkpoint": ref(prefix_checkpoint),
+             "copied_prefix_epochs": 100, "saved_config_unchanged": True, "original_untouched": True})
     print(target, flush=True)
 
 
@@ -359,6 +362,7 @@ def train(args):
 def _train(args, campaign):
     import torch
     import yaml
+
     from phycoflow_reconstruction.training.post_training import run_post_training
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
 
@@ -427,16 +431,16 @@ def _train(args, campaign):
         lease_tag = hashlib.sha256(token.encode()).hexdigest()[:16]
         snapshot = run / f"checkpoints/round9_paused_{lease_tag}_step_{final_step:08d}_rolling.pt"
     checkpoint = preserve_checkpoint(rolling, snapshot)
-    atomic_json(args.result, dict(schema="car_round9_training_result_v1", arm=args.arm,
-        run_dir=str(run), target_epoch=args.stop_epoch, start_step=start_step, global_step=final_step,
-        reporting_epoch=final_step / steps, new_epoch_exposures=(final_step-start_step)/steps,
-        target_reached=reached, disposition="target_reached" if reached else "budget_paused",
-        checkpoint=ref(checkpoint), saved_config=ref(run / "resolved_config.yaml"),
-        prepared_config=declaration["config"], matrix=ref(matrix_path), lease_token=token,
-        start_unix=started, end_unix=time.time(), test_locked=True,
-        execution_environment=execution_environment(torch, args.device),
-        memory=dict(peak_allocated_bytes=torch.cuda.max_memory_allocated(),
-                    peak_reserved_bytes=torch.cuda.max_memory_reserved()) if torch.cuda.is_available() else {}))
+    atomic_json(args.result, {"schema": "car_round9_training_result_v1", "arm": args.arm,
+        "run_dir": str(run), "target_epoch": args.stop_epoch, "start_step": start_step, "global_step": final_step,
+        "reporting_epoch": final_step / steps, "new_epoch_exposures": (final_step-start_step)/steps,
+        "target_reached": reached, "disposition": "target_reached" if reached else "budget_paused",
+        "checkpoint": ref(checkpoint), "saved_config": ref(run / "resolved_config.yaml"),
+        "prepared_config": declaration["config"], "matrix": ref(matrix_path), "lease_token": token,
+        "start_unix": started, "end_unix": time.time(), "test_locked": True,
+        "execution_environment": execution_environment(torch, args.device),
+        "memory": {"peak_allocated_bytes": torch.cuda.max_memory_allocated(),
+                    "peak_reserved_bytes": torch.cuda.max_memory_reserved()} if torch.cuda.is_available() else {}})
     print(args.result, flush=True)
     if not reached:
         raise RuntimeError("trajectory paused before the requested endpoint; preserve recovery state")
@@ -456,6 +460,7 @@ def trajectory(args):
 
 def _trajectory(args, campaign, lock_fd):
     import yaml
+
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
 
     if not os.environ.get("CAR_ROUND9_LEASE_TOKEN"):
@@ -514,16 +519,16 @@ def _trajectory(args, campaign, lock_fd):
     output = campaign / f"operations/trajectories/{args.arm}/{args.name}"
     output.mkdir(parents=True, exist_ok=False)
     started = time.time()
-    receipt = dict(schema="car_round9_trajectory_v2", arm=args.arm, start_age=start_age,
-        target_age=args.stop_epoch, status="running", start_unix=started,
-        lease_token=os.environ["CAR_ROUND9_LEASE_TOKEN"], stages=[], test_locked=True,
-        start_step=start_step, steps_per_epoch=steps,
-        matrix=ref(matrix_path),
-        training_in_flight=False, training_segments=[],
-        source_baseline=source_baseline, previous_trajectory=ref(args.continue_from) if previous else None,
-        milestones=deepcopy(previous.get("milestones", {})) if previous else {},
-        run_dir=str(resume) if resume else None,
-        latest_checkpoint=ref(resume / "checkpoints/last.pt") if resume else None)
+    receipt = {"schema": "car_round9_trajectory_v2", "arm": args.arm, "start_age": start_age,
+        "target_age": args.stop_epoch, "status": "running", "start_unix": started,
+        "lease_token": os.environ["CAR_ROUND9_LEASE_TOKEN"], "stages": [], "test_locked": True,
+        "start_step": start_step, "steps_per_epoch": steps,
+        "matrix": ref(matrix_path),
+        "training_in_flight": False, "training_segments": [],
+        "source_baseline": source_baseline, "previous_trajectory": ref(args.continue_from) if previous else None,
+        "milestones": deepcopy(previous.get("milestones", {})) if previous else {},
+        "run_dir": str(resume) if resume else None,
+        "latest_checkpoint": ref(resume / "checkpoints/last.pt") if resume else None}
     requested = False
     child = None
     def stop_signal(_signal, _frame):
@@ -553,8 +558,8 @@ def _trajectory(args, campaign, lock_fd):
             if child is not None and child.poll() is None:
                 child.send_signal(signal.SIGTERM)
                 child.wait()
-        receipt["stages"].append(dict(command=list(map(str, command)), log=str(log),
-            seconds=time.time()-before, cpu_inside_gpu_lease=cpu, exit_code=code))
+        receipt["stages"].append({"command": list(map(str, command)), "log": str(log),
+            "seconds": time.time()-before, "cpu_inside_gpu_lease": cpu, "exit_code": code})
         child = None
         atomic_json(output / "receipt.json", receipt)
         if code:

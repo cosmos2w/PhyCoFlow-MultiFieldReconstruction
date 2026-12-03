@@ -5,19 +5,21 @@ One TRAIN batch, diagnostic only. Full-epoch finalist timing and the real J1
 adapter check are separate required qualifications, not implied by this screen.
 """
 from __future__ import annotations
+
 import argparse
-from copy import deepcopy
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
 import torch
 import yaml
+
 from phycoflow_reconstruction.utils.reproducibility import seed_everything
 
 
@@ -74,13 +76,24 @@ def main():
     from phycoflow_reconstruction.coherence.compose import three_family_order
     from phycoflow_reconstruction.training.fidelity_budget import _budget_from_state
     from phycoflow_reconstruction.training.fidelity_quadrature import rotating_field_risks
-    from phycoflow_reconstruction.training.gradient_balance import _assign_flat_gradient, _flat_gradient
+    from phycoflow_reconstruction.training.gradient_balance import (
+        _assign_flat_gradient,
+        _flat_gradient,
+    )
     from phycoflow_reconstruction.training.gradients import stable_clip_grad_norm_
-    from phycoflow_reconstruction.training.multitask import EndpointBoundary, FamilyScalarizer, OuterAggregator, batched_family_gradients
-    from phycoflow_reconstruction.training.post_training import _coherence_objective, _scheduled_model_lr
+    from phycoflow_reconstruction.training.multitask import (
+        EndpointBoundary,
+        FamilyScalarizer,
+        OuterAggregator,
+        batched_family_gradients,
+    )
+    from phycoflow_reconstruction.training.post_training import (
+        _coherence_objective,
+        _scheduled_model_lr,
+    )
     from phycoflow_reconstruction.training.retention import post_training_mode
-    from phycoflow_reconstruction.training.source import set_trainable_scope, source_hashes
     from phycoflow_reconstruction.training.scalable_fitting import _digest
+    from phycoflow_reconstruction.training.source import set_trainable_scope, source_hashes
     from scripts.qualification.car_round5_panel_replay import batches, load_context
     from scripts.qualification.car_round6_joint_audit import sha256
     from scripts.qualification.car_round6_mature_first_batch import flattened

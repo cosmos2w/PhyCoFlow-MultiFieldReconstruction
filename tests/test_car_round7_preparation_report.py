@@ -1,6 +1,13 @@
 import copy
+
 import pytest
-from scripts.analysis.car_round7_preparation_report import preparation_lines, validate_preparation, FAMILIES, OBJECTIVES
+
+from scripts.analysis.car_round7_preparation_report import (
+    FAMILIES,
+    OBJECTIVES,
+    preparation_lines,
+    validate_preparation,
+)
 
 
 def fixture():

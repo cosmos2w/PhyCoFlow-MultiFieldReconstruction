@@ -9,13 +9,13 @@ the declared nonzero multiplier is a fixture, not an inherited training policy.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
-from dataclasses import asdict
 import json
 import math
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from dataclasses import asdict
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
@@ -26,13 +26,23 @@ from phycoflow_reconstruction.coherence.compose import three_family_order
 from phycoflow_reconstruction.coherence.shape_compute import LazyPooledShape
 from phycoflow_reconstruction.data.training_batches import build_training_batch_source
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest
-from phycoflow_reconstruction.training.fidelity_budget import FidelityBudget, MeanRiskDifferenceBudget, _budget_from_state
+from phycoflow_reconstruction.training.fidelity_budget import (
+    FidelityBudget,
+    MeanRiskDifferenceBudget,
+    _budget_from_state,
+)
 from phycoflow_reconstruction.training.fidelity_quadrature import rotating_field_risks
 from phycoflow_reconstruction.training.gradient_balance import _assign_flat_gradient
 from phycoflow_reconstruction.training.gradients import stable_clip_grad_norm_
-from phycoflow_reconstruction.training.multitask import EndpointBoundary, FamilyScalarizer, OuterAggregator
+from phycoflow_reconstruction.training.multitask import (
+    EndpointBoundary,
+    FamilyScalarizer,
+    OuterAggregator,
+)
 from phycoflow_reconstruction.training.post_training import (
-    _coherence_objective, _conditional_draw_seed, _scheduled_model_lr,
+    _coherence_objective,
+    _conditional_draw_seed,
+    _scheduled_model_lr,
 )
 from phycoflow_reconstruction.training.retention import post_training_mode
 from phycoflow_reconstruction.training.rollout import differentiable_reconstruction
@@ -168,7 +178,7 @@ def matched_source_actions(model, dataset, batch, config, runtime, budget, posit
                 weights={name: float(getattr(runtime.families[name], "family_weight", 1.0))
                          for name in family_order})
             if not isinstance(family, dict):
-                raise ValueError("the fixture requires independent ConFIG family rows")
+                raise ValueError("the fixture requires independent ConFIG family rows")  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
             risks, complement = rotating_field_risks(model, endpoint, dataset, config,
                 absolute_step=runtime.step, rollout_seed=seed, device=device, endpoint_boundary=boundary)
             risk_before = risks.mean(0)

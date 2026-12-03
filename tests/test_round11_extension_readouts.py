@@ -1,12 +1,16 @@
 """The authorized late ages preserve cached score arithmetic and old envelopes."""
 
 import pytest
+import test_round11_extension_qualification as qualification
+from test_round11_extension_qualification import completed, write
 
 from scripts.analysis import car_round11_closeout_readout as closeout
 from scripts.analysis import car_round11_learning_readout as learning
 from scripts.analysis import report_car_round11 as report
 from scripts.posttraining import car_round11_extension as extension
-from test_round11_extension_qualification import authorized, completed, write
+
+# Re-export the fixture consumed through pytest's parameter injection.
+authorized = qualification.authorized
 
 
 def test_extension_adds_direct_contrasts_without_changing_earlier_comparisons():
@@ -30,8 +34,8 @@ def test_extension_adds_direct_contrasts_without_changing_earlier_comparisons():
 @pytest.mark.parametrize("epoch", extension.AGES)
 def test_late_cached_endpoint_requires_literal_state_and_explicit_authorization(authorized, epoch):
     training = completed(authorized, epoch)
-    args = dict(epoch=epoch, training=training, checkpoint=training["checkpoint"],
-                prepared=authorized["contract"]["extension_matrix"])
+    args = {"epoch": epoch, "training": training, "checkpoint": training["checkpoint"],
+                "prepared": authorized["contract"]["extension_matrix"]}
     with pytest.raises(ValueError, match="explicit extension authorization"):
         learning.extension_endpoint(authorized["campaign"], None, **args)
     for authorization in (authorized["authorization"], authorized["contract"]["authorization"]):
@@ -55,26 +59,26 @@ def test_extended_transfer_uses_same_legacy_scores_and_binds_validation(authoriz
     attempt.mkdir(parents=True)
     copied = attempt / "endpoint.pt"
     copied.write_bytes(extension.checked(training["checkpoint"]).read_bytes())
-    plan = dict(campaign_round=11, label=extension.ARM, epoch=1500,
-        training_result=extension.reference(training_path), checkpoint=extension.reference(copied),
-        extension_authorization=contract["authorization"])
+    plan = {"campaign_round": 11, "label": extension.ARM, "epoch": 1500,
+        "training_result": extension.reference(training_path), "checkpoint": extension.reference(copied),
+        "extension_authorization": contract["authorization"]}
     plan_path = write(attempt / "plan.json", plan)
-    result_path = write(attempt / "transfer_result.json", dict(plan=extension.reference(plan_path)))
+    result_path = write(attempt / "transfer_result.json", {"plan": extension.reference(plan_path)})
     field_path = write(attempt / "field.json", {"saved": "same field rows"})
-    wrapper = dict(schema="car_round11_transfer_result_v1", status="completed", test_locked=True,
-        label=extension.ARM, epoch=1500, legacy_engine_result=extension.reference(result_path),
-        field=extension.reference(field_path))
+    wrapper = {"schema": "car_round11_transfer_result_v1", "status": "completed", "test_locked": True,
+        "label": extension.ARM, "epoch": 1500, "legacy_engine_result": extension.reference(result_path),
+        "field": extension.reference(field_path)}
     wrapper_path = write(attempt / "round11_transfer.json", wrapper)
     endpoint_receipt = write(campaign / "assessment/validation1500/round11_assessment.json", {})
-    summary = dict(kind="round11", arm=extension.ARM, epoch=1500, checkpoint=extension.reference(copied),
-                   receipt=extension.reference(endpoint_receipt))
-    validation_path = write(campaign / "assessment/analysis/readout.json", dict(
-        schema="car_round11_learning_readout_v1", status="completed", test_locked=True,
-        mode="round11_development_review", inputs=dict(extension_authorization=contract["authorization"]),
-        endpoints=[summary]))
+    summary = {"kind": "round11", "arm": extension.ARM, "epoch": 1500, "checkpoint": extension.reference(copied),
+                   "receipt": extension.reference(endpoint_receipt)}
+    validation_path = write(campaign / "assessment/analysis/readout.json", {
+        "schema": "car_round11_learning_readout_v1", "status": "completed", "test_locked": True,
+        "mode": "round11_development_review", "inputs": {"extension_authorization": contract["authorization"]},
+        "endpoints": [summary]})
     source_cache = write(campaign / "cache/inherited/manifest.json", {})
     source_state = write(source_cache.parent / "state_ars_train800_v1.json", {})
-    pins = dict(source_cache=extension.reference(source_cache), source_state=extension.reference(source_state))
+    pins = {"source_cache": extension.reference(source_cache), "source_state": extension.reference(source_state)}
     calls = []
     def endpoint(path, *, extension_authorization):
         assert path == endpoint_receipt and extension_authorization == contract["authorization"]
@@ -85,7 +89,7 @@ def test_extended_transfer_uses_same_legacy_scores_and_binds_validation(authoriz
         "endpoints": [{"metrics": {"families": {"PH Shape": "unchanged legacy result"}}}]})
     monkeypatch.setattr(closeout.legacy, "load_transfer", lambda *args, **kwargs: {})
     monkeypatch.setattr(closeout, "member_decisions", lambda *args, **kwargs: ([{"same_field_rows": True}], {"1.03": False, "1.05": True}))
-    args = dict(arm=extension.ARM, epoch=1500, cache_pins=pins)
+    args = {"arm": extension.ARM, "epoch": 1500, "cache_pins": pins}
     with pytest.raises(ValueError, match="completed R11 terminal transfer"):
         closeout.transfer_readout(campaign, validation_path, wrapper_path, **args)
     out = closeout.transfer_readout(campaign, validation_path, wrapper_path,
@@ -107,10 +111,10 @@ def test_extended_transfer_uses_same_legacy_scores_and_binds_validation(authoriz
 def test_extended_cost_tail_requires_same_authorization_and_terminal(authorized):
     campaign, contract = authorized["campaign"], authorized["contract"]
     training = completed(authorized, 1500)
-    terminal = dict(arm=extension.ARM, epoch=1500, checkpoint=training["checkpoint"])
-    ledger = write(campaign / "operations/closed_ledger.json", dict(schema="car_gpu_ledger_v1", closed=[], active={}))
-    tail = dict(schema="car_round11_final_cpu_tail_v1", status="completed", test_locked=True,
-        cpu_inside_gpu_lease=False, terminal=terminal, cpu_queue_tail_seconds=12.5)
+    terminal = {"arm": extension.ARM, "epoch": 1500, "checkpoint": training["checkpoint"]}
+    ledger = write(campaign / "operations/closed_ledger.json", {"schema": "car_gpu_ledger_v1", "closed": [], "active": {}})
+    tail = {"schema": "car_round11_final_cpu_tail_v1", "status": "completed", "test_locked": True,
+        "cpu_inside_gpu_lease": False, "terminal": terminal, "cpu_queue_tail_seconds": 12.5}
     path = write(campaign / "operations/final_tail1500.json", tail)
     with pytest.raises(ValueError, match="extension authorization"):
         closeout.closed_costs(campaign, ledger, final_cpu_tail=path, terminal=terminal)
@@ -140,13 +144,13 @@ def _report_fixture(fixture):
     for age in (300, 500, 1000, 1250, 1500):
         training = completed(fixture, age)
         training_path = write(campaign / f"operations/assessed{age}.json", training)
-        endpoints[extension.ARM, age] = dict(arm=extension.ARM, epoch=age,
-            training_result=extension.reference(training_path), checkpoint=training["checkpoint"],
-            extension_authorization=contract["authorization"])
-    data = dict(inputs=dict(extension_authorization=contract["authorization"]))
-    inputs = dict(campaign=str(campaign), extension_authorization=contract["authorization"],
-        decisions=dict(terminal=dict(arm=extension.ARM, epoch=1500),
-                       preferred=dict(arm=extension.ARM, epoch=300)))
+        endpoints[extension.ARM, age] = {"arm": extension.ARM, "epoch": age,
+            "training_result": extension.reference(training_path), "checkpoint": training["checkpoint"],
+            "extension_authorization": contract["authorization"]}
+    data = {"inputs": {"extension_authorization": contract["authorization"]}}
+    inputs = {"campaign": str(campaign), "extension_authorization": contract["authorization"],
+        "decisions": {"terminal": {"arm": extension.ARM, "epoch": 1500},
+                       "preferred": {"arm": extension.ARM, "epoch": 300}}}
     return data, inputs, endpoints
 
 

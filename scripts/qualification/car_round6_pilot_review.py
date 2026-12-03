@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
@@ -13,7 +13,9 @@ sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
 
 def expected_pilot_config(campaign, candidate_config, candidate_sha256, resume):
     import copy
+
     import yaml
+
     from phycoflow_reconstruction.evaluation.adaptive_campaign import digest
     prepared = json.loads((campaign / 'configs/prepared.json').read_text())
     if len(prepared['arms']) != 1:
@@ -44,8 +46,12 @@ def main():
     import torch
     import yaml
     from PIL import Image
+
     from phycoflow_reconstruction.evaluation.adaptive_campaign import digest, immutable_json
-    from phycoflow_reconstruction.training.fidelity_budget import ExternalPolicy, MeanRiskDifferenceBudget
+    from phycoflow_reconstruction.training.fidelity_budget import (
+        ExternalPolicy,
+        MeanRiskDifferenceBudget,
+    )
     from phycoflow_reconstruction.training.scalable_fitting import _digest
     from scripts.posttraining.assess_car_round3 import context
     from scripts.posttraining.run_car_round6 import validate_pilot_epoch_timing

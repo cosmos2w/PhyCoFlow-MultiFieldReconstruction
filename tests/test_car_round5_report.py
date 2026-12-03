@@ -112,8 +112,8 @@ def test_distinct_terminal_ages_render_and_bind_each_bank_and_history(tmp_path, 
     def candidate():
         return {'replacement_eligible':False,'risk':risk,'sensor_mse':[1.],
             'fidelity':{'field_difference':[0.],'field_allowance':[.1],'primary_pass':True,'legacy_member_pass':True},
-            'normalized_core_differences':dict(state=0.,scale=0.,shape=0.),
-            'reused_tasks':dict(regional_normalized_improvement=0.,event_normalized_difference=0.)}
+            'normalized_core_differences':{'state': 0.,'scale': 0.,'shape': 0.},
+            'reused_tasks':{'regional_normalized_improvement': 0.,'event_normalized_difference': 0.}}
     assessment={'split':'validation','sample_ids':ids,'population':1000,'members':4,'epoch_by_arm':{arms[0]:2,arms[1]:3},
         'field_order':['CO'],'task_scope':'reused development tasks at endpoint','source':source,
         'candidates':{arm:candidate() for arm in arms},'paired_condition_differences':{},
@@ -129,12 +129,12 @@ def test_distinct_terminal_ages_render_and_bind_each_bank_and_history(tmp_path, 
     engineering=ref(tmp_path/'engineering.json',{'summary':'The optimizer was qualified.'})
     selection=ref(tmp_path/'selection.json',{});task=ref(tmp_path/'task.json',{})
     import yaml
-    units=ref(tmp_path/'units.json',{'status':'completed','sample_count':800,'units':dict(native=1,state=1,scale=1,shape=1)})
+    units=ref(tmp_path/'units.json',{'status':'completed','sample_count':800,'units':{'native': 1,'state': 1,'scale': 1,'shape': 1}})
     configs={}
     for arm in arms:
         config=tmp_path/(arm+'.yaml')
         config.write_text(yaml.safe_dump({'source':{'weight_view':'ema_materialized'},'optimization':{
-            'batch_size':64,'steps_per_epoch':12,'direct_supervision':{'units':dict(native=1,state=1,scale=1,shape=1),
+            'batch_size':64,'steps_per_epoch':12,'direct_supervision':{'units':{'native': 1,'state': 1,'scale': 1,'shape': 1},
             'mode':'native' if arm==arms[0] else 'safeguarded'}}}))
         configs[arm]={'path':str(config),'sha256':report.sha(config)}
     freeze=ref(tmp_path/'freeze.json',{'schema':'car_round5_freeze_v1','units':units,'arms':configs})

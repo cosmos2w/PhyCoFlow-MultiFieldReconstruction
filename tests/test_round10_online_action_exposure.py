@@ -52,8 +52,8 @@ def test_action_clipping_precedes_epoch_aggregation():
 def test_incomplete_prefix_incompatible_violation_or_epoch_mean_is_rejected():
     reference, bound, floor, steps = np.array([1.0]), np.array([1.1]), np.array([1e-8]), 2
     actions, means = records([[0.4], [-0.4], [0.2], [-0.1]], reference, bound, floor, steps)
-    kwargs = dict(fields=["field"], reference=reference, bound=bound, floor=floor,
-                  steps_per_epoch=steps, epoch_ratios=means)
+    kwargs = {"fields": ["field"], "reference": reference, "bound": bound, "floor": floor,
+                  "steps_per_epoch": steps, "epoch_ratios": means}
     with pytest.raises(ValueError, match="contiguous action prefix"):
         _action_exposure_summary(actions[:-1], **kwargs)
     changed = [dict(row, field_violation=dict(row["field_violation"])) for row in actions]

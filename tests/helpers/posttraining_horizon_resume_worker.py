@@ -35,7 +35,7 @@ if mode == "prepare":
             "external_policy": {"method": "lagrangian", "vector_reduction": "sum",
                                 "lagrangian": {"epoch_calibrated_pi": {
                                     "gamma": 3.0, "tau_epochs": 1.0,
-                                    "horizon_epochs": 10.0, "steps_per_epoch": 2}}},
+                                    "horizon_epochs": 10.0}}},
             "fidelity_budget": {"calibration_batches": 2, "calibration_draws": 2},
         },
     )

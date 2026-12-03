@@ -116,7 +116,11 @@ from .topology_constraints import (
     topology_constraint_components,
 )
 from .topology_selection import fidelity_eligibility, topology_selection_report
-from .update_budget import post_training_steps_per_epoch, sample_exposure
+from .update_budget import (
+    post_training_steps_per_epoch,
+    resolve_external_policy_settings,
+    sample_exposure,
+)
 
 
 def _warmup_updates(optimization: Mapping[str, Any], steps_per_epoch: int | None = None) -> float:
@@ -270,6 +274,16 @@ def _validate_reference_geometry(
         raise ValueError(f"{family_name} training references do not share prediction geometry")
 
 
+def _selected_coherence_batch(model, batch, config, *, generator):
+    """Gather the frozen SSS support after a native-grid model input is built."""
+    compute = config["coherence"]["compute_budget"]
+    count = int(compute["point_count"])
+    indices = None
+    if model.capabilities.structured_grid_required and compute.get("query_policy") == "fixed_shared":
+        indices = fixed_query_indices(batch.query_coords.shape[1], count, seed=_coherence_query_seed(config))
+    return subset_query_batch(batch, count, generator=generator, indices=indices)
+
+
 def _coherence_objective(
     model,
     batch: ObservationBatch,
@@ -293,7 +307,7 @@ def _coherence_objective(
     compute = config["coherence"]["compute_budget"]
     selected = _slice_batch(batch, int(compute["batch_size"]))
     complete = selected
-    selected = subset_query_batch(complete, int(compute["point_count"]), generator=generator)
+    selected = _selected_coherence_batch(model, complete, config, generator=generator)
     if not bool(selected.query_valid_mask.all()):
         raise ValueError("coherence requires every selected query_valid_mask entry to be true")
     # Dense targets are reference payloads only. They never enter a coherence
@@ -310,7 +324,10 @@ def _coherence_objective(
             generator=generator,
             observation_config=dict(config["observation_consistency"]),
         )
+    native_members = []
     if model.capabilities.structured_grid_required:
+        if not model.training and (not torch.is_grad_enabled() or getattr(model, "rollout_native_endpoint_reuse", False)):
+            native_members.append(prediction)
         prediction = _gather_prediction(prediction, complete, selected)
     families = dict(family) if isinstance(family, Mapping) else {family.family_name: family}
     conditional_draws = []
@@ -335,6 +352,8 @@ def _coherence_objective(
                 observation_config=dict(config["observation_consistency"]),
             )
         if model.capabilities.structured_grid_required:
+            if not model.training and (not torch.is_grad_enabled() or getattr(model, "rollout_native_endpoint_reuse", False)):
+                native_members.append(value)
             value = _gather_prediction(value, complete, selected)
         conditional_draws.append(value)
     if endpoint_boundary is not None:
@@ -356,6 +375,11 @@ def _coherence_objective(
             rollout_model_batch=model_batch,
             rollout_complete_batch=complete,
         )
+        if native_members:
+            # Same invocation, observations and genuine member streams. Retain
+            # the live native tensors so field feedback can gather its other
+            # sites without another complete structured-model rollout.
+            endpoint_context["native_members"] = tuple(native_members)
     if step_context is not None:
 
         def reconstruct(candidate):
@@ -1112,26 +1136,32 @@ def _fit_source_physical_risk(model, dataset, config, device, *, seed, families)
             for index, batch in enumerate(source):
                 generator = torch.Generator(device=device).manual_seed(seed + 1_000_003 + index)
                 complete = _slice_batch(batch, batch_size)
-                selected = subset_query_batch(complete, int(config["coherence"]["compute_budget"]["point_count"]), generator=generator)
+                selected = _selected_coherence_batch(model, complete, config, generator=generator)
                 model_batch = _without_target(complete if model.capabilities.structured_grid_required else selected)
                 initial_generator_state = generator.get_state().clone()
                 members = []
+                native_members = []
                 for j in range(member_count):
                     member_generator = generator if j == 0 else torch.Generator(device=device).manual_seed(_conditional_draw_seed(generator.initial_seed(), j))
                     value = differentiable_reconstruction(model, model_batch, steps=int(config["rollout"]["steps"]), solver=config["rollout"]["solver"], generator=member_generator, observation_config=dict(config["observation_consistency"]))
                     if model.capabilities.structured_grid_required:
+                        if not model.training:
+                            native_members.append(value)
                         value = _gather_prediction(value, complete, selected)
                     members.append(value)
                 endpoint = {"prediction": members[0], "members": tuple(members), "target": selected.target_fields, "mask": selected.query_valid_mask, "measure": batch_measure_context(selected),
                             "coupling_selected_batch": selected, "query_indices": selected.metadata.get("query_indices"),
                             "rollout_generator_state": initial_generator_state}
+                if native_members:
+                    endpoint.update(native_members=tuple(native_members), rollout_complete_batch=complete)
                 fidelity = config["optimization"]["multitask"].get("fidelity_budget", {})
                 if fidelity.get("rotating_complement") is not None:
                     from .fidelity_quadrature import rotating_field_risks, stratified_field_risks
                     selected_risk, complement = rotating_field_risks(model, endpoint, dataset, config,
                         absolute_step=index, rollout_seed=seed + 1_000_003 + index,
                         device=device, capture_endpoints=True)
-                    def quadrature(metric):
+                    def quadrature(metric, members=members, selected=selected,
+                                   endpoint=endpoint, complement=complement):
                         return stratified_field_risks(torch.stack(members, dim=1), selected.target_fields,
                             torch.stack(endpoint["complement_members"], dim=1), endpoint["complement_target"],
                             endpoint["query_indices"], complement, dataset.physical_weights, metric=metric)
@@ -2176,10 +2206,13 @@ def run_post_training(
     for key, attribute in (
         ("context_cache", "rollout_context_cache"),
         ("checkpointing", "rollout_checkpointing"),
+        ("native_endpoint_reuse", "rollout_native_endpoint_reuse"),
     ):
         if key in execution:
-            if not hasattr(model, attribute) and key != "checkpointing":
+            if key == "context_cache" and not hasattr(model, attribute):
                 raise ValueError("rollout_execution requires a compatible CQ model")
+            if key == "native_endpoint_reuse" and execution[key] and not model.capabilities.structured_grid_required:
+                raise ValueError("native endpoint reuse requires a structured-grid model")
             setattr(model, attribute, execution[key])
     subset_manifest = None
     if "training_subset" in config["optimization"]:
@@ -2227,7 +2260,7 @@ def run_post_training(
         betas=tuple(config["optimization"].get("adam_betas", (0.9, 0.999))),
     )
     multitask = config["optimization"].get("multitask")
-    external_settings = (multitask or {}).get("external_policy")
+    external_settings = resolve_external_policy_settings(config, len(train_dataset))
     fast_settings = config["optimization"].get("fast_lagrangian", {})
     strategy_settings = config["optimization"].get("execution_strategy", {})
     if strategy_settings is None:
@@ -2581,9 +2614,6 @@ def run_post_training(
         schedule_kwargs = {}
         if external_settings.get("lagrangian", {}).get("control_schedule") == "lr_warmup_smoothstep":
             schedule_kwargs["model_lr_warmup_epochs"] = config["optimization"]["lr_warmup"]["epochs"]
-        pi = external_settings.get("lagrangian", {}).get("epoch_calibrated_pi")
-        if pi is not None and pi["steps_per_epoch"] != post_training_steps_per_epoch(config, len(train_dataset)):
-            raise ValueError("epoch_calibrated_pi steps_per_epoch differs from resolved reporting clock")
         declaration = config["optimization"]["multitask"].get("fidelity_budget", {}).get("reference_artifact")
         reference_binding = _fidelity_reference_binding(
             config, train_dataset, source_hashes_before, source_metadata, scalable_runtime, family_scales
@@ -3329,7 +3359,8 @@ def run_post_training(
                 from .direct_supervision import direct_scalar, finite_field_action
                 scalar = direct_scalar(data_loss, raw_family_losses, direct_settings["units"], family_scales, families)
                 post_training_mode(source_anchor_model, config)
-                def replay(candidate):
+                def replay(candidate, endpoint_context=endpoint_context,
+                           rollout_generator=rollout_generator):
                     members = []
                     for member in range(len(endpoint_context["members"])):
                         gen = torch.Generator(device=device)
@@ -3350,7 +3381,7 @@ def run_post_training(
                     pre_excess = _physical_endpoint_risk(endpoint_context, train_dataset, mean_risk=True).mean(dim=0) - source_risk
                 gradient = finite_field_action(model, optimizer, scalar, pre_excess,
                     direct_settings["source_member_mse"], direct_settings["field_tolerance"],
-                    lambda: replay(model) - source_risk,
+                    lambda source_risk=source_risk: replay(model) - source_risk,
                     config["optimization"].get("grad_clip"), direct_settings.get("dot_tolerance", 0.0))
                 gradient["field_source_risk"] = source_risk.detach().cpu().tolist()
                 gradient["field_source_ensemble_checks"] = 1

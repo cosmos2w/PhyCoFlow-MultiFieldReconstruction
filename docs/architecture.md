@@ -7,7 +7,7 @@ PhyCoFlow is organized around a small set of contracts so that model experiments
 ```text
 datasets/ ──> case data contract ──> ObservationBatch ──> model adapter
                                   │                         │
-                                  │                         ├─ native loss
+                                  │                         ├─ native base loss
                                   │                         └─ reconstruction
                                   │
                                   └─> case physics/diagnostics
@@ -56,5 +56,7 @@ Config loading resolves defaults recursively, resolves paths relative to the dec
 ## Training, post-training, and artifacts
 
 Base training writes an immutable run lineage and complete checkpoint state. Data-driven coherence and physics post-training create child runs that record their source checkpoint/config/data hashes; they never mutate the source. The shared evaluator accepts either run and produces traceable metrics, optional portable plotting payloads, and case diagnostics.
+
+The current [field-constrained SSS route](Scalable_Anchored_Coherence.md) uses reconstructed endpoints for three fresh parameter-space family gradients and per-field member-MSE feedback. It does not replay the native base loss. Source-specific fitting, fixed observer geometry and physical units are shared contracts rather than case-specific trainer copies; a native-grid adapter can generate its full field before fixed-support scoring.
 
 Normal run outputs have stable logical paths under `cases/<case>/runs/`, which is local and ignored. On this host, new generated campaign payloads must be physically stored under the existing DATA2 project root and exposed through case-owned aliases; legacy layouts remain in place until authorized relocation; the logical location does not imply that bytes reside in the repository filesystem. See [experiment artifact organization](Experiment_Artifacts.md). This includes checkpoints, manifests, histories, telemetry, reference banks, previews, generated reports, and figures. `benchmarks/` contains only reproducible protocols, source configs/scripts, and small immutable fixtures or concise validation summaries suitable for review.

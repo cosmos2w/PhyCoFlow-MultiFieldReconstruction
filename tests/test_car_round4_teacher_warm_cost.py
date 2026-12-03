@@ -2,6 +2,7 @@ import importlib.util
 import json
 from pathlib import Path
 from types import SimpleNamespace
+
 import pytest
 
 path=Path(__file__).resolve().parents[1]/'scripts/posttraining/review_car_round4_teacher_cost.py'
@@ -45,6 +46,7 @@ def test_active_lease_rejected_before_any_teacher_artifact_read(tmp_path):
 
 def test_closed_fixture_produces_immutable_review(tmp_path, monkeypatch):
     import hashlib
+
     import torch
     c=tmp_path
     def put(path, value):

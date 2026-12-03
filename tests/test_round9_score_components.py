@@ -1,15 +1,18 @@
 """The optional training records reuse the exact sampled objective calculation."""
 
 import hashlib
-from copy import deepcopy
 import subprocess
 import types
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
 import torch
 
 pytest.importorskip("gudhi")
+
+from test_frozen_coherence_observer import make_observer
+from test_round8_positional_shape import fitted_shape
 
 from phycoflow_reconstruction.coherence.query_sampling import (
     ConditionQueryGroups,
@@ -23,8 +26,6 @@ from phycoflow_reconstruction.coherence.state_compute import (
     select_directions,
 )
 from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
-from test_frozen_coherence_observer import make_observer
-from test_round8_positional_shape import fitted_shape
 
 
 @pytest.fixture(scope="module")
@@ -36,7 +37,7 @@ def round8_shape_module():
     assert hashlib.sha256(source).hexdigest() == "cbee3b54275a7652adb084d5076e7c937b1da80a99e00dbb885c093cf802d7f0"
     previous = types.ModuleType("phycoflow_reconstruction.coherence._round8_shape_recording")
     previous.__package__ = "phycoflow_reconstruction.coherence"
-    exec(compile(source, "<round8 Shape>", "exec"), previous.__dict__)
+    exec(compile(source, "<round8 Shape>", "exec"), previous.__dict__)  # noqa: S102 - execute pinned historical source for parity
     return previous
 
 
@@ -54,7 +55,9 @@ def check_parts(parts, *, paired=False):
 def test_pooled_compatibility_accepts_only_the_qualified_round8_shape_revision():
     from phycoflow_reconstruction.coherence.families.topology.family import _pooled_source
     from phycoflow_reconstruction.coherence.observer_compatibility import (
-        _PAIRS, _ROUND8_SHAPE, compatible_pooled_source,
+        _PAIRS,
+        _ROUND8_SHAPE,
+        compatible_pooled_source,
     )
 
     current = _pooled_source()
@@ -85,8 +88,8 @@ def test_shape_components_preserve_objective_ph_calls_and_member_gradients(
     original = module.cubical_diagrams
     monkeypatch.setattr(module, "cubical_diagrams", lambda *args, **kwargs:
                         (calls.append(1), original(*args, **kwargs))[1])
-    kwargs = dict(exhaustive=True, mode="paired" if member_count == 1 else "conditional",
-                  additional_members=tuple(members[2:]))
+    kwargs = {"exhaustive": True, "mode": "paired" if member_count == 1 else "conditional",
+                  "additional_members": tuple(members[2:])}
     second = members[1] if member_count > 1 else None
     rng = torch.random.get_rng_state()
     baseline = shape.score(members[0], second, target, batch, **kwargs)
@@ -163,16 +166,16 @@ def test_scale_components_preserve_values_gradients_and_rng(member_count, empiri
     gen = torch.Generator().manual_seed(85)
     members = torch.randn(member_count, 2, 4, 3, generator=gen, dtype=torch.double).requires_grad_()
     target = torch.randn(2, 4, 3, generator=gen, dtype=torch.double)
-    kwargs = dict(filters=torch.ones(2, 4, dtype=torch.double),
-                  scales=torch.ones(2, 3, dtype=torch.double), mass=torch.ones(4, dtype=torch.double),
-                  power_floor=torch.ones(2, 3, dtype=torch.double),
-                  band_weights=torch.tensor([.4, .6], dtype=torch.double),
-                  self_descriptors=members[:, :, :2].flatten(-2),
-                  target_self_descriptor=target[:, :2].flatten(-2),
-                  mean_kwargs={"draw_piece_means": members[:, :, :1], "target_piece_means": target[:, :1],
+    kwargs = {"filters": torch.ones(2, 4, dtype=torch.double),
+                  "scales": torch.ones(2, 3, dtype=torch.double), "mass": torch.ones(4, dtype=torch.double),
+                  "power_floor": torch.ones(2, 3, dtype=torch.double),
+                  "band_weights": torch.tensor([.4, .6], dtype=torch.double),
+                  "self_descriptors": members[:, :, :2].flatten(-2),
+                  "target_self_descriptor": target[:, :2].flatten(-2),
+                  "mean_kwargs": {"draw_piece_means": members[:, :, :1], "target_piece_means": target[:, :1],
                                "piece_weights": torch.ones(1, dtype=torch.double),
                                "mean_scales": torch.ones(1, 3, dtype=torch.double), "mean_weight": 1.0},
-                  mode="paired" if member_count == 1 else ("empirical" if empirical else "conditional"))
+                  "mode": "paired" if member_count == 1 else ("empirical" if empirical else "conditional")}
     batch = full_target_query_batch(3)
     rng = torch.random.get_rng_state()
     baseline = sampled_scale(members, target, batch, **kwargs)
@@ -205,7 +208,7 @@ def test_adapter_components_are_weighted_and_reconstruct_each_family(grouped):
     coefficients = {**runtime.coefficients, "shape.self": 1.7, "shape.mutual": 0.7,
                     "scale.signed": 1.4, "scale.rho": 0.8}
     for name in ("multiscale_spectrum", "topology"):
-        def score(capture):
+        def score(capture, name=name):
             return runtime.adapter.score(name, members[0], observer.reference,
                 coordinates=observer.coordinates, context={**context, "_capture_score_components": capture},
                 batch=batch, coefficients=coefficients)[0]

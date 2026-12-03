@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Reconcile the mature checkpoint, saved prefit and recorded scientific scales."""
-import argparse,hashlib,json
+import argparse
+import hashlib
+import json
 from pathlib import Path
-import torch,yaml
+
+import torch
+import yaml
+
 
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--run',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()

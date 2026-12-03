@@ -1,11 +1,12 @@
 """Phase clocks, immutable lineage, and matched cached validation comparison."""
 import json
 from copy import deepcopy
-from pathlib import Path
+
 import pytest
 import yaml
+
 from phycoflow_reconstruction.training.run_store import config_digest
-from scripts.qualification.car_scale_fork_validation import validate_clock, reference, compare
+from scripts.qualification.car_scale_fork_validation import compare, reference, validate_clock
 
 
 def test_fork_clock_binds_parent_config_checkpoint_and_phase(tmp_path):

@@ -3,7 +3,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from phycoflow_reconstruction.coherence.query_sampling import ConditionQueryGroups, HierarchicalQuerySampler
+from phycoflow_reconstruction.coherence.query_sampling import (
+    ConditionQueryGroups,
+    HierarchicalQuerySampler,
+)
 from scripts.qualification.car_round5_panel_replay import fit_source_units, independent_query
 
 
@@ -35,8 +38,10 @@ def test_grouped_configuration_cannot_fit_source_units():
 
 def test_relocated_replay_requires_bound_validated_original_and_same_bank(tmp_path, monkeypatch):
     import json
+
     import torch
     import yaml
+
     import scripts.qualification.car_round5_panel_replay as replay
 
     original_dir = tmp_path / 'original'
@@ -75,8 +80,15 @@ def test_relocated_replay_requires_bound_validated_original_and_same_bank(tmp_pa
 
 def test_bounded_correction_selects_actual_optimizer_and_initial_lr(tmp_path):
     import json
+
     import torch
-    from scripts.qualification.car_round5_panel_replay import correction_settings, replay_optimizer, replay_sample_ids, digest
+
+    from scripts.qualification.car_round5_panel_replay import (
+        correction_settings,
+        digest,
+        replay_optimizer,
+        replay_sample_ids,
+    )
 
     units=tmp_path/'units.json'; units.write_text('{"native": 1}')
     defaults=correction_settings(None, candidate_only=False, units_path=units)

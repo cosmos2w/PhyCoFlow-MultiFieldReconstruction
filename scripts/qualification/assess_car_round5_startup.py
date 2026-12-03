@@ -9,12 +9,13 @@ correction when indicated, or a startup qualification for the formal launcher.
 See --help for inputs; every input and the consulted run journals are hashed.
 """
 from __future__ import annotations
+
 import argparse
 import json
 import math
-from pathlib import Path
 import statistics
 import sys
+from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
@@ -127,7 +128,7 @@ def candidate_actions(rows,dot_tolerance):
         if not math.isfinite(dot):raise ValueError('nonfinite actual proposal dot')
         if action>0:nonzero.append(dot)
         ok=r.get('update_accepted')
-        if not isinstance(ok,bool):raise ValueError('candidate acceptance missing')
+        if not isinstance(ok,bool):raise ValueError('candidate acceptance missing')  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
         alpha=r.get('action_alpha')
         if ok and alpha==1.:accepted+=1;alpha_counts['full']+=1
         elif ok and alpha==.5:accepted+=1;alpha_counts['half']+=1

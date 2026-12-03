@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
@@ -32,7 +32,7 @@ def compare(candidate, reference, *, reference_label):
     for actual_name, expected_name in (("SOURCE", "SOURCE"), ("candidate", reference_label)):
         fields = ("state",) + tuple("scale." + key for key in keys)
         for field in fields:
-            def value(row, model):
+            def value(row, model, field=field):
                 item = row["models"][model]
                 for key in field.split("."):
                     item = item[key]

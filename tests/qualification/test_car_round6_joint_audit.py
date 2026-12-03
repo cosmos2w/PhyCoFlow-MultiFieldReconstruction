@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+
 from scripts.qualification.car_round6_joint_audit import coarse_profile, fit_gain, weighted_mean
 
 

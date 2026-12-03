@@ -157,7 +157,9 @@ def test_phase500_requires_phase100_review(monkeypatch):
 
 def test_relocated_campaign_evidence_and_bank_rows(tmp_path):
     import shutil
+
     import torch
+
     from scripts.analysis.report_car_round5 import rows_for_case
     old=tmp_path/'scale_alignment_followup_20261125'
     new=tmp_path/'round_6'/old.name

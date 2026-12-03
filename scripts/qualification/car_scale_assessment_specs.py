@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
 """Prepare immutable Scale fork assessment specs and paired cached comparisons."""
 from __future__ import annotations
+
 import argparse
-from copy import deepcopy
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 ROOT=Path(os.environ.get('CAR_EXECUTION_ROOT',os.environ.get('CAR_REPO_ROOT',Path(__file__).resolve().parents[2]))).resolve()
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
-from scripts.qualification.car_scale_fork_validation import reference,checked,validate_clock,verify_execution
 from scripts.posttraining import assess_car_round6 as legacy
-from scripts.posttraining.assess_car_round2_checkpoints import hash_file,matched_rows
+from scripts.posttraining.assess_car_round2_checkpoints import hash_file, matched_rows
+from scripts.qualification.car_scale_fork_validation import (
+    checked,
+    reference,
+    validate_clock,
+    verify_execution,
+)
 
 DEFINITIONS=('Published_Core_Default','Complete_Core_Prefit','Complete_Expanded_Prefit')
 
@@ -96,7 +101,7 @@ def fork_spec(campaign,run,phase,variant,bank_output,output):
 
 def scale_spec(campaign,children,output):
     base=campaign/'configs/Validation100_ScaleDecomposition_20261125_v2.json'
-    spec=json.loads(base.read_text());ctx,start_bank,start=base_context(campaign)
+    spec=json.loads(base.read_text());ctx,_start_bank,_start=base_context(campaign)
     if Path(spec['campaign']).resolve()!=campaign or spec['source_receipt']!=reference(ctx['source_receipt']) or spec['panel']!=reference(ctx['panel_path']):
         raise ValueError('original Scale spec SOURCE or panel differs')
     # Keep only original epoch500 common start; add one or more descriptive fork children.
@@ -155,10 +160,10 @@ def main():
     x=sub.add_parser('scale-spec');x.add_argument('--child',nargs=3,action='append',required=True,metavar=('VARIANT','BANK_RECEIPT','ASSESSMENT'));x.add_argument('--output',type=Path,required=True)
     x=sub.add_parser('scale-compare');x.add_argument('--decomposition',type=Path,required=True);x.add_argument('--scale-unit',type=float,required=True);x.add_argument('--pair',nargs=2,action='append',required=True,metavar=('LEFT','RIGHT'));x.add_argument('--output',type=Path,required=True)
     a=p.parse_args();campaign=a.campaign.resolve(strict=True)
-    if a.command=='context-check':result=context_check(campaign,a.output)
-    elif a.command=='fork-spec':result=fork_spec(campaign,a.run,a.phase_epoch,a.variant,a.bank_output,a.output)
-    elif a.command=='scale-spec':result=scale_spec(campaign,a.child,a.output)
-    else:result=scale_compare(campaign,a.decomposition.resolve(strict=True),a.scale_unit,a.pair,a.output)
+    if a.command=='context-check':_result=context_check(campaign,a.output)
+    elif a.command=='fork-spec':_result=fork_spec(campaign,a.run,a.phase_epoch,a.variant,a.bank_output,a.output)
+    elif a.command=='scale-spec':_result=scale_spec(campaign,a.child,a.output)
+    else:_result=scale_compare(campaign,a.decomposition.resolve(strict=True),a.scale_unit,a.pair,a.output)
     print(json.dumps({'status':'completed','output':reference(a.output)},indent=2))
 
 if __name__=='__main__':main()

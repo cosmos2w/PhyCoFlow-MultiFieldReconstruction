@@ -17,7 +17,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 import torch
 
-from phycoflow_reconstruction.coherence.families.topology.geometry import coordinate_digest, rasterize_fields
+from phycoflow_reconstruction.coherence.families.topology.geometry import (
+    coordinate_digest,
+    rasterize_fields,
+)
 from phycoflow_reconstruction.coherence.positional_shape import PositionalShapeFitter
 from phycoflow_reconstruction.coherence.query_sampling import full_target_query_batch
 from phycoflow_reconstruction.coherence.shape_compute import LazyPooledShape

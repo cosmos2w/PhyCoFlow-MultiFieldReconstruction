@@ -1,12 +1,21 @@
 #!/usr/bin/env python3
 """Matched cached J4 physical field risk inside and outside frozen Q4096."""
 from __future__ import annotations
-import argparse,hashlib,json,os,sys,time
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
 from pathlib import Path
+
 ROOT=Path(os.environ.get('CAR_REPO_ROOT',Path(__file__).resolve().parents[2])).resolve();sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
 import numpy as np
 import torch
+
 from scripts.posttraining.assess_car_round2_checkpoints import matched_rows
+
 
 def sha(path):
  h=hashlib.sha256()

@@ -1,5 +1,6 @@
 """Render and validate terminal executor preparation evidence for the Round 7 report."""
 import math
+
 from scripts.analysis.car_round7_preparation_readout import action_product_lines
 
 FAMILIES = ('global_distribution', 'multiscale_spectrum', 'topology')

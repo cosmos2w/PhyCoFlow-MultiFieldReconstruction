@@ -98,6 +98,12 @@ def test_import_failure_still_writes_failed_receipt(driver, tmp_path, monkeypatc
     import sys
     importlib.import_module("phycoflow_reconstruction.evaluation.adaptive_campaign")
     output = tmp_path / "profile.json"
+    runtime = tmp_path / "runtime.json"
+    runtime.write_text(json.dumps({
+        "schema": "car_execution_runtime_v1", "gpu_uuid": "GPU-test",
+        "excluded_gpu_uuids": [], "paused_source_families": [],
+    }))
+    monkeypatch.setenv("CAR_EXECUTION_RUNTIME", str(runtime))
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "GPU-test")
     monkeypatch.setenv("KEOPS_CACHE_FOLDER", str(tmp_path))
     monkeypatch.setattr(sys, "argv", ["profile", "--campaign", str(tmp_path), "--run-dir", str(tmp_path),

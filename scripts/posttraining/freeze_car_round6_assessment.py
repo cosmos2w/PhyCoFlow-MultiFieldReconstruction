@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
@@ -18,6 +18,7 @@ sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
 
 def main():
     import torch
+
     from phycoflow_reconstruction.evaluation.adaptive_campaign import digest, immutable_json
     from scripts.posttraining.assess_car_round3 import context, verify
     from scripts.posttraining.freeze_car_event import FrozenRedesignedEvent

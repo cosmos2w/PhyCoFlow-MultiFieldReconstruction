@@ -8,15 +8,16 @@ J4 banks consecutively and performs one task-free VALIDATION100 CPU score. Faile
 sequence and leave their original leases and output intact.
 """
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import resource
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 ROOT=Path(os.environ.get('CAR_REPO_ROOT', Path(__file__).resolve().parents[2])).resolve()
 ARMS=('Native_GT_Continuation','Native_GT_SSS_Safeguarded_Continuation')

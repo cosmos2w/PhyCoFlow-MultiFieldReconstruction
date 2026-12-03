@@ -9,16 +9,12 @@ No continuation beyond300 is provided. Each arm owns one cached CPU scorer.
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
-from copy import deepcopy
 import ctypes
 import errno
 import fcntl
 import hashlib
 import json
 import os
-from pathlib import Path
 import platform
 import resource
 import select
@@ -27,13 +23,17 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from copy import deepcopy
+from pathlib import Path
 
 ARMS = ("Progressive100_MemberMSE05_BaseShape", "Progressive100_MemberMSE03_BaseShape")
 
 
 def reference(path):
     path = Path(path).resolve(strict=True)
-    return dict(path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    return {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
 def checked(value):
@@ -66,7 +66,7 @@ def process_identity(pid, *, proc=Path("/proc")):
         tail = (proc / str(pid) / "stat").read_text().rsplit(")", 1)[1].split()
     except FileNotFoundError:
         return None
-    return dict(pid=int(pid), state=tail[0], start_time_ticks=tail[19])
+    return {"pid": int(pid), "state": tail[0], "start_time_ticks": tail[19]}
 
 
 def same_process(expected):
@@ -99,12 +99,12 @@ def wait_for_exit(expected, *, deadline_unix):
     """One kernel process-exit event wait; no run/status-file polling."""
     actual = same_process(expected)
     if actual is None or actual["state"] == "Z":
-        return dict(wait="already_terminal", pid=expected["pid"])
+        return {"wait": "already_terminal", "pid": expected["pid"]}
     try:
         fd = open_pidfd(expected["pid"])
     except OSError as exc:
         if exc.errno == errno.ESRCH:
-            return dict(wait="exited_before_pidfd_open", pid=expected["pid"])
+            return {"wait": "exited_before_pidfd_open", "pid": expected["pid"]}
         raise
     try:
         same_process(expected)
@@ -113,7 +113,7 @@ def wait_for_exit(expected, *, deadline_unix):
         timeout = max(0, int((deadline_unix-time.time())*1000))
         if not event.poll(timeout):
             raise TimeoutError("active lease did not exit by its retained deadline; diagnose without interruption")
-        return dict(wait="pidfd_exit_event", pid=expected["pid"])
+        return {"wait": "pidfd_exit_event", "pid": expected["pid"]}
     finally:
         os.close(fd)
 
@@ -121,11 +121,11 @@ def wait_for_exit(expected, *, deadline_unix):
 def require_launch_fence(value):
     actual = same_process(value["old_coordinator"])
     if actual is None or actual["state"] == "Z":
-        return dict(status="old_coordinator_terminal")
+        return {"status": "old_coordinator_terminal"}
     limits = resource.prlimit(actual["pid"], resource.RLIMIT_NPROC)
     if limits != (0, value["launch_fence"]["hard"]):
         raise ValueError("old serial coordinator must retain its verified soft-zero process-launch fence")
-    return dict(status="old_coordinator_launch_fenced", resource="RLIMIT_NPROC", soft=0, hard=limits[1])
+    return {"status": "old_coordinator_launch_fenced", "resource": "RLIMIT_NPROC", "soft": 0, "hard": limits[1]}
 
 
 def handoff_state(value, campaign, arm, matrix, code_receipt):
@@ -142,7 +142,7 @@ def handoff_state(value, campaign, arm, matrix, code_receipt):
     if (previous.get("schema") != "car_round11_initial_sequence_v1"
             or previous.get("matrix") != reference(matrix) or previous.get("code_receipt") != reference(code_receipt)):
         raise ValueError("launch-fenced sequence snapshot differs from the qualified initial sequence")
-    return deepcopy(previous.get("arms", {}).get(arm, dict(milestones={}, run_dir=None)))
+    return deepcopy(previous.get("arms", {}).get(arm, {"milestones": {}, "run_dir": None}))
 
 
 def adopt_completed_stage(value, campaign, arm, matrix, code_root):
@@ -185,8 +185,8 @@ def adopt_completed_stage(value, campaign, arm, matrix, code_root):
             or reference(run / "checkpoints/last.pt")["sha256"] != result["checkpoint"]["sha256"]):
         raise ValueError("adopted preserved and rolling checkpoint content differs")
     checked(result["saved_config"])
-    return result, dict(training_result=reference(result_path), completion=reference(completion_path),
-        checkpoint=result["checkpoint"], closed_lease_seconds=closed[0]["seconds"], cost_charge="existing closed lease only")
+    return result, {"training_result": reference(result_path), "completion": reference(completion_path),
+        "checkpoint": result["checkpoint"], "closed_lease_seconds": closed[0]["seconds"], "cost_charge": "existing closed lease only"}
 
 
 def _run(args):
@@ -227,12 +227,12 @@ def _run(args):
     output = campaign / "operations/sequences" / args.name
     output.mkdir(parents=True, exist_ok=False)
     started = time.time()
-    receipt = dict(schema="car_round11_initial_arm_sequence_v1", status="running", name=args.name,
-        arm=args.arm, matrix=reference(matrix), code_receipt=reference(code_receipt), runtime=reference(args.runtime),
-        orchestration=reference(Path(__file__)), handoff=reference(args.handoff), launch_fence_verified=fence,
-        start_unix=started, maximum_epoch=300, automatic_continuation=False, cpu_workers=1,
-        previous_sequence=reference(args.resume_from) if previous else None,
-        inherited_milestones=deepcopy(state["milestones"]), arms={args.arm: state}, stages=[], cpu_jobs=[], test_locked=True)
+    receipt = {"schema": "car_round11_initial_arm_sequence_v1", "status": "running", "name": args.name,
+        "arm": args.arm, "matrix": reference(matrix), "code_receipt": reference(code_receipt), "runtime": reference(args.runtime),
+        "orchestration": reference(Path(__file__)), "handoff": reference(args.handoff), "launch_fence_verified": fence,
+        "start_unix": started, "maximum_epoch": 300, "automatic_continuation": False, "cpu_workers": 1,
+        "previous_sequence": reference(args.resume_from) if previous else None,
+        "inherited_milestones": deepcopy(state["milestones"]), "arms": {args.arm: state}, "stages": [], "cpu_jobs": [], "test_locked": True}
     if previous and previous.get("adopted_active_stage"):
         receipt["adopted_active_stage"] = previous["adopted_active_stage"]
     children, mutex, requested = {}, threading.Lock(), threading.Event()
@@ -258,9 +258,9 @@ def _run(args):
             with mutex: children.pop(label, None)
             if child is not None and child.poll() is None:
                 child.send_signal(signal.SIGTERM); child.wait()
-            atomic_json(output / f"{label}_stage.json", dict(label=label, command=list(map(str, command)), log=str(path),
-                start_unix=began, end_unix=time.time(), seconds=time.time()-began, cpu_only=cpu,
-                cpu_inside_gpu_lease=False if cpu else None, exit_code=code))
+            atomic_json(output / f"{label}_stage.json", {"label": label, "command": list(map(str, command)), "log": str(path),
+                "start_unix": began, "end_unix": time.time(), "seconds": time.time()-began, "cpu_only": cpu,
+                "cpu_inside_gpu_lease": False if cpu else None, "exit_code": code})
         if code: raise subprocess.CalledProcessError(code, command)
     def lease(command, label, phase, seconds):
         invoke([sys.executable, code_root / "scripts/posttraining/lease_car_round11.py", "--campaign", campaign,
@@ -268,7 +268,7 @@ def _run(args):
             "--", sys.executable, *command], label)
     driver = code_root / "scripts/posttraining/assess_car_round11.py"
     def cpu_score(attempt, label):
-        began = time.time(); job = dict(label=label, attempt=str(attempt), start_unix=began, cpu_inside_gpu_lease=False)
+        began = time.time(); job = {"label": label, "attempt": str(attempt), "start_unix": began, "cpu_inside_gpu_lease": False}
         try:
             for filename, command in (("round11_assessment.json", "score"), ("round11_tasks.json", "tasks")):
                 if not (attempt / filename).is_file():
@@ -287,10 +287,10 @@ def _run(args):
         active_stage = handoff["active_stage"]
         if active_stage["arm"] == args.arm and not receipt.get("adopted_active_stage"):
             launch = json.loads((campaign / "operations/launches" / f"{active_stage['lease_token']}.json").read_text())
-            receipt["inherited_active_wait"] = dict(
-                lease=wait_for_exit(dict(pid=active_stage["lease_pid"], start_time_ticks=active_stage["start_time_ticks"]),
+            receipt["inherited_active_wait"] = {
+                "lease": wait_for_exit({"pid": active_stage["lease_pid"], "start_time_ticks": active_stage["start_time_ticks"]},
                     deadline_unix=launch["deadline_unix"]+30),
-                coordinator=wait_for_exit(handoff["old_coordinator"], deadline_unix=launch["deadline_unix"]+30))
+                "coordinator": wait_for_exit(handoff["old_coordinator"], deadline_unix=launch["deadline_unix"]+30)}
             result, adoption = adopt_completed_stage(handoff, campaign, args.arm, matrix, code_root)
             if state.get("run_dir") != result["run_dir"]:
                 raise ValueError("adopted active run differs from retained epoch50 evidence")

@@ -76,7 +76,8 @@ def test_frozen_adaptive_bank_reuses_exact_source_and_common_core(tmp_path, monk
             fit_scalable_artifacts(**{**candidate, 'provenance': {**candidate['provenance'], key: 'f' * 64}})
 
 
-def test_common_source_panel_requires_exact_stream_and_frozen_families(tmp_path):
+@pytest.mark.parametrize("members", [1, 2, 3, 4])
+def test_common_source_panel_requires_exact_stream_and_frozen_families(tmp_path, members):
     import json
 
     from phycoflow_reconstruction.contracts import FieldSample
@@ -90,6 +91,7 @@ def test_common_source_panel_requires_exact_stream_and_frozen_families(tmp_path)
     from phycoflow_reconstruction.training.scalable_prefit import _load_common_core
 
     args = fixture(3)
+    args["source"] = args["source"].repeat(1, 2, 1, 1)[:, :members]
     names = ("f0", "f1", "f2")
     samples = [FieldSample(values=args["reference"][i], coordinates=args["coordinates"][i], coordinates_raw=args["coordinates"][i], time=torch.tensor(0.), trajectory_id=f"s{i}", time_index=0, conditions=torch.empty(0), field_names=names, logical_shape=(3, 3)) for i in range(2)]
     reference_stream = 47 + 810001
@@ -101,10 +103,10 @@ def test_common_source_panel_requires_exact_stream_and_frozen_families(tmp_path)
     args["provenance"]["field_order"] = list(names)
     parent = fit_scalable_artifacts(**args)
     model = torch.nn.Linear(1, 1)
-    model.capabilities = SimpleNamespace(structured_grid_required=False, generative=True)
+    model.capabilities = SimpleNamespace(structured_grid_required=False, generative=members > 1)
     model.source_weight_view_sha256 = "ema-view"
-    coupling = [{"sample_ids": list(batch.sample_ids), "observation_sha256": _digest([batch.obs_indices, batch.obs_values, batch.obs_field_ids, batch.obs_valid_mask]), "member_seeds": [_conditional_draw_seed(reference_stream, j) for j in range(4)]}]
-    panel = {"schema": "car_source_panel_v1", "provenance": parent["provenance"], "members": torch.cat((args["source"], args["source"] + 0.3), dim=1), "reference": batch.target_fields, "coordinates": batch.query_coords, "masses": torch.ones(2, 9), "query_indices": batch.metadata["query_indices"], "sample_indices": [0, 1], "sample_ids": list(batch.sample_ids), "observation_manifest": None, "coupling": coupling, "source_weight_view": "ema_materialized", "source_weight_view_sha256": "ema-view", "parameter_buffer_sha256": _digest(model.state_dict()), "members_count": 4, "sensor_count": None}
+    coupling = [{"sample_ids": list(batch.sample_ids), "observation_sha256": _digest([batch.obs_indices, batch.obs_values, batch.obs_field_ids, batch.obs_valid_mask]), "member_seeds": [_conditional_draw_seed(reference_stream, j) for j in range(members)]}]
+    panel = {"schema": "car_source_panel_v1", "provenance": parent["provenance"], "members": args["source"], "reference": batch.target_fields, "coordinates": batch.query_coords, "masses": torch.ones(2, 9), "query_indices": batch.metadata["query_indices"], "sample_indices": [0, 1], "sample_ids": list(batch.sample_ids), "observation_manifest": None, "coupling": coupling, "source_weight_view": "ema_materialized", "source_weight_view_sha256": "ema-view", "parameter_buffer_sha256": _digest(model.state_dict()), "members_count": members, "sensor_count": None}
     artifact_dir = tmp_path / "parent" / "artifacts"
     artifact_dir.mkdir(parents=True)
     core_path, panel_path = artifact_dir / "scalable_coherence.pt", artifact_dir / "source_panel.pt"
@@ -125,7 +127,7 @@ def test_common_source_panel_requires_exact_stream_and_frozen_families(tmp_path)
     kwargs = {"provenance": new_identity, "model": model, "config": config,
               "batch": batch, "indexes": [0, 1], "samples": samples, "query": query,
               "protocol": protocol, "manifest_indices": None, "seed": reference_stream,
-              "members": 4, "sensor_count": None, "microbatch": 2}
+              "members": members, "sensor_count": None, "microbatch": 2}
     core, reused, _ = _load_common_core(declaration, **kwargs)
     assert torch.equal(reused["members"], panel["members"])
     assert core["sha256"] == parent["sha256"]

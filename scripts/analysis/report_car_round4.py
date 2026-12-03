@@ -15,15 +15,16 @@ invoked. Fixed-case panels transform cached arrays with the frozen definitions
 and compute their plotted-field RMSE and descriptive regional covariance.
 """
 from __future__ import annotations
+
 import argparse
 import hashlib
 import html
 import json
 import math
-from pathlib import Path
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/'src'), str(ROOT)]
@@ -163,7 +164,8 @@ def teacher_field_tables(diagnostics, fields):
     return lines
 
 def figure_history(rows, fields, figdir):
-    import matplotlib; matplotlib.use('Agg')
+    import matplotlib
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(3,2,figsize=(11,10),constrained_layout=True)
     epochs = [r['epoch'] for r in rows]
@@ -189,7 +191,8 @@ def figure_history(rows, fields, figdir):
 
 
 def figure_teacher_gate(gate, figdir):
-    import matplotlib; matplotlib.use('Agg')
+    import matplotlib
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     values = [gate['normalized_improvement'][name] for name in FAMILIES]
     if not all(finite(v) for v in values): raise ValueError('invalid teacher replay improvement')
@@ -203,7 +206,8 @@ def figure_teacher_gate(gate, figdir):
 
 
 def figure_students(assessment, figdir):
-    import matplotlib; matplotlib.use('Agg')
+    import matplotlib
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     import numpy as np
     fig, ax = plt.subplots(1,2,figsize=(11,4),constrained_layout=True)
@@ -224,7 +228,8 @@ def figure_students(assessment, figdir):
 
 
 def figure_costs(forecast, cost, figdir, *, teacher_only=False):
-    import matplotlib; matplotlib.use('Agg')
+    import matplotlib
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     forecast_values=forecast['forecast_gpu_seconds']
     measured = cost.get('candidate_gpu_seconds', cost.get('gpu_seconds', {})) if cost else {}
@@ -250,7 +255,8 @@ def figure_costs(forecast, cost, figdir, *, teacher_only=False):
 
 def paired_condition_figure(assessment, selection, figdir):
     """Plot paired saved score differences in chronological sampled blocks."""
-    import matplotlib; matplotlib.use('Agg')
+    import matplotlib
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     import numpy as np
     baseline_path=bound(selection['baseline'])
@@ -329,15 +335,24 @@ def relationship_context(freeze_ref, selection, assessment):
 
 def plot_case_relationship(case_name, sample_id, ordinal, source, candidates, assessment, context, figdir, *, labels_override=None):
     """Only selected cached cases; no population assessment or model inference."""
+    import matplotlib
     import numpy as np
     import torch
-    import matplotlib; matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     from matplotlib.colors import PowerNorm
-    from phycoflow_reconstruction.evaluation.round2_task import regional_covariance
-    from phycoflow_reconstruction.coherence.families.multiscale_spectrum.statistics import piecewise_fluctuations, spectral_coefficients, band_gram
-    from phycoflow_reconstruction.coherence.families.topology.geometry import coordinate_digest, rasterize_fields
+
+    from phycoflow_reconstruction.coherence.families.multiscale_spectrum.statistics import (
+        band_gram,
+        piecewise_fluctuations,
+        spectral_coefficients,
+    )
     from phycoflow_reconstruction.coherence.families.topology.betti_curves import gaussian_blur
+    from phycoflow_reconstruction.coherence.families.topology.geometry import (
+        coordinate_digest,
+        rasterize_fields,
+    )
+    from phycoflow_reconstruction.evaluation.round2_task import regional_covariance
     fields=assessment['field_order']; q=context['query']; task=context['task']
     if task.get('field_names') != ['CO','U_1'] or any(name not in fields for name in task['field_names']):
         raise ValueError('Frozen regional task must identify CO and U_1')
@@ -432,9 +447,10 @@ def plot_case_relationship(case_name, sample_id, ordinal, source, candidates, as
             'occupation_mass_sums':[float(values.sum()) for values in hist]}
 
 def atlas(selection, source_path, candidate_paths, assessment, figdir, relationship=None):
+    import matplotlib
     import numpy as np
     import torch
-    import matplotlib; matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     source_receipt=json.loads(source_path.read_text())
     if (set(selection.get('cases', {})) != {'representative', 'source_tail'}
@@ -462,7 +478,7 @@ def atlas(selection, source_path, candidate_paths, assessment, figdir, relations
         if case_name not in ('representative','source_tail'): raise ValueError('unexpected atlas selection')
         ordinal=case['ordinal']; sid=case['sample_id']
         if source_receipt['sample_ids'][ordinal] != sid: raise ValueError('SOURCE atlas sample ID changed')
-        def read_row(path,receipt):
+        def read_row(path,receipt, ordinal=ordinal, sid=sid):
             file=path.parent/f'{ordinal:04d}.pt'
             if sha(file)!=receipt['files_sha256'][ordinal]: raise ValueError('Cached atlas row changed')
             row=torch.load(file,map_location='cpu',weights_only=True)
@@ -529,7 +545,7 @@ def render_validate(output, names):
         with Image.open(png) as im: im.verify()
         info=subprocess.run(['pdfinfo',str(pdf)],check=True,capture_output=True,text=True).stdout
         anchor=f'figure-{name.replace("_","-")}'
-        if not re.search(r'^Pages:\s+[1-9][0-9]*$',info,re.M) or f'href="#{anchor}"' not in rendered or f'id="{anchor}"' not in rendered:
+        if not re.search(r'^Pages:\s+[1-9][0-9]*$',info,re.MULTILINE) or f'href="#{anchor}"' not in rendered or f'id="{anchor}"' not in rendered:
             raise ValueError(f'Invalid figure or index: {name}')
         if html.escape(f'figures/{name}.png') not in rendered or html.escape(f'figures/{name}.pdf') not in rendered:
             raise ValueError(f'Invalid relative figure links: {name}')
@@ -539,7 +555,11 @@ def render_validate(output, names):
 def produce_cost_rejection(inputs, input_path, campaign, output):
     """Report a documented budget stop without constructing an efficacy gate."""
     import torch
-    from scripts.posttraining.run_car_round4_teacher import validate_resume_identity, _semantic_equal
+
+    from scripts.posttraining.run_car_round4_teacher import (
+        _semantic_equal,
+        validate_resume_identity,
+    )
     prohibited=('teacher_gate','assessment','decision','visual_selection','source_bank_receipt',
                 'student_bank_receipts','observer_freeze')
     if any(inputs.get(key) is not None for key in prohibited):
@@ -751,9 +771,13 @@ def produce(input_path, campaign, output):
              ('inclusive_costs','Prelaunch forecast assumes 500 student epochs and remaining SOURCE preparation; accounted costs use the actual terminal age and declared SOURCE total. An upper bound includes bounded unknown work; unknown quantities are not treated as zero.')]
     pending=[]
     if cost is None or cost.get('complete') is not True: pending.append('complete measured inclusive cost receipt')
-    elif mode == 'teacher_rejected':
-        if cost.get('cost_basis') not in ('measured','conservative_upper_bound') or any(not finite(cost.get('gpu_seconds', {}).get(k)) or cost['gpu_seconds'][k] < 0 for k in ('source_generation','teacher')) or not finite(cost.get('candidate_overhead_gpu_seconds')) or not finite(cost.get('teacher_cpu_worker_seconds')) or not finite(cost.get('elapsed_wall_seconds')):
-            pending.append('measured teacher CPU, wall and source/teacher GPU costs')
+    elif mode == 'teacher_rejected' and (
+            cost.get('cost_basis') not in ('measured','conservative_upper_bound')
+            or any(not finite(cost.get('gpu_seconds', {}).get(k)) or cost['gpu_seconds'][k] < 0 for k in ('source_generation','teacher'))
+            or not finite(cost.get('candidate_overhead_gpu_seconds'))
+            or not finite(cost.get('teacher_cpu_worker_seconds'))
+            or not finite(cost.get('elapsed_wall_seconds'))):
+        pending.append('measured teacher CPU, wall and source/teacher GPU costs')
     if mode=='student_terminal':
         figure_students(assessment,figdir)
         figures.append(('student_fair_and_learning','Held-out independent-J4 fair State, Scale and Shape changes and complete native RF learning histories. Negative fair-score changes improve on SOURCE.'))

@@ -1,9 +1,15 @@
 """Finite-population estimator and stream properties for rotating PI feedback."""
 from itertools import combinations
+from typing import ClassVar
+
 import pytest
 import torch
+
 from phycoflow_reconstruction.coherence.physical_risk import physical_ensemble_risks
-from phycoflow_reconstruction.training.fidelity_quadrature import complement_indices, stratified_mean_risks
+from phycoflow_reconstruction.training.fidelity_quadrature import (
+    complement_indices,
+    stratified_mean_risks,
+)
 
 
 def test_exact_complement_enumeration_matches_full_signed_risk_and_gradient():
@@ -41,10 +47,13 @@ def test_complement_is_valid_deterministic_at_absolute_resume_cursor_without_rng
 
 def test_separate_complement_reuses_observations_and_member_rng(monkeypatch):
     from phycoflow_reconstruction.contracts import FieldSample
-    from phycoflow_reconstruction.data.sensor_protocols import SensorProtocol, build_observation_batch
+    from phycoflow_reconstruction.data.sensor_protocols import (
+        SensorProtocol,
+        build_observation_batch,
+    )
+    from phycoflow_reconstruction.training import rollout
     from phycoflow_reconstruction.training.fidelity_quadrature import rotating_field_risks
     from phycoflow_reconstruction.training.post_training import _conditional_draw_seed
-    import phycoflow_reconstruction.training.rollout as rollout
     n=4610
     coords=torch.arange(n,dtype=torch.float32).reshape(-1,1)/n
     sample=FieldSample(values=coords.clone(),coordinates=coords,coordinates_raw=coords,time=torch.tensor(0.),trajectory_id='case',time_index=0,conditions=torch.empty(0),field_names=('T',),logical_shape=(n,))
@@ -52,8 +61,8 @@ def test_separate_complement_reuses_observations_and_member_rng(monkeypatch):
     selected=build_observation_batch([sample],protocol,query_indices=list(range(4096)),manifest_indices={'case:0':[(0,0),(4300,0)]})
     class Dataset:
         physical_weights=torch.ones(n)
-        trajectory_ids=['case']
-        _items=[(0,0)]
+        trajectory_ids: ClassVar[list] = ['case']
+        _items: ClassVar[list] = [(0,0)]
         def __getitem__(self,index):assert index==0;return sample
     param=torch.tensor(0.8,requires_grad=True); seed=111
     def fake_rollout(model,batch,*,generator,**kwargs):
@@ -94,11 +103,15 @@ def test_real_compact_b64_variable_observation_padding(monkeypatch):
     if not config_path or not Path(config_path).is_file():
         pytest.skip('set CAR_SCALE_REAL_COMPACT_CONFIG to the admitted candidate for real-HDF5 fixture')
     import yaml
+
     from phycoflow_reconstruction.data.factory import open_field_dataset
-    from phycoflow_reconstruction.data.training_batches import _CompactH5Dataset, fixed_query_indices
+    from phycoflow_reconstruction.data.training_batches import (
+        _CompactH5Dataset,
+        fixed_query_indices,
+    )
+    from phycoflow_reconstruction.training import rollout
     from phycoflow_reconstruction.training.common import sensor_protocol_from_config
     from phycoflow_reconstruction.training.fidelity_quadrature import rotating_field_risks
-    import phycoflow_reconstruction.training.rollout as rollout
     cfg=yaml.safe_load(Path(config_path).read_text())
     dataset=open_field_dataset(cfg['dataset'],split='train')
     try:

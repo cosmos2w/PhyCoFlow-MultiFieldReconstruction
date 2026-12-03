@@ -198,6 +198,7 @@ def test_scheduled_saved_config_fresh_process_recovery_and_append(tmp_path):
 def test_scheduled_actual_scalable_trainer_resume(tmp_path, monkeypatch):
     """Exercise the actual trainer's policy construction, saved clock and journal."""
     from helpers.coherence import _base_config, _post_config, _write_fixture
+
     from phycoflow_reconstruction.config import load_config
     from phycoflow_reconstruction.config.load import deep_merge
     from phycoflow_reconstruction.training.base_training import run_base_training

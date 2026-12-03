@@ -30,7 +30,9 @@ def test_link_runstore_atomic_checkpoint_and_history_recovery(tmp_path):
     restored.recover_metric_histories(2)
     assert [json.loads(x)["step"] for x in history.read_text().splitlines()] == [1, 2]
     assert not list(store.run_dir.rglob("*.tmp"))
-    with pytest.raises(ValueError, match="config hash"):
+    with pytest.raises(
+        ValueError, match=r"changed optimization\.epochs: saved=10, incoming=100",
+    ):
         RunStore.resume(store.run_dir, {"stage": "post_training", "optimization": {"epochs": 100}})
 
 

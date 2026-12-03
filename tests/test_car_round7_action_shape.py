@@ -1,7 +1,10 @@
 """The diagnostic reuses the supplied Shape query and exposes real scorer components."""
 from types import SimpleNamespace
+from typing import ClassVar
+
 import torch
-from scripts.qualification.car_round7_action_audit import score_result, shape_summary, detach_tree
+
+from scripts.qualification.car_round7_action_audit import detach_tree, score_result, shape_summary
 
 
 def test_shape_query_passes_through_and_summarizes_available_components():
@@ -13,7 +16,7 @@ def test_shape_query_passes_through_and_summarizes_available_components():
         batch = fixed
         scale_objective = 'joint_anchor'
         scale_joint_kappa = 3.0
-        families = {'topology': object()}
+        families: ClassVar[dict] = {'topology': object()}
         def _score(self,name,family,prediction,target,coordinates,context,batch):
             assert batch is independent
             assert self.scale_objective == 'composite'

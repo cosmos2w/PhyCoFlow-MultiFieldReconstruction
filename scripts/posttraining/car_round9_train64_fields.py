@@ -9,13 +9,13 @@ and predictions are not exported.
 from __future__ import annotations
 
 import argparse
-from dataclasses import replace
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from dataclasses import replace
+from pathlib import Path
 from types import MethodType
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,7 +24,10 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 import torch
 import yaml
 
-from phycoflow_reconstruction.coherence.physical_risk import physical_ensemble_risk, physical_field_mse
+from phycoflow_reconstruction.coherence.physical_risk import (
+    physical_ensemble_risk,
+    physical_field_mse,
+)
 from phycoflow_reconstruction.data.sensor_protocols import build_observation_batch
 from phycoflow_reconstruction.data.training_batches import build_training_batch_source
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest
@@ -132,7 +135,7 @@ def evaluate(model, batch, dataset, cfg, seed, first_state, weights, *, conditio
                 stop = min(count, start+condition_batch_size)
                 subset = condition_slice(batch, start, stop)
                 current_weights = weights[member][start:stop]
-                def fixed_prior(self, coordinates, generator):
+                def fixed_prior(self, coordinates, generator, current_weights=current_weights):
                     return torch.einsum("bnf,bcf->bnc", self.prior._features(coordinates), current_weights)
                 model._sample_prior = MethodType(fixed_prior, model)
                 generator = make_generator(device, seed, member, first_state)

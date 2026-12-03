@@ -14,24 +14,25 @@ import math
 import os
 import re
 import shutil
-from pathlib import Path
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import numpy as np
-import torch
 import matplotlib
+import numpy as np
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+
 plt.rcParams.update({"font.size": 13, "axes.titlesize": 14, "axes.labelsize": 12,
                      "xtick.labelsize": 10, "ytick.labelsize": 10, "legend.fontsize": 10})
 
+from scripts.analysis.car_round7_render import render
 from scripts.analysis.car_round8_cached_summary import checked_ref, ref
 from scripts.analysis.car_round8_relation_intervals import relation_intervals
-from scripts.analysis.car_round7_render import render
 from scripts.analysis.report_car_round5 import save_figure
 from scripts.posttraining.assess_car_round2_checkpoints import matched_rows
 from scripts.posttraining.assess_car_round7 import read_row

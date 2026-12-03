@@ -15,19 +15,33 @@ resumed.
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict
 import json
 import os
-from pathlib import Path
 import shutil
 import sys
 import time
+from dataclasses import asdict
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
 from scripts.posttraining.assess_car_round7 import (
-    baseline_binding, checked, generate as generate_round7, load, ref,
-    score as score_round7, tasks as tasks_round7, validate_spec, verify_bank, write,
+    baseline_binding,
+    checked,
+    load,
+    ref,
+    validate_spec,
+    verify_bank,
+    write,
+)
+from scripts.posttraining.assess_car_round7 import (
+    generate as generate_round7,
+)
+from scripts.posttraining.assess_car_round7 import (
+    score as score_round7,
+)
+from scripts.posttraining.assess_car_round7 import (
+    tasks as tasks_round7,
 )
 from scripts.posttraining.run_car_round8 import ARMS
 
@@ -35,6 +49,7 @@ from scripts.posttraining.run_car_round8 import ARMS
 def prepare(args):
     """Bind a completed, exact reporting-epoch checkpoint without inference."""
     import yaml
+
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
     from scripts.posttraining.prepare_car_round7_assessment import prepare as prepare_round7
 
@@ -174,7 +189,11 @@ def position_readout(assessment, plan, source_readout, *, threads):
     """Reuse cached SOURCE location features and score only this child bank."""
     import numpy as np
     import torch
-    from phycoflow_reconstruction.coherence.families.topology.geometry import build_physical_cell_overlap_map, rasterize_fields
+
+    from phycoflow_reconstruction.coherence.families.topology.geometry import (
+        build_physical_cell_overlap_map,
+        rasterize_fields,
+    )
     from phycoflow_reconstruction.coherence.query_sampling import SharedQuerySampler
     from phycoflow_reconstruction.coherence.shape_compute import LazyPooledShape
     from scripts.analysis.car_round8_cached_summary import paired_interval

@@ -26,7 +26,7 @@ multitask = ["torchjd[cagrad,quadprog-projector]==0.17.1"]
 topology = ["gudhi>=3.13,<4"]
 plot = ["matplotlib>=3.7"]
 docs = ["mistune>=3.3,<4"]
-dev = ["pytest>=8", "ruff>=0.5", "mistune>=3.3,<4"]
+dev = ["pytest>=8", "ruff==0.16.3", "mistune>=3.3,<4"]
 all = [
   "gudhi>=3.13,<4",
   "matplotlib>=3.7",
@@ -36,7 +36,7 @@ all = [
   "neuraloperator==2.0.0",
   "pykeops==2.3",
   "pytest>=8",
-  "ruff>=0.5",
+  "ruff==0.16.3",
   "mistune>=3.3,<4",
   "wrapt>=1.16,<2",
 ]
@@ -57,3 +57,12 @@ addopts = "-q"
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+
+# These qualified observers are byte-hashed by existing scientific artifacts.
+# Retain their exact source identity for style-only differences; functional
+# changes still require value/gradient qualification and an explicit new identity.
+[tool.ruff.lint.per-file-ignores]
+"src/phycoflow_reconstruction/coherence/positional_shape.py" = ["I001"]
+"src/phycoflow_reconstruction/coherence/query_runtime.py" = ["I001", "C408"]
+"src/phycoflow_reconstruction/coherence/scale_compute.py" = ["I001"]
+"src/phycoflow_reconstruction/coherence/shape_compute.py" = ["I001", "RUF059"]

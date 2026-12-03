@@ -12,18 +12,21 @@ import argparse
 import json
 import math
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest
 from scripts.posttraining.qualify_car_round2_resume import (
-    differences, rows, scientific_checkpoint_view, scientific_history_view,
+    differences,
+    rows,
+    scientific_checkpoint_view,
+    scientific_history_view,
 )
 
 
@@ -55,8 +58,11 @@ def j1_action_evidence(action_rows, checkpoint):
 def worker(args):
     import torch
     import yaml
+
     from phycoflow_reconstruction.training.post_training import (
-        prepare_post_training_cuda_workspace, run_post_training, strict_post_training_algorithms,
+        prepare_post_training_cuda_workspace,
+        run_post_training,
+        strict_post_training_algorithms,
     )
 
     torch.set_num_threads(4)

@@ -1,12 +1,25 @@
 #!/usr/bin/env python3
 """Compare fixed-endpoint grouped Scale query estimates with exact enumeration."""
 from __future__ import annotations
-import argparse,hashlib,itertools,json,math,os,sys,time
+
+import argparse
+import hashlib
+import itertools
+import json
+import math
+import os
+import sys
+import time
 from pathlib import Path
+
 ROOT=Path(os.environ.get('CAR_REPO_ROOT',Path(__file__).resolve().parents[2])).resolve()
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
 import numpy as np
-from phycoflow_reconstruction.coherence.query_sampling import ConditionQueryGroups,HierarchicalQuerySampler
+
+from phycoflow_reconstruction.coherence.query_sampling import (
+ ConditionQueryGroups,
+ HierarchicalQuerySampler,
+)
 
 SEEDS=(1,2,3,4)
 DEFINITIONS=('Published_Core_Default','Complete_Core_Prefit','Complete_Expanded_Prefit')

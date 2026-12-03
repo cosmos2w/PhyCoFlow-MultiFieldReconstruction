@@ -9,32 +9,33 @@ the renderer against a completed historical readout in campaign cache.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
 import math
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
-from textwrap import fill
 import time
+from copy import deepcopy
+from pathlib import Path
+from textwrap import fill
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.backends.backend_pdf import PdfPages
 import numpy as np
 import yaml
+from matplotlib.backends.backend_pdf import PdfPages
 
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json
 from scripts.analysis import car_round9_learning_readout as history_engine
+from scripts.analysis import car_round11_learning_readout as learning
 from scripts.analysis import report_car_round9 as prior
 from scripts.analysis import report_car_round10 as legacy
-from scripts.analysis import car_round11_learning_readout as learning
 from scripts.analysis.car_round8_cached_summary import checked_ref, ref
 from scripts.analysis.car_round8_learning_summary import family_arrays
 from scripts.posttraining.assess_car_round2_checkpoints import matched_rows
@@ -75,23 +76,23 @@ def label(name):
 
 
 def template(campaign):
-    return dict(schema="car_round11_report_inputs_v1", status="draft", campaign=str(campaign),
-        decisions=dict(summary="REQUIRED: measured outcome and operational decision in English.",
-            executor=dict(selected="undecided", reason="REQUIRED: action/recovery/timing/memory disposition."),
-            terminal=dict(arm="Progressive100_MemberMSE05_BaseShape", epoch=None),
-            preferred=dict(arm="Progressive100_MemberMSE05_BaseShape", epoch=None, checkpoint=None),
-            formal_run=dict(recommendation="undecided", future_question="REQUIRED: one useful question, or why no further run is worthwhile.",
-                reason="REQUIRED: evidence-based value proposition and material costs.", requested_endpoint_epoch=None,
-                proposed_assessment_epochs=[], evidence=[])),
-        engineering=None, cleanup_ledger=[], histories=[], startup=[], transfer=None, cost=None,
-        limitations=["VALIDATION is reused for development and selection, not independent confirmation."],
-        notes=dict(histories="Each item: {arm, epoch, training_result:{path,sha256}}. Use each recipe's actual terminal age, not the nominated age.",
-            startup="Each item: {arm, receipt:{path,sha256}} for an R11 startup wrapper at 50 or 100.",
-            transfer="Hash-bound JSON with endpoints in the R10 transfer-summary shape: {arm,epoch,metrics:{families,field},validation_gap}. Its age belongs to the selected recipe's terminal assessment.",
-            cost="Hash-bound closed-cost summary using recorded occupation/CPU/tail fields; unknown values stay null.",
-            cleanup_ledger="Rows: {seam, change, preserved, evidence:[{path,sha256}], decision}.",
-            engineering="Hash-bound car_round11_engineering_readout_v1 from the main-owned reducer.",
-            status="Only the coordinator sets status=final after supplying measured outcomes. Rendering never launches training."))
+    return {"schema": "car_round11_report_inputs_v1", "status": "draft", "campaign": str(campaign),
+        "decisions": {"summary": "REQUIRED: measured outcome and operational decision in English.",
+            "executor": {"selected": "undecided", "reason": "REQUIRED: action/recovery/timing/memory disposition."},
+            "terminal": {"arm": "Progressive100_MemberMSE05_BaseShape", "epoch": None},
+            "preferred": {"arm": "Progressive100_MemberMSE05_BaseShape", "epoch": None, "checkpoint": None},
+            "formal_run": {"recommendation": "undecided", "future_question": "REQUIRED: one useful question, or why no further run is worthwhile.",
+                "reason": "REQUIRED: evidence-based value proposition and material costs.", "requested_endpoint_epoch": None,
+                "proposed_assessment_epochs": [], "evidence": []}},
+        "engineering": None, "cleanup_ledger": [], "histories": [], "startup": [], "transfer": None, "cost": None,
+        "limitations": ["VALIDATION is reused for development and selection, not independent confirmation."],
+        "notes": {"histories": "Each item: {arm, epoch, training_result:{path,sha256}}. Use each recipe's actual terminal age, not the nominated age.",
+            "startup": "Each item: {arm, receipt:{path,sha256}} for an R11 startup wrapper at 50 or 100.",
+            "transfer": "Hash-bound JSON with endpoints in the R10 transfer-summary shape: {arm,epoch,metrics:{families,field},validation_gap}. Its age belongs to the selected recipe's terminal assessment.",
+            "cost": "Hash-bound closed-cost summary using recorded occupation/CPU/tail fields; unknown values stay null.",
+            "cleanup_ledger": "Rows: {seam, change, preserved, evidence:[{path,sha256}], decision}.",
+            "engineering": "Hash-bound car_round11_engineering_readout_v1 from the main-owned reducer.",
+            "status": "Only the coordinator sets status=final after supplying measured outcomes. Rendering never launches training."}}
 
 
 def draft(args):
@@ -153,9 +154,9 @@ def coherence_scope(inputs):
     if (amendment.get("schema") != "car_round11_test100_authorization_v1"
             or amendment.get("status") != "authorized"
             or amendment.get("member_rmse_ratio_limit") != 1.05
-            or any(scope.get(key) != value for key, value in dict(split="test", count=100,
-                members=4, sensor_count=256, supports=["native", "selected"],
-                use_for_checkpoint_selection=False, learning_authorized=False).items())):
+            or any(scope.get(key) != value for key, value in {"split": "test", "count": 100,
+                "members": 4, "sensor_count": 256, "supports": ["native", "selected"],
+                "use_for_checkpoint_selection": False, "learning_authorized": False}.items())):
         raise ValueError("the explicit fixed-last TEST100 and 5% pooled-member-RMSE amendment is required")
     terminal, displayed = (inputs["decisions"][key] for key in ("terminal", "preferred"))
     fixed = test.get("fixed_endpoint", {})
@@ -178,7 +179,7 @@ def coherence_scope(inputs):
             or panel.get("population") != 1000 or panel.get("sample_indices") != list(range(100))
             or panel.get("sensor_count") != 256 or panel.get("members", {}).get("ffm") != 4):
         raise ValueError("the actual first-in-order TEST100/J4/T256 panel is required")
-    return dict(authorization=authorization, test=test)
+    return {"authorization": authorization, "test": test}
 
 
 def field_costs(field):
@@ -268,7 +269,7 @@ def history_inputs(inputs):
         if (result.get("schema") != "car_round11_training_result_v1" or not result.get("target_reached")
                 or result["arm"] != item["arm"] or result["reporting_epoch"] != item["epoch"]):
             raise ValueError("terminal history input differs from its completed training result")
-        histories[item["arm"]] = history_engine.training_history(dict(training=result, epoch=item["epoch"]))
+        histories[item["arm"]] = history_engine.training_history({"training": result, "epoch": item["epoch"]})
         history = histories[item["arm"]]
         saved_rows = {int(row["epoch"]): row for row in history_engine.jsonl(checked_ref(history["history"]))}
         for row in history["raw_epochs"]:
@@ -688,11 +689,11 @@ def example_cases(data, preferred, *, extension_authorization=None):
         order, shape, extent = prior.native_grid(source_row)
         scores = {name: {family: np.asarray(values[side][family][ordinal]) for family in ("PH Shape", "Complete expanded Scale")}
                   for name, side in (("SOURCE", "SOURCE"), (child_label, "candidate"))}
-        cases.append(dict(policy=policy, sample_id=sid, age=preferred["epoch"], endpoint_epochs={preferred["arm"]: preferred["epoch"]},
-            truth=truth, models=[("SOURCE", source_members.mean(0)), (child_label, child_members.mean(0))],
-            member_models=[("SOURCE", source_members), (child_label, child_members)],
-            coordinates=source_row["coordinates_raw"].numpy(), mass=source_row["native_masses"].double().numpy(),
-            order=order, shape=shape, extent=extent, scores=scores))
+        cases.append({"policy": policy, "sample_id": sid, "age": preferred["epoch"], "endpoint_epochs": {preferred["arm"]: preferred["epoch"]},
+            "truth": truth, "models": [("SOURCE", source_members.mean(0)), (child_label, child_members.mean(0))],
+            "member_models": [("SOURCE", source_members), (child_label, child_members)],
+            "coordinates": source_row["coordinates_raw"].numpy(), "mass": source_row["native_masses"].double().numpy(),
+            "order": order, "shape": shape, "extent": extent, "scores": scores})
     return cases
 
 
@@ -887,7 +888,7 @@ def _preview_main(pdf, output, scratch):
         destination.write_bytes(png.read_bytes())
         relative = destination.relative_to(output).as_posix()
         text += f"\n![Round 11 main report page {index}]({relative})\n\nPage {index}. Main report page {index}. [PDF master](report.pdf#page={index}).\n"
-        records.append(dict(page=index, png=relative, png_sha256=ref(destination)["sha256"]))
+        records.append({"page": index, "png": relative, "png_sha256": ref(destination)["sha256"]})
     (output / "PAGE_PREVIEWS.md").write_text(text)
     return records
 
@@ -956,7 +957,7 @@ def render(args):
     pages = []
     for group in groups:
         for index, (pdf, png) in enumerate(legacy.split_master(raw / f"{group}.pdf", figures), 1):
-            pages.append(dict(group=group, page=index, pdf=pdf.relative_to(output).as_posix(), png=png.relative_to(output).as_posix(), caption=captions[group]))
+            pages.append({"group": group, "page": index, "pdf": pdf.relative_to(output).as_posix(), "png": png.relative_to(output).as_posix(), "caption": captions[group]})
     title = ("Round 11 coherence assessment: the fixed last checkpoint at epoch 1500" if coherent else
              "Round 11 extension: the last checkpoint at epoch 1500 and the preferred assessed checkpoint"
              if inputs.get("extension_authorization") else "Round 11: tighter member-MSE protection and fresh-gradient execution")
@@ -991,8 +992,8 @@ def render(args):
         source = checked_ref(item["source"])
         destination = evidence / source.name
         destination.write_bytes(source.read_bytes())
-        supporting.append(dict(title=item["title"], source=item["source"],
-            path=destination.relative_to(output).as_posix(), sha256=ref(destination)["sha256"]))
+        supporting.append({"title": item["title"], "source": item["source"],
+            "path": destination.relative_to(output).as_posix(), "sha256": ref(destination)["sha256"]})
     text += "\n## Evidence and page inspection\n\nThe [compact numerical summary](evidence/numerical_summary.json) and [evidence index](evidence/index.json) bind exact configurations, checkpoints, prediction banks, complete histories, engineering and task records. Raw paths in JSON are local DATA2 provenance locators, not portable Markdown dependencies. [Every main PDF page](PAGE_PREVIEWS.md) has a relative PNG preview.\n"
     for item in supporting:
         text += f"\n[{item['title']}]({item['path']}).\n"
@@ -1002,7 +1003,7 @@ def render(args):
     if coherent:
         compact.update(test_locked=False, historical_validation_test_locked=True,
             current_decisions=inputs["decisions"], fixed_test=coherent["test"],
-            reporting_guard=dict(observable="pooled expected-member RMSE", ratio_limit=1.05, equivalent_mse_limit=1.1025))
+            reporting_guard={"observable": "pooled expected-member RMSE", "ratio_limit": 1.05, "equivalent_mse_limit": 1.1025})
         if "selection" in compact:
             compact["historical_validation_selection"] = compact.pop("selection")
         atomic_json(evidence / "fixed_test_summary.json", coherent["test"])
@@ -1011,12 +1012,12 @@ def render(args):
     atomic_json(evidence / "engineering_summary.json", engineering)
     atomic_json(evidence / "cost_summary.json", cost)
     atomic_json(evidence / "transfer_summary.json", transfer)
-    atomic_json(evidence / "example_diagnostics.json", dict(schema="car_round11_example_diagnostics_v1", examples=example_evidence,
-        field_order=data["validation"]["field_order"], field_units=data["validation"]["field_units"]))
-    index = dict(schema="car_round11_report_evidence_index_v1", readout=ref(args.readout), inputs=ref(args.inputs), renderer=ref(Path(__file__)),
-        engineering=inputs["engineering"], cost=inputs["cost"], transfer=inputs["transfer"],
-        preferred=preferred, terminal=terminal, test_locked=True, supporting_evidence=supporting,
-        figures=[dict(**page, pdf_sha256=ref(output / page["pdf"])["sha256"], png_sha256=ref(output / page["png"])["sha256"]) for page in pages])
+    atomic_json(evidence / "example_diagnostics.json", {"schema": "car_round11_example_diagnostics_v1", "examples": example_evidence,
+        "field_order": data["validation"]["field_order"], "field_units": data["validation"]["field_units"]})
+    index = {"schema": "car_round11_report_evidence_index_v1", "readout": ref(args.readout), "inputs": ref(args.inputs), "renderer": ref(Path(__file__)),
+        "engineering": inputs["engineering"], "cost": inputs["cost"], "transfer": inputs["transfer"],
+        "preferred": preferred, "terminal": terminal, "test_locked": True, "supporting_evidence": supporting,
+        "figures": [dict(**page, pdf_sha256=ref(output / page["pdf"])["sha256"], png_sha256=ref(output / page["png"])["sha256"]) for page in pages]}
     if coherent:
         index.update(test_locked=False, historical_validation_test_locked=True, assessed_terminal=index.pop("preferred"),
             coherence_authorization=inputs["coherence_authorization"], test=inputs["test"])
@@ -1062,9 +1063,9 @@ def smoke(args):
     previews.mkdir(exist_ok=False)
     _preview_main(output / "report.pdf", output, previews)
     _validate_outputs(output)
-    atomic_json(output / "smoke_receipt.json", dict(schema="car_round11_report_renderer_smoke_v1", status="completed",
-        historical_readout=ref(args.historical_readout), report=ref(output / "report.pdf"), inference_performed=False,
-        publication=False, created_unix=time.time()))
+    atomic_json(output / "smoke_receipt.json", {"schema": "car_round11_report_renderer_smoke_v1", "status": "completed",
+        "historical_readout": ref(args.historical_readout), "report": ref(output / "report.pdf"), "inference_performed": False,
+        "publication": False, "created_unix": time.time()})
     print(output / "report.pdf")
 
 

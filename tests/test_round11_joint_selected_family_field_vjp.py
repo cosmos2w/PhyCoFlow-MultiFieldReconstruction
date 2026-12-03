@@ -4,11 +4,11 @@ from copy import deepcopy
 
 import pytest
 import torch
+from test_fidelity_budget_config_direction import _reference, _TwoParameterModel
 
 from phycoflow_reconstruction.training.fidelity_budget import ExternalPolicy, FidelityBudget
 from phycoflow_reconstruction.training.gradient_balance import _flat_gradient
 from phycoflow_reconstruction.training.multitask import EndpointBoundary, OuterAggregator
-from test_fidelity_budget_config_direction import _TwoParameterModel, _reference
 
 
 def _families(values):
@@ -379,6 +379,7 @@ def test_real_senseiver_j1_three_family_and_rotating_field_action_matches_incumb
     from helpers.coherence import _post_config, _write_fixture
     from helpers.multifamily import _cross_config, _global_config
     from helpers.persistence import config as persistence_config
+
     from phycoflow_reconstruction.coherence import build_enabled_families
     from phycoflow_reconstruction.data.factory import open_field_dataset
     from phycoflow_reconstruction.data.sensor_protocols import build_observation_batch

@@ -1,6 +1,8 @@
 import json
+
 import pytest
-from scripts.posttraining.review_car_round5_100 import completed_run, ARMS
+
+from scripts.posttraining.review_car_round5_100 import ARMS, completed_run
 
 
 def test_review_requires_recorded_epoch100_and_milestone(tmp_path):

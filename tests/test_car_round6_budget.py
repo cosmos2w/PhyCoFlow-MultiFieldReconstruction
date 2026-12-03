@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.posttraining.run_car_round6 import acquire, CAP_SECONDS, PREPARATION_SECONDS
+from scripts.posttraining.run_car_round6 import CAP_SECONDS, PREPARATION_SECONDS, acquire
 
 
 def test_round6_budget_sums_devices_and_failed_preparation():
@@ -23,6 +23,7 @@ def test_round6_rejects_two_leases_on_same_device():
 def test_measured_response_admission_keeps_original_audit_and_binds_probe(tmp_path):
     import hashlib
     import json
+
     from scripts.posttraining.run_car_round6 import controller_admission
     def ref(name, value):
         path=tmp_path/name;path.write_text(json.dumps(value));return {'path':str(path),'sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
@@ -43,6 +44,7 @@ def test_measured_response_admission_keeps_original_audit_and_binds_probe(tmp_pa
 def test_forecast_requires_complete_epoch_durations_and_accepts_legacy(tmp_path):
     import json
     from types import SimpleNamespace
+
     from scripts.posttraining.run_car_round6 import forecast, validate_pilot_epoch_timing
     timing=[{'version':'complete_epoch_timing_v1','epoch':i,'step':12*i,
              'attempted_updates':12,'accepted_updates':12,'wall_seconds':100.+i}

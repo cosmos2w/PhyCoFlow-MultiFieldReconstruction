@@ -5,12 +5,13 @@ GPU reservation, campaign lease, and timeout belong to the invoking launcher.
 This driver does not alter or retune the supplied scientific configuration.
 """
 from __future__ import annotations
+
 import argparse
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
@@ -40,8 +41,8 @@ def main():
     start_step = 0
     saved_config_sha256 = None
     if args.resume is not None:
-        from phycoflow_reconstruction.training.run_store import RunStore, load_project_checkpoint
         from phycoflow_reconstruction.evaluation.adaptive_campaign import digest
+        from phycoflow_reconstruction.training.run_store import RunStore, load_project_checkpoint
         # Validate the prepared config against the run's immutable saved config,
         # then run from the saved definitions and ordering in this fresh process.
         config = RunStore.resume(args.resume, config).config

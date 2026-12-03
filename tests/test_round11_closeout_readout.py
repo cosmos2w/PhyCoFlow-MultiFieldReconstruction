@@ -1,6 +1,6 @@
 """Terminal checkpoint binding and recorded cost scopes do not invent evidence."""
-from copy import deepcopy
 import json
+from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
@@ -168,6 +168,7 @@ def test_parallel_devices_sum_occupation_once_when_a_stage_is_adopted(tmp_path):
 
 def test_position_cache_accepts_only_the_qualified_shape_source_transition():
     from copy import deepcopy
+
     from phycoflow_reconstruction.coherence.families.topology.family import _pooled_source
     from phycoflow_reconstruction.coherence.observer_compatibility import _ROUND10_SHAPE
     current = {"panel": {"ids": [2, 7]}, "computation_sha256": {

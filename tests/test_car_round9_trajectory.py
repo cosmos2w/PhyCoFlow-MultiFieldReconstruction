@@ -3,17 +3,17 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import pytest
 import torch
 
-from scripts.posttraining import run_car_round9 as driver
 from phycoflow_reconstruction.training import run_store
+from scripts.posttraining import run_car_round9 as driver
 
 
 def write(path, value):
@@ -223,6 +223,7 @@ def test_static_control_reuses_its_historical_validation(tmp_path, monkeypatch):
 
 def matched_historical_baseline(campaign, baseline, run, checkpoint):
     import yaml
+
     from phycoflow_reconstruction.training.coherence_sampling import _conditional_draw_seed
 
     sample_ids = list(range(64))
@@ -315,6 +316,7 @@ def test_checkpoint_snapshot_preserves_rolling_bytes_and_existing_milestone(tmp_
 @pytest.mark.parametrize("final_step", [300, 123])
 def test_training_result_binds_exact_rolling_snapshot_and_current_environment(tmp_path, monkeypatch, final_step):
     import yaml
+
     from phycoflow_reconstruction.training import post_training
 
     arm = "ProgressiveBudget_BaseShape"
@@ -379,6 +381,7 @@ def test_second_seed_stops_at_300_with_terminal_tasks(tmp_path, monkeypatch):
 
 def test_second_seed_matrix_does_not_rewrite_primary(tmp_path, monkeypatch):
     import yaml
+
     from phycoflow_reconstruction.config import validate as validator
 
     campaign = tmp_path / "round_9"
@@ -465,6 +468,7 @@ def test_versioned_matrix_propagates_and_retry_preserves_failed_store(tmp_path, 
 
 def test_versioned_train_uses_configured_retry_output(tmp_path, monkeypatch):
     import yaml
+
     from phycoflow_reconstruction.training import post_training
 
     arm = "SecondSeed_StaticBudget_BaseShape"
@@ -539,7 +543,7 @@ def test_one_arm_writer_is_enforced_across_processes(tmp_path):
                 "from scripts.posttraining.run_car_round9 import arm_writer\n"
                 "import sys\n"
                 "with arm_writer(Path(sys.argv[1]), 'ProgressiveBudget_BaseShape'): pass\n")
-        process = subprocess.run([sys.executable, "-c", code, str(campaign)], capture_output=True, text=True)
+        process = subprocess.run([sys.executable, "-c", code, str(campaign)], capture_output=True, text=True, check=False)
         assert process.returncode != 0
         assert "another writer owns arm" in process.stderr
 

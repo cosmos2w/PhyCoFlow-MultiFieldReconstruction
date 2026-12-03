@@ -11,15 +11,16 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from pathlib import Path
 import shutil
 import sys
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import numpy as np
 import matplotlib
+import numpy as np
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -153,7 +154,7 @@ def load_endpoint(training_path, assessment_path, *, expected_epoch=None):
         raise ValueError("saved member, State/Scale or common-position readout differs")
     companion = relation.get("inputs", {}).get("source_companion")
     if not isinstance(companion, dict):
-        raise ValueError("saved State-group and piece-mean SOURCE companion is required")
+        raise ValueError("saved State-group and piece-mean SOURCE companion is required")  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
     checked_ref(companion)
     decomposition_path = checked_ref(relation["inputs"]["decomposition"])
     decomposition = load(decomposition_path)
@@ -462,7 +463,7 @@ def assemble(base, spatial):
                                                                   "interval_95": np.quantile(boot, [.025, .975]).tolist()}
         result["fields"].append(row)
     for key in SCALE_KEYS:
-        def values(endpoint, side):
+        def values(endpoint, side, key=key):
             return np.asarray([row["models"][side]["scale"][key] for row in endpoint["relation"]["records"]], float)
         source_values, b, s = values(base, "SOURCE"), values(base, "candidate"), values(spatial, "candidate")
         if source_values.shape != b.shape or b.shape != s.shape or not np.isfinite([source_values, b, s]).all():
@@ -875,7 +876,7 @@ def relation_detail_tables(details, arms):
     signed, absolute = (details["piece_mean"][key] for key in ("signed_error_mean_member", "absolute_error_mean_member"))
     for i, piece in enumerate(geometry["piece_indices"]):
         for j, field in enumerate(geometry["field_order"]):
-            def values(key):
+            def values(key, i=i, j=j):
                 return format_value(signed[key][i][j]) + " / " + format_value(absolute[key][i][j])
             models = " | ".join(values(arm + "_mean") for arm in arms)
             lines.append(f"| {piece} | {field} | {values('SOURCE_mean')} | {models} |")
@@ -920,7 +921,7 @@ def make_section(data, training, tasks, final):
         "| Field | BaseShape ratio [95% CI] | BaseShape margin [95% CI] | SpatialShape ratio [95% CI] | SpatialShape margin [95% CI] | SpatialShape − BaseShape / SOURCE [95% CI] |",
         "| --- | ---: | ---: | ---: | ---: | ---: |"]
     for row in data["fields"]:
-        def field_val(arm, kind):
+        def field_val(arm, kind, row=row):
             item = row[arm]; return f"{format_value(item[kind])} [{format_value(item[kind + '_interval_95'][0])}, {format_value(item[kind + '_interval_95'][1])}]"
         lines.append(f"| {row['field']} | {field_val(BASE, 'member_ratio')} | {field_val(BASE, 'member_margin')} | {field_val(SPATIAL, 'member_ratio')} | {field_val(SPATIAL, 'member_margin')} | {interval_text(row['SpatialShape_minus_BaseShape_ratio_to_SOURCE'])} |")
     lines += ["", "Each cell below gives finite-J mean-output MSE / signed mean-risk estimate / unbiased member variance, in the field's squared dataset units on the native physical mask. For J = 4, member MSE = mean-output MSE + 3/4 variance and signed mean risk = mean-output MSE − variance/4. The signed estimate may be negative; these separate diagnostics do not establish posterior calibration.", ""]
@@ -933,7 +934,7 @@ def make_section(data, training, tasks, final):
         "| Common observer | SOURCE A / R / S | BaseShape A / R / S | SpatialShape A / R / S | SpatialShape − BaseShape S [95% CI] |",
         "| --- | --- | --- | --- | --- |"]
     for family, item in data["families"].items():
-        fmt = lambda key: " / ".join(format_value(x) for x in item[key])
+        fmt = lambda key, item=item: " / ".join(format_value(x) for x in item[key])
         delta = item["SpatialShape_minus_BaseShape"]
         score = {"mean": delta["mean"][2], "interval_95": [delta["interval_95"][0][2], delta["interval_95"][1][2]]}
         lines.append(f"| {family} | {fmt('SOURCE_mean_ARS')} | {fmt(BASE + '_mean_ARS')} | {fmt(SPATIAL + '_mean_ARS')} | {interval_text(score)} |")
@@ -953,7 +954,7 @@ def make_section(data, training, tasks, final):
               "| --- | ---: | ---: | ---: | ---: | ---: |"]
     for arm in (BASE, SPATIAL):
         item = training[arm]; mature = item["mature_epochs_51_100"]; memory = item["whole_worker_torch_memory"]
-        gib = lambda key: format_value(memory[key] / 2**30) if isinstance(memory.get(key), (float, int)) else "unavailable"
+        gib = lambda key, memory=memory: format_value(memory[key] / 2**30) if isinstance(memory.get(key), (float, int)) else "unavailable"
         lines.append(f"| {arm} | {mature['complete_epoch_records']}/50 | {format_value(mature['mean_wall_seconds'])} | {format_value(mature['mean_train_span_seconds'])} | {format_value(mature['mean_callback_and_reporting_seconds'])} | {gib('peak_allocated_bytes')} / {gib('peak_reserved_bytes')} |")
     lines += ["", "Mature timing uses completed reporting epochs 51–100. Peak allocated and reserved values are each current-worker PyTorch measurements including model/artifact setup and training, with the original scope recorded in the evidence. These measurements do not by themselves transfer a previous same-objective speedup to this changed objective.", ""]
     mismatches = data["training_coupling_mismatch_counts"]
@@ -983,7 +984,7 @@ def make_section(data, training, tasks, final):
         for family, item in final["families"].items():
             score = item["candidate_minus_SOURCE"]
             delta = {"mean": score["mean"][2], "interval_95": [score["interval_95"][0][2], score["interval_95"][1][2]]}
-            fmt = lambda key: " / ".join(format_value(x) for x in item[key])
+            fmt = lambda key, item=item: " / ".join(format_value(x) for x in item[key])
             lines.append(f"| {family} | {fmt('SOURCE_mean_ARS')} | {fmt('candidate_mean_ARS')} | {interval_text(delta)} |")
         lines += component_tables(final["components"], final["scale_prefit_coefficients"], (final["arm"],))
         lines += relation_detail_tables(final["relation_details"], (final["arm"],))

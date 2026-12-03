@@ -21,6 +21,7 @@ The frozen regional task is the existing car_round2_reserved_task_v1 artifact.
 No training, prediction generation, model evaluation, or TEST access occurs.
 """
 from __future__ import annotations
+
 import argparse
 import hashlib
 import html
@@ -46,7 +47,7 @@ def sha(path):
 
 
 def bound(ref):
-    if not isinstance(ref,dict) or set(('path','sha256')) - ref.keys():
+    if not isinstance(ref,dict) or {'path','sha256'} - ref.keys():
         raise ValueError('required hash-bound evidence is missing')
     path=Path(ref['path']).resolve(strict=True)
     if sha(path)!=ref['sha256']: raise ValueError(f'evidence changed: {path}')
@@ -75,8 +76,9 @@ QUERY_CAPTION = ('Finite query replay at fixed SOURCE on TRAIN800: the parameter
 
 def query_engineering(gradient, actions, figdir):
     """Plot the completed, matched SOURCE engineering review without model work."""
+    import matplotlib
     import numpy as np
-    import matplotlib;matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     if (gradient.get('schema') != 'car_round5_estimator_decision_v1'
             or actions.get('schema') != 'car_round5_query_finite_action_comparison_v1'
@@ -85,7 +87,7 @@ def query_engineering(gradient, actions, figdir):
             or actions.get('gates',{}).get('same_query_median_no_worse') is not False
             or gradient.get('query_law') != 'shared'):
         raise ValueError('completed matched TRAIN800 query review with the declared shared-query disposition required')
-    stats=actions['statistics'];shared=stats['shared'];grouped=stats['grouped']
+    stats=actions['statistics'];_shared=stats['shared'];_grouped=stats['grouped']
     if any(stats[name]['proposals'] != 26 or stats[name]['accepted_nonzero'] != 26 for name in ('shared','grouped')):
         raise ValueError('the figure requires the completed 26 paired accepted actions per query law')
     ratios=[float(gradient['shape_parameter_gradient']['centered_variance_ratio']),
@@ -126,6 +128,7 @@ def query_engineering(gradient, actions, figdir):
 
 def render_query_only(inputs_path,campaign,output):
     import time
+
     from PIL import Image
     started=time.time();inputs_path=inputs_path.resolve(strict=True);campaign=campaign.resolve(strict=True);output=output.resolve()
     if campaign/'assessment'/'engineering' not in output.parents:
@@ -227,8 +230,9 @@ def histories(refs, assessment):
 
 
 def learning(rows,figdir,historical=None):
+    import matplotlib
     import numpy as np
-    import matplotlib;matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     fig,axes=plt.subplots(4,2,figsize=(11,11),constrained_layout=True)
     panels=[('native_data_loss','Native flow loss'),
@@ -347,8 +351,9 @@ def bank_context(inputs,assessment):
 
 
 def spatial(assessment,selection,source_path,source,banks,figdir):
+    import matplotlib
     import numpy as np
-    import matplotlib;matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     cases=selection.get('cases')
     if not isinstance(cases,list) or not cases: raise ValueError('predeclared visual cases required')
@@ -389,10 +394,11 @@ def spatial(assessment,selection,source_path,source,banks,figdir):
 
 
 def regional(assessment,source_path,source,banks,task,figdir):
+    import matplotlib
     import numpy as np
-    import torch
-    import matplotlib;matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
+
     from phycoflow_reconstruction.evaluation.round2_task import regional_covariance
     values={'SOURCE':([],[])}; values.update({LABELS[a]:([],[]) for a in banks})
     for i,sid in enumerate(source['sample_ids']):
@@ -480,7 +486,7 @@ def evidence_lines(assessment):
         lines.append('| '+' | '.join(values)+' |')
     lines += ['', 'SSS and task changes use frozen TRAIN SOURCE units; negative SSS and event changes improve scores, while positive regional improvement is better. The event and regional tasks are reused development tasks, not independent confirmation.', '']
     pairs=assessment.get('paired_condition_differences')
-    if not isinstance(pairs,dict):raise ValueError('paired condition differences and intervals required')
+    if not isinstance(pairs,dict):raise ValueError('paired condition differences and intervals required')  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
     lines+=['The paired 95% percentile intervals resample conditions on this finite development panel; they do not cover temporal dependence or training-seed uncertainty.', '', '| Comparison | Score | Mean change | Paired 95% interval |','| --- | --- | ---: | ---: |']
     comparison_labels={ARMS[0]:'Native minus SOURCE',ARMS[1]:'Safeguarded minus SOURCE','direct_minus_native':'Safeguarded minus native'}
     metric_labels={'state':'State','scale':'Scale','shape':'Shape',

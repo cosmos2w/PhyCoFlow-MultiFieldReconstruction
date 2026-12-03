@@ -181,8 +181,17 @@ def test_budget_pause_resume_matches_uninterrupted(tmp_path):
                 equal(first, second)
         else:
             assert x == y
-    for key in ('model', 'optimizer', 'rng_state', 'scalable_runtime', 'external_policy'):
+    for key in ('model', 'optimizer', 'rng_state', 'external_policy'):
         equal(a[key], b[key])
+    # Measured wall times differ between runs; all scientific runtime state must match.
+    measured_timers = {'sampler_seconds', 'policy_seconds', 'occupied_seconds'}
+    for state in (a['scalable_runtime'], b['scalable_runtime']):
+        for timer in measured_timers:
+            assert 0 <= state[timer] < float('inf')
+        assert state['sampler_completed_updates'] == 12
+        assert state['sampler_timer_complete'] is True
+    equal({key: value for key, value in a['scalable_runtime'].items() if key not in measured_timers},
+          {key: value for key, value in b['scalable_runtime'].items() if key not in measured_timers})
     resumed_coupling = [json.loads(line) for line in journal.read_text().splitlines()]
     whole_coupling = [json.loads(line) for line in (whole / 'metrics/training_coupling.jsonl').read_text().splitlines()]
     assert resumed_coupling == whole_coupling

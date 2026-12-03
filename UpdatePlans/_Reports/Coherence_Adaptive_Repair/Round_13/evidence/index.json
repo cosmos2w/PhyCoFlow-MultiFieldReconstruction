@@ -1,0 +1,147 @@
+{
+  "schema": "phycoflow_round13_release_evidence_v1",
+  "source_head": "d20d7a6b93853a990334299a4f9d2f9b8c93295b",
+  "raw_campaign_logical_path": "cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13",
+  "raw_receipts": [
+    {
+      "path": "operations/task_context.json",
+      "sha256": "9aa1ca553c59055ee6a5ad3c19da35498e09d087105e56e7f2f4b1dac8f33acf"
+    },
+    {
+      "path": "operations/Archive_Staged_Git_Identity.json",
+      "sha256": "6103e16ebc38a601d98ec8cd353ec554387b77a368e0535a16fa3c2aa4aafcc8"
+    },
+    {
+      "path": "operations/Reading_Archive.json",
+      "sha256": "4b740ea0c7d6f0be61bbcf658680278678cb0a43bc9a4252c8d329010093c181"
+    },
+    {
+      "path": "operations/Qualified_Observer_Identity.json",
+      "sha256": "cef819c4db7b89a5bb0ffd69cc893d8b22afc4f4916aae4eac77b4ae8c9ed88b"
+    },
+    {
+      "path": "operations/Foundation_Publication_Source.json",
+      "sha256": "910fb690e795f99d035983690baabac1540edeb620fa4129cf10cc17e3363426"
+    },
+    {
+      "path": "operations/Foundation_Archive_Helpers.json",
+      "sha256": "ec77ed8d5435a2f3449922bd4a53f933d53005d1ddd2fff3942d7a5f83b8f1c3"
+    },
+    {
+      "path": "operations/Temporary_Scratch_Preservation.json",
+      "sha256": "5cb64dd426985b58a38bd88501d1ac12d872796c50fdb528f97ba1f87030e347"
+    },
+    {
+      "path": "operations/Release_Verified_CPU_Export.json",
+      "sha256": "1802330e2980c29ddc8fb18d816e4de4770fea0d75a1d43349d77303a832f629"
+    },
+    {
+      "path": "operations/pytest_stale_contract_repairs.log",
+      "sha256": "e776c046417dcfd59e356aaf40d89aa16931d14927a1a5f147b518cf73a16038"
+    },
+    {
+      "path": "operations/pytest_portability_repairs_local.log",
+      "sha256": "c66ef7936b32d2201bf6eb901cf69cbc8e71996669c38afe1f70ad40098e04a3"
+    },
+    {
+      "path": "reports/Actual_Cached_Descriptors_Current_R13_v1/current_vs_capsule_qualification.json",
+      "sha256": "8ef7672e41864cb8f958982918ea96ead7aaf1146dffb48f4c08b100f12ddc83"
+    },
+    {
+      "path": "cache/Independent_Portability_Review_R13_v1/test_receipt.json",
+      "sha256": "ba32e5cb0c916d9c5bdb453e569d8994142bf5d3c97a4be206c4942ee0f43623"
+    },
+    {
+      "path": "cache/Independent_Portability_Review_R13_v1/export_inventory.json",
+      "sha256": "61a0b106a0405389025fe934d21ce84cb5e159329db47fc43192f437fd494890"
+    },
+    {
+      "path": "operations/DiffusionPDE_Native_Capacity_Attempt6.json",
+      "sha256": "186c99c2afcb3395ad25c14f3e876a6dcfcd57eaf77d44294c489f5a7c33b5c3"
+    },
+    {
+      "path": "operations/DiffusionPDE_Durable_CPU_Harness_Receipt.json",
+      "sha256": "6a0e279c2e1ca9018b9343978c95cb03e50880cb42a03fe1916b15d10ce70d29"
+    },
+    {
+      "path": "operations/DiffusionPDE_Durable_CPU_Recovery.json",
+      "sha256": "5ab39d856f637f98b7fc52e8517100353c88b02f466aeb8b33a3f98af2f1beda"
+    },
+    {
+      "path": "operations/DiffusionPDE_StrictNative32_Train800_SourceFit_Attempt2_Launch.json",
+      "sha256": "0dd078e9962ff4c3a38451506d2c1253de7246c3daf5e9ac67f9f3bbd841a8db"
+    },
+    {
+      "path": "operations/pytest_verified_portable_full.log",
+      "sha256": "01837e89b5b6c0b96968ac3a67b343bc2a309e142bfad089d87a63bb7f6297fc"
+    },
+    {
+      "path": "operations/pytest_portable_full.log",
+      "sha256": "99d4532f60857d636daeb379b5d6cc5c0bf8ae98af1fdf62abaa4fc22f1c96ee"
+    },
+    {
+      "path": "operations/pytest_final_portable_full.log",
+      "sha256": "2329cc1c750aa374c978f808801ba19efa17fd9d0ee8d7fb430679df4b60a6ab"
+    },
+    {
+      "path": "operations/ruff_release.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "operations/portable_current_docs.log",
+      "sha256": "4046af9c61419d4544ae945e074afe18dc47582dc94730928be4dbf59b10542a"
+    },
+    {
+      "path": "operations/Verified_CPU_Source_Identity.json",
+      "sha256": "9fc7dbf2eda5a742eae16f32d8cec2e56682a0cedc54798c3cc5954558b4ee9b"
+    },
+    {
+      "path": "operations/Final_Publication_Render.json",
+      "sha256": "8d432c9092425e54e3e4f8c8985d279bfcce479a5c05aade47ef1d5b73ca9b57"
+    },
+    {
+      "path": "operations/Final_Portable_Export.json",
+      "sha256": "b5920401a4374140815ad4031eafd532d91be585936a517fa632e173a705e769"
+    },
+    {
+      "path": "operations/final_portable_publications.log",
+      "sha256": "1325d1a05e0bf5ed0748f5b6db196eaafea0b96f68edc40c74a1a25b2c77c126"
+    },
+    {
+      "path": "operations/final_portable_current_docs.log",
+      "sha256": "4046af9c61419d4544ae945e074afe18dc47582dc94730928be4dbf59b10542a"
+    },
+    {
+      "path": "operations/final_export_layout.log",
+      "sha256": "c8df57a5eb0bf22859e5149e1ba40b7583a6addfc2d8ba1bee9c62216a7d9024"
+    }
+  ],
+  "publication_audits": [
+    "SSS_AUDIT.md",
+    "TRAINING_AUDIT.md",
+    "VISUALIZATION_AUDIT.md",
+    "INDEPENDENT_RELEASE_REVIEW.md",
+    "PR_REVIEW_GUIDE.md"
+  ],
+  "scientific_scope": "Engineering release; R12 FFM/Senseiver scoped PH/event decisions preserved; no new TEST. Optional native DiffusionPDE remains separately qualified and charged.",
+  "verification_status": "passed",
+  "cpu_suite": {
+    "passed": 2180,
+    "skipped": 32,
+    "failed": 0,
+    "seconds": 1082.22,
+    "ordinary_file_export": "cache/Release_Verified_CPU_Export",
+    "note": "CUDA unavailable by explicit CPU-suite configuration; local historical-payload and optional checks are separately scoped."
+  },
+  "publication_checks": {
+    "report_documents": 51,
+    "report_local_links": 1446,
+    "current_documents": 16,
+    "current_local_links": 245,
+    "link_issues": 0,
+    "layout_issues": 0,
+    "rendered_pages": 7,
+    "all_pages_visually_reviewed": true,
+    "ordinary_git_export": true
+  }
+}

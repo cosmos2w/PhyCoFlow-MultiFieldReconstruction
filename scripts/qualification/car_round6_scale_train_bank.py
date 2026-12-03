@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Replay a bound native TRAIN800 SOURCE bank at a Round 6 checkpoint."""
 import argparse
-from dataclasses import replace
 import json
 import os
-from pathlib import Path
 import time
+from dataclasses import replace
+from pathlib import Path
 
 from scripts.posttraining.assess_car_round2_checkpoints import hash_file, matched_rows
 
@@ -31,12 +31,19 @@ def main():
     args = p.parse_args()
     import torch
     import yaml
-    from phycoflow_reconstruction.data.sensor_protocols import SensorProtocol, build_observation_batch
+
+    from phycoflow_reconstruction.data.sensor_protocols import (
+        SensorProtocol,
+        build_observation_batch,
+    )
     from phycoflow_reconstruction.training.model_lifecycle import load_training_aux_state
     from phycoflow_reconstruction.training.rollout import differentiable_reconstruction
-    from phycoflow_reconstruction.training.run_store import load_model_state_strict, load_project_checkpoint
-    from phycoflow_reconstruction.training.source import load_source_model
+    from phycoflow_reconstruction.training.run_store import (
+        load_model_state_strict,
+        load_project_checkpoint,
+    )
     from phycoflow_reconstruction.training.scalable_fitting import _digest
+    from phycoflow_reconstruction.training.source import load_source_model
 
     campaign = args.campaign.resolve(strict=True)
     round6 = (campaign.parent/'round_6').resolve(strict=True)
@@ -98,7 +105,7 @@ def main():
                 obs={sample_id:list(zip(row['obs_indices'][0].tolist(),row['obs_fields'][0].tolist(),strict=True))}
                 batch=build_observation_batch([sample],protocol,query_indices=None,manifest_indices=obs).to(device)
                 members=[differentiable_reconstruction(model,replace(batch,target_fields=None),steps=int(cfg['rollout']['steps']),solver=cfg['rollout']['solver'],generator=torch.Generator(device=device).manual_seed(seed),observation_config=cfg['observation_consistency']).detach().cpu() for seed in row['member_seeds']]
-                child=dict(sample_id=sample_id,sample_index=index,members_model=torch.stack(members),truth_model=batch.target_fields.detach().cpu(),coordinates_model=batch.query_coords.detach().cpu(),coordinates_raw=sample.coordinates_raw.cpu(),native_masses=dataset.physical_weights.cpu(),obs_indices=batch.obs_indices.detach().cpu(),obs_values=batch.obs_values.detach().cpu(),obs_fields=batch.obs_field_ids.detach().cpu(),member_seeds=row['member_seeds'],normalizer_offset=dataset.normalizer.offset.cpu(),normalizer_scale=dataset.normalizer.scale.cpu())
+                child={'sample_id': sample_id,'sample_index': index,'members_model': torch.stack(members),'truth_model': batch.target_fields.detach().cpu(),'coordinates_model': batch.query_coords.detach().cpu(),'coordinates_raw': sample.coordinates_raw.cpu(),'native_masses': dataset.physical_weights.cpu(),'obs_indices': batch.obs_indices.detach().cpu(),'obs_values': batch.obs_values.detach().cpu(),'obs_fields': batch.obs_field_ids.detach().cpu(),'member_seeds': row['member_seeds'],'normalizer_offset': dataset.normalizer.offset.cpu(),'normalizer_scale': dataset.normalizer.scale.cpu()}
                 matched_rows(row,child)
                 path=output/f'{ordinal:04d}.pt';torch.save(child,path);files.append(hash_file(path))
         receipt.update(status='completed',files_sha256=files,units='model-field values; normalizer and native physical masses retained')

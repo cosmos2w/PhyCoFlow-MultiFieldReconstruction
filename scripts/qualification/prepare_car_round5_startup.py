@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Prepare, but do not run, one bounded Round 5 startup recipe and old-route timing."""
 from __future__ import annotations
+
 import argparse
-from copy import deepcopy
 import json
 import math
-from pathlib import Path
 import re
 import sys
+from copy import deepcopy
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
 import yaml
-from phycoflow_reconstruction.evaluation.adaptive_campaign import digest
+
 from phycoflow_reconstruction.config.validate import validate_config
+from phycoflow_reconstruction.evaluation.adaptive_campaign import digest
 from phycoflow_reconstruction.training.source import source_hashes
 from scripts.posttraining.run_car_round5 import checked
 

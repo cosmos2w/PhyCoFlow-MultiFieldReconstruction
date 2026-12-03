@@ -1,7 +1,9 @@
 import json
 from pathlib import Path
+
 import pytest
 import yaml
+
 from scripts.qualification import prepare_car_round5_startup as startup
 
 
@@ -28,7 +30,7 @@ def test_startup_configs_and_bounded_correction(tmp_path, monkeypatch):
         'source_panel_sha256':'panelhash','units':dict.fromkeys(('native','state','scale','shape'), 1.)}))
     action = tmp_path/'action.json'; action.write_text(json.dumps({'schema':'car_round5_action_replay_v1',
         'status':'completed','sample_count':800,'units_sha256':startup.digest(units),'field_tolerance_max':[1e-7]*5}))
-    args=dict(campaign=tmp_path,config_path=config,units_path=units,action_path=action)
+    args={'campaign': tmp_path,'config_path': config,'units_path': units,'action_path': action}
     receipt=startup.prepare(**args,attempt_id='Initial_Scalar')
     candidate=yaml.safe_load(Path(receipt['configs'][startup.ARMS[1]]['path']).read_text())
     native=yaml.safe_load(Path(receipt['configs'][startup.ARMS[0]]['path']).read_text())

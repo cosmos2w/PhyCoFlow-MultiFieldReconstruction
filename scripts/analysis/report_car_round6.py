@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Render the selected Round 6 endpoint from hash-bound cached evidence."""
 from __future__ import annotations
+
 import argparse
 import json
 import math
 import os
 import subprocess
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE/'src'), str(CODE)]
-from scripts.analysis.report_car_round5 import bound, doc, sha, save_figure, render, rows_for_case
+from scripts.analysis.report_car_round5 import bound, doc, render, rows_for_case, save_figure, sha
 
 
 def lines(path):
@@ -121,7 +122,8 @@ def complete_epoch_engineering_figure(engineering, directory):
             raise ValueError('four complete epochs with finite measured time and memory required')
         values[item['family_vjp']][0].append(seconds)
         values[item['family_vjp']][1].append(memory / 1024**3)
-    import matplotlib; matplotlib.use('Agg')
+    import matplotlib
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     fig, axes = plt.subplots(1, 2, figsize=(9, 4), constrained_layout=True)
     for ax, index, title, ylabel in zip(axes, (0, 1), ('Complete-epoch time', 'Peak allocated memory'), ('Seconds', 'GiB')):
@@ -139,8 +141,9 @@ def complete_epoch_engineering_figure(engineering, directory):
 
 def grouped_query_diagnostic(geometry_ref, decision_ref, directory):
     """Render the optional hash-bound mature TRAIN800 query-law comparison."""
+    import matplotlib
     import numpy as np
-    import matplotlib; matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     geometry = doc(geometry_ref); decision = doc(decision_ref)
     fields = geometry['field_order']; families = geometry['family_order']
@@ -229,8 +232,9 @@ def series(ax, x, y, label):
 
 
 def learning(history, journal, names, coefficients, directory):
+    import matplotlib
     import numpy as np
-    import matplotlib; matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     fig, axes = plt.subplots(3,2,figsize=(12,10),constrained_layout=True)
     x=[r['epoch'] for r in history]
@@ -284,8 +288,9 @@ def learning(history, journal, names, coefficients, directory):
 
 
 def outcomes(a, directory):
+    import matplotlib
     import numpy as np
-    import matplotlib; matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     arm=a['arm']; child=a['candidates'][arm]; fields=a['field_order']; x=np.arange(len(fields)); src=a['source']['risk']; risk=child['risk']
     fig,axes=plt.subplots(2,2,figsize=(11,8),constrained_layout=True)
@@ -309,8 +314,9 @@ def outcomes(a, directory):
 
 def controller_response(nomination, directory):
     """Show the measured nomination separately from subsequent learning evidence."""
+    import matplotlib
     import numpy as np
-    import matplotlib; matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     if (nomination.get('schema') != 'car_round6_measured_response_qualification_v1'
             or nomination.get('status') != 'completed'
@@ -358,8 +364,9 @@ def controller_response(nomination, directory):
 
 def learning_review_comparison(review, endpoint, directory):
     """Reuse the two planned assessments without suggesting continuous feasibility."""
+    import matplotlib
     import numpy as np
-    import matplotlib; matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     if (review.get('schema') != 'car_round6_matched_validation_v1'
             or review.get('epoch') != 100 or review.get('task_scope') != 'both tasks excluded'
@@ -406,9 +413,10 @@ def learning_review_comparison(review, endpoint, directory):
 
 
 def case_figures(a, selection, source_path, source, candidate_path, candidate, event, directory):
+    import matplotlib
     import numpy as np
     import torch
-    import matplotlib;matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     arm=a['arm']; bank={arm:(candidate_path,candidate)}; captions={}
     if selection['source_bank_sha256']!=sha(source_path) or selection.get('candidates_used') is not False or selection['created_unix']>=candidate['start_unix']:
@@ -471,8 +479,9 @@ def case_figures(a, selection, source_path, source, candidate_path, candidate, e
 
 
 def regional(a,directory):
+    import matplotlib
     import numpy as np
-    import matplotlib;matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     rows=a['per_condition_tasks'];fig,axes=plt.subplots(1,3,figsize=(13,4),constrained_layout=True)
     for label in ('source','child'):
@@ -551,7 +560,7 @@ fixed=output/'report_relinked.pdf';doc.save(fixed,garbage=3,deflate=True);doc.cl
     subprocess.run([interpreter,'-c',worker,str(output),json.dumps(expected)],check=True,capture_output=True,text=True)
     urls=subprocess.run(['pdfinfo','-url',str(output/'report.pdf')],check=True,capture_output=True,text=True).stdout.splitlines()[1:]
     actual=[row.split(None,2)[2] for row in urls if row.strip()]
-    if set(actual)!=set('figures/'+name for name in expected) or any(not (output/path).is_file() for path in actual):
+    if set(actual)!={'figures/'+name for name in expected} or any(not (output/path).is_file() for path in actual):
         raise ValueError('PDF master annotations are not portable relative figure paths')
     html=output/'report.html';text=html.read_text();html.write_text(text.replace('Round 5 scientific report','Round 6 scientific report'))
 
@@ -581,8 +590,9 @@ def finish_report_evidence(inputs_path, inputs, output, captions, pages, started
 
 
 def produce(inputs_path,campaign,output):
-    from scripts.posttraining.freeze_car_event import FrozenRedesignedEvent
     import resource
+
+    from scripts.posttraining.freeze_car_event import FrozenRedesignedEvent
     started=time.time(); own_cpu=resource.getrusage(resource.RUSAGE_SELF); child_cpu=resource.getrusage(resource.RUSAGE_CHILDREN)
     inputs_path=inputs_path.resolve(strict=True);campaign=campaign.resolve(strict=True);output=output.resolve()
     if campaign/'reports' not in output.parents or output.exists(): raise ValueError('new campaign-owned report directory required')
@@ -717,8 +727,9 @@ def produce(inputs_path,campaign,output):
 
 
 def preparation_figures(audit, diagnosis, profile, history, directory):
+    import matplotlib
     import numpy as np
-    import matplotlib; matplotlib.use('Agg')
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     captions={}
     fields=audit['field_order'];q=audit['controller_qualification'];x=np.arange(len(fields))
@@ -772,7 +783,6 @@ def preparation_figures(audit, diagnosis, profile, history, directory):
 
 
 def produce_preparation(inputs_path,campaign,output):
-    from phycoflow_reconstruction.evaluation.adaptive_campaign import digest
     import resource
     start=time.time();inputs_path=inputs_path.resolve(strict=True);campaign=campaign.resolve(strict=True);output=output.resolve()
     own_cpu=resource.getrusage(resource.RUSAGE_SELF);child_cpu=resource.getrusage(resource.RUSAGE_CHILDREN)
@@ -853,7 +863,7 @@ def produce_grouped_preview(inputs_path,campaign,output):
     body,caption=grouped_query_diagnostic(inputs['grouped_query_geometry'],inputs['grouped_query_reference'],figures)
     name='grouped_query_diagnostic';captions={name:caption}
     body=['# Coherence Adaptive Repair: grouped-query diagnostic preview','']+body+[
-        '## Figure index','',f'- [Figure grouped query diagnostic](#figure-grouped-query-diagnostic)','',
+        '## Figure index','','- [Figure grouped query diagnostic](#figure-grouped-query-diagnostic)','',
         '## Figure grouped query diagnostic','',f'![{caption}](figures/{name}.png)','',
         f'{caption} [PDF master](figures/{name}.pdf)','']
     (output/'report.md').write_text('\n'.join(body),encoding='utf-8')

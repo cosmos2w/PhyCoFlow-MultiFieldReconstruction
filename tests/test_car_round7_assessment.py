@@ -66,8 +66,9 @@ def test_shape_components_reconstruct_compiled_score():
 
 def test_compiled_target_round_trip_and_binding(tmp_path, monkeypatch):
     import torch
-    from phycoflow_reconstruction.evaluation.frozen_coherence import FrozenCoherenceObserver
     from test_frozen_coherence_observer import make_observer
+
+    from phycoflow_reconstruction.evaluation.frozen_coherence import FrozenCoherenceObserver
     original, members, families, artifact = make_observer('conditional')
     target = original.export_compiled_target()
     path = tmp_path / 'target.pt'; torch.save(target, path)
@@ -75,10 +76,10 @@ def test_compiled_target_round_trip_and_binding(tmp_path, monkeypatch):
     def fail(*args, **kwargs):
         raise AssertionError('target diagrams were recomputed')
     monkeypatch.setattr(type(original.adapter.shape), 'compile_reference', fail)
-    kwargs = dict(expected_provenance=artifact['provenance'], reference=original.reference,
-                  coordinates=original.coordinates, sample_ids=original.receipt['sample_ids'],
-                  member_weights=original.member_weights, reference_weights=original.reference_weights,
-                  mode='conditional', query_seed=original.receipt['query_seed'], query_batches=len(original.batches))
+    kwargs = {'expected_provenance': artifact['provenance'], 'reference': original.reference,
+                  'coordinates': original.coordinates, 'sample_ids': original.receipt['sample_ids'],
+                  'member_weights': original.member_weights, 'reference_weights': original.reference_weights,
+                  'mode': 'conditional', 'query_seed': original.receipt['query_seed'], 'query_batches': len(original.batches)}
     restored = FrozenCoherenceObserver(artifact, families, compiled_target=target, **kwargs)
     with torch.no_grad():
         old = original.score_tensors(members, include_components=True)
@@ -94,10 +95,12 @@ def test_shape_default_matches_literal_parent_value_and_gradient(member_count):
     import ast
     import hashlib
     import subprocess
+
     import torch
+    from test_frozen_coherence_observer import make_observer
+
     from phycoflow_reconstruction.coherence.observer_compatibility import _INTERMEDIATE_SHAPE
     from phycoflow_reconstruction.coherence.query_runtime import _shape_grid
-    from test_frozen_coherence_observer import make_observer
     path = 'src/phycoflow_reconstruction/coherence/shape_compute.py'
     parent = subprocess.check_output(['git', 'show', f'b5bbf8f:{path}'])
     assert hashlib.sha256(parent).hexdigest() == _INTERMEDIATE_SHAPE
@@ -105,7 +108,7 @@ def test_shape_default_matches_literal_parent_value_and_gradient(member_count):
     cls = next(item for item in parsed.body if isinstance(item, ast.ClassDef) and item.name == 'LazyPooledShape')
     method = next(item for item in cls.body if isinstance(item, ast.FunctionDef) and item.name == 'score_compiled')
     namespace = {'torch':torch}
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[method], type_ignores=[])), '<literal parent score_compiled>', 'exec'), namespace)
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[method], type_ignores=[])), '<literal parent score_compiled>', 'exec'), namespace)  # noqa: S102 - execute pinned historical source for parity
     original = namespace['score_compiled']
     observer, members, _, _ = make_observer('conditional')
     if member_count == 4: members = torch.cat((members, members + .173), 0)
@@ -130,8 +133,13 @@ def test_shape_default_matches_literal_parent_value_and_gradient(member_count):
 
 def test_pooled_source_allows_only_three_pinned_shape_revisions():
     from copy import deepcopy
+
     from phycoflow_reconstruction.coherence.families.topology.family import _pooled_source
-    from phycoflow_reconstruction.coherence.observer_compatibility import _INTERMEDIATE_SHAPE, _PAIRS, compatible_pooled_source
+    from phycoflow_reconstruction.coherence.observer_compatibility import (
+        _INTERMEDIATE_SHAPE,
+        _PAIRS,
+        compatible_pooled_source,
+    )
     current = _pooled_source()
     assert current['source_sha256']['shape_compute.py'] == _PAIRS['pooled']['shape_compute.py'][1]
     for revision in (*_PAIRS['pooled']['shape_compute.py'], _INTERMEDIATE_SHAPE):

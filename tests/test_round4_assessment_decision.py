@@ -1,6 +1,6 @@
-import copy
 import pytest
-from scripts.posttraining.assess_car_round4 import ARMS, TEACHER, NATIVE, decision
+
+from scripts.posttraining.assess_car_round4 import NATIVE, TEACHER, decision
 
 
 def fixture():

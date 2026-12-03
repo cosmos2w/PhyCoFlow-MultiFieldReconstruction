@@ -1,10 +1,16 @@
 """Check paired condition summaries and unequal-batch action aggregation."""
 import pytest
-from scripts.analysis.car_round7_action_readout import (
-    BLOCKS, DEFINITIONS, summarize_conditions, summarize_actions, validate_decomposition,
-    query_from_manifest, shape_components,
-)
 import torch
+
+from scripts.analysis.car_round7_action_readout import (
+    BLOCKS,
+    DEFINITIONS,
+    query_from_manifest,
+    shape_components,
+    summarize_actions,
+    summarize_conditions,
+    validate_decomposition,
+)
 
 
 def model(score):

@@ -1,5 +1,15 @@
 import pytest
-from scripts.posttraining.closeout_car_round4_cost import add_cpu_only_auxiliary, add_cpu_resume_auxiliary, add_standalone_review_auxiliary, aggregate, enclosing_elapsed, validate_budget_stop, TEACHER, NATIVE
+
+from scripts.posttraining.closeout_car_round4_cost import (
+    NATIVE,
+    TEACHER,
+    add_cpu_only_auxiliary,
+    add_cpu_resume_auxiliary,
+    add_standalone_review_auxiliary,
+    aggregate,
+    enclosing_elapsed,
+    validate_budget_stop,
+)
 
 
 def data():

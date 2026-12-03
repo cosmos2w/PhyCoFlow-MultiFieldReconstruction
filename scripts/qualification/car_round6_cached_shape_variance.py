@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Paired SOURCE TRAIN800 J4 Shape variability: condition, member pair, query."""
 from __future__ import annotations
+
 import argparse
 import json
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
+
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
 import numpy as np
 import torch
 import yaml
+
 from phycoflow_reconstruction.coherence import build_enabled_families
 from phycoflow_reconstruction.coherence.query_runtime import _shape_grid
 from phycoflow_reconstruction.coherence.query_sampling import SharedQuerySampler

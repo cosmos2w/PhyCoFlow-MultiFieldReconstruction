@@ -8,18 +8,21 @@ Native and sparse raster location observations remain separately identified.
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict
 import json
-from pathlib import Path
 import sys
 import time
+from dataclasses import asdict
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 import numpy as np
 import torch
 
-from phycoflow_reconstruction.coherence.families.topology.geometry import build_physical_cell_overlap_map, rasterize_fields
+from phycoflow_reconstruction.coherence.families.topology.geometry import (
+    build_physical_cell_overlap_map,
+    rasterize_fields,
+)
 from phycoflow_reconstruction.coherence.query_sampling import SharedQuerySampler
 from phycoflow_reconstruction.coherence.shape_compute import LazyPooledShape
 from scripts.analysis.car_round8_cached_summary import checked_ref, ref

@@ -1,9 +1,18 @@
 """Fork phase clocks, original risk binding and completed-record checks."""
-from copy import deepcopy
 import hashlib
 import json
+from copy import deepcopy
+
 import pytest
-from scripts.posttraining.run_car_scale_followup import (CONTROL,CANDIDATE,target_step,validate_config,verify_origin,completed_epoch_evidence)
+
+from scripts.posttraining.run_car_scale_followup import (
+    CANDIDATE,
+    CONTROL,
+    completed_epoch_evidence,
+    target_step,
+    validate_config,
+    verify_origin,
+)
 
 
 def test_config_preserves_original_risk_and_limits_clock(tmp_path):

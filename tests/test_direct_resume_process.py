@@ -1,15 +1,17 @@
 """Real trainer restart: consumed rejected batch then accepted batch, CPU fixture."""
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
+
 import torch
 import yaml
 from helpers.coherence import _base_config, _post_config, _write_fixture
+
+from phycoflow_reconstruction.cli import _load_case_config
 from phycoflow_reconstruction.config import load_config
 from phycoflow_reconstruction.config.load import deep_merge
-from phycoflow_reconstruction.cli import _load_case_config
 from phycoflow_reconstruction.training.base_training import run_base_training
 from phycoflow_reconstruction.training.run_store import load_project_checkpoint
 

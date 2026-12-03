@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()
@@ -121,16 +121,16 @@ def prepare(args):
     for group in ("configs", "operations", "sources", "runs/formal", "runs/qualification", "artifacts",
                   "assessment", "reports", "cache", "_bk"):
         (campaign / group).mkdir(parents=True)
-    matrix = dict(schema="car_round11_run_matrix_v1", arms={}, steps_per_epoch=12,
-        validation_count=100, validation_members=4, checkpoint_ages=[100, 300, 500, 1000],
-        initial_endpoint_epoch=300, maximum_selected_endpoint_epoch=1000,
-        max_selected_continuations=1, test_locked=True)
+    matrix = {"schema": "car_round11_run_matrix_v1", "arms": {}, "steps_per_epoch": 12,
+        "validation_count": 100, "validation_members": 4, "checkpoint_ages": [100, 300, 500, 1000],
+        "initial_endpoint_epoch": 300, "maximum_selected_endpoint_epoch": 1000,
+        "max_selected_continuations": 1, "test_locked": True}
     for name, cfg in configs.items():
         path = campaign / "configs" / f"{name}.yaml"
         with path.open("x") as stream:
             yaml.safe_dump(cfg, stream, sort_keys=False)
-        matrix["arms"][name] = dict(config=ref(path), shape="BaseShape", initial_age=0,
-            final_age=300, maximum_selected_age=1000, relative_member_mse_allowance=RECIPES[name])
+        matrix["arms"][name] = {"config": ref(path), "shape": "BaseShape", "initial_age": 0,
+            "final_age": 300, "maximum_selected_age": 1000, "relative_member_mse_allowance": RECIPES[name]}
     atomic_json(campaign / "configs/run_matrix.json", matrix)
     banks = {}
     for label, path in {
@@ -143,26 +143,26 @@ def prepare(args):
            for epoch, suffix in ((300, "Primary"), (500, "Primary"), (1000, "Extension"))},
     }.items():
         banks[label] = ref(path)
-    provenance = dict(schema="car_round11_inherited_inputs_v1", scientific_inputs=refs,
-        historical_base_config=ref(old_path), historical_recipe=ref(previous / "configs/Progressive100_BaseShape.json"),
-        mature_run=str(mature_run), mature_checkpoint=ref(mature), mature_saved_config=ref(mature_run / "resolved_config.yaml"),
-        validation_panel=ref(validation_path), train_complete_panel=ref(train_path),
-        startup_risk_panel=risk, startup_draw_manifest=ref(draws), startup_source=ref(startup_source),
-        historical_banks=banks, test_locked=True)
+    provenance = {"schema": "car_round11_inherited_inputs_v1", "scientific_inputs": refs,
+        "historical_base_config": ref(old_path), "historical_recipe": ref(previous / "configs/Progressive100_BaseShape.json"),
+        "mature_run": str(mature_run), "mature_checkpoint": ref(mature), "mature_saved_config": ref(mature_run / "resolved_config.yaml"),
+        "validation_panel": ref(validation_path), "train_complete_panel": ref(train_path),
+        "startup_risk_panel": risk, "startup_draw_manifest": ref(draws), "startup_source": ref(startup_source),
+        "historical_banks": banks, "test_locked": True}
     atomic_json(campaign / "sources/inherited_inputs.json", provenance)
-    atomic_json(campaign / "operations/runtime_gpu0.json", dict(schema="car_round11_runtime_v1",
-        cuda_visible_devices="0", purpose="Runtime device selection only; no UUID restriction."))
-    atomic_json(campaign / "operations/preparation.json", dict(schema="car_round11_cpu_preparation_v1",
-        created_unix=time.time(), campaign=str(campaign), logical_campaign=str(LOGICAL), data2_free_bytes=free,
-        git_head=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=CODE, text=True).strip(),
-        python=sys.executable, executor=args.executor, gpu_work_launched=False,
-        test_locked=True, matrix=ref(campaign / "configs/run_matrix.json")))
-    atomic_json(campaign / "operations/forecast.json", dict(schema="car_round11_forecast_v1",
-        inclusive_gpu_hours=48, planning_seconds_per_epoch=95, initial_epochs_each=300,
-        maximum_selected_epoch=1000, largest_learning_epochs=1300, learning_gpu_hours=1300*95/3600,
-        shared_preparation_gpu_hours=6, assessment_gpu_hours=2, reserve_gpu_hours=48-6-2-1300*95/3600,
-        cpu_scoring_workers=2, library_threads_per_worker=2, added_evaluation_wall_target_hours=1300*95/3600*.2,
-        cpu_tail_reserve_hours=2, costs_are_forecasts=True, test_locked=True))
+    atomic_json(campaign / "operations/runtime_gpu0.json", {"schema": "car_round11_runtime_v1",
+        "cuda_visible_devices": "0", "purpose": "Runtime device selection only; no UUID restriction."})
+    atomic_json(campaign / "operations/preparation.json", {"schema": "car_round11_cpu_preparation_v1",
+        "created_unix": time.time(), "campaign": str(campaign), "logical_campaign": str(LOGICAL), "data2_free_bytes": free,
+        "git_head": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=CODE, text=True).strip(),
+        "python": sys.executable, "executor": args.executor, "gpu_work_launched": False,
+        "test_locked": True, "matrix": ref(campaign / "configs/run_matrix.json")})
+    atomic_json(campaign / "operations/forecast.json", {"schema": "car_round11_forecast_v1",
+        "inclusive_gpu_hours": 48, "planning_seconds_per_epoch": 95, "initial_epochs_each": 300,
+        "maximum_selected_epoch": 1000, "largest_learning_epochs": 1300, "learning_gpu_hours": 1300*95/3600,
+        "shared_preparation_gpu_hours": 6, "assessment_gpu_hours": 2, "reserve_gpu_hours": 48-6-2-1300*95/3600,
+        "cpu_scoring_workers": 2, "library_threads_per_worker": 2, "added_evaluation_wall_target_hours": 1300*95/3600*.2,
+        "cpu_tail_reserve_hours": 2, "costs_are_forecasts": True, "test_locked": True})
     (campaign / "README.md").write_text("# Round 11 campaign\n\nPrepared only; no GPU work launched by preparation. The reviewed protocol is `UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_11/WORKPLAN.md`.\n\n`configs/run_matrix.json` owns the two fresh SOURCE recipes through epoch 300. Only one coordinator-selected recipe may continue through 500 and at most 1000. `sources/inherited_inputs.json` binds the literal SOURCE, mature checkpoint, separate J2 startup and J4 complete panels, and cached historical banks. `operations/forecast.json` forecasts the inclusive 48-hour envelope; `operations/gpu_ledger.json` records actual leases when execution begins.\n\nUse `Round11_Luna_RunMonitor`, model `gpt-6-luna`, reasoning `low`, following the mandatory monitoring policy in `AGENTS.md`. Schedule startup bank/review notifications near epochs 50 (1.32 h), 100 (2.64 h) and 300 (7.92 h) from each fresh launch. The selected continuation reviews are near age 500 (5.28 h after age 300) and 1000 (18.47 h after age 300), adjusted from scheduled observations and assessment time. No primary polling.\n\nRetain all named attempts, failed receipts, complete logs and ten-epoch PDF/PNG curves. Generated payloads stay on DATA2. TEST remains locked.\n")
     print(campaign / "configs/run_matrix.json")
 

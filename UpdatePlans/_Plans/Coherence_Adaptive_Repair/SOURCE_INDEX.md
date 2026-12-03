@@ -2,7 +2,7 @@
 
 ## Round 12 terminal execution and archived reading copy
 
-Round 12 is closed: FFM2000 and Senseiver2000 are scoped PH/event research selections, while SOURCE/C8, accepted FFM1500 and the original Senseiver500 decision are preserved. The study used 34.897644/48 occupied GPU-hours and did not access TEST. The [final report](../../_Reports/Coherence_Adaptive_Repair/Round_12/report.md) states field-retention and coherence tradeoffs separately.
+Round 12 is closed: FFM2000 and Senseiver2000 are scoped PH/event research selections, while SOURCE/C8, accepted FFM1500 and the original Senseiver500 decision are preserved. The study used 34.897644/48 occupied GPU-hours and did not access TEST. The [final report](../../_Reports/Coherence_Adaptive_Repair/_bk/Round_12/report.md) states field-retention and coherence tradeoffs separately.
 
 The original nine-file launch protocol is preserved byte-for-byte under the DATA2 campaign `round_12/sources/protocol/Round12_Reviewed_Plan_at_Launch/`; its `source_identity.json` SHA-256 is `8605cbef166f9b269b45a457baea8c8beb4ea83a807482819a2ea0a62f5c477d`. Each source was verified against launch commit `8b3337838a2ac534241aba6dc9626d1a2c1767cf`. The later continuation authorization and the final reading README amendment were not part of that frozen launch copy.
 
@@ -75,7 +75,7 @@ The nine original Round 10 plan files, including the separate dual-1000 authoriz
 
 ## Round 9 frozen source and archived reading copy
 
-Round 9 is closed. Its original two reading documents were copied and hash-verified into the local DATA2 campaign `operations/Plan_Archive_Round9_v1/source_copy/` before relocation to `_bk/Round_9/`. The operation's `relocation_map.json` records original and archived paths and hashes. The workplan is byte-identical; only the historical execution sheet's actual relative policy link was rebased by one level. Scientific prose, command fences and literal historical paths remain unchanged. The [final report](../../_Reports/Coherence_Adaptive_Repair/Round_9/ROUND9_REPORT.md) records the disposition separately.
+Round 9 is closed. Its original two reading documents were copied and hash-verified into the local DATA2 campaign `operations/Plan_Archive_Round9_v1/source_copy/` before relocation to `_bk/Round_9/`. The operation's `relocation_map.json` records original and archived paths and hashes. The workplan is byte-identical; only the historical execution sheet's actual relative policy link was rebased by one level. Scientific prose, command fences and literal historical paths remain unchanged. The [final report](../../_Reports/Coherence_Adaptive_Repair/_bk/Round_9/ROUND9_REPORT.md) records the disposition separately.
 
 | Archived reading file | Frozen source SHA-256 |
 | --- | --- |

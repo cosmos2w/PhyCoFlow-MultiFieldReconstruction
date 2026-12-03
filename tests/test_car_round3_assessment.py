@@ -1,6 +1,6 @@
 """Bounded real-bank replay of the Round 3 matched assessor."""
-from argparse import Namespace
 import json
+from argparse import Namespace
 from pathlib import Path
 
 import pytest
@@ -31,13 +31,13 @@ def test_frozen_source_context_and_real_prediction_replay(tmp_path, epoch):
         bank = tmp_path / arm
         bank.mkdir()
         (bank / '0000.pt').symlink_to((old_bank / '0000.pt').resolve())
-        receipt = dict(schema='car_round3_native_bank_v1', status='completed', epoch=epoch,
-            arm=arm, source_bank_sha256=assessor.hash_file(ctx['source_receipt']),
-            panel_sha256=assessor.hash_file(ctx['panel_path']), sample_ids=ctx['source']['sample_ids'], members=4,
-            prepared_sha256=assessor.hash_file(ctx['prepared_path']), source_checkpoint_sha256=ctx['source']['source_sha256'],
-            config_path=str(ctx['panel_path']), config_sha256=assessor.hash_file(ctx['panel_path']),
-            checkpoint=freeze_arm['checkpoint']['path'], checkpoint_sha256=freeze_arm['checkpoint']['sha256'],
-            files_sha256=old_receipt['files_sha256'][:1])
+        receipt = {'schema': 'car_round3_native_bank_v1', 'status': 'completed', 'epoch': epoch,
+            'arm': arm, 'source_bank_sha256': assessor.hash_file(ctx['source_receipt']),
+            'panel_sha256': assessor.hash_file(ctx['panel_path']), 'sample_ids': ctx['source']['sample_ids'], 'members': 4,
+            'prepared_sha256': assessor.hash_file(ctx['prepared_path']), 'source_checkpoint_sha256': ctx['source']['source_sha256'],
+            'config_path': str(ctx['panel_path']), 'config_sha256': assessor.hash_file(ctx['panel_path']),
+            'checkpoint': freeze_arm['checkpoint']['path'], 'checkpoint_sha256': freeze_arm['checkpoint']['sha256'],
+            'files_sha256': old_receipt['files_sha256'][:1]}
         (bank / 'receipt.json').write_text(json.dumps(receipt))
         banks.append(bank)
     output = tmp_path / 'assessment/review'
@@ -82,12 +82,12 @@ def test_frozen_source_context_and_real_prediction_replay(tmp_path, epoch):
 @requires_saved_campaign
 def test_bank_rejects_changed_checkpoint(tmp_path):
     ctx = assessor.context(CAMPAIGN)
-    receipt = dict(schema='car_round3_native_bank_v1', status='completed', epoch=100,
-        arm=assessor.ARMS[0], source_bank_sha256=assessor.hash_file(ctx['source_receipt']),
-        panel_sha256=assessor.hash_file(ctx['panel_path']), sample_ids=ctx['source']['sample_ids'], members=4,
-            prepared_sha256=assessor.hash_file(ctx['prepared_path']), source_checkpoint_sha256=ctx['source']['source_sha256'],
-            config_path=str(ctx['panel_path']), config_sha256=assessor.hash_file(ctx['panel_path']),
-        checkpoint=str(ctx['panel_path']), checkpoint_sha256='wrong')
+    receipt = {'schema': 'car_round3_native_bank_v1', 'status': 'completed', 'epoch': 100,
+        'arm': assessor.ARMS[0], 'source_bank_sha256': assessor.hash_file(ctx['source_receipt']),
+        'panel_sha256': assessor.hash_file(ctx['panel_path']), 'sample_ids': ctx['source']['sample_ids'], 'members': 4,
+            'prepared_sha256': assessor.hash_file(ctx['prepared_path']), 'source_checkpoint_sha256': ctx['source']['source_sha256'],
+            'config_path': str(ctx['panel_path']), 'config_sha256': assessor.hash_file(ctx['panel_path']),
+        'checkpoint': str(ctx['panel_path']), 'checkpoint_sha256': 'wrong'}
     (tmp_path / 'receipt.json').write_text(json.dumps(receipt))
     with pytest.raises(ValueError, match='checkpoint changed'):
         assessor.check_bank(tmp_path, ctx, 100, assessor.ARMS[0])

@@ -5,11 +5,13 @@ This module contains the deterministic parts shared by the real-action audit.
 No model evaluations or calibration are performed by the history command.
 """
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import math
 from pathlib import Path
+
 import numpy as np
 
 

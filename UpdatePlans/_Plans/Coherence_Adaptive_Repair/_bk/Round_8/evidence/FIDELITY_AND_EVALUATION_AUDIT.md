@@ -93,7 +93,7 @@ Changing only the feedback denominator cannot change these accepted absolute bud
 
 ### 4.3 The supplied phase-225 example is numerically consistent
 
-From the [Round 6 Scale supplement](../../../../../_Reports/Coherence_Adaptive_Repair/Round_6/Scale_Alignment_Followup/report.md), lines 124–130, prospective member-MSE changes are approximately +3.95%, +7.63%, +7.37%, +5.50% and +6.69%, while signed difference/allowance values are 0.376, 1.083, 3.809, 8.629 and 24.871. The discussion's arithmetic is consistent with the rounded published data. Pressure exceeding a small signed allowance nearly 25-fold and member MSE rising only about 6.7% can both be true. The historical result still had unfavorable State, complete Scale and regional-task effects and remains unpromoted.
+From the [Round 6 Scale supplement](../../../../../_Reports/Coherence_Adaptive_Repair/_bk/Round_6/Scale_Alignment_Followup/report.md), lines 124–130, prospective member-MSE changes are approximately +3.95%, +7.63%, +7.37%, +5.50% and +6.69%, while signed difference/allowance values are 0.376, 1.083, 3.809, 8.629 and 24.871. The discussion's arithmetic is consistent with the rounded published data. Pressure exceeding a small signed allowance nearly 25-fold and member MSE rising only about 6.7% can both be true. The historical result still had unfavorable State, complete Scale and regional-task effects and remains unpromoted.
 
 ## 5. Prospective generic fidelity contract
 

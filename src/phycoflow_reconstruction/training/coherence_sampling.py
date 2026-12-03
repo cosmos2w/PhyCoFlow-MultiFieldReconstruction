@@ -155,11 +155,15 @@ def _fit_training_references(
             structured_grid_required
             and getattr(family, "requires_full_grid_calibration", False)
             and point_count < total
+            and not config["coherence"].get("scalable_anchored_coherence", {}).get("enabled", False)
         ):
             raise ValueError(
                 f"{name} with a structured-grid source needs coherence.compute_budget.point_count "
                 f"to cover all {total} grid points"
             )
+        # Scalable coherence fits its declared shared support. Native-grid
+        # adapters still generate the complete field and gather that support
+        # before descriptor scoring and SOURCE calibration.
         query_indices = fixed_query_indices(total, point_count, seed=_coherence_query_seed(config))
         with _preserved_rng(device):
             fit(train_dataset, query_indices=query_indices, device=device)

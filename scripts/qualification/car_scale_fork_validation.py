@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Matched native VALIDATION100/J4 assessment of an origin-6000 Scale fork."""
 from __future__ import annotations
+
 import argparse
-from dataclasses import replace
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from dataclasses import replace
+from pathlib import Path
 
 ROOT=Path(os.environ.get('CAR_EXECUTION_ROOT',os.environ.get('CAR_REPO_ROOT',Path(__file__).resolve().parents[2]))).resolve()
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
-from scripts.posttraining.assess_car_round2_checkpoints import hash_file,matched_rows
 from scripts.posttraining import assess_car_round6 as legacy
+from scripts.posttraining.assess_car_round2_checkpoints import hash_file, matched_rows
 
 ARM='FFM_SSS_EpochCalibrated_PI_Repair'
 
@@ -31,6 +32,7 @@ def checked(ref):
 def validate_clock(spec,manifest,state,run,config_path,checkpoint_path,parent_snapshot):
     """Enforce phase age and the unchanged parent checkpoint lineage."""
     import yaml
+
     from phycoflow_reconstruction.training.run_store import config_digest
     phase=spec['phase_epoch']; expected=6000+12*phase
     if phase not in (100,225,500) or spec.get('phase_origin_step')!=6000 or spec.get('global_step')!=expected:
@@ -63,8 +65,8 @@ def verify_execution(spec):
     required=('scripts/posttraining/assess_car_round6.py','scripts/posttraining/assess_car_round5.py','scripts/posttraining/assess_car_round2_checkpoints.py')
     if any(k not in inventory['files'] for k in required):raise ValueError('assessment helpers absent from capsule inventory')
     for name,expected in inventory['files'].items():
-        if name.startswith('src/') or name in required:
-            if hash_file(root/name)!=expected:raise ValueError(f'execution file changed: {name}')
+        if (name.startswith('src/') or name in required) and hash_file(root/name)!=expected:
+            raise ValueError(f'execution file changed: {name}')
     return inventory
 
 
@@ -100,16 +102,20 @@ def validate_fork(campaign,spec):
 def generate(spec_path,spec,ctx,device,output):
     import torch
     import yaml
+
     from phycoflow_reconstruction.data.factory import open_field_dataset
     from phycoflow_reconstruction.data.manifest import dataset_fingerprint
-    from phycoflow_reconstruction.data.sensor_protocols import SensorProtocol,build_observation_batch
+    from phycoflow_reconstruction.data.sensor_protocols import (
+        SensorProtocol,
+        build_observation_batch,
+    )
     from phycoflow_reconstruction.training.model_lifecycle import load_training_aux_state
     from phycoflow_reconstruction.training.rollout import differentiable_reconstruction
     from phycoflow_reconstruction.training.run_store import load_model_state_strict
-    from phycoflow_reconstruction.training.source import load_source_model
     from phycoflow_reconstruction.training.scalable_fitting import _digest
+    from phycoflow_reconstruction.training.source import load_source_model
     if not os.environ.get('CAR_ROUND6_LEASE_TOKEN') or device.type!='cuda':raise ValueError('GPU generation requires followup lease')
-    campaign=ctx['campaign'];run,config,checkpoint,state,step=validate_fork(campaign,spec)
+    campaign=ctx['campaign'];_run,config,checkpoint,state,step=validate_fork(campaign,spec)
     if state.get('source_hashes',{}).get('checkpoint')!=ctx['source']['source_sha256']:raise ValueError('fork SOURCE identity differs')
     cfg=yaml.safe_load(config.read_text());output=output.resolve()
     if (campaign/'assessment' not in output.parents or output.exists()
@@ -163,7 +169,7 @@ def score(spec_path,spec,ctx,bank,output):
     validate_fork(ctx['campaign'],spec)
     legacy.check_bank(bank,ctx,spec['phase_epoch'],ARM)
     legacy.review(argparse.Namespace(bank=bank,epoch=spec['phase_epoch'],output=output),ctx)
-    assessment=output/'assessment.json';result=json.loads(assessment.read_text())
+    assessment=output/'assessment.json';_result=json.loads(assessment.read_text())
     # Preserve legacy score bytes; bind phase identity in a companion, not by rewriting it.
     (output/'fork_identity.json').write_text(json.dumps({'schema':'car_scale_fork_assessment_identity_v1','spec':reference(spec_path),
         'assessment':reference(assessment),'bank_receipt':reference(bank/'receipt.json'),'variant':spec['variant'],

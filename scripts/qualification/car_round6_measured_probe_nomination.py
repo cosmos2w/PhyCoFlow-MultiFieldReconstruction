@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Bind user-authorized pilot nomination to measured one-sided TRAIN responses."""
 from __future__ import annotations
-import argparse,hashlib,json,math
+
+import argparse
+import hashlib
+import json
+import math
 from pathlib import Path
 
 

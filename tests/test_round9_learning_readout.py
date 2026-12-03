@@ -337,8 +337,9 @@ def test_actual_age100_cached_controls_and_reconstructed_action_means(tmp_path, 
             np.testing.assert_allclose(raw["final_violation"], raw["control_violation"])
             assert np.isfinite(np.asarray(raw["online_source_ratio"]) / reference * reference).all()
     import json
-    from scripts.analysis import report_car_round9
+
     from phycoflow_reconstruction.training.run_store import file_sha256
+    from scripts.analysis import report_car_round9
     source = tmp_path / "cached_readout.json"
     source.write_text(json.dumps(result, allow_nan=False))
     report = report_car_round9.render(source, tmp_path / "report")

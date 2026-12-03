@@ -105,6 +105,7 @@ def test_training_law_calibration_reuses_endpoints_and_preserves_rng(tmp_path, m
 
 def test_cached_calibration_replays_generator_for_real_rotating_complement(tmp_path, monkeypatch):
     from helpers.coherence import _post_config, _write_fixture
+
     from phycoflow_reconstruction.data.factory import open_field_dataset
     from phycoflow_reconstruction.data.physical_measure import attach_batch_measure
     from phycoflow_reconstruction.data.sensor_protocols import build_observation_batch

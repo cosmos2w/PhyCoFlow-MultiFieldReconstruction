@@ -18,7 +18,9 @@ import yaml
 CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / 'src'), str(CODE)]
 from phycoflow_reconstruction.evaluation.adaptive_campaign import (
-    _capsule_inventory, digest, immutable_json,
+    _capsule_inventory,
+    digest,
+    immutable_json,
 )
 
 
@@ -140,7 +142,7 @@ def prepare(campaign, arm, authorization_path, trajectory_path, preservation_pat
     campaign = Path(campaign).resolve(strict=True)
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]+', arm):
         raise ValueError('a descriptive arm name is required')
-    authorization, parent, matrix, recipe_path, run = _parent(
+    _authorization, parent, matrix, recipe_path, run = _parent(
         campaign, arm, authorization_path, trajectory_path)
     preservation_path = _inside(preservation_path, campaign / 'operations', '500 preservation')
     _preservation(preservation_path, arm, parent, run)

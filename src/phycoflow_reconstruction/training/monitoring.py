@@ -341,9 +341,9 @@ class TrainingMonitor:
                         return {"name": key, "type": kind(value), "units": prior["units"], "meaning": prior["meaning"]}
                 if self.origin_step and key in {"step", "epoch", "absolute_epoch"}:
                     meanings = {
-                        "step": "Absolute accepted updates, including the 6000 accepted parent updates before this fork.",
+                        "step": f"Absolute accepted updates, including the {self.origin_step} accepted parent updates before this fork.",
                         "epoch": "Reporting epoch within this new fork phase, starting at 1.",
-                        "absolute_epoch": "Absolute reporting epoch including the 500 parent epochs before this fork.",
+                        "absolute_epoch": f"Absolute reporting epoch including the {self.origin_step / self.steps_per_epoch:g} parent epochs before this fork.",
                     }
                     return {"name": key, "type": kind(value),
                             "units": "updates" if key == "step" else "reporting_epochs",

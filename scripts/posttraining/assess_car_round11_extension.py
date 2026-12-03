@@ -3,15 +3,21 @@
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
-import os
-from pathlib import Path
 import shutil
 import sys
+from copy import deepcopy
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from car_round11_extension import (ARM, bootstrap, checked, load, reference,
-                                   validate_endpoint, validate_extension)
+from car_round11_extension import (
+    ARM,
+    bootstrap,
+    checked,
+    load,
+    reference,
+    validate_endpoint,
+    validate_extension,
+)
 
 
 def admission(args, *, terminal=False):
@@ -52,10 +58,10 @@ def tasks(args):
     native = frozen.checked(generation["banks"]["native"])
     release = args.attempt / "round11_task_release.json"
     if not release.exists():
-        frozen.write(release, dict(schema="car_round7_task_release_v1", status="sealed",
-            child_checkpoint_sha256=plan["checkpoint"]["sha256"],
-            child_native_receipt_sha256=reference(native)["sha256"], split="validation",
-            reason="Explicit R11 extension authorizes cached unoptimized tasks at epochs 1250 and 1500."))
+        frozen.write(release, {"schema": "car_round7_task_release_v1", "status": "sealed",
+            "child_checkpoint_sha256": plan["checkpoint"]["sha256"],
+            "child_native_receipt_sha256": reference(native)["sha256"], "split": "validation",
+            "reason": "Explicit R11 extension authorizes cached unoptimized tasks at epochs 1250 and 1500."})
     if not (args.attempt / "task_result.json").exists():
         frozen._record_cpu_invocation(args.attempt, "tasks", token)
         frozen.engine.tasks(argparse.Namespace(attempt=args.attempt, decision=release, threads=args.threads))
@@ -65,17 +71,18 @@ def tasks(args):
         raise ValueError("task output differs from the matched cached extension endpoint")
     wrapper = args.attempt / "round11_tasks.json"
     token, inside = frozen._cpu_origin(args.attempt, "tasks", wrapper)
-    frozen.historical._write_or_verify(wrapper, dict(schema="car_round11_validation_tasks_v1",
-        status="completed", arm=plan["arm"], epoch=plan["epoch"], tasks=result["tasks"],
-        source_native=spec["source_native_receipt"], child_native=result["native_bank"],
-        split="validation", members=4, additional_inference=False, test_locked=True,
-        cpu_inside_gpu_lease=inside, lease_token=token,
-        cpu_seconds=result.get("cpu_seconds"), wall_seconds=result.get("wall_seconds")))
+    frozen.historical._write_or_verify(wrapper, {"schema": "car_round11_validation_tasks_v1",
+        "status": "completed", "arm": plan["arm"], "epoch": plan["epoch"], "tasks": result["tasks"],
+        "source_native": spec["source_native_receipt"], "child_native": result["native_bank"],
+        "split": "validation", "members": 4, "additional_inference": False, "test_locked": True,
+        "cpu_inside_gpu_lease": inside, "lease_token": token,
+        "cpu_seconds": result.get("cpu_seconds"), "wall_seconds": result.get("wall_seconds")})
 
 
 def prepare_transfer(args):
     contract, result = admission(args, terminal=True)
     import yaml
+
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
     from scripts.posttraining import car_round11_transfer as frozen
     campaign = frozen.campaign_path(args.campaign)
@@ -112,13 +119,13 @@ def prepare_transfer(args):
     frozen.engine.engine.verify_bank(checked(baseline["source_selected"]), spec, panel, source, "selected")
     spec_path = attempt / "train_spec.json"
     frozen.engine.write(spec_path, spec)
-    frozen.engine.write(attempt / "plan.json", dict(schema="car_round10_transfer_plan_v1", campaign_round=11,
-        label=ARM, epoch=1500, spec=reference(spec_path), checkpoint=reference(preserved),
-        training_result=reference(args.training_result), extension_authorization=contract["authorization"],
-        source_baseline=reference(baseline_path), source_selected=baseline["source_selected"],
-        position_fit=old_plan["position_fit"], members=4, split="train", sample_ids=panel["sample_ids"],
-        interpretation="Authorized terminal epoch-1500 fitting/held-out comparison on the exact original TRAIN800/J4/T256 law; distinct from startup J2.",
-        test_locked=True))
+    frozen.engine.write(attempt / "plan.json", {"schema": "car_round10_transfer_plan_v1", "campaign_round": 11,
+        "label": ARM, "epoch": 1500, "spec": reference(spec_path), "checkpoint": reference(preserved),
+        "training_result": reference(args.training_result), "extension_authorization": contract["authorization"],
+        "source_baseline": reference(baseline_path), "source_selected": baseline["source_selected"],
+        "position_fit": old_plan["position_fit"], "members": 4, "split": "train", "sample_ids": panel["sample_ids"],
+        "interpretation": "Authorized terminal epoch-1500 fitting/held-out comparison on the exact original TRAIN800/J4/T256 law; distinct from startup J2.",
+        "test_locked": True})
 
 
 def main():

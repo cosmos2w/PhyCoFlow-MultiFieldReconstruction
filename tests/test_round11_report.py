@@ -1,7 +1,7 @@
 """Report accumulation and the explicitly authorized coherence-first scope."""
 
-from copy import deepcopy
 import json
+from copy import deepcopy
 
 import pytest
 
@@ -33,19 +33,19 @@ def _coherence_inputs(tmp_path):
         return report.ref(path)
     checkpoint = saved("checkpoint.json", {"literal_terminal": 1500})
     ids = [f"trajectory_000000:{i}" for i in range(9000, 9100)]
-    panel = saved("panel.json", dict(split="test", population=1000, sample_indices=list(range(100)),
-        sample_ids=ids, sensor_count=256, members={"ffm": 4, "senseiver": 1}))
-    amendment = saved("authorization.json", dict(schema="car_round11_test100_authorization_v1", status="authorized",
-        member_rmse_ratio_limit=1.05, checkpoint=checkpoint,
-        scope=dict(split="test", count=100, members=4, sensor_count=256, supports=["native", "selected"],
-                   use_for_checkpoint_selection=False, learning_authorized=False)))
-    test = dict(schema="car_round11_fixed_test_readout_v1", status="completed", split="test", members=4,
-        authorization=amendment, test_locked=False, checkpoint_selection=False, learning_authorized=False,
-        fixed_endpoint=dict(arm=report.learning.extension.ARM, epoch=1500, checkpoint=checkpoint),
-        sample_ids=ids, panel=panel, member_rmse_point_limit=1.05)
-    inputs = dict(coherence_authorization=amendment, test=saved("test.json", test),
-        decisions=dict(terminal=dict(arm=report.learning.extension.ARM, epoch=1500),
-                       preferred=dict(arm=report.learning.extension.ARM, epoch=1500, checkpoint=checkpoint)))
+    panel = saved("panel.json", {"split": "test", "population": 1000, "sample_indices": list(range(100)),
+        "sample_ids": ids, "sensor_count": 256, "members": {"ffm": 4, "senseiver": 1}})
+    amendment = saved("authorization.json", {"schema": "car_round11_test100_authorization_v1", "status": "authorized",
+        "member_rmse_ratio_limit": 1.05, "checkpoint": checkpoint,
+        "scope": {"split": "test", "count": 100, "members": 4, "sensor_count": 256, "supports": ["native", "selected"],
+                   "use_for_checkpoint_selection": False, "learning_authorized": False}})
+    test = {"schema": "car_round11_fixed_test_readout_v1", "status": "completed", "split": "test", "members": 4,
+        "authorization": amendment, "test_locked": False, "checkpoint_selection": False, "learning_authorized": False,
+        "fixed_endpoint": {"arm": report.learning.extension.ARM, "epoch": 1500, "checkpoint": checkpoint},
+        "sample_ids": ids, "panel": panel, "member_rmse_point_limit": 1.05}
+    inputs = {"coherence_authorization": amendment, "test": saved("test.json", test),
+        "decisions": {"terminal": {"arm": report.learning.extension.ARM, "epoch": 1500},
+                       "preferred": {"arm": report.learning.extension.ARM, "epoch": 1500, "checkpoint": checkpoint}}}
     return inputs, test, saved
 
 
@@ -72,8 +72,8 @@ def test_report_test_cannot_select_an_earlier_age_or_claim_a_locked_test(tmp_pat
 
 
 def test_report_rmse_guard_uses_member_risk_and_exposes_mean_cost_separately():
-    field = dict(SOURCE=dict(member_mse=1., ensemble_mean_mse=.5),
-                 candidate=dict(member_mse=1.1025, ensemble_mean_mse=.72))
+    field = {"SOURCE": {"member_mse": 1., "ensemble_mean_mse": .5},
+                 "candidate": {"member_mse": 1.1025, "ensemble_mean_mse": .72}}
     result = report.field_costs(field)
     assert result["member_rmse_ratio"] == pytest.approx(1.05)
     assert result["member_rmse_guard_pass"] is True
@@ -85,7 +85,7 @@ def test_report_rmse_guard_uses_member_risk_and_exposes_mean_cost_separately():
 
 
 def test_only_explicit_coherence_proposal_supports_the_bounded_1700_question():
-    proposal = dict(recommendation="propose_continuation", requested_endpoint_epoch=1700)
+    proposal = {"recommendation": "propose_continuation", "requested_endpoint_epoch": 1700}
     report.proposal_horizon(proposal, coherence_first=True)
     with pytest.raises(ValueError, match="may request 2000"):
         report.proposal_horizon(proposal)

@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import numpy as np
 import matplotlib
+import numpy as np
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -37,8 +38,8 @@ def summarize(readout):
     for observer in OBSERVERS:
         arrays[observer] = {}
         for model in MODELS:
-            values = np.asarray([sum((np.asarray(row["models"][model][kind][observer])
-                for kind in ("self", "mutual"))) for row in readout["records"]])
+            values = np.asarray([sum(np.asarray(row["models"][model][kind][observer])
+                for kind in ("self", "mutual")) for row in readout["records"]])
             if values.shape != (100, 3) or not np.isfinite(values).all():
                 raise ValueError("finite matched A/R/S rows are required")
             np.testing.assert_allclose(values[:, 0] - values[:, 1], values[:, 2], rtol=2e-5, atol=2e-5)

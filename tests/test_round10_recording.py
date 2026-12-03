@@ -1,6 +1,6 @@
 """Typed component journals retain raw observations across a changing mixture."""
-from copy import deepcopy
 import json
+from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
@@ -10,16 +10,16 @@ from phycoflow_reconstruction.training.score_component_recording import ScoreCom
 
 
 def result(age=0., fraction=0., *, explicit=True):
-    ph = dict(attraction=torch.tensor(4.), separation=torch.tensor(1.), score=torch.tensor(3.))
-    loc = dict(attraction=torch.tensor(.8), separation=torch.tensor(.2), score=torch.tensor(.6))
-    family = dict(weight=2., calibration_scale=3., family_inclusion_probability=.5,
-                  score_breakdown={"shape.self.ph": ph,
-                                   "shape.self.position": {key: value * fraction for key, value in loc.items()}})
+    ph = {"attraction": torch.tensor(4.), "separation": torch.tensor(1.), "score": torch.tensor(3.)}
+    loc = {"attraction": torch.tensor(.8), "separation": torch.tensor(.2), "score": torch.tensor(.6)}
+    family = {"weight": 2., "calibration_scale": 3., "family_inclusion_probability": .5,
+                  "score_breakdown": {"shape.self.ph": ph,
+                                   "shape.self.position": {key: value * fraction for key, value in loc.items()}}}
     if explicit:
         family.update(raw_score_breakdown={"shape.self.ph": ph, "shape.self.position": loc},
-                      shape_mixture=dict(version="ph_location_epoch_smoothstep_v1", ph_coefficient=1.,
-                                         location_coefficient=.125, effective_location_coefficient=.125 * fraction,
-                                         reporting_epoch=age, ramp_fraction=fraction, location_unit=.2))
+                      shape_mixture={"version": "ph_location_epoch_smoothstep_v1", "ph_coefficient": 1.,
+                                         "location_coefficient": .125, "effective_location_coefficient": .125 * fraction,
+                                         "reporting_epoch": age, "ramp_fraction": fraction, "location_unit": .2})
     return SimpleNamespace(diagnostics={"families": {"topology": family}})
 
 

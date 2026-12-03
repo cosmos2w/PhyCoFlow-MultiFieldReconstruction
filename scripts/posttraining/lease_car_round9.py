@@ -11,7 +11,6 @@ import argparse
 import json
 import math
 import os
-from pathlib import Path
 import platform
 import resource
 import signal
@@ -19,6 +18,7 @@ import subprocess
 import sys
 import time
 import uuid
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()
@@ -109,7 +109,7 @@ def actual_exposure(campaign, receipt_path, *, token, reservation):
     del checkpoint
     segments = receipt.get("training_segments")
     if not isinstance(segments, list):
-        raise ValueError("ordered training segment records are missing")
+        raise ValueError("ordered training segment records are missing")  # noqa: TRY004  # Invalid protocol/schema types retain the public ValueError contract.
     cursor, last_checkpoint = start, None
     for item in segments:
         path = _checked_ref(item)
@@ -146,7 +146,7 @@ def exposure_closeout(campaign, receipt_path, *, token, reservation):
         try:
             result.update(actual_exposure(campaign, receipt_path, token=token, reservation=reservation))
             result["exposure_accounting"] = "validated saved-step actual"
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # Record exposure-accounting failure without losing enclosing lease evidence.
             result["exposure_validation_error"] = f"{type(exc).__name__}: {exc}"
     return result
 
@@ -173,8 +173,8 @@ def acquire(state, *, token, device, phase, duration, epochs, now):
             raise ValueError("preparation exceeds the 30-epoch qualification allowance")
     if any(row["gpu_uuid"] == device["uuid"] for row in state["active"].values()):
         raise ValueError("selected runtime device already has an owned lease")
-    state["active"][token] = dict(token=token, gpu_uuid=device["uuid"], phase=phase,
-        start_unix=now, max_seconds=duration, epoch_exposures=epochs, pid=os.getpid())
+    state["active"][token] = {"token": token, "gpu_uuid": device["uuid"], "phase": phase,
+        "start_unix": now, "max_seconds": duration, "epoch_exposures": epochs, "pid": os.getpid()}
 
 
 def run(args):
@@ -218,14 +218,14 @@ def run(args):
     with locked_ledger(ledger) as state:
         acquire(state, token=token, device=device, phase=args.phase, duration=args.max_seconds,
                 epochs=args.epoch_exposures, now=started)
-    receipt = dict(schema="car_round9_gpu_lease_v1", token=token, label=args.label, pid=os.getpid(),
-        phase=args.phase, status="running", start_unix=started, max_seconds=args.max_seconds,
-        epoch_exposures=args.epoch_exposures, exposure_accounting="conservative full reservation",
-        device=device, runtime=dict(path=str(args.runtime.resolve()), sha256=digest(args.runtime)),
-        command=command, python=sys.executable, script_sha256=digest(Path(__file__)),
-        gpu_ceiling_seconds=GPU_SECONDS, additional_epoch_ceiling=EPOCH_EXPOSURES,
-        deadline_unix=deadline, checkpoint_grace_seconds=cleanup_grace,
-        requested_exposure_receipt=str(exposure_receipt) if exposure_receipt else None)
+    receipt = {"schema": "car_round9_gpu_lease_v1", "token": token, "label": args.label, "pid": os.getpid(),
+        "phase": args.phase, "status": "running", "start_unix": started, "max_seconds": args.max_seconds,
+        "epoch_exposures": args.epoch_exposures, "exposure_accounting": "conservative full reservation",
+        "device": device, "runtime": {"path": str(args.runtime.resolve()), "sha256": digest(args.runtime)},
+        "command": command, "python": sys.executable, "script_sha256": digest(Path(__file__)),
+        "gpu_ceiling_seconds": GPU_SECONDS, "additional_epoch_ceiling": EPOCH_EXPOSURES,
+        "deadline_unix": deadline, "checkpoint_grace_seconds": cleanup_grace,
+        "requested_exposure_receipt": str(exposure_receipt) if exposure_receipt else None}
     atomic_json(campaign / "operations/launches" / f"{token}.json", receipt)
     print(json.dumps({"token": token, "label": args.label, "device": device}), flush=True)
     child, requested, orphaned = None, False, False

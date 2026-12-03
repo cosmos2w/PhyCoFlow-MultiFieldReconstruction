@@ -1,6 +1,6 @@
 """Focused checks for the Round 8 cached endpoint adapter."""
-from copy import deepcopy
 import json
+from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -22,6 +22,7 @@ def test_prepare_refuses_an_incomplete_endpoint(tmp_path):
 def test_assessed_epoch_survives_a_continuation_overwriting_last(tmp_path, monkeypatch):
     import torch
     import yaml
+
     from scripts.posttraining import prepare_car_round7_assessment as preparation
 
     campaign = tmp_path / "round_8"

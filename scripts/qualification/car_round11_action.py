@@ -7,13 +7,13 @@ candidate inspection. This is a numerical action check, not learning evidence.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
-from dataclasses import asdict
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from dataclasses import asdict
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()
@@ -29,8 +29,15 @@ from phycoflow_reconstruction.training import fidelity_budget as policy_module
 from phycoflow_reconstruction.training.fidelity_budget import ExternalPolicy, _flat_parameters
 from phycoflow_reconstruction.training.fidelity_quadrature import rotating_field_risks
 from phycoflow_reconstruction.training.model_lifecycle import load_training_aux_state
-from phycoflow_reconstruction.training.multitask import EndpointBoundary, FamilyScalarizer, OuterAggregator
-from phycoflow_reconstruction.training.post_training import _coherence_objective, _scheduled_model_lr
+from phycoflow_reconstruction.training.multitask import (
+    EndpointBoundary,
+    FamilyScalarizer,
+    OuterAggregator,
+)
+from phycoflow_reconstruction.training.post_training import (
+    _coherence_objective,
+    _scheduled_model_lr,
+)
 from phycoflow_reconstruction.training.retention import post_training_mode
 from phycoflow_reconstruction.training.scalable_fitting import _digest
 from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime

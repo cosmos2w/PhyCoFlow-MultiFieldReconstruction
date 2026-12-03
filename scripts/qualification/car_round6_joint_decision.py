@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 """Assemble a compact decision from completed, separately bound Round 6 audits."""
 from __future__ import annotations
-import argparse,hashlib,json,math
+
+import argparse
+import hashlib
+import json
+import math
 from pathlib import Path
-import torch,yaml
+
+import torch
+import yaml
+
 
 def read(path):
  raw=path.read_bytes();data=json.loads(raw)

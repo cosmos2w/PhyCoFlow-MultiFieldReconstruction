@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import os
 import sys
 import time
@@ -25,11 +24,22 @@ import yaml
 from phycoflow_reconstruction.data.training_batches import build_training_batch_source
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest
 from phycoflow_reconstruction.training.fidelity_quadrature import complement_indices
-from phycoflow_reconstruction.training.post_training import _conditional_draw_seed, _slice_batch, _without_target
+from phycoflow_reconstruction.training.post_training import (
+    _conditional_draw_seed,
+    _slice_batch,
+    _without_target,
+)
 from phycoflow_reconstruction.training.retention import post_training_mode
-from phycoflow_reconstruction.training.rollout import differentiable_reconstruction, subset_query_batch
+from phycoflow_reconstruction.training.rollout import (
+    differentiable_reconstruction,
+    subset_query_batch,
+)
 from phycoflow_reconstruction.training.scalable_fitting import _digest
-from phycoflow_reconstruction.training.source import load_source_model, set_trainable_scope, source_hashes
+from phycoflow_reconstruction.training.source import (
+    load_source_model,
+    set_trainable_scope,
+    source_hashes,
+)
 from scripts.qualification.car_round7_executor import configure_backend
 from scripts.qualification.car_round7_support_fixture import support_batch
 

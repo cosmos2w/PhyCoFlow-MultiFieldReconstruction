@@ -5,18 +5,28 @@ The input is the immutable ready.json emitted by run_car_round7_review.py.
 A new DATA2 assessment attempt retains per-split logs, outputs and failures.
 """
 from __future__ import annotations
+
 import argparse
 import json
 import os
-from pathlib import Path
 import resource
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
-from scripts.posttraining.assess_car_round7 import baseline_binding, checked, digest, load, ref, validate_spec, verify_bank, write
+from scripts.posttraining.assess_car_round7 import (
+    baseline_binding,
+    checked,
+    digest,
+    load,
+    ref,
+    validate_spec,
+    verify_bank,
+    write,
+)
 from scripts.posttraining.run_car_round7_review import ARMS
 
 SPLITS=('train','validation')
@@ -147,7 +157,7 @@ def run(args):
         for item in plan:
             split=item['split']; start=time.time(); log=output/f'{split}.log'
             with log.open('x') as stream:
-                completed=subprocess.run(item['command'],stdout=stream,stderr=subprocess.STDOUT,env=env)
+                completed=subprocess.run(item['command'],stdout=stream,stderr=subprocess.STDOUT,env=env, check=False)
             stage={'start_unix':start,'end_unix':time.time(),'exit_code':completed.returncode,'log':str(log)}
             result['splits'][split]=stage
             if completed.returncode:

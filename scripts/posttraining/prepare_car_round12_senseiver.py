@@ -224,7 +224,10 @@ def _prefit_bank_binding(panel, core):
     """Match the fitter's reference-dtype measure for adaptive-bank identity."""
     import torch
 
-    from phycoflow_reconstruction.training.scalable_fitting import _adaptive_input_binding, _identity
+    from phycoflow_reconstruction.training.scalable_fitting import (
+        _adaptive_input_binding,
+        _identity,
+    )
     reference = panel["reference"]
     masses = torch.as_tensor(panel["masses"], device=reference.device, dtype=reference.dtype)
     return _adaptive_input_binding(source=panel["members"], reference=reference,

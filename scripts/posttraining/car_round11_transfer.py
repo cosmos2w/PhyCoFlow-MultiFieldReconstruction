@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
 import os
-from pathlib import Path
 import shutil
 import sys
+from copy import deepcopy
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
@@ -22,6 +22,7 @@ from scripts.posttraining.prepare_car_round11 import campaign_path
 
 def prepare(args):
     import yaml
+
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
     campaign = campaign_path(args.campaign)
     selection = json.loads((campaign / "operations/selected_continuation.json").read_text())
@@ -65,12 +66,12 @@ def prepare(args):
     spec_path = attempt / "train_spec.json"
     engine.write(spec_path, spec)
     # The unchanged R10 engine reads its legacy envelope; campaign identity is explicit.
-    engine.write(attempt / "plan.json", dict(schema="car_round10_transfer_plan_v1", campaign_round=11,
-        label=result["arm"], epoch=epoch, spec=ref(spec_path), checkpoint=ref(preserved),
-        training_result=ref(args.training_result), source_baseline=ref(baseline_path),
-        source_selected=baseline["source_selected"], position_fit=old_plan["position_fit"],
-        members=4, split="train", sample_ids=panel["sample_ids"],
-        interpretation="Single selected terminal fitting/held-out comparison, exact original TRAIN800/J4/T256 law; distinct from startup J2.", test_locked=True))
+    engine.write(attempt / "plan.json", {"schema": "car_round10_transfer_plan_v1", "campaign_round": 11,
+        "label": result["arm"], "epoch": epoch, "spec": ref(spec_path), "checkpoint": ref(preserved),
+        "training_result": ref(args.training_result), "source_baseline": ref(baseline_path),
+        "source_selected": baseline["source_selected"], "position_fit": old_plan["position_fit"],
+        "members": 4, "split": "train", "sample_ids": panel["sample_ids"],
+        "interpretation": "Single selected terminal fitting/held-out comparison, exact original TRAIN800/J4/T256 law; distinct from startup J2.", "test_locked": True})
 
 
 def generate(args):
@@ -100,9 +101,9 @@ def score(args):
         if prior.get("status") != "completed" or prior.get("plan") != ref(args.attempt / "plan.json"):
             raise ValueError("cached terminal transfer does not bind the selected plan")
     readout = write_member_readout(args.attempt, spec, assessment_path=args.attempt / "result/assessment.json")
-    atomic_json(args.attempt / "round11_transfer.json", dict(schema="car_round11_transfer_result_v1",
-        status="completed", label=plan["label"], epoch=plan["epoch"], field=readout,
-        legacy_engine_result=ref(args.attempt / "transfer_result.json"), test_locked=True))
+    atomic_json(args.attempt / "round11_transfer.json", {"schema": "car_round11_transfer_result_v1",
+        "status": "completed", "label": plan["label"], "epoch": plan["epoch"], "field": readout,
+        "legacy_engine_result": ref(args.attempt / "transfer_result.json"), "test_locked": True})
 
 
 def main():

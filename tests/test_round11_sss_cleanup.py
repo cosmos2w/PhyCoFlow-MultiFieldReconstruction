@@ -1,20 +1,20 @@
 """Exact SSS cleanup against pinned pre-cleanup arithmetic through the runtime."""
 
+import subprocess
+import types
 from collections.abc import Mapping
 from copy import deepcopy
 from pathlib import Path
-import subprocess
-import types
 
 import pytest
 import torch
 
 pytest.importorskip("gudhi")
 
-from phycoflow_reconstruction.coherence.scale_compute import third_order_scores
-from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
 from test_frozen_coherence_observer import make_observer
 
+from phycoflow_reconstruction.coherence.scale_compute import third_order_scores
+from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
 
 PRE_CLEANUP_COMMIT = "f4a93a379eba38046408913811d962a0e510061b"
 
@@ -29,7 +29,7 @@ def previous_modules():
         ], cwd=root)
         module = types.ModuleType(f"phycoflow_reconstruction.coherence._round10_{name}")
         module.__package__ = "phycoflow_reconstruction.coherence"
-        exec(compile(source, f"<Round 10 {name}>", "exec"), module.__dict__)
+        exec(compile(source, f"<Round 10 {name}>", "exec"), module.__dict__)  # noqa: S102 - execute pinned historical source for parity
         result[name] = module
     return result
 
@@ -48,8 +48,8 @@ def assert_same(before, after):
 
 @pytest.mark.parametrize("fields,members", [(1, 1), (3, 2), (7, 3)])
 def test_runtime_values_recording_and_member_parameter_gradients(fields, members, previous_modules, monkeypatch):
-    import phycoflow_reconstruction.coherence.query_runtime as query_runtime
     import phycoflow_reconstruction.training.scalable_runtime as runtime_module
+    from phycoflow_reconstruction.coherence import query_runtime
 
     # Zero masses act as an occupation mask; positive masses are nonuniform.
     masses = torch.linspace(.2, 1.8, 16, dtype=torch.double).expand(2, -1).clone()
@@ -70,7 +70,7 @@ def test_runtime_values_recording_and_member_parameter_gradients(fields, members
     batch = runtime.sampler.draw()
     rng = torch.random.get_rng_state().clone()
     for name, family in families.items():
-        def evaluate():
+        def evaluate(family=family, name=name):
             return runtime._score(name, family, endpoints[0], observer.reference,
                                   observer.coordinates, context, batch)
 
@@ -135,7 +135,8 @@ def test_perfect_deterministic_j1_has_zero_scores_and_zero_subgradients():
 def test_pooled_artifact_accepts_exact_qualified_round10_source():
     from phycoflow_reconstruction.coherence.families.topology.family import _pooled_source
     from phycoflow_reconstruction.coherence.observer_compatibility import (
-        _ROUND10_SHAPE, compatible_pooled_source,
+        _ROUND10_SHAPE,
+        compatible_pooled_source,
     )
     current = _pooled_source()
     saved = deepcopy(current)

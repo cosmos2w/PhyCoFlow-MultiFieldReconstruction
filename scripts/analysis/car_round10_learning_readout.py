@@ -3,28 +3,33 @@
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
 import json
 import math
 import os
-from pathlib import Path
 import sys
 import time
 import uuid
+from collections import defaultdict
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
 import numpy as np
 import yaml
+
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json
 from scripts.analysis import car_round9_learning_readout as engine
-from scripts.analysis.car_round8_learning_summary import check_common
-from scripts.analysis.car_round8_cached_summary import ref, checked_ref
-from scripts.analysis.car_round8_learning_summary import BLOCKS, TERMS
-from scripts.analysis.car_round10_transfer_position import (
-    cached_row, row_identity, load_frozen_observer, cache_binding, build_source_cache, open_source_cache,
-)
+from scripts.analysis.car_round8_cached_summary import checked_ref, ref
+from scripts.analysis.car_round8_learning_summary import BLOCKS, TERMS, check_common
 from scripts.analysis.car_round8_support_readout import build_state_scale, state_triplet
+from scripts.analysis.car_round10_transfer_position import (
+    build_source_cache,
+    cache_binding,
+    cached_row,
+    load_frozen_observer,
+    open_source_cache,
+    row_identity,
+)
 from scripts.posttraining import car_round10_transfer as transfer_engine
 from scripts.posttraining.assess_car_round7 import digest, read_row
 
@@ -683,10 +688,10 @@ def fixed_startup(paths, fields):
         indices = np.random.default_rng(engine.BOOTSTRAP_SEED).integers(0,800,size=(engine.REPLICATES,800))
         estimates = np.concatenate([member[chunk].mean(1)/source[chunk].mean(1)
                                     for chunk in np.array_split(indices,32)])
-        summary = dict(label=label, epoch=age, receipt=ref(path), ratio=ratio.tolist(),
-            interval_95=np.quantile(estimates,[.025,.975],axis=0).tolist(),
-            member=member.mean(0).tolist(), mean_output=mean.mean(0).tolist(),
-            unbiased_member_variance=variance.mean(0).tolist())
+        summary = {"label": label, "epoch": age, "receipt": ref(path), "ratio": ratio.tolist(),
+            "interval_95": np.quantile(estimates,[.025,.975],axis=0).tolist(),
+            "member": member.mean(0).tolist(), "mean_output": mean.mean(0).tolist(),
+            "unbiased_member_variance": variance.mean(0).tolist()}
         panels.append(summary)
         if age:
             if age in groups[label]:
@@ -700,8 +705,8 @@ def fixed_startup(paths, fields):
             continue
         values = np.stack([np.ones(len(fields)), ages[50][1], ages[100][1]])
         areas[label] = np.trapz(np.maximum(values-1.,0.), [0,50,100], axis=0).tolist()
-    return dict(panels=panels, coarse_positive_drift_ratio_epoch_area=areas,
-                interpretation="Fixed TRAIN800 at ages0/50/100; piecewise trapezoidal area, distinct from every-action changing-draw online area.")
+    return {"panels": panels, "coarse_positive_drift_ratio_epoch_area": areas,
+                "interpretation": "Fixed TRAIN800 at ages0/50/100; piecewise trapezoidal area, distinct from every-action changing-draw online area."}
 
 
 def costs(campaign, assessments, tasks, transfers=()):
@@ -727,10 +732,10 @@ def costs(campaign, assessments, tasks, transfers=()):
         if scope == "gpu_enclosed" and not token:
             scope = "unknown"
         included = bool(number(cpu) and scope != "unknown" and not covered)
-        timings.append(dict(kind=kind, receipt=str(receipt), status=item.get("status", "unknown"),
-            scope=scope, lease_token=token, cpu_seconds=cpu if number(cpu) else None,
-            wall_seconds=wall if number(wall) else None, included=included,
-            covered_by_lease=covered))
+        timings.append({"kind": kind, "receipt": str(receipt), "status": item.get("status", "unknown"),
+            "scope": scope, "lease_token": token, "cpu_seconds": cpu if number(cpu) else None,
+            "wall_seconds": wall if number(wall) else None, "included": included,
+            "covered_by_lease": covered})
 
     # These process-tree measurements already include every child stage within a
     # closed GPU lease. Do not add the corresponding assessment a second time.
@@ -823,26 +828,26 @@ def costs(campaign, assessments, tasks, transfers=()):
     unknown = sum(row["cpu_seconds"] for row in timings
                   if row["scope"] == "unknown" and row["cpu_seconds"] is not None)
     missing = sum(row["cpu_seconds"] is None for row in timings)
-    return dict(status=("unavailable" if not ledger_available else
+    return {"status": ("unavailable" if not ledger_available else
                         "active_cost_not_final" if ledger.get("active") else "closed"),
-        occupied_gpu_seconds=seconds if ledger_available else None,
-        occupied_gpu_hours=seconds/3600 if ledger_available else None, cap_gpu_hours=64,
-        closed_lease_count=len(closed) if ledger_available else None,
-        active_lease_count=len(ledger.get("active", {})) if ledger_available else None,
-        active_reserved_seconds=sum(row["max_seconds"] for row in ledger.get("active", {}).values()) if ledger_available else None,
-        by_phase_seconds=({phase:sum(row["seconds"] for row in closed if row["phase"]==phase)
+        "occupied_gpu_seconds": seconds if ledger_available else None,
+        "occupied_gpu_hours": seconds/3600 if ledger_available else None, "cap_gpu_hours": 64,
+        "closed_lease_count": len(closed) if ledger_available else None,
+        "active_lease_count": len(ledger.get("active", {})) if ledger_available else None,
+        "active_reserved_seconds": sum(row["max_seconds"] for row in ledger.get("active", {}).values()) if ledger_available else None,
+        "by_phase_seconds": ({phase:sum(row["seconds"] for row in closed if row["phase"]==phase)
                            for phase in sorted({row["phase"] for row in closed})} if ledger_available else None),
-        failed_or_paused_lease_seconds=(sum(row["seconds"] for row in closed if row["status"]!="completed")
+        "failed_or_paused_lease_seconds": (sum(row["seconds"] for row in closed if row["status"]!="completed")
                                         if ledger_available else None),
-        cpu_process_seconds_known=enclosed + separate,
-        cpu_gpu_enclosed_seconds_known=enclosed, cpu_only_seconds_known=separate,
-        cpu_unknown_scope_seconds_known=unknown,
-        cpu_scope_unknown_receipts=sum(row["scope"] == "unknown" and row["cpu_seconds"] is not None for row in timings),
-        cpu_missing_receipts=missing, cpu_timings=timings, transfer_core_reuse_unknown=unknown_core_reuse,
-        cpu_cost_notes=["Unknown-scope timings are excluded from the total to avoid counting GPU-enclosed work twice.",
+        "cpu_process_seconds_known": enclosed + separate,
+        "cpu_gpu_enclosed_seconds_known": enclosed, "cpu_only_seconds_known": separate,
+        "cpu_unknown_scope_seconds_known": unknown,
+        "cpu_scope_unknown_receipts": sum(row["scope"] == "unknown" and row["cpu_seconds"] is not None for row in timings),
+        "cpu_missing_receipts": missing, "cpu_timings": timings, "transfer_core_reuse_unknown": unknown_core_reuse,
+        "cpu_cost_notes": ["Unknown-scope timings are excluded from the total to avoid counting GPU-enclosed work twice.",
             "A completed transfer wrapper without core_reused metadata cannot establish whether an earlier reused core attempt is included; unrecorded failed work remains unknown.",
             "CPU-only elapsed times are individual job durations and may overlap; they are not a wall-clock tail."],
-        ledger=ref(path) if ledger_available else None, scope="Round10 only. GPU lease CPU process trees include training and enclosed assessment; CPU is not added to occupied GPU hours. SOURCE pretraining and unrecorded failed work are unknown.")
+        "ledger": ref(path) if ledger_available else None, "scope": "Round10 only. GPU lease CPU process trees include training and enclosed assessment; CPU is not added to occupied GPU hours. SOURCE pretraining and unrecorded failed work are unknown."}
 
 
 def build(args):
@@ -868,13 +873,13 @@ def build(args):
             raise ValueError("duplicate arm and age")
         metrics, *arrays = engine.endpoint_metrics(endpoint, indices)
         block_metrics, *_ = engine.endpoint_metrics(endpoint, blocks)
-        measured[key] = dict(endpoint=endpoint, arrays=arrays)
+        measured[key] = {"endpoint": endpoint, "arrays": arrays}
         if key[0] not in latest or key[1] > latest[key[0]]["epoch"]:
             latest[key[0]] = endpoint
-        summaries.append(dict(arm=key[0], epoch=key[1], receipt=endpoint["wrapper"],
-            checkpoint=endpoint["plan"]["checkpoint"], native_bank=endpoint["banks"]["native"]["ref"],
-            metrics=metrics, temporal_block_sensitivity=block_metrics,
-            historical_reference=endpoint["training"].get("schema") != "car_round10_training_result_v1"))
+        summaries.append({"arm": key[0], "epoch": key[1], "receipt": endpoint["wrapper"],
+            "checkpoint": endpoint["plan"]["checkpoint"], "native_bank": endpoint["banks"]["native"]["ref"],
+            "metrics": metrics, "temporal_block_sensitivity": block_metrics,
+            "historical_reference": endpoint["training"].get("schema") != "car_round10_training_result_v1"})
     comparisons = []
     for age in sorted({age for _,age in measured}):
         pairs = [(SPATIAL,BASE,"spatial_minus_base"),
@@ -882,10 +887,10 @@ def build(args):
                  (BASE,"StaticBudget_BaseShape","release100_minus_historical_static")]
         for left,right,kind in pairs:
             if (left,age) in measured and (right,age) in measured:
-                comparisons.append(dict(kind=kind, epoch=age, left=left, right=right,
-                    metrics=engine._contrast(measured[left,age],measured[right,age],indices),
-                    temporal_block_sensitivity=engine._contrast(measured[left,age],measured[right,age],blocks),
-                    interpretation="Matched-age live package contrast" if kind=="spatial_minus_base" else "Cross-round contrast, not a fresh randomized schedule replication"))
+                comparisons.append({"kind": kind, "epoch": age, "left": left, "right": right,
+                    "metrics": engine._contrast(measured[left,age],measured[right,age],indices),
+                    "temporal_block_sensitivity": engine._contrast(measured[left,age],measured[right,age],blocks),
+                    "interpretation": "Matched-age live package contrast" if kind=="spatial_minus_base" else "Cross-round contrast, not a fresh randomized schedule replication"})
     histories = {arm:engine.training_history(endpoint) for arm,endpoint in latest.items()
                  if endpoint["training"].get("schema") == "car_round10_training_result_v1"}
     action_exposure = {arm: online_action_exposure(history) for arm, history in histories.items()}
@@ -921,22 +926,22 @@ def build(args):
         if item["child_native"]!=measured[key]["endpoint"]["banks"]["native"]["ref"]:
             raise ValueError("task bank differs from its endpoint")
         data = engine.load(checked_ref(item["tasks"]))
-        task_results.append(dict(arm=key[0],epoch=key[1],paired=data["paired"],receipt=ref(path)))
+        task_results.append({"arm": key[0],"epoch": key[1],"paired": data["paired"],"receipt": ref(path)})
     probes = [tuple(value.split("=",1)) for value in args.probe]
     transfer = transfer_readout(getattr(args, "transfer", []), measured, summaries, getattr(args, "threads", 2))
-    return dict(schema="car_round10_learning_readout_v1", status="completed", test_locked=True,
-        validation=dict(sample_ids=ids, field_order=fields, field_units=first["assessment"]["field_units"],
-            physical_mask=first["assessment"]["physical_mask"], members=4,
-            example_selection=first["member"]["example_selection"],
-            interpretation="Reused development panel on one trajectory; point field limits <=1.10, intervals descriptive."),
-        endpoints=summaries,comparisons=comparisons,histories=histories,
-        online_early_area=engine.online_early_area(histories), online_action_exposure=action_exposure,
-        historical_release50_action_exposure=historical_exposure, startup=fixed_startup(probes,fields),
-        tasks=task_results,cost=costs(args.campaign.resolve(),args.assessment,args.task, getattr(args, "transfer", [])),
-        transfer=transfer,
-        bootstrap=dict(seed=engine.BOOTSTRAP_SEED,replicates=engine.REPLICATES,unit="paired condition",
-                       sensitivity="ten fixed contiguous temporal blocks"),
-        nomination_policy="Field point limits, useful PH, incremental common-observer position, other SSS/task costs and repeatability are separate decisions; no early scalar veto.")
+    return {"schema": "car_round10_learning_readout_v1", "status": "completed", "test_locked": True,
+        "validation": {"sample_ids": ids, "field_order": fields, "field_units": first["assessment"]["field_units"],
+            "physical_mask": first["assessment"]["physical_mask"], "members": 4,
+            "example_selection": first["member"]["example_selection"],
+            "interpretation": "Reused development panel on one trajectory; point field limits <=1.10, intervals descriptive."},
+        "endpoints": summaries,"comparisons": comparisons,"histories": histories,
+        "online_early_area": engine.online_early_area(histories), "online_action_exposure": action_exposure,
+        "historical_release50_action_exposure": historical_exposure, "startup": fixed_startup(probes,fields),
+        "tasks": task_results,"cost": costs(args.campaign.resolve(),args.assessment,args.task, getattr(args, "transfer", [])),
+        "transfer": transfer,
+        "bootstrap": {"seed": engine.BOOTSTRAP_SEED,"replicates": engine.REPLICATES,"unit": "paired condition",
+                       "sensitivity": "ten fixed contiguous temporal blocks"},
+        "nomination_policy": "Field point limits, useful PH, incremental common-observer position, other SSS/task costs and repeatability are separate decisions; no early scalar veto."}
 
 
 def main():

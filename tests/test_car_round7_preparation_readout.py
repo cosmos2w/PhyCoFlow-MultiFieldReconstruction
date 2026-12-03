@@ -1,10 +1,16 @@
 """Terminal preparation readout validates complete pilot clocks and curve bytes."""
 import json
-from pathlib import Path
+
 import pytest
 import yaml
 from PIL import Image
-from scripts.analysis.car_round7_preparation_readout import FAMILIES, ref, summarize_pilot, summarize_screen
+
+from scripts.analysis.car_round7_preparation_readout import (
+    FAMILIES,
+    ref,
+    summarize_pilot,
+    summarize_screen,
+)
 
 
 def write_lines(path, values):

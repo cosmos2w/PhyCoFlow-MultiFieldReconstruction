@@ -1,17 +1,18 @@
 """Scientific comparisons in the bounded production recovery qualification."""
 import argparse
 import json
+import sys
 from copy import deepcopy
 from pathlib import Path
-import sys
 
 import pytest
 import torch
 
-from scripts.qualification.car_round9_production_resume import (
-    compare_components, compare_observational_noninterference,
-)
 from scripts.qualification import car_round9_production_resume as qualification
+from scripts.qualification.car_round9_production_resume import (
+    compare_components,
+    compare_observational_noninterference,
+)
 
 
 def _write_json(path, value):

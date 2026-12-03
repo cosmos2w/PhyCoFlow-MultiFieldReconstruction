@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 from types import SimpleNamespace
+
 import pytest
 import yaml
 
@@ -62,7 +63,7 @@ def test_freeze_training_resume_and_assessment_share_selected_manifest(fixtures,
 
 @pytest.mark.parametrize('mutation',['gamma','source','resume','timing','family'])
 def test_derived_selection_rejects_scientific_drift_and_unbound_qualification(fixtures,mutation):
-    driver,campaign,base,selected,selection,original,derived=fixtures
+    driver,campaign,_base,selected,selection,_original,_derived=fixtures
     if mutation in ('gamma','family'):
         path=Path(selected['arms'][driver.ARM]['path']);config=yaml.safe_load(path.read_text())
         if mutation=='gamma':config['optimization']['gamma']=9
@@ -76,14 +77,14 @@ def test_derived_selection_rejects_scientific_drift_and_unbound_qualification(fi
 
 
 def test_original_default_and_legacy_freeze_remain_readable(fixtures):
-    driver,campaign,base,selected,selection,original,derived=fixtures
+    driver,campaign,base,_selected,_selection,_original,_derived=fixtures
     path=campaign/'configs/prepared.json'
     assert driver.selected_prepared(campaign,path)==base
     assert driver.frozen_prepared(campaign,dict(base, schema='car_round6_freeze_v1'))==(path,base)
 
 
 def grouped_fixture(fixtures):
-    driver,campaign,base,selected,selection,original,derived=fixtures
+    driver,campaign,_base,selected,selection,_original,_derived=fixtures
     path=Path(selected['arms'][driver.ARM]['path']);cfg=yaml.safe_load(path.read_text())
     cfg['coherence']['scalable_anchored_coherence']['condition_query_groups']=8
     path.write_text(yaml.safe_dump(cfg));selected['arms'][driver.ARM]=driver.reference(path);selected['query_law']='condition_groups_8'
@@ -99,7 +100,7 @@ def grouped_fixture(fixtures):
 
 
 def test_grouped_selection_requires_own_full_bound_evidence(fixtures):
-    driver,campaign,base,selected,selection,original,derived=fixtures
+    driver,campaign,_base,selected,selection,_original,_derived=fixtures
     selected,cfg=grouped_fixture(fixtures)
     assert driver.selected_prepared(campaign,selection)==selected
     for name in ('query_geometry','query_cost','query_decision','candidate_pilot','production_resume'):
@@ -113,8 +114,8 @@ def test_grouped_selection_requires_own_full_bound_evidence(fixtures):
 
 
 def test_grouped_pilot_uses_explicit_candidate_and_matched_resume(fixtures,monkeypatch,tmp_path):
-    driver,campaign,base,selected,selection,original,derived=fixtures
-    selected,cfg=grouped_fixture(fixtures);binding=selected['arms'][driver.ARM]
+    driver,campaign,base,selected,_selection,original,_derived=fixtures
+    selected,_cfg=grouped_fixture(fixtures);binding=selected['arms'][driver.ARM]
     monkeypatch.setenv('CAR_ROUND6_LEASE_TOKEN','lease')
     import phycoflow_reconstruction.training.post_training as trainer
     output=tmp_path/'run';output.mkdir();(output/'status.json').write_text('{}');received=[]
@@ -134,8 +135,8 @@ def test_grouped_pilot_uses_explicit_candidate_and_matched_resume(fixtures,monke
 
 
 def test_pilot_review_binds_candidate_config_and_resume(fixtures):
-    driver,campaign,base,selected,selection,original,derived=fixtures
-    selected,cfg=grouped_fixture(fixtures);binding=selected['arms'][driver.ARM]
+    driver,campaign,base,selected,_selection,_original,_derived=fixtures
+    selected,_cfg=grouped_fixture(fixtures);binding=selected['arms'][driver.ARM]
     review=load('candidate_grouped_pilot_review',BASE/'scripts/qualification/car_round6_pilot_review.py')
     resume=json.loads(Path(selected['execution_qualification']['production_resume']['path']).read_text())
     expected,used=review.expected_pilot_config(campaign,Path(binding['path']),binding['sha256'],resume)
@@ -147,8 +148,8 @@ def test_pilot_review_binds_candidate_config_and_resume(fixtures):
 
 
 def test_grouped_formal_freeze_cannot_use_old_pilot(fixtures,tmp_path,monkeypatch):
-    driver,campaign,base,selected,selection,original,derived=fixtures
-    selected,_=grouped_fixture(fixtures)
+    driver,campaign,_base,_unused_selected,selection,_original,_derived=fixtures
+    _selected,_=grouped_fixture(fixtures)
     old=campaign/'configs/old_pilot.json';old.write_text(json.dumps({'qualified':True}))
     forecast=campaign/'configs/forecast_old.json';forecast.write_text(json.dumps({'fits_gpu_budget':True,'forecast_gpu_seconds':100.,'pilot':driver.reference(old)}))
     with pytest.raises(ValueError,match='requires its own qualified pilot'):

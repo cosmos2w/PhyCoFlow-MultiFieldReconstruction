@@ -8,12 +8,12 @@ does not establish a production speedup or change the scientific recipe.
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
-from functools import wraps
 import hashlib
 import json
-from pathlib import Path
 import time
+from collections import defaultdict
+from functools import wraps
+from pathlib import Path
 
 import torch
 import yaml

@@ -9,20 +9,20 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
 from scripts.analysis.car_round8_cached_summary import digest, ref
 from scripts.analysis.report_car_round5 import save_figure
-
 
 PACKAGES = ("PH_Only", "PH_Plus_Position")
 LABELS = ("PH only", "PH + position")

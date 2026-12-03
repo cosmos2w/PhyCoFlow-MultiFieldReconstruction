@@ -35,8 +35,8 @@ def _reference_seed(config):
 
 
 def _load_common_core(declaration, *, provenance, model, config, batch, indexes, samples, query, protocol, manifest_indices, seed, members, sensor_count, microbatch):
-    if members != (4 if model.capabilities.generative else 1):
-        raise ValueError("common SOURCE panel reuse requires native J4 law or J1 point bank")
+    if (model.capabilities.generative and members < 2) or (not model.capabilities.generative and members != 1):
+        raise ValueError("common SOURCE panel reuse requires genuine generative members or a J1 point bank")
     core_path, panel_path = Path(declaration["path"]), Path(declaration["source_panel_path"])
     if file_sha256(core_path) != declaration["sha256"] or file_sha256(panel_path) != declaration["source_panel_sha256"]:
         raise ValueError("common core or SOURCE panel hash mismatch")

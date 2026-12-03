@@ -1,10 +1,26 @@
 import pytest
 
-from scripts.analysis.report_car_round7 import (ARMS, action_figure, engineering_figure, finite,
-    calibration_intervals, localization_figures, readout_templates, resolve_visual_cases,
-    shape_component_figures, task_interval_text, template, methods_lines, named_evidence,
-    calibration_tables, native_field_tables, validate_matched100, matched100_tables,
-    continuation_context_lines, validate_terminal_history)
+from scripts.analysis.report_car_round7 import (
+    ARMS,
+    action_figure,
+    calibration_intervals,
+    calibration_tables,
+    continuation_context_lines,
+    engineering_figure,
+    finite,
+    localization_figures,
+    matched100_tables,
+    methods_lines,
+    named_evidence,
+    native_field_tables,
+    readout_templates,
+    resolve_visual_cases,
+    shape_component_figures,
+    task_interval_text,
+    template,
+    validate_matched100,
+    validate_terminal_history,
+)
 
 
 def save_json(path, data):

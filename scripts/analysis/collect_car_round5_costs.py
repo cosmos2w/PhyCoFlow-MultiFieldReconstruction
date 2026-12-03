@@ -12,15 +12,18 @@ It enables wall-span and final queue-tail accounting without counting the traini
 interval between checkpoints as assessment time. This script performs no profiling.
 """
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import math
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'src'),str(ROOT)]
+import itertools
+
 from phycoflow_reconstruction.evaluation.adaptive_campaign import immutable_json
 
 ARMS=('Native_GT_Continuation','Native_GT_SSS_Safeguarded_Continuation')
@@ -203,7 +206,7 @@ def assessment_spans(windows, records, jobs):
     if seen_gpu!=gpu_tokens or seen_cpu!=cpu_paths:
         raise ValueError('assessment windows must account for every assessment GPU lease and CPU job')
     spans.sort()
-    if any(a[1]>b[0] for a,b in zip(spans,spans[1:])):
+    if any(a[1]>b[0] for a,b in itertools.pairwise(spans)):
         raise ValueError('assessment windows overlap; summing their wall spans would double count')
     return sum(end-start for start,end,_ in spans),spans[-1][2]
 

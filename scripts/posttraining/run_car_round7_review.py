@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Run the fixed matched-100 review package; no scoring or selection is done."""
 from __future__ import annotations
+
 import argparse
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
 import uuid
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / 'src'), str(CODE)]
@@ -43,7 +44,7 @@ def commands(code, python, campaign, runtime, attempt, arm, device, training_sec
 def run_process(command, log, *, env):
     start = time.time()
     with Path(log).open('x') as stream:
-        completed = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, env=env)
+        completed = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, env=env, check=False)
     result = {'command': command, 'start_unix': start, 'end_unix': time.time(),
               'exit_code': completed.returncode, 'log': str(log)}
     return result

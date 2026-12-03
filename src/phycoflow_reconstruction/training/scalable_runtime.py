@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import hashlib
 import math
-from copy import deepcopy
 from collections.abc import Mapping
+from copy import deepcopy
 from time import perf_counter
 
 import torch
 
 from ..coherence.adaptive_fitting import spectral_filter, validate_bank
 from ..coherence.query_runtime import ScalableQueryAdapter
-from ..coherence.query_sampling import ConditionQueryGroups, HierarchicalQuerySampler, SharedQuerySampler
+from ..coherence.query_sampling import (
+    ConditionQueryGroups,
+    HierarchicalQuerySampler,
+    SharedQuerySampler,
+)
 from ..coherence.scale_compute import third_order_scores
 from ..coherence.state_compute import group_projection_scores
 from ..coherence.state_compute import score_family as state_score

@@ -8,16 +8,16 @@ continuation beyond 300. Execute from a frozen source capsule.
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
-from copy import deepcopy
 import json
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 ROOT = Path(os.environ.get("CAR_REPO_ROOT", CODE)).resolve()
@@ -64,13 +64,13 @@ def retain_failed_worker(campaign, arm, matrix_path, target, resume, output):
         raise ValueError("failed worker checkpoint does not bind this arm's saved state")
     matrix = json.loads(matrix_path.read_text())
     preserved = preserve_checkpoint(rolling, run / f"checkpoints/round11_failed_worker_{output.parent.name}_step_{step:08d}.pt")
-    value = dict(schema="car_round11_training_result_v1", arm=arm, run_dir=str(run),
-        target_epoch=target, global_step=step, reporting_epoch=step/12,
-        target_reached=step == target*12, disposition="target_reached" if step == target*12 else "budget_paused",
-        checkpoint=ref(preserved), saved_config=ref(run / "resolved_config.yaml"),
-        prepared_config=matrix["arms"][arm]["config"], matrix=ref(matrix_path),
-        lease_token=None, receipt_origin="coordinator post-failure retained checkpoint; original lease retains failed cost",
-        recovery_diagnosis_required=True, test_locked=True)
+    value = {"schema": "car_round11_training_result_v1", "arm": arm, "run_dir": str(run),
+        "target_epoch": target, "global_step": step, "reporting_epoch": step/12,
+        "target_reached": step == target*12, "disposition": "target_reached" if step == target*12 else "budget_paused",
+        "checkpoint": ref(preserved), "saved_config": ref(run / "resolved_config.yaml"),
+        "prepared_config": matrix["arms"][arm]["config"], "matrix": ref(matrix_path),
+        "lease_token": None, "receipt_origin": "coordinator post-failure retained checkpoint; original lease retains failed cost",
+        "recovery_diagnosis_required": True, "test_locked": True}
     atomic_json(output, value)
     return value
 
@@ -95,11 +95,11 @@ def run(args):
     output = campaign / "operations/sequences" / args.name
     output.mkdir(parents=True, exist_ok=False)
     started = time.time()
-    receipt = dict(schema="car_round11_initial_sequence_v1", status="running", name=args.name,
-        matrix=matrix_ref, code_receipt=capsule, runtime=ref(args.runtime), test_locked=True,
-        start_unix=started, maximum_epoch_each=300, automatic_continuation=False,
-        previous_sequence=ref(args.resume_from) if previous else None,
-        arms=deepcopy(previous["arms"]) if previous else {}, stages=[], cpu_jobs=[])
+    receipt = {"schema": "car_round11_initial_sequence_v1", "status": "running", "name": args.name,
+        "matrix": matrix_ref, "code_receipt": capsule, "runtime": ref(args.runtime), "test_locked": True,
+        "start_unix": started, "maximum_epoch_each": 300, "automatic_continuation": False,
+        "previous_sequence": ref(args.resume_from) if previous else None,
+        "arms": deepcopy(previous["arms"]) if previous else {}, "stages": [], "cpu_jobs": []}
     active, mutex = {}, threading.Lock()
     requested = threading.Event()
     def save():
@@ -131,9 +131,9 @@ def run(args):
             if child is not None and child.poll() is None:
                 child.send_signal(signal.SIGTERM)
                 child.wait()
-            stage = dict(label=label, command=list(map(str, command)), log=str(path),
-                start_unix=began, end_unix=time.time(), seconds=time.time()-began,
-                cpu_only=cpu, cpu_inside_gpu_lease=False if cpu else None, exit_code=code)
+            stage = {"label": label, "command": list(map(str, command)), "log": str(path),
+                "start_unix": began, "end_unix": time.time(), "seconds": time.time()-began,
+                "cpu_only": cpu, "cpu_inside_gpu_lease": False if cpu else None, "exit_code": code}
             atomic_json(output / f"{label}_stage.json", stage)
             if threading.current_thread() is threading.main_thread():
                 receipt["stages"].append(stage)
@@ -147,7 +147,7 @@ def run(args):
     def cpu_score(attempt, label):
         began = time.time()
         driver = CODE / "scripts/posttraining/assess_car_round11.py"
-        job = dict(label=label, attempt=str(attempt), start_unix=began, cpu_inside_gpu_lease=False)
+        job = {"label": label, "attempt": str(attempt), "start_unix": began, "cpu_inside_gpu_lease": False}
         try:
             if not (attempt / "round11_assessment.json").is_file():
                 invoke([sys.executable, driver, "score", "--attempt", attempt, "--threads", "2"], label+"_score", cpu=True)
@@ -166,7 +166,7 @@ def run(args):
     try:
         save()
         for arm in RECIPES:
-            state = receipt["arms"].setdefault(arm, dict(milestones={}, run_dir=None))
+            state = receipt["arms"].setdefault(arm, {"milestones": {}, "run_dir": None})
             resume = Path(state["run_dir"]) if state.get("run_dir") else None
             if resume and state.get("latest_checkpoint") != ref(resume / "checkpoints/last.pt"):
                 raise ValueError("saved rolling state differs from prior sequence receipt")

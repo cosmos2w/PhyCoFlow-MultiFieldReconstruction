@@ -1,8 +1,8 @@
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -10,7 +10,8 @@ from PIL import Image
 
 from scripts.analysis.car_round8_cached_summary import digest
 from scripts.analysis.car_round8_j3_action_report import launch_bindings, summarize
-from scripts.analysis.car_round8_position_summary import position_conclusion, summarize as summarize_position
+from scripts.analysis.car_round8_position_summary import position_conclusion
+from scripts.analysis.car_round8_position_summary import summarize as summarize_position
 
 
 def receipt():

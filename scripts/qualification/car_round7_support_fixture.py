@@ -6,30 +6,41 @@ states. The repeated rollout supplies a measured numerical-repeatability floor.
 No population or unbiased-native claim is inferred from this fixture.
 """
 from __future__ import annotations
+
 import argparse
-from dataclasses import replace
 import hashlib
-import json
 import os
-from pathlib import Path
 import sys
 import time
+from dataclasses import replace
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
 import torch
 import yaml
-from phycoflow_reconstruction.coherence.physical_risk import physical_ensemble_risks, physical_field_mse
+
+from phycoflow_reconstruction.coherence.physical_risk import (
+    physical_ensemble_risks,
+    physical_field_mse,
+)
 from phycoflow_reconstruction.data.sensor_protocols import build_observation_batch
 from phycoflow_reconstruction.data.training_batches import build_training_batch_source
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest
 from phycoflow_reconstruction.training.common import sensor_protocol_from_config
 from phycoflow_reconstruction.training.fidelity_quadrature import complement_indices
-from phycoflow_reconstruction.training.post_training import _conditional_draw_seed, _slice_batch, _without_target
+from phycoflow_reconstruction.training.post_training import (
+    _conditional_draw_seed,
+    _slice_batch,
+    _without_target,
+)
 from phycoflow_reconstruction.training.retention import post_training_mode
-from phycoflow_reconstruction.training.rollout import differentiable_reconstruction, subset_query_batch
-from phycoflow_reconstruction.training.source import load_source_model, source_hashes
+from phycoflow_reconstruction.training.rollout import (
+    differentiable_reconstruction,
+    subset_query_batch,
+)
 from phycoflow_reconstruction.training.scalable_fitting import _digest
+from phycoflow_reconstruction.training.source import load_source_model, source_hashes
 
 
 def support_batch(selected, sample, indices, config, device):

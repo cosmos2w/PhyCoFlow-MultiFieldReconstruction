@@ -591,11 +591,16 @@ def _validate_external_policy(multitask: Mapping[str, Any]) -> None:
             raise ValueError("control_release_epochs requires fidelity control_schedule=epoch_smoothstep")
     if method == "lagrangian" and "epoch_calibrated_pi" in parameters:
         pi = parameters["epoch_calibrated_pi"]
-        if not isinstance(pi, Mapping) or set(pi) != {"gamma", "tau_epochs", "horizon_epochs", "steps_per_epoch"}:
-            raise ValueError("epoch_calibrated_pi requires gamma, tau_epochs, horizon_epochs and steps_per_epoch")
-        for key in ("gamma", "tau_epochs", "horizon_epochs", "steps_per_epoch"):
+        required = {"gamma", "tau_epochs", "horizon_epochs"}
+        if (not isinstance(pi, Mapping) or not required <= set(pi)
+                or set(pi) - required - {"steps_per_epoch"}):
+            raise ValueError("epoch_calibrated_pi requires gamma, tau_epochs and horizon_epochs; steps_per_epoch is optional")
+        for key in pi:
             _method_parameter(pi[key], f"epoch_calibrated_pi.{key}", allow_zero=key == "gamma")
-        if isinstance(pi["steps_per_epoch"], bool) or not isinstance(pi["steps_per_epoch"], int) or parameters.get("penalty_interval_updates", 1) != 1:
+        invalid_clock = "steps_per_epoch" in pi and (
+            isinstance(pi["steps_per_epoch"], bool) or not isinstance(pi["steps_per_epoch"], int)
+        )
+        if invalid_clock or parameters.get("penalty_interval_updates", 1) != 1:
             raise ValueError("epoch_calibrated_pi requires integer steps_per_epoch and penalty_interval_updates=1")
     values: dict[str, float] = {}
     for key, default in defaults.items():
@@ -1688,7 +1693,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     execution = optimization.get("rollout_execution", {})
     if not isinstance(execution, Mapping):
         raise TypeError("optimization.rollout_execution must be a mapping")
-    _reject_unknown(execution, {"context_cache", "checkpointing"}, "optimization.rollout_execution")
+    _reject_unknown(execution, {"context_cache", "checkpointing", "native_endpoint_reuse"}, "optimization.rollout_execution")
     if execution:
         model = config["model"]
         # The CLI resolves name-only source templates before validating again.
@@ -1710,6 +1715,10 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             raise ValueError("shared rollout context requires model_mode=eval")
         if "checkpointing" in execution and not isinstance(execution["checkpointing"], bool):
             raise ValueError("rollout_execution.checkpointing must be boolean")
+        if "native_endpoint_reuse" in execution and not isinstance(execution["native_endpoint_reuse"], bool):
+            raise ValueError("rollout_execution.native_endpoint_reuse must be boolean")
+        if execution.get("native_endpoint_reuse", False) and optimization.get("model_mode", "eval") != "eval":
+            raise ValueError("native endpoint reuse requires model_mode=eval")
     if any(family.get("strategy") == "cubical_persistence" for family in families.values()):
         if optimization.get("model_mode", "eval") != "eval":
             raise ValueError(

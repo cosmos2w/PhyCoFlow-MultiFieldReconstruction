@@ -77,8 +77,8 @@ def prepare(args):
     if original["sha256"] != frozen["sha256"]:
         raise ValueError("checkpoint changed during preservation")
     identity = attempt / "endpoint_identity.json"
-    write(identity, dict(schema="car_round10_endpoint_identity_v1", arm=arm, epoch=epoch,
-                         checkpoint=original, training_result=ref(args.training_result)))
+    write(identity, {"schema": "car_round10_endpoint_identity_v1", "arm": arm, "epoch": epoch,
+                         "checkpoint": original, "training_result": ref(args.training_result)})
     spec = deepcopy(old_spec)
     spec.update(campaign_root=str(campaign), run_config=ref(saved_path), checkpoint=frozen,
                 reporting_epoch=epoch)
@@ -93,14 +93,14 @@ def prepare(args):
         raise ValueError("cached SOURCE transforms do not match the admitted observers")
     # This is the existing observer engine's plan contract. Round identity is
     # separately explicit; no historical receipt or prediction is rewritten.
-    write(attempt / "plan.json", dict(schema="car_round8_validation_endpoint_plan_v1",
-        campaign_round=10, arm=arm, epoch=epoch, training_result=ref(identity), prepared=ref(matrix_path),
-        checkpoint=frozen, original_training_checkpoint=original, round10_training_result=ref(args.training_result),
-        spec=ref(spec_path), source_baseline=old_plan["source_baseline"],
-        source_selected=old_plan["source_selected"], members=4, split="validation",
-        supports=["native", "selected"], sample_ids=panel["sample_ids"],
-        position_fit=old_plan["position_fit"], test_locked=True,
-        policy="One raw matched VALIDATION100/J4 bank per support; fixed common observers; TEST locked."))
+    write(attempt / "plan.json", {"schema": "car_round8_validation_endpoint_plan_v1",
+        "campaign_round": 10, "arm": arm, "epoch": epoch, "training_result": ref(identity), "prepared": ref(matrix_path),
+        "checkpoint": frozen, "original_training_checkpoint": original, "round10_training_result": ref(args.training_result),
+        "spec": ref(spec_path), "source_baseline": old_plan["source_baseline"],
+        "source_selected": old_plan["source_selected"], "members": 4, "split": "validation",
+        "supports": ["native", "selected"], "sample_ids": panel["sample_ids"],
+        "position_fit": old_plan["position_fit"], "test_locked": True,
+        "policy": "One raw matched VALIDATION100/J4 bank per support; fixed common observers; TEST locked."})
     print(attempt / "plan.json", flush=True)
 
 
@@ -162,29 +162,29 @@ def score(args):
     result = historical._scored_result(args.attempt, plan, spec, panel, source, observers)
     wrapper = args.attempt / "round10_assessment.json"
     token, inside_lease = _cpu_origin(args.attempt, "score", wrapper)
-    historical._write_or_verify(wrapper, dict(
-        schema="car_round10_validation_assessment_v1", status="completed", arm=plan["arm"], epoch=plan["epoch"],
-        assessment=ref(args.attempt / "assessment_result.json"), field=result["member_mse_summary"],
-        state_and_ph=result["assessment"], scale=result["scale_summary"], location=result["position_readout"],
-        relations=result["relation_context"], sample_ids=panel["sample_ids"], split="validation", members=4,
-        additional_inference=False, test_locked=True, cpu_inside_gpu_lease=inside_lease, lease_token=token,
-        cpu_seconds=result.get("cpu_seconds"), wall_seconds=result.get("wall_seconds")))
+    historical._write_or_verify(wrapper, {
+        "schema": "car_round10_validation_assessment_v1", "status": "completed", "arm": plan["arm"], "epoch": plan["epoch"],
+        "assessment": ref(args.attempt / "assessment_result.json"), "field": result["member_mse_summary"],
+        "state_and_ph": result["assessment"], "scale": result["scale_summary"], "location": result["position_readout"],
+        "relations": result["relation_context"], "sample_ids": panel["sample_ids"], "split": "validation", "members": 4,
+        "additional_inference": False, "test_locked": True, "cpu_inside_gpu_lease": inside_lease, "lease_token": token,
+        "cpu_seconds": result.get("cpu_seconds"), "wall_seconds": result.get("wall_seconds")})
     print(args.attempt / "round10_assessment.json", flush=True)
 
 
 def tasks(args):
     token = _cpu_lease(args)
-    plan, spec, panel, source = engine.context(args.attempt)
+    plan, spec, _panel, _source = engine.context(args.attempt)
     if plan.get("campaign_round") != 10 or plan["epoch"] not in (300, 500, 1000):
         raise ValueError("tasks require an admitted Round 10 nomination/endpoint age")
     generation = load(args.attempt / "generation_result.json")
     native = checked(generation["banks"]["native"])
     release = args.attempt / "round10_task_release.json"
     if not release.exists():
-        write(release, dict(schema="car_round7_task_release_v1", status="sealed",
-            child_checkpoint_sha256=plan["checkpoint"]["sha256"],
-            child_native_receipt_sha256=ref(native)["sha256"], split="validation",
-            reason="Round 10 workplan authorizes cached unoptimized tasks for nomination."))
+        write(release, {"schema": "car_round7_task_release_v1", "status": "sealed",
+            "child_checkpoint_sha256": plan["checkpoint"]["sha256"],
+            "child_native_receipt_sha256": ref(native)["sha256"], "split": "validation",
+            "reason": "Round 10 workplan authorizes cached unoptimized tasks for nomination."})
     if not (args.attempt / "task_result.json").exists():
         _record_cpu_invocation(args.attempt, "tasks", token)
         engine.tasks(argparse.Namespace(attempt=args.attempt, decision=release, threads=args.threads))
@@ -194,12 +194,12 @@ def tasks(args):
         raise ValueError("task outputs differ from the cached matched endpoint")
     wrapper = args.attempt / "round10_tasks.json"
     token, inside_lease = _cpu_origin(args.attempt, "tasks", wrapper)
-    historical._write_or_verify(wrapper, dict(schema="car_round10_validation_tasks_v1",
-        status="completed", arm=plan["arm"], epoch=plan["epoch"], tasks=result["tasks"],
-        source_native=spec["source_native_receipt"], child_native=result["native_bank"],
-        split="validation", members=4, additional_inference=False, test_locked=True,
-        cpu_inside_gpu_lease=inside_lease, lease_token=token,
-        cpu_seconds=result.get("cpu_seconds"), wall_seconds=result.get("wall_seconds")))
+    historical._write_or_verify(wrapper, {"schema": "car_round10_validation_tasks_v1",
+        "status": "completed", "arm": plan["arm"], "epoch": plan["epoch"], "tasks": result["tasks"],
+        "source_native": spec["source_native_receipt"], "child_native": result["native_bank"],
+        "split": "validation", "members": 4, "additional_inference": False, "test_locked": True,
+        "cpu_inside_gpu_lease": inside_lease, "lease_token": token,
+        "cpu_seconds": result.get("cpu_seconds"), "wall_seconds": result.get("wall_seconds")})
 
 
 def main():

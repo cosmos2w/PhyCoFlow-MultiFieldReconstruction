@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Create one immutable warm teacher cost review after every GPU lease closes."""
 from __future__ import annotations
+
 import argparse
 import fcntl
 import hashlib
@@ -137,7 +138,7 @@ def review(c, args):
     chosen=[(e,p,r) for e,(p,r) in zip(rows,teacher_receipts) if e['token']==args.resumed_token]
     if len(chosen)!=1 or chosen[0][2]['status']!='paused':
         raise ValueError('named resumed teacher lease must be closed and paused')
-    selected,selected_path,selected_receipt=chosen[0]
+    selected,_selected_path,selected_receipt=chosen[0]
     if selected['token'] != rows[-1]['token']:
         raise ValueError('named resumed lease is not the latest teacher lease')
     run=c/'runs/formal/SSS_Empirical_Endpoint_Teacher'/args.attempt

@@ -9,30 +9,36 @@ and must run inside one enclosing preparation lease.
 from __future__ import annotations
 
 import argparse
-import copy
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 ROOT = Path(os.environ.get('CAR_EXECUTION_ROOT', os.environ.get('CAR_REPO_ROOT', Path(__file__).resolve().parents[2]))).resolve()
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest
 from scripts.posttraining.qualify_car_round2_resume import (
-    differences, rows, scientific_checkpoint_view, scientific_history_view,
+    differences,
+    rows,
+    scientific_checkpoint_view,
+    scientific_history_view,
 )
 
 
 def worker(args):
     import torch
     import yaml
+
     from phycoflow_reconstruction.training.post_training import run_post_training
     torch.set_num_threads(4)
     cfg = yaml.safe_load((args.resume / 'resolved_config.yaml' if args.resume else args.config).read_text())
     if args.resume is None:
-        from phycoflow_reconstruction.training.fork_control import create_control_fork, create_fidelity_quadrature_fork
+        from phycoflow_reconstruction.training.fork_control import (
+            create_control_fork,
+            create_fidelity_quadrature_fork,
+        )
         cfg['output']['experiment_name'] = ('qualification/RotatingComplement_FieldFeedback_ProductionResume' if args.candidate else 'qualification/IdenticalScaleFork_ProductionResume')
         create = create_fidelity_quadrature_fork if args.candidate else create_control_fork
         args.resume = create(args.case_dir, cfg, args.parent, parent_checkpoint_sha256=args.parent_sha256)
@@ -79,6 +85,7 @@ def compare(uninterrupted, resumed):
 def parent_and_source_identity(parent, config):
     """Bound checkpoint, parent manifest/artifacts, and source before and after."""
     import yaml
+
     from phycoflow_reconstruction.training.source import source_hashes
     cfg = yaml.safe_load(Path(config).read_text())
     parent = Path(parent).resolve(strict=True)
@@ -137,7 +144,7 @@ def orchestrate(args):
                 after = parent_and_source_identity(args.parent, args.config)
                 receipt['parent_source_after'] = after
                 receipt['parent_source_immutable_verified'] = before == after
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001  # Persist parent-source verification failure in the final receipt.
                 receipt['parent_source_verification_error'] = str(exc)
         receipt.update(end_unix=time.time(), wall_seconds=time.time()-started)
         atomic_json(args.output / 'receipt.json', receipt)

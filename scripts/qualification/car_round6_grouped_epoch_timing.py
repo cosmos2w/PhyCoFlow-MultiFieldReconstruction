@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/'src'), str(ROOT)]
 import torch
 import yaml
+
 from phycoflow_reconstruction.training.post_training import run_post_training
 from scripts.qualification.car_round6_batched_epoch_timing import final_model_comparison
 

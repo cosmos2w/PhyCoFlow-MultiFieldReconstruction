@@ -8,16 +8,17 @@ required before the Gram matrices can support an estimator decision.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
 import torch
+
 from phycoflow_reconstruction.coherence.compose import three_family_order
 from phycoflow_reconstruction.coherence.query_sampling import ConditionQueryGroups
 from phycoflow_reconstruction.data.physical_measure import batch_measure_context
@@ -26,7 +27,7 @@ from phycoflow_reconstruction.training.direct_supervision import direct_scalar
 from phycoflow_reconstruction.training.gradient_balance import _flat_gradient
 from phycoflow_reconstruction.training.post_training import _coherence_objective
 from phycoflow_reconstruction.training.source import source_hashes
-from scripts.qualification.car_round5_panel_replay import load_context, batches, native_value
+from scripts.qualification.car_round5_panel_replay import batches, load_context, native_value
 from scripts.qualification.car_round5_query_endpoint_replay import gram_summary
 
 

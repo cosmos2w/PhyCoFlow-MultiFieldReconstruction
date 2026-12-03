@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Assess Round 4 raw students against the frozen Round 3 VALIDATION100 observer."""
 from __future__ import annotations
+
 import argparse
 import copy
 import json
 import math
 import os
-from pathlib import Path
 import platform
 import signal
 import sys
 import time
 import uuid
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/'src'), str(ROOT)]
@@ -71,9 +72,14 @@ def generate(args, ctx):
     started = time.time()
     cpu_started = time.process_time()
     device = device_identity()
-    from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, locked_ledger, spent
     import torch
+
     from phycoflow_reconstruction.data.manifest import SensorManifest
+    from phycoflow_reconstruction.evaluation.adaptive_campaign import (
+        atomic_json,
+        locked_ledger,
+        spent,
+    )
     from phycoflow_reconstruction.training.run_store import load_project_checkpoint
     from phycoflow_reconstruction.training.scalable_fitting import _digest
     expected = ctx['campaign']/'assessment'/'banks'/args.arm/args.run.name/f'epoch_{args.epoch}'

@@ -10,16 +10,17 @@ its own SOURCE-dependent scalable and member-risk references when launched.
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
-from pathlib import Path
 import shutil
 import sys
+from copy import deepcopy
+from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(CODE / "src"))
 import torch
 import yaml
+
 from phycoflow_reconstruction.config.validate import validate_config
 from phycoflow_reconstruction.training.run_store import file_sha256
 from phycoflow_reconstruction.training.scalable_fitting import _digest

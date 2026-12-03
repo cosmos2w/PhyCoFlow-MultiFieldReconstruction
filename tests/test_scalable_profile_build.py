@@ -94,6 +94,7 @@ def test_project_config_preserves_physical_cell_overlap(tmp_path):
 @pytest.mark.parametrize("reference_seed", [0, 47, 1729, True, False, -1, 1.5, "47", None])
 def test_reference_seed_requires_a_nonnegative_integer(tmp_path, reference_seed):
     from helpers.coherence import _post_config
+
     from phycoflow_reconstruction.config.load import deep_merge
     from phycoflow_reconstruction.config.validate import validate_config
 

@@ -3,21 +3,25 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 ROOT = Path(os.environ.get('CAR_EXECUTION_ROOT', os.environ.get('CAR_REPO_ROOT', Path(__file__).resolve().parents[2]))).resolve()
 sys.path[:0] = [str(ROOT/'src'), str(ROOT)]
-from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json, digest
+from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json
 from scripts.qualification.car_scale_fork_resume_qualification import parent_and_source_identity
 
 
 def worker(args):
     import torch
     import yaml
-    from phycoflow_reconstruction.training.fork_control import create_control_fork, create_fidelity_quadrature_fork
+
+    from phycoflow_reconstruction.training.fork_control import (
+        create_control_fork,
+        create_fidelity_quadrature_fork,
+    )
     from phycoflow_reconstruction.training.post_training import run_post_training
     torch.set_num_threads(4)
     cfg=yaml.safe_load(args.config.read_text())
@@ -70,6 +74,6 @@ def main():
             try:
                 receipt['parent_source_after']=parent_and_source_identity(a.parent,a.control_config)
                 receipt['parent_source_immutable_verified']=receipt['parent_source_after']==before
-            except Exception as exc:receipt['parent_source_verification_error']=str(exc)
+            except Exception as exc:receipt['parent_source_verification_error']=str(exc)  # noqa: BLE001  # Persist parent-source verification failure in the final receipt.
         receipt.update(end_unix=time.time(),wall_seconds=time.time()-start);atomic_json(a.output/'receipt.json',receipt)
 if __name__=='__main__':main()
