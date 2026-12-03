@@ -111,16 +111,18 @@ def draft(args):
         'lanes': [{'model': model, 'name': 'REQUIRED descriptive name',
             'training_result': None, 'history_epoch': None, 'figure_selection': None,
             'validation': [{'assessment': None, 'position': None}],
-            'train_diagnostic': None, 'accepted1500_comparison': None} for model in MEMBERS],
+            'train_diagnostic': None, 'accepted1500_comparison': None,
+            'prior_decision': None} for model in MEMBERS],
         'costs': [{'measure': measure, 'value': None, 'explanation': 'REQUIRED scope, evidence or reason unavailable.'}
                   for measure in COST_MEASURES],
         'limitations': ['VALIDATION was used for development and selection; no new TEST assessment was performed.'],
         'notes': {
             'references': 'All input file references are {path, sha256}; training_result must contain run_dir and be completed.',
-            'validation': 'For each actual assessed age provide assessment.json and position.json references. Both lanes use the same FFM-derived observer but each has its own SOURCE.',
-            'training': 'history_epoch is the actual training terminal; selected_epoch may instead be SOURCE (0) or retained FFM epoch 1500.',
+            'validation': 'For each actual assessed age provide assessment.json and position.json references. A Senseiver terminal at 2000 includes ages 500, 1000 and 2000; age 100 is optional. Both lanes use the same FFM-derived observer but each has its own SOURCE.',
+            'training': 'history_epoch is the actual training terminal; selected_epoch may instead be an assessed earlier checkpoint, SOURCE (0) or retained FFM epoch 1500.',
             'selection': 'figure_selection is the frozen SOURCE-only receipt for this model and panel.',
             'comparison': 'FFM must include the cached comparison_to_accepted1500.json; each lane must include its matched terminal TRAIN800 diagnostic.',
+            'prior_decision': 'For Senseiver continuation beyond 500, provide the hash-bound original epoch-500 acceptance receipt.',
             'qualification_cost': 'Include rejected qualification attempts and their occupied GPU time in the existing cost rows; explicitly label any unknown cost.',
             'final': 'Only the coordinator changes status to final after assessing all required measurements and setting the decisions.'}}
     with output.open('x') as f:
@@ -215,6 +217,9 @@ def validate_manifest(manifest, campaign):
             raise ValueError(f'{model}: distinct assessed ages required')
         if endpoints[-1]['assessment']['epoch'] != epoch:
             raise ValueError(f'{model}: terminal checkpoint assessment required')
+        ages = {e['assessment']['epoch'] for e in endpoints}
+        if model == 'senseiver' and epoch == 2000 and not {500, 1000, 2000}.issubset(ages):
+            raise ValueError('Senseiver epoch 2000 report requires the matched 500, 1000 and 2000 assessments')
         if training['checkpoint']['sha256'] != endpoints[-1]['assessment']['child_checkpoint']['sha256']:
             raise ValueError(f'{model}: terminal assessment and trained checkpoint differ')
         ids = endpoints[0]['assessment']['sample_ids']
@@ -234,6 +239,22 @@ def validate_manifest(manifest, campaign):
                 raise ValueError('selected SOURCE checkpoint differs')
         elif model != 'ffm' or chosen != 1500:
             raise ValueError('selected checkpoint is not an assessed checkpoint or retained FFM 1500')
+        prior = None
+        if model == 'senseiver' and epoch > 500 and not lane.get('prior_decision'):
+            raise ValueError('Senseiver continuation requires the original epoch-500 decision')
+        if lane.get('prior_decision'):
+            prior = bound(lane['prior_decision'])
+            previous = next((e for e in endpoints if e['assessment']['epoch'] == 500), None)
+            if (model != 'senseiver' or previous is None
+                    or prior.get('schema') != 'car_round12_scoped_decision_v1'
+                    or prior.get('model') != model or prior.get('test_locked') is not True
+                    or prior.get('selected_epoch') != 500 or prior.get('terminal_epoch') != 500
+                    or not prior.get('decision', '').startswith('adopt')
+                    or prior.get('validation') != previous['ref']
+                    or prior.get('validation_position') != previous['position_ref']
+                    or prior.get('selected_checkpoint', {}).get('sha256')
+                       != previous['assessment']['child_checkpoint']['sha256']):
+                raise ValueError('Senseiver prior epoch-500 decision does not match its saved assessment')
         comparison = None
         if model == 'ffm':
             comparison = bound(lane['accepted1500_comparison'])
@@ -302,7 +323,8 @@ def validate_manifest(manifest, campaign):
             'training': training, 'training_ref': lane['training_result'], 'executor': executor, 'selection': selection,
             'selection_ref': lane['figure_selection'], 'endpoints': endpoints, 'comparison': comparison,
             'comparison_ref': lane.get('accepted1500_comparison'), 'diagnostic': diagnostic,
-            'diagnostic_ref': lane.get('train_diagnostic')})
+            'diagnostic_ref': lane.get('train_diagnostic'), 'prior_decision': prior,
+            'prior_decision_ref': lane.get('prior_decision')})
     first, second = (v['endpoints'][0]['assessment'] for v in resolved)
     if (first['sample_ids'] != second['sample_ids'] or first['field_order'] != second['field_order']
             or first['donor_source_checkpoint'] != second['donor_source_checkpoint']):
@@ -524,8 +546,16 @@ def comparison_page(lane, folder, pages):
              'Matched epoch 2000 versus accepted epoch 1500; blue and orange show paired-condition and ten-block 95% intervals. Pooled-member field RMSE ratios and score changes use the same saved conditions, with no additional inference. Lower scores favor epoch 2000.')
 
 
+def example_endpoint(lane):
+    selected = lane.get('decision', {}).get('selected_epoch')
+    endpoint = next((e for e in lane['endpoints'] if e['assessment']['epoch'] == selected), None)
+    if endpoint is not None:
+        return endpoint, 'selected checkpoint'
+    return lane['endpoints'][-1], 'terminal diagnostic'
+
+
 def example_cases(lane):
-    endpoint = lane['endpoints'][-1]; a = endpoint['assessment']; p = endpoint['position']
+    endpoint, role = example_endpoint(lane); a = endpoint['assessment']; p = endpoint['position']
     selection = lane['selection']; cases = []
     source_path = checked_ref(a['source_banks']['native']); child_path = checked_ref(a['child_banks']['native'])
     source_bank = load(source_path); child_bank = load(child_path)
@@ -539,7 +569,7 @@ def example_cases(lane):
         if not np.array_equal(truth, child_truth):
             raise ValueError('source and child plot references differ')
         order, shape, extent = grids.native_grid(source_row)
-        cases.append({'policy': policy, 'sample_id': sid, 'epoch': a['epoch'],
+        cases.append({'policy': policy, 'sample_id': sid, 'epoch': a['epoch'], 'checkpoint_role': role,
             'truth': truth, 'models': [('SOURCE', source.mean(0)), ('Child', child.mean(0))],
             'member_models': [('SOURCE',source),('Child',child)], 'mass': source_row['native_masses'].double().numpy(),
             'coordinates': source_row['coordinates_raw'].numpy(), 'order':order, 'shape':shape, 'extent':extent,
@@ -556,7 +586,8 @@ def reconstruction_figures(lane, cases, fields, units, folder, pages):
             raise ValueError('physical fields, units or predictions differ')
         if not mask.any():
             raise ValueError('physical mask has no positive-mass sites')
-        result = {'policy':case['policy'], 'sample_id':case['sample_id'], 'epoch':case['epoch'], 'rmse':{}}
+        result = {'policy':case['policy'], 'sample_id':case['sample_id'], 'epoch':case['epoch'],
+                  'checkpoint_role':case.get('checkpoint_role', 'terminal diagnostic'), 'rmse':{}}
         for start in range(0, len(fields), 2):
             indices = range(start,min(start+2,len(fields)))
             fig, axes = plt.subplots(len(indices),5,figsize=(13,2.85*len(indices)),squeeze=False,constrained_layout=True)
@@ -581,7 +612,7 @@ def reconstruction_figures(lane, cases, fields, units, folder, pages):
                 axes[row,0].set_ylabel(fields[i],fontsize=9)
                 fig.colorbar(images[0],ax=axes[row,:3].tolist(),fraction=.025,pad=.01,label=unit)
                 fig.colorbar(images[3],ax=axes[row,3:].tolist(),fraction=.035,pad=.01,label=unit)
-            fig.suptitle(f'{lane["model"]} | {case["policy"]} SOURCE-selected | {case["sample_id"]} | epoch {case["epoch"]}',fontsize=10)
+            fig.suptitle(f'{lane["model"]} | {case["policy"]} SOURCE-selected | {case["sample_id"]} | epoch {case["epoch"]} ({case.get("checkpoint_role", "terminal diagnostic")})',fontsize=10)
             add_page(pages,fig,folder,f'{lane["model"]}_{case["policy"]}_fields_{start//2+1:02d}',
                      'The condition was selected before child outcomes using own-SOURCE field errors. Displayed error-panel RMSE is recomputed from the displayed prediction and reference with native positive physical masses, in the shown decoded field units. FFM panels show J4 ensemble means; Senseiver panels show its genuine J1 prediction.')
         examples.append(result)
@@ -605,7 +636,7 @@ def reconstruction_figures(lane, cases, fields, units, folder, pages):
         for j,side in enumerate(('SOURCE','child')):
             vals=[records[side]['tasks'][k] for k in task_names];ax.bar(np.arange(2)+(j-.5)*.34,vals,.34,color=COLORS[j],label=side)
         ax.set_xticks(range(2),('Event','Regional'));ax.set_title('Frozen task scores (raw units)');ax.grid(axis='y',alpha=.18)
-        fig.suptitle(f'{lane["model"]} | {case["policy"]}: {case["sample_id"]} | same-condition saved diagnostics',fontsize=10)
+        fig.suptitle(f'{lane["model"]} | {case["policy"]}: {case["sample_id"]} | epoch {case["epoch"]} ({case.get("checkpoint_role", "terminal diagnostic")})',fontsize=10)
         add_page(pages,fig,folder,f'{lane["model"]}_{case["policy"]}_relation_task',
                  'Same-condition saved PH, position, complete expanded Scale and frozen event/regional task diagnostics from the same predictions. A/R/S are attraction, positive separation and fair score. Task scores have different raw definitions and units; compare SOURCE and child within each task.')
     return examples
@@ -644,7 +675,7 @@ def task_overlay_figures(lane, cases, fields, units, event, regional, folder, pa
                            origin='lower', extent=case['extent'])
             ax.set_title(title,fontsize=9);ax.set_xticks([]);ax.set_yticks([])
         fig.colorbar(image,ax=axes.tolist(),fraction=.025,pad=.02,label='fraction of members satisfying event')
-        fig.suptitle(f'{lane["model"]} | {case["policy"]} SOURCE-selected | {case["sample_id"]} | frozen task support',fontsize=10)
+        fig.suptitle(f'{lane["model"]} | {case["policy"]} SOURCE-selected | {case["sample_id"]} | epoch {case["epoch"]} ({case.get("checkpoint_role", "terminal diagnostic")})',fontsize=10)
         captions=[]
         for key in ('T','CO','CH4'):
             unit=units[fields.index(key)]
@@ -734,6 +765,58 @@ def endpoint_text(lane, endpoint):
     return text
 
 
+def senseiver_age_comparison(lane):
+    """Display matched cached age points without inventing contrast intervals."""
+    endpoints = {e['assessment']['epoch']: e for e in lane['endpoints']
+                 if e['assessment']['epoch'] in (500, 1000, 2000)}
+    ages = sorted(endpoints)
+    if len(ages) < 2:
+        return ''
+    first = endpoints[ages[0]]['assessment']
+    if any(e['assessment']['field_order'] != first['field_order'] for e in endpoints.values()):
+        raise ValueError('Senseiver age comparison field identities differ')
+    pairs = [(left, right) for left, right in ((500, 1000), (1000, 2000), (500, 2000))
+             if left in endpoints and right in endpoints]
+    measurements = []
+    for i, field in enumerate(first['field_order']):
+        measurements.append((f'{field} pooled-member RMSE ratio',
+                             [endpoints[age]['assessment']['summary']['fields']['pooled_member_rmse_ratio']['point'][i]
+                              for age in ages]))
+    for key, title in (*FAMILIES, ('event', 'Event task'), ('regional', 'Regional task')):
+        group = 'coherence' if key in ('state', 'scale_complete_expanded', 'shape') else 'tasks'
+        values = []
+        for age in ages:
+            item = endpoints[age]['assessment']['summary'][group][key]
+            source, child = item['source'], item['child']
+            values.append(100 * (child / source - 1) if source else None)
+        measurements.append((f'{title} score change (%)', values))
+    for kind in ('self', 'mutual'):
+        measurements.append((f'{kind.capitalize()} location fair-score delta',
+                             [endpoints[age]['position']['paired'][kind]['location_unit_matched_ARS']['mean'][2]
+                              for age in ages]))
+    measurements.append(('Self essential PH attraction delta',
+                         [endpoints[age]['assessment']['summary']['shape_components']
+                          ['shape.self.essential.attraction']['mean'] for age in ages]))
+    rows = []
+    for label, points in measurements:
+        by_age = dict(zip(ages, points, strict=True))
+        differences = [by_age[right] - by_age[left]
+                       if by_age[left] is not None and by_age[right] is not None else None
+                       for left, right in pairs]
+        rows.append([label, *[num(point) for point in points], *[num(delta) for delta in differences]])
+    text = '### Senseiver: matched checkpoint ages\n\n'
+    text += ('Each age is compared with the same own SOURCE on the matched VALIDATION conditions. '
+             'Field rows are pooled-member RMSE ratios (the separate point allowance is 1.05). '
+             'Score change (%) is 100 × (child / SOURCE − 1), so a negative value is a lower score and '
+             'the age differences on those rows are percentage points relative to SOURCE. '
+             'Location fair-score deltas use the frozen location unit; self essential PH attraction '
+             'uses the frozen PH unit. The age-difference columns are descriptive point differences, '
+             'with no direct age-contrast intervals. The saved own-SOURCE paired-condition and ten-block '
+             'intervals are reported for each age below.\n\n')
+    return text + table(['Measure', *[str(age) for age in ages],
+                         *[f'{right} - {left}' for left, right in pairs]], rows)
+
+
 def comparison_text(c):
     f=c['fields'];rows=[]
     for i,name in enumerate(c['field_order']):
@@ -783,7 +866,7 @@ def diagnostic_text(lane):
     for key,title in FAMILIES:
         item=a['summary']['coherence'][key];d=item['paired_delta_frozen_unit']
         rows.append([title,num(item['source']),num(item['child']),num(d['mean']),interval(d['interval_95'])])
-    text=f'### {lane["name"]}: TRAIN800 terminal diagnostic\n\nMatched terminal diagnostic on {len(a["sample_ids"])} training conditions; coherence deltas use the frozen unit and field ratios use own SOURCE.\n\n'
+    text=f'### {lane["name"]}: epoch {a["epoch"]} TRAIN800 terminal diagnostic\n\nMatched terminal diagnostic on {len(a["sample_ids"])} training conditions; coherence deltas use the frozen unit and field ratios use own SOURCE.\n\n'
     text+=table(['Measure','SOURCE raw','Child raw','Delta / frozen unit','Paired 95%'],rows)
     text+=field_readout(a)
     return text
@@ -795,11 +878,19 @@ def write_report(manifest, lanes, pages):
     for lane in lanes:
         d=lane['decision'];rows.append([lane['name'],d['decision'],d['selected_epoch'],d['terminal_epoch'],d['reason']])
     out+=table(['Application','Decision','Selected epoch','Trained terminal','Evidence and material costs'],rows)
+    senseiver = next(lane for lane in lanes if lane['model'] == 'senseiver')
+    if senseiver.get('prior_decision'):
+        prior = senseiver['prior_decision']; current = senseiver['decision']
+        out += (f'The original Senseiver epoch-500 decision was to {text_value(prior["decision"])}. '
+                f'The later continuation was user-requested; the final decision above selects epoch '
+                f'{current["selected_epoch"]}, while training and the terminal TRAIN800 diagnostic '
+                f'reach epoch {current["terminal_epoch"]}. The original decision is bound in the evidence index.\n\n')
     out+='Retain SOURCE/C8 and the accepted FFM epoch 1500 regardless of the two application decisions. The shared frozen observer was fitted from FFM SOURCE; each architecture is compared with its own SOURCE, with no cross-architecture ranking. The FFM 1500 baseline predates this extension. VALIDATION informed development and selection; no new TEST inference or scoring was performed. The old TEST comparison was already exposed and is not independent confirmation of Round 12.\n\n'
     out+='Each application calibrates SOURCE field risks and C0 from its own TRAIN800. The transferred procedural controller settings are gamma 11.621005062848388, tau 1 epoch and horizon 10 epochs; they are fixed settings, not newly fitted gains. Genuine J1 has A = S and R = 0 in the deterministic score limit; stochastic spread and signed finite-ensemble correction are unavailable.\n\n'
     out+='The retained update combines three fresh parameter-space ConFIG family rows for State, Scale and PH, divided by the application’s own C0, with the multiplier-weighted gradient of the 3% member-MSE PI field constraint. Clipping and AdamW remain unchanged; there is no native backbone loss. Dense paired ground truth still supplies coherence and active field gradients. The 5% pooled-member-RMSE reporting allowance is a separate held-out decision criterion; the training objective and common frozen held-out observer have distinct roles.\n\n'
     out+='## Figure index\n\n'+''.join(f'- [Figure {i}: {text_value(page["alt"])}](#figure-{i})\n' for i,page in enumerate(pages,1))+'\n'
     out+='## Matched held-out measurements\n\n'
+    out+=senseiver_age_comparison(senseiver)
     for lane in lanes:
         for endpoint in lane['endpoints']:
             out+=endpoint_text(lane,endpoint)
@@ -825,6 +916,7 @@ def write_report(manifest, lanes, pages):
     out+='The Round 12 timing rows include only completed recorded epochs after the campaign boundaries; they exclude partial epochs, preparation, assessment and any lease overhead. Occupied GPU-hours, including failures, are reported separately below.\n\n'
     out+=table(['Recorded scope','Value','Evidence and interpretation'],[[r['measure'],num(r['value']) if isinstance(r.get('value'),(float,int)) else (r.get('value') or 'unavailable'),r['explanation']] for r in manifest['costs']])
     out+='## Figures\n\n'
+    out+='Example panels use the selected checkpoint when its matched assessment is present; if the selected checkpoint is SOURCE or the retained FFM 1500 without a matching Round 12 assessment, they instead show the labeled terminal diagnostic. Conditions were selected from SOURCE before examining child outcomes.\n\n'
     for i,page in enumerate(pages,1):
         out+=f'### Figure {i}\n\n![{page["alt"]}]({page["png"]})\n\nFigure {i}. {page["caption"]} [PDF master]({page["pdf"]}).\n\n'
     out+='## Evidence and limits\n\n'
@@ -849,10 +941,10 @@ def render(args):
             scale_leaf_page(lane,endpoint,figures,pages)
         if lane['comparison']:comparison_page(lane,figures,pages)
         history_figures(lane,figures,pages)
-        a=lane['endpoints'][-1]['assessment']
+        example, _ = example_endpoint(lane); a=example['assessment']
         cases=example_cases(lane)
         example_evidence[lane['model']]=reconstruction_figures(lane,cases,a['field_order'],a['field_units'],figures,pages)
-        donor=bound(lane['endpoints'][-1]['baseline']['donor_spec'])
+        donor=bound(example['baseline']['donor_spec'])
         task_overlay_figures(lane,cases,a['field_order'],a['field_units'],bound(donor['event']),
                              bound(donor['regional_task']),figures,pages)
     (output/'report.md').write_text(write_report(manifest,lanes,pages),encoding='utf-8')
@@ -871,7 +963,8 @@ def render(args):
                 'epoch':e['assessment']['epoch'],'source_checkpoint':e['assessment']['source_checkpoint'],
                 'child_checkpoint':e['assessment']['child_checkpoint'],'source_banks':e['assessment']['source_banks'],
                 'child_banks':e['assessment']['child_banks']} for e in lane['endpoints']],
-            'accepted1500_comparison':lane['comparison_ref'],'train_diagnostic':lane['diagnostic_ref']})
+            'accepted1500_comparison':lane['comparison_ref'],'train_diagnostic':lane['diagnostic_ref'],
+            'prior_decision':lane['prior_decision_ref']})
     (evidence/'index.json').write_text(json.dumps(index,indent=2,allow_nan=False)+'\n')
     pdf_export.export_main_pdf(output/'report.md',cache_dir=scratch/'pdf',typesetting_transform=legacy._pdf_typesetting_markdown,
                                markdown_format='markdown-implicit_figures')
