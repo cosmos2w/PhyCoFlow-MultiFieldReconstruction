@@ -151,8 +151,15 @@ class TrainingMonitor:
             if int(start_step) and self._recording_definitions_path.is_file():
                 saved_columns = [column["name"] for column in
                     json.loads(self._recording_definitions_path.read_text()).get("columns", [])]
+            history_started = False
+            if self.history_path.is_file():
+                with self.history_path.open(encoding="utf-8") as history:
+                    history_started = any(line.strip() for line in history)
+            # Before epoch one, the checkpoint owns the partial accumulators;
+            # no column file exists yet. Existing legacy history keeps its mode.
+            before_first_record = not self._recording_definitions_path.is_file() and not history_started
             self._member_mse_recording = (fidelity.get("metric") == "physical_member_mse_model_units" and
-                (not int(start_step) or "fidelity_estimator" in saved_columns))
+                (not int(start_step) or before_first_record or "fidelity_estimator" in saved_columns))
             self._ordered_recording = bool(config.get("coherence", {}).get("scalable_anchored_coherence", {}).get("common_prefit") or config.get("optimization", {}).get("direct_supervision") or self._member_mse_recording)
             if config.get("optimization", {}).get("direct_supervision"):
                 self._direct_recording = True
