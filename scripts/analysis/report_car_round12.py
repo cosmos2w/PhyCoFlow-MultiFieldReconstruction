@@ -55,6 +55,17 @@ def bound(value):
     return load(checked_ref(value))
 
 
+def copy_implementation_checks(value, evidence):
+    if not value:
+        return None
+    contents = checked_ref(value).read_bytes()
+    digest = hashlib.sha256(contents).hexdigest()
+    if digest != value['sha256']:
+        raise ValueError('implementation note changed while being copied')
+    (evidence / 'Implementation_and_Checks.md').write_bytes(contents)
+    return {'source': value, 'relative_path': 'evidence/Implementation_and_Checks.md', 'sha256': digest}
+
+
 def num(value):
     if value is None or isinstance(value, bool):
         return 'unavailable'
@@ -115,6 +126,7 @@ def draft(args):
             'prior_decision': None} for model in MEMBERS],
         'costs': [{'measure': measure, 'value': None, 'explanation': 'REQUIRED scope, evidence or reason unavailable.'}
                   for measure in COST_MEASURES],
+        'implementation_checks': None,
         'limitations': ['VALIDATION was used for development and selection; no new TEST assessment was performed.'],
         'notes': {
             'references': 'All input file references are {path, sha256}; training_result must contain run_dir and be completed.',
@@ -123,6 +135,7 @@ def draft(args):
             'selection': 'figure_selection is the frozen SOURCE-only receipt for this model and panel.',
             'comparison': 'FFM must include the cached comparison_to_accepted1500.json; each lane must include its matched terminal TRAIN800 diagnostic.',
             'prior_decision': 'For Senseiver continuation beyond 500, provide the hash-bound original epoch-500 acceptance receipt.',
+            'implementation_checks': 'Optional hash-bound English Markdown note; copied into evidence and linked by the report.',
             'qualification_cost': 'Include rejected qualification attempts and their occupied GPU time in the existing cost rows; explicitly label any unknown cost.',
             'final': 'Only the coordinator changes status to final after assessing all required measurements and setting the decisions.'}}
     with output.open('x') as f:
@@ -143,6 +156,8 @@ def validate_manifest(manifest, campaign):
     if (manifest.get('schema') != 'car_round12_report_inputs_v1' or manifest.get('status') != 'final'
             or Path(manifest.get('campaign', '')).resolve(strict=True) != campaign):
         raise ValueError('coordinator final manifest for this campaign is required')
+    if manifest.get('implementation_checks'):
+        checked_ref(manifest['implementation_checks'])
     decisions = manifest.get('decisions', {})
     if not isinstance(decisions.get('summary'), str) or not decisions['summary'].strip() or 'REQUIRED' in decisions['summary']:
         raise ValueError('measured overall decision is required')
@@ -920,6 +935,8 @@ def write_report(manifest, lanes, pages):
     for i,page in enumerate(pages,1):
         out+=f'### Figure {i}\n\n![{page["alt"]}]({page["png"]})\n\nFigure {i}. {page["caption"]} [PDF master]({page["pdf"]}).\n\n'
     out+='## Evidence and limits\n\n'
+    if manifest.get('implementation_checks'):
+        out+='The [implementation and checks note](evidence/Implementation_and_Checks.md) describes the executed command patterns, qualified configurations and completed checks, with local receipt locators.\n\n'
     for line in manifest.get('limitations',[]):out+=text_value(line)+'\n\n'
     out+='The [compact evidence index](evidence/index.json) records checkpoint, bank, selection, history and assessment identities. Paths in that JSON identify local DATA2 evidence; they are not portable Markdown links. These matched conditions come from one trajectory, and the scores describe the declared finite observer rather than complete physical-law identification.\n'
     return out
@@ -933,6 +950,7 @@ def render(args):
         raise ValueError('raw report belongs under campaign reports and render scratch under campaign cache')
     output.mkdir(parents=True,exist_ok=False);scratch.mkdir(parents=True,exist_ok=False)
     figures=output/'figures';evidence=output/'evidence';figures.mkdir();evidence.mkdir()
+    checks_copy=copy_implementation_checks(manifest.get('implementation_checks'),evidence)
     pages=[];example_evidence={}
     for lane in lanes:
         tradeoff_page(lane,figures,pages)
@@ -951,6 +969,7 @@ def render(args):
     index={'schema':'car_round12_report_evidence_v1','status':'rendered_pending_visual_inspection',
         'manifest':ref(args.inputs),'renderer':ref(Path(__file__)),'test_locked':True,'additional_inference':False,
         'decisions':manifest['decisions'],'costs':manifest['costs'],'examples':example_evidence,'lanes':[],
+        'implementation_checks':checks_copy,
         'figures':[{**page,'png_sha256':ref(output/page['png'])['sha256'],'pdf_sha256':ref(output/page['pdf'])['sha256']} for page in pages]}
     for lane in lanes:
         h=lane['history']
