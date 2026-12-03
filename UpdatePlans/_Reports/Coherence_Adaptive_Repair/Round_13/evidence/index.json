@@ -114,6 +114,62 @@
     {
       "path": "operations/final_export_layout.log",
       "sha256": "c8df57a5eb0bf22859e5149e1ba40b7583a6addfc2d8ba1bee9c62216a7d9024"
+    },
+    {
+      "path": "operations/DiffusionPDE_StrictNative32_Train800_SourceFit_Attempt2.json",
+      "sha256": "5a903de9d50ee83f9615bc4ed6e4f4a6c44de1464cb29a5c8297c774ba50aba5"
+    },
+    {
+      "path": "operations/DiffusionPDE_Native_SSS_Action_Analysis_Attempt1.json",
+      "sha256": "0c4de214710efbcec2db7bcc7d023fef23e19ba61e727d01ec18353560dd72e0"
+    },
+    {
+      "path": "operations/DiffusionPDE_Native_SSS_NonzeroMultiplier_Action_Analysis_Attempt1.json",
+      "sha256": "b0abc9b6f2530296a596ac1e324da0186a476918b4d16dafcfc242593d1779b5"
+    },
+    {
+      "path": "operations/DiffusionPDE_Native_SSS_Recovery_Analysis_Attempt1.json",
+      "sha256": "a05b3ddb8735e77625811b45d1e90419beb52056b762aa03923767472495876e"
+    },
+    {
+      "path": "operations/DiffusionPDE_Native_SSS_Recovery_Analysis_Attempt2.json",
+      "sha256": "7f598db63970de41635c163451d5fa8d88f2d05a32b6d02108defc2e1bc9a57b"
+    },
+    {
+      "path": "operations/DiffusionPDE_Native_SSS_CompleteEpoch_Attempt2.json",
+      "sha256": "6356d38c85bcbea684cf163e721c4c6214014e8e5b64b81f1362615672a250b9"
+    },
+    {
+      "path": "operations/DiffusionPDE_Native_SSS_Qualification_Sequence_Attempt2.json",
+      "sha256": "70b3d1b78a931511c4187b4160d74e097c1a73bb3cc940907cada722d018bb28"
+    },
+    {
+      "path": "operations/Native_FirstEpoch_Recording_Focused_Qualification.json",
+      "sha256": "202899bc3bffe9bcb223112e1fcf279d1cd203f53035172a440eebfed71de255"
+    },
+    {
+      "path": "operations/Native_FirstEpoch_Recording_Portable_Export.json",
+      "sha256": "e2b7e038abca1b016bcdb08dfad400ac416645049f9690a05aa1d677340d3549"
+    },
+    {
+      "path": "operations/DiffusionPDE_Static3pct_J2_Native32_B4_Train100_Measured_Budget_R13.json",
+      "sha256": "e28e71cf610ff66a390ed9042f368afe27b45ead92ca946cbe2036ccc03b5745"
+    },
+    {
+      "path": "operations/DiffusionPDE_Static3pct_J2_Native32_B4_Train100_Pilot_Attempt1_Launch.json",
+      "sha256": "cf8a01c39bed5abaf3cee43c1ce813ab1dea53bf5e04ac16e697f9bc035cbd8a"
+    },
+    {
+      "path": "assessment/DiffusionPDE_Static3pct_J2_Native32_SOURCE_VALIDATION100/scores/summary.json",
+      "sha256": "989922fe21a5783471526e6055d484cf3b67c465a12f66258c9395293b6bbc80"
+    },
+    {
+      "path": "operations/Native_Pilot_Launch_Publication_Render.json",
+      "sha256": "720836dfdd6ad87878986edcb5096fc780a2f9c099fb816e4b5c65741d37cd8e"
+    },
+    {
+      "path": "operations/Native_Pilot_Launch_Portability.json",
+      "sha256": "87fa20c5a7a2d4068d4ad333d4d9cb4cd78b414654f6e2b0c1a2c03ab2f15c52"
     }
   ],
   "publication_audits": [
@@ -131,7 +187,8 @@
     "failed": 0,
     "seconds": 1082.22,
     "ordinary_file_export": "cache/Release_Verified_CPU_Export",
-    "note": "CUDA unavailable by explicit CPU-suite configuration; local historical-payload and optional checks are separately scoped."
+    "note": "CUDA unavailable by explicit CPU-suite configuration; local historical-payload and optional checks are separately scoped.",
+    "release_commit": "d24d7a54132553e7146551b81e518d20eba68d7b"
   },
   "publication_checks": {
     "report_documents": 51,
@@ -142,6 +199,41 @@
     "layout_issues": 0,
     "rendered_pages": 7,
     "all_pages_visually_reviewed": true,
-    "ordinary_git_export": true
+    "ordinary_git_export": true,
+    "optional_launch_update_render": "operations/Native_Pilot_Launch_Publication_Render.json",
+    "optional_launch_portability": "operations/Native_Pilot_Launch_Portability.json"
+  },
+  "optional_application": {
+    "status": "learning_launched_assessment_pending",
+    "launch_unix": 1796340766.7131274,
+    "source_epoch": 1400,
+    "source_weight_view": "EMA materialized",
+    "source_formulation": "conditional EDM/native32 Heun",
+    "learning_source_commit": "ecac50dbc0ece267fc87708150ca8365793eb86b",
+    "actual_native_action_bitwise": true,
+    "active_field_fixture_bitwise": true,
+    "fresh_process_recovery_bitwise": true,
+    "retained_failed_recovery_monitor_differences": 188,
+    "recording_fix_focused_clean_export_tests_passed": 20,
+    "initial_reporting_epochs": 100,
+    "maximum_reporting_epochs": 100,
+    "steps_per_epoch": 12,
+    "batch_size": 4,
+    "members": 2,
+    "planned_condition_visits": 4800,
+    "planned_train_pass_equivalents": 0.6,
+    "train_policy": "static3percent member-MSE; no Progressive100",
+    "whole_optional_cap_gpu_hours": 24,
+    "whole_conservative_forecast_gpu_hours": 15.890066915994717,
+    "nominal500_learning_gpu_hours": 59.70023086507184,
+    "source_validation_conditions": 100,
+    "source_observers": [
+      "own",
+      "common"
+    ],
+    "held_out_learning_assessment": "one raw epoch100 VALIDATION100 bank, cached own/common full declared A/R/S and native field errors; pending",
+    "test_locked": true,
+    "no_architecture_ranking": true,
+    "monitor": "Luna sparse9min/6h/12h, revised from measured duration; no primary polling"
   }
 }
