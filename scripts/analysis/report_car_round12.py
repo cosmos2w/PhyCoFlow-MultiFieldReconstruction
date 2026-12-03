@@ -355,17 +355,17 @@ def validate_manifest(manifest, campaign):
     return resolved
 
 
-def savefig(fig, folder, stem):
+def savefig(fig, folder, stem, *, pad_inches=.1):
     folder.mkdir(parents=True, exist_ok=True)
     pdf, png = folder / (stem + '.pdf'), folder / (stem + '.png')
-    fig.savefig(pdf, bbox_inches='tight')
-    fig.savefig(png, dpi=150, bbox_inches='tight')
+    fig.savefig(pdf, bbox_inches='tight', pad_inches=pad_inches)
+    fig.savefig(png, dpi=150, bbox_inches='tight', pad_inches=pad_inches)
     plt.close(fig)
     return {'pdf': f'figures/{pdf.name}', 'png': f'figures/{png.name}'}
 
 
-def add_page(pages, fig, folder, stem, caption):
-    pages.append({**savefig(fig, folder, stem), 'caption': caption, 'alt': stem.replace('_', ' ')})
+def add_page(pages, fig, folder, stem, caption, *, pad_inches=.1):
+    pages.append({**savefig(fig, folder, stem, pad_inches=pad_inches), 'caption': caption, 'alt': stem.replace('_', ' ')})
 
 
 def history_figures(lane, folder, pages):
@@ -540,7 +540,7 @@ def tradeoff_page(lane, folder, pages):
         axes[i].grid(alpha=.18)
     fig.suptitle(f'{lane["model"]} | assessed epochs', fontsize=11)
     add_page(pages, fig, folder, f'{lane["model"]}_tradeoff',
-             'Each point is an actually assessed age, with its own SOURCE denominator. Lower fair score favors the child. Results are development-panel evidence and the two architectures are not ranked against each other.')
+             'Each point is an actually assessed age, with its own SOURCE denominator. Lower fair score favors the child. Results are development-panel evidence and the two architectures are not ranked against each other.', pad_inches=.3)
 
 
 def comparison_page(lane, folder, pages):
@@ -881,7 +881,7 @@ def diagnostic_text(lane):
     for key,title in FAMILIES:
         item=a['summary']['coherence'][key];d=item['paired_delta_frozen_unit']
         rows.append([title,num(item['source']),num(item['child']),num(d['mean']),interval(d['interval_95'])])
-    text=f'### {lane["name"]}: epoch {a["epoch"]} TRAIN800 terminal diagnostic\n\nMatched terminal diagnostic on {len(a["sample_ids"])} training conditions; coherence deltas use the frozen unit and field ratios use own SOURCE.\n\n'
+    text=f'### {lane["name"]}: epoch {a["epoch"]} TRAIN800 terminal diagnostic\n\nMatched terminal diagnostic on {len(a["sample_ids"])} training conditions; coherence deltas use the frozen unit and field ratios use own SOURCE. Ten-block intervals are unavailable for these cached TRAIN800 diagnostics.\n\n'
     text+=table(['Measure','SOURCE raw','Child raw','Delta / frozen unit','Paired 95%'],rows)
     text+=field_readout(a)
     return text
@@ -901,7 +901,7 @@ def write_report(manifest, lanes, pages):
                 f'{current["selected_epoch"]}, while training and the terminal TRAIN800 diagnostic '
                 f'reach epoch {current["terminal_epoch"]}. The original decision is bound in the evidence index.\n\n')
     out+='Retain SOURCE/C8 and the accepted FFM epoch 1500 regardless of the two application decisions. The shared frozen observer was fitted from FFM SOURCE; each architecture is compared with its own SOURCE, with no cross-architecture ranking. The FFM 1500 baseline predates this extension. VALIDATION informed development and selection; no new TEST inference or scoring was performed. The old TEST comparison was already exposed and is not independent confirmation of Round 12.\n\n'
-    out+='Each application calibrates SOURCE field risks and C0 from its own TRAIN800. The transferred procedural controller settings are gamma 11.621005062848388, tau 1 epoch and horizon 10 epochs; they are fixed settings, not newly fitted gains. Genuine J1 has A = S and R = 0 in the deterministic score limit; stochastic spread and signed finite-ensemble correction are unavailable.\n\n'
+    out+='FFM reuses its preserved Round 3 SOURCE C0 and Round 7 training-law field-risk reference, fitted on distinct TRAIN800 panels. Senseiver fits its own SOURCE field risks and C0 from its matched TRAIN800. The transferred procedural controller settings are gamma 11.621005062848388, tau 1 epoch and horizon 10 epochs; they are fixed settings, not newly fitted gains. Genuine J1 has A = S and R = 0 in the deterministic score limit; stochastic spread and signed finite-ensemble correction are unavailable.\n\n'
     out+='The retained update combines three fresh parameter-space ConFIG family rows for State, Scale and PH, divided by the application’s own C0, with the multiplier-weighted gradient of the 3% member-MSE PI field constraint. Clipping and AdamW remain unchanged; there is no native backbone loss. Dense paired ground truth still supplies coherence and active field gradients. The 5% pooled-member-RMSE reporting allowance is a separate held-out decision criterion; the training objective and common frozen held-out observer have distinct roles.\n\n'
     out+='## Figure index\n\n'+''.join(f'- [Figure {i}: {text_value(page["alt"])}](#figure-{i})\n' for i,page in enumerate(pages,1))+'\n'
     out+='## Matched held-out measurements\n\n'
@@ -938,8 +938,34 @@ def write_report(manifest, lanes, pages):
     if manifest.get('implementation_checks'):
         out+='The [implementation and checks note](evidence/Implementation_and_Checks.md) describes the executed command patterns, qualified configurations and completed checks, with local receipt locators.\n\n'
     for line in manifest.get('limitations',[]):out+=text_value(line)+'\n\n'
-    out+='The [compact evidence index](evidence/index.json) records checkpoint, bank, selection, history and assessment identities. Paths in that JSON identify local DATA2 evidence; they are not portable Markdown links. These matched conditions come from one trajectory, and the scores describe the declared finite observer rather than complete physical-law identification.\n'
+    out+='The [compact evidence index](evidence/index.json) binds artifact identities; DATA2 paths identify local evidence.\n'
     return out
+
+
+def pdf_typesetting_round12(text):
+    """Keep figures with captions and allocate room to the actual table contents."""
+    lines = legacy._pdf_typesetting_markdown(text).splitlines(keepends=True)
+    widths = {
+        ('Application', 'Decision', 'Selected epoch', 'Trained terminal', 'Evidence and material costs'): (22, 14, 8, 8, 48),
+        ('Field', 'Units', 'SOURCE member RMSE', 'Child member RMSE', 'RMSE ratio', 'Paired 95%', 'Ten-block 95%', '1.05'): (9, 11, 14, 14, 11, 17, 17, 7),
+        ('Scale leaf', 'Fields', 'SOURCE weighted raw', 'Child weighted raw', 'Delta / Scale unit', 'Paired 95%', 'Ten-block 95%'): (14, 12, 13, 13, 12, 18, 18),
+        ('PH component', 'Child - SOURCE / frozen PH unit', 'Paired 95%', 'Ten-block 95%'): (25, 20, 27, 28),
+        ('Measure', '500', '1000', '2000', '1000 - 500', '2000 - 1000', '2000 - 500'): (30, 8, 8, 8, 15, 15, 16),
+        ('Field', '1500 / SOURCE', '2000 / SOURCE', '2000 / 1500', 'RMSE 2000 - 1500', 'Paired ratio 95%', 'Ten-block ratio 95%'): (8, 11, 11, 11, 15, 22, 22),
+        ('Recorded scope', 'Value', 'Evidence and interpretation'): (28, 14, 58),
+    }
+    for index, line in enumerate(lines[:-1]):
+        if not line.strip().startswith('|'):
+            continue
+        header = tuple(cell.strip() for cell in line.strip().strip('|').split('|'))
+        if header not in widths:
+            continue
+        separator = lines[index + 1].strip()
+        cells = [cell.strip().strip(':') for cell in separator.strip('|').split('|')]
+        if len(cells) != len(header) or any(not cell or set(cell) != {'-'} for cell in cells):
+            raise ValueError('expected Markdown table separator after report header')
+        lines[index + 1] = '|' + '|'.join('-' * width for width in widths[header]) + '|\n'
+    return ''.join(lines)
 
 
 def render(args):
@@ -985,7 +1011,7 @@ def render(args):
             'accepted1500_comparison':lane['comparison_ref'],'train_diagnostic':lane['diagnostic_ref'],
             'prior_decision':lane['prior_decision_ref']})
     (evidence/'index.json').write_text(json.dumps(index,indent=2,allow_nan=False)+'\n')
-    pdf_export.export_main_pdf(output/'report.md',cache_dir=scratch/'pdf',typesetting_transform=legacy._pdf_typesetting_markdown,
+    pdf_export.export_main_pdf(output/'report.md',cache_dir=scratch/'pdf',typesetting_transform=pdf_typesetting_round12,
                                markdown_format='markdown-implicit_figures')
     (output/'pdf_render_receipt.json').rename(scratch/'pdf_render_receipt.json')
     preview=scratch/'main_pdf_pages';preview.mkdir()
