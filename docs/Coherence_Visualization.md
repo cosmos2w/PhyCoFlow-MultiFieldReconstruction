@@ -2,7 +2,7 @@
 
 Use `scripts/visualization/coherence_comparison.py` to explain an already assessed comparison with physical reference/before/after maps, signed error panels, complete attraction/separation/fair-score bars, and optional saved descriptor views. The helper accepts arbitrary field names and units, structured 2D grids or unstructured 2D point clouds. Its public Python seam is `phycoflow_reconstruction.evaluation.coherence_comparison.render_cached_comparison`.
 
-This is a CPU postprocessing tool. It does not load a model or dataset, fit an observer, run inference, select conditions, or evaluate State/Scale/Shape. It reuses the caller's frozen observer results. It computes only physical RMSE and finite-ensemble descriptive spread from the supplied single-condition fields. Follow the matched approximately 10% panel and TEST restrictions in [AGENTS.md](../AGENTS.md) when producing new upstream assessments; plotting existing selected cases does not authorize additional evaluation.
+This is a CPU postprocessing tool. It does not load a model or dataset, fit an observer, run inference, select conditions, or evaluate State/Scale/Shape. It reuses the caller's frozen observer results. It computes only physical RMSE and finite-ensemble descriptive spread from the supplied single-condition fields. Produce the upstream comparison on a reproducible matched panel, normally approximately 10% of the relevant split, and keep the test split separate from calibration and checkpoint selection.
 
 ```bash
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
@@ -12,7 +12,25 @@ python scripts/visualization/coherence_comparison.py \
   --output-dir cases/example/runs/comparison/reports/Cached_Comparison_v1
 ```
 
-The output directory must be new. `--fields tracer_fraction potential` optionally selects an existing subset. The helper writes paired PDF masters/PNG previews and `comparison.json` with the full definitions, input hashes, fieldwise errors and figure inventory. Generated payloads and raw renders belong to the DATA2 campaign, following [Experiment_Artifacts.md](Experiment_Artifacts.md); selected publication copies are ordinary files under `UpdatePlans/_Reports/`.
+The output directory must be new. `--fields tracer_fraction potential` optionally selects an existing subset. The helper writes paired PDF masters/PNG previews and `comparison.json` with the full definitions, input hashes, fieldwise errors and figure inventory. Keep these files with the comparison's saved predictions and metadata. To share the result, copy the selected Markdown and its relative PNG/PDF assets together; generated model weights and prediction banks need not be committed to the source repository.
+
+## What the figures show
+
+The following existing combustion examples illustrate the reusable outputs. The conditional field and score panels describe the same FFM condition. The descriptor panel describes a separate deterministic Senseiver condition. They explain how to read a comparison; a displayed condition does not establish a population improvement.
+
+![Conditional reconstruction before and after post-training, with temperature reference and mean-map error panels](assets/coherence_comparison/conditional_fields.png)
+
+The reference, pretrained prediction and post-trained prediction share coordinates and color limits. Each signed-error panel displays physical RMSE computed from that plotted ensemble mean. The mean-map error rises from 289.887 to 301.266 in the dataset's unspecified temperature units here; the member-MSE constraint measures a different reduction and is reported separately. [PDF master](assets/coherence_comparison/conditional_fields.pdf).
+
+![Complete conditional State Scale Shape attraction separation and fair score before and after post-training](assets/coherence_comparison/conditional_scores.png)
+
+For each family, read attraction A, positive separation R and fair score S=A−R together. In this example Shape improves while Scale worsens: closer members to the reference can coexist with reduced ensemble separation. The axes retain each observer's own units, so bar heights across different families are not an overall ranking. [PDF master](assets/coherence_comparison/conditional_scores.pdf).
+
+![Deterministic before and after weighted State CDF, Scale log-power coordinates and Shape finite persistence diagram](assets/coherence_comparison/deterministic_descriptors.png)
+
+The weighted State CDF shows which values occur too often or too rarely; the three Scale coordinates show how energy is distributed across the saved bands; the Shape diagram shows the birth and death of connected features. This is a selected descriptor subset from a genuine single prediction, with no member-separation term. Its finite diagram omits essential features, which remain part of the complete score. Persistence matching alone does not establish correct feature location. [PDF master](assets/coherence_comparison/deterministic_descriptors.pdf).
+
+The [asset provenance](assets/coherence_comparison/provenance.json) records the original sources and published content hashes. The field map uses the original cached arrays, errors and scores with updated display labels. Preparing these documentation figures added no inference, observer fitting or scoring.
 
 ## NPZ arrays
 
@@ -103,8 +121,8 @@ The current `FrozenCoherenceObserver` Shape implementation consumes its fitted, 
 
 Reuse physical native rows and complete components already produced by the assessment path. Apply the row's saved normalization exactly once: `reference = truth_model[0] * normalizer_scale + normalizer_offset` and `members = members_model[:,0] * normalizer_scale + normalizer_offset`. Check both rows' sample identity, coordinates, physical masses, field order, reference, normalization and member seeds before combining them. Copy native physical masses, saved member identities, and original units; if units are unknown, label them explicitly as `dataset units (unit unspecified)` rather than inventing SI units.
 
-For Round 12, State A/R/S is `per_condition[side][i].state_components`; complete expanded Scale is `.expanded_scale`. Shape A/R/S can be copied from saved `position.records[i][side][kind].ph_ARS` for self and mutual rows, or use the original saved weighted PH component sum while checking its S against `.scores.shape`. Keep observer normalizers and original weights explicit if exporting normalized scores. Use the existing hash-bound source/native-bank receipts and SOURCE-only figure selection; do not regenerate predictions to plot them.
+Map each assessment's saved component records into the JSON contract above: the complete State and Scale components, and the original weighted sum of all enabled Shape components. Do not substitute a sampled Scale term, a finite-only persistence diagram, or a visualization score for a complete family score. Keep observer normalizers and original weights explicit when exporting normalized scores, and check each supplied S against its recorded family total. Preserve the saved sample/member identities and predeclared figure selection.
 
-`FrozenCoherenceObserver.score()` supplies immutable observer identity, member count, sample IDs, score definitions and totals. Its totals alone do not contain every family's complete A/R/S or descriptor curves; use saved assessment components and descriptors when available. If they were not recorded, omit a descriptor view, or explicitly plan a separate authorized upstream export. This plotting command must not quietly fill the gap by running a new assessment.
+`FrozenCoherenceObserver.score()` supplies immutable observer identity, member count, sample IDs, score definitions and totals. Its totals alone do not contain every family's complete A/R/S or descriptor curves; use saved assessment components and descriptors when available. If they were not recorded, omit the descriptor view or prepare it in a separate upstream export. The plotting command does not run an assessment to fill missing values.
 
-The focused tests in `tests/test_coherence_comparison.py` demonstrate fresh NPZ/JSON reload, structured and unstructured rendering, mask/weight semantics, mean versus expected-member RMSE, genuine J1 behavior, complete A/R/S validation and saved descriptor views. The R13 [visualization audit and worked examples](../UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_13/evidence/VISUALIZATION_AUDIT.md) reuse R12 caches without additional inference or observer scoring.
+The focused tests in `tests/test_coherence_comparison.py` demonstrate fresh NPZ/JSON reload, structured and unstructured rendering, mask/weight semantics, mean versus expected-member RMSE, genuine J1 behavior, complete A/R/S validation and saved descriptor views.

@@ -1,18 +1,41 @@
 # PhyCoFlow Multi-Field Reconstruction
 
-PhyCoFlow studies **physical-coherence enhancement of pretrained multi-field reconstruction models**. Given sparse observations, a reconstruction model predicts a coupled state. Post-training improves finite State–Scale–Shape (SSS) descriptions of that state under explicit field-error budgets. It uses paired TRAIN references, but the current constrained route does **not** replay the backbone's native regression, flow-matching or diffusion loss.
+PhyCoFlow reconstructs coupled physical fields from sparse measurements. It provides shared dataset and sensor interfaces, deterministic and generative reconstruction models, and **field-constrained State–Scale–Shape (SSS) post-training**. The post-training question is practical: can the reconstructed state become more physically coherent while preserving acceptable error in every field?
 
-The common interface supports deterministic predictions and conditional ensembles. It does not require an explicit PDE residual, guarantee every scientific metric improves, or establish the complete physical law from a finite set of descriptors. Start with a capable pretrained model and an application-specific definition of acceptable error.
+> **🔴 Recommended post-training entry point:** compose `configs/defaults/field_constrained_sss.yaml` with a complete case profile and your pretrained source. It combines State, Scale and Shape family gradients with ConFIG and supplies per-field member-MSE feedback. Paired TRAIN references provide supervision; the source model's native regression, flow or diffusion loss is absent from this route.
 
-- [Mathematics and code correspondence](ModelExplain.md)
-- [Portable field-constrained SSS profile](configs/defaults/field_constrained_sss.yaml) and [configuration guide](docs/Scalable_Anchored_Coherence.md)
-- [Data, support, downsampling and run artifacts](docs/Posttraining_Data_and_Artifacts.md)
-- [Cached before/after visualization](docs/Coherence_Visualization.md)
-- [Manuscript foundation](UpdatePlans/Coherence_Manuscript_Foundation/README.md), [research reports](UpdatePlans/_Reports/Coherence_Adaptive_Repair/README.md) and [plans](UpdatePlans/_Plans/Coherence_Adaptive_Repair/README.md)
+```text
+dataset + field/geometry contract → sensors → base training → pretrained source
+                                                                  ↓
+                                 field-constrained SSS post-training
+                                                                  ↓
+                                    matched evaluation → saved figures
+```
 
-## 1. Install and validate a case
+Start with [installation](#1-install-and-run-a-first-case) for a new checkout, [base training](#3-configure-and-pretrain-a-model) for a new model, or [SSS post-training](#4-field-constrained-sss-post-training) for an existing source. The [visualization gallery](#6-visualization-gallery) shows both current cached SSS views and retained diagnostic examples.
 
-Run commands from the repository root. Data payloads, trained weights and generated experiments are local; they are not bundled in a clone.
+| Guide | Contents |
+|---|---|
+| [Mathematical and implementation reference](ModelExplain.md) | Model objectives, conditional scoring, field risks and code correspondence |
+| [Configuration](docs/configuration.md) and [model guide](docs/models.md) | Composition, registered architectures and compatibility |
+| [SSS profile guide](docs/Scalable_Anchored_Coherence.md) | Frozen representations, fitting, sampling and fidelity feedback |
+| [Data and support guide](docs/Posttraining_Data_and_Artifacts.md) | Physical measure, spatial support, raster resolution and recording |
+| [Cached comparison guide](docs/Coherence_Visualization.md) | Before/after fields, complete scores and saved descriptor views |
+
+## Contents
+
+1. [Install and run a first case](#1-install-and-run-a-first-case)
+2. [Dataset and observation contract](#2-dataset-and-observation-contract)
+3. [Configure and pretrain a model](#3-configure-and-pretrain-a-model)
+4. [Field-constrained SSS post-training](#4-field-constrained-sss-post-training)
+5. [Evaluate and visualize saved models](#5-evaluate-and-visualize-saved-models)
+6. [Visualization gallery](#6-visualization-gallery)
+7. [Histories, resume and longer training](#7-histories-resume-and-longer-training)
+8. [Extend the repository](#8-extend-the-repository)
+
+## 1. Install and run a first case
+
+Run commands from the repository root. The package requires Python 3.10 or newer; the supplied Conda environment uses Python 3.11 and CUDA-enabled PyTorch. Dataset payloads and trained weights are supplied separately.
 
 ```bash
 conda env create -f environment.yml
@@ -20,163 +43,663 @@ conda activate phycoflow_reconstruction
 python -m pip install -e '.[dev,multitask,posttrain_constraints,topology,plot]'
 ```
 
-`multitask` supplies TorchJD ConFIG; `posttrain_constraints` supplies constrained-training dependencies; `topology` supplies GUDHI; `plot` supplies figures. Install `keops` for a source that uses that neighbor backend and `operator` for an operator backbone. The older `posttrain` extra is a separate legacy ConFIG implementation, not a replacement for `multitask`. See [configuration](docs/configuration.md) and [model capabilities](docs/models.md).
+Choose optional dependencies for the model and method you use:
+
+| Extra | Provides |
+|---|---|
+| `multitask` | TorchJD ConFIG, UPGrad and CAGrad |
+| `posttrain_constraints` | Cooper dependency for constrained post-training |
+| `topology` | GUDHI persistence calculations |
+| `plot` | Matplotlib figures |
+| `operator` | NeuralOperator for supported FNO/GeoFNO backbones |
+| `keops` | PyKeOps for models configured with that neighbor backend |
+| `posttrain` | Older `conflictfree` ConFIG implementation, separate from TorchJD |
+| `dev` | Tests, Ruff and Markdown rendering dependencies |
+
+A CPU environment can instead use an appropriate CPU PyTorch installation followed by the same editable package command. CUDA selection belongs in runtime configuration or an evaluation `--device` argument. The `cuda:0` examples below are replaceable runtime choices.
+
+Link an existing dataset to its catalog location and validate the case:
 
 ```bash
-python scripts/data/link_dataset.py --case brusselator --source /absolute/path/to/brusselator.h5
+python scripts/data/link_dataset.py \
+  --case brusselator --source /absolute/path/to/brusselator.h5
 python scripts/data/validate_dataset.py datasets/brusselator/brusselator.h5
 python cases/brusselator/run.py validate --config configs/base/coordinate_mlp.yaml
-python cases/brusselator/run.py train-base --config configs/base/coordinate_mlp.yaml \
+```
+
+A one-update CPU smoke checks the integration:
+
+```bash
+python cases/brusselator/run.py train-base \
+  --config configs/base/coordinate_mlp.yaml \
   --override runtime.device=cpu --max-steps 1
 ```
 
-The last command is an integration smoke, not a scientific source. Remove the limit only after choosing a learning horizon and budget. Case `--config` paths are case-relative; scripts normally receive repository-relative paths. Use `--help` for the exact CLI.
+The new run is written beneath `cases/brusselator/runs/<experiment>/<run-id>/`. The command prints its actual path. An integration checkpoint only establishes that loading, a training update and saving work; pretrain for the intended learning horizon before using a checkpoint as a scientific source.
 
-## 2. Dataset and model contracts
+Every case exposes the same command interface:
 
-A dataset declares ordered field names and units, coordinates, condition/time identity, physical masks and mass/quadrature, normalization fitted on TRAIN, and disjoint split semantics. See [schema](datasets/SCHEMA.md), [catalog](datasets/README.md) and [reproducibility](docs/reproducibility.md). Node counts alone do not define physical area or volume. Unknown units must remain labeled unknown.
+| Goal | Command |
+|---|---|
+| Check configuration and dataset structure | `validate --config ...` |
+| Save matched sensor selections | `build-manifest --config ... --output ...` |
+| Pretrain a model | `train-base --config ...` |
+| Refine an existing source | `post-train --config ...` |
+| Run a case-provided physics-informed trainer | `train-direct --config ...` |
+| Compute checkpoint reconstruction diagnostics | `evaluate-run --run ...` |
+| Rebuild saved coherence-component curves | `render-history --run ...` |
+| Generate reconstruction and set-level figures | `visualize-run --run ...` |
+| Refresh explanations from saved set metrics | `render-coherence-explanatory --run ...` |
 
-| Model class | Examples | Post-training endpoint |
+Use `python cases/<case>/run.py <command> --help` for exact options. A launcher's `--config`, `--run`, `--resume`, sensor and manifest paths are relative to `cases/<case>/`; commands in `scripts/` normally take repository-relative paths. YAML `defaults` paths are relative to the YAML file declaring them.
+
+## 2. Dataset and observation contract
+
+### 2.1 HDF5 schema and shapes
+
+HDF5 is the preferred format. The loader reads the following core datasets:
+
+| HDF5 key | Shape | Meaning |
 |---|---|---|
-| Deterministic coordinate/operator models | Senseiver, coordinate MLP, DeepONet, MIMONet, GeoFNO | One differentiable reconstruction, genuine `J=1` |
-| Conditional flow models | GL-RBF/CQ FFM, PointCloudFFM, latent flow | Independent conditional draws under the saved solver/prior/observation law |
-| Conditional diffusion | DiffusionPDE | Native differentiable EDM/Heun path for an EDM source; legacy DDIM stays a separate saved formulation |
+| `fields` | `[B, T, Nx, Ny, Nz, C]` | Dense physical field values; `B` trajectories, `T` times, `C` ordered fields |
+| `coordinates` | `[Nx, Ny, Nz, 3]`, or an aligned flattened equivalent | Raw `x,y,z` coordinates for the spatial sites |
+| `time` | `[T]` | Stored time coordinates in dataset units |
+| `conditions` | `[B, K]` | Per-trajectory condition metadata |
+| `trajectory_id` | `[B]`, optional | Stable unique trajectory identifiers; generated identifiers are used if absent |
+| `splits/train`, `splits/validation`, `splits/test` | One-dimensional integer arrays | Stored trajectory indices for multi-trajectory data |
+| `statistics/train_mean`, `statistics/train_std` | `[C]` | TRAIN-only mean/std normalization |
+| `statistics/channel_offset`, `statistics/channel_scale_99` | `[C]` | Alternative saved robust normalization |
 
-Model capability flags and source contracts determine compatibility. A generic adapter does not establish learning efficacy on every architecture. R12 demonstrated the same constrained SSS procedure on FFM and genuine-J1 Senseiver within one combustion trajectory. Native-grid models may still generate a complete grid before selected-query scoring; fewer score queries do not necessarily reduce model cost.
+Unused spatial axes have size one. A flattened two-dimensional grid can store `fields [B,T,N,1,1,C]` with `coordinates [N,3]`; `grid_shape` must then describe its logical geometry and multiply to `N`. Field names and units come from dataset attributes or explicit case configuration, with the same channel order everywhere. Zero-valued measurements remain valid observations.
 
-To add a dataset, keep scientific meaning in `cases/<case>/`: register a `CaseSpec`, provide dataset/sensor/base/post-training configs and a thin `run.py`; add case diagnostics only where needed. Shared models, SSS and trainers belong in `src/phycoflow_reconstruction/`. See [architecture](docs/architecture.md). Do not copy a trainer into each case.
+For example, a dataset with 100 trajectories, 241 times, a `192 × 192` grid and two fields can store:
 
-## 3. What State, Scale and Shape measure
+```text
+fields       [100, 241, 36864, 1, 1, 2]
+coordinates  [36864, 3]
+time         [241]
+conditions   [100, K]
+grid_shape   [192, 192]
+field_names  [u, v]
+```
 
-Here `C` is the number of physical fields, `N` the number of spatial nodes, and `J` the number of conditional members. The construction has no fixed five-field assumption.
+The shape alone cannot recover point ordering. The default `coordinate_reorder: stored` retains the stored order. The supported `lexicographic_yx` option verifies a Cartesian two-dimensional grid and reorders coordinates and values together into `grid_shape: [Ny, Nx]`. A reshape without that verified correspondence can scramble fields and corrupt spectral or topology diagnostics.
 
-| Family | Observable | Geometry and scope |
+See [the schema](datasets/SCHEMA.md), [dataset catalog](datasets/README.md) and [HDF5 loader](src/phycoflow_reconstruction/data/h5_dataset.py). Trusted `.pt`/`.pth` datasets use a plain tensor/mapping representation of the same logical contract; arbitrary pickled dataset classes are unsupported.
+
+### 2.2 Samples, time and splits
+
+The case selects the reconstruction unit:
+
+| `reconstruction_unit` | One model sample | Coordinates |
 |---|---|---|
-| State | Physical-measure occupation distributions: all field marginals and frozen mixed projections | Supports weighted point sets; loses spatial location |
-| Scale | Signed multiscale coefficients and piece means, sampled signed/correlation queries, complete joint and log-power anchors | Uses declared geometry, basis, mass and boundaries; graph frequency is not automatically physical wavelength |
-| Shape | Fixed-transform unary/joint excursion persistence, with optional positional features | Current audited persistence path is 2D cubical H0/H1; unstructured rasterization is an approximation and does not infer domain holes |
+| `snapshot` | One `[N,C]` state at one `(trajectory,time)` | Spatial coordinates |
+| `space_time_trajectory` | One `[T*N,C]` complete trajectory | Current one-dimensional space-time path uses `(t,x)`, as in KS |
 
-For `J≥2`, the conditional fair score is attraction to the paired reference minus the correctly weighted member-separation term. For genuine `J=1`, separation is zero and the same observable supplies a paired distance; duplicating a deterministic prediction is not an ensemble. Report attraction, separation and net score together. Improved training loss alone does not establish held-out scientific quality.
+Snapshot data retain physical time and trajectory identity even when time is not a model query coordinate. The space-time path is joint reconstruction from sparse measurements across a trajectory.
 
-Representations, positive normalizers, field order, query distribution, support, masks and units are part of the observable. Fit them on TRAIN/SOURCE, save them and freeze them for comparison. Do not refit an observer on each candidate or use VALIDATION to estimate its transforms. Finite SSS descriptors overlap and omit information; they are not exact LPC sectors or an exhaustive test of physics.
+Multi-trajectory datasets use their stored, disjoint trajectory splits. A single long trajectory without stored splits uses the first 80% of frames for TRAIN, the next 10% for VALIDATION and the final 10% for TEST, in time order. For snapshot sampling, chronological boundaries are computed before applying `time_stride`; explicit train-only integration datasets retain their stored train-only meaning. Do not shuffle neighboring frames into a nominally independent split.
 
-Tensor distances, spectral transforms and differentiable field operations use the selected device. GUDHI persistence pairing and some deterministic setup/CDF operations remain on CPU. Exact shared computation and factored VJPs reduce repeated model work; three fresh parameter-space family gradients remain distinct mathematical signals. No universal all-GPU or speedup claim is made.
+Use `time_stride: 1` initially. Dataset time stride, sensor stride, training query count, Shape raster resolution and evaluation sample fraction control different objects. Reducing evaluation conditions to approximately 10% leaves the native spatial field support intact unless a separate support approximation is explicitly declared.
 
-## 4. Configure constrained post-training
+### 2.3 Field and coordinate normalization
 
-Compose [field_constrained_sss.yaml](configs/defaults/field_constrained_sss.yaml) after a complete case post-training profile. It selects fresh family ConFIG, member-MSE Lagrangian/PI feedback, evaluation-mode reconstruction and the portable factored executor. It inherits the SSS representation choices from the scalable profile. The case profile must first supply the stage, source/model/data/sensor contract, rollout, observation consistency, optimizer and evaluation/checkpoint settings; the SSS fragment alone does not supply them.
+The model sees channel-wise normalized values
 
-This concrete combustion composition extends the existing complete [case profile](cases/turbulent_combustion/configs/posttrain/global_distribution_canonical.yaml). Save it as `cases/turbulent_combustion/configs/posttrain/field_constrained.yaml`, then provide a completed SOURCE in both commands below. It illustrates configuration composition, not an R12 reproduction or an authorized training budget.
+$$
+\widetilde X_c=(X_c-\mu_c)/s_c,\qquad X_c=s_c\widetilde X_c+\mu_c.
+$$
+
+`normalization: mean_std` reads saved TRAIN means and standard deviations; `robust_99` reads saved offsets and robust scales; `none` uses zero offsets and unit scales. The optional `normalization_stats_path` loads a verified JSON artifact tied to the dataset fingerprint, field order and TRAIN split. Missing statistics are an error for a requested normalization; validation and training do not silently fit them on held-out data or modify a shared HDF5 file.
+
+Coordinates used by models are normalized per axis to `[0,1]`. Raw physical coordinates are retained separately for geometry, physical measures, diagnostics and plotting. Coordinate normalization and field normalization are independent. When field or coordinate units are unknown, keep them explicitly labeled as dataset units rather than assigning an assumed SI unit.
+
+### 2.4 Physical support, masks and measure
+
+Coherence and field risk depend on what each spatial point represents. Equal point weights on a nonuniform mesh describe point density, rather than necessarily area or volume.
+
+The field-constrained route requires a declared physical measure. For a complete rectilinear snapshot domain, configure `dataset.physical_measure: native_rectilinear_area`; the implementation derives nodal integration weights from raw coordinates. For other supported domains, an `explicit_weights` provider supplies nonnegative native masses and a nonempty geometry/units receipt. Excluded sites have zero mass, and any supplied `FieldSample.valid_points` mask must agree with those weights. The common HDF5 snapshot loader does not infer a physical domain mask from an arbitrary array name.
+
+State normalizes masses into an occupation probability law. Linear member-MSE risk uses the declared native measure and, when sites are sampled, its inclusion/proposal correction. Shape uses its declared raster and boundary convention. These are related but distinct supports: native field error and reduced-raster topology need not describe the same resolution.
+
+Use [the support guide](docs/Posttraining_Data_and_Artifacts.md) to choose geometry, masks, spatial sampling and topology resolution. The current audited Shape kernel is two-dimensional cubical H0/H1. Rasterizing a point cloud does not establish native-mesh topology or infer holes in its domain.
+
+### 2.5 Sensors and matched observations
+
+Sensor profiles in `cases/<case>/configs/sensors/` declare measured fields, fixed counts or count ranges, sampling protocol and seed. An observation token contains its coordinate, scalar value and field ID. Padded tokens and queries carry Boolean validity masks. Dense target fields are removed before the post-training reconstruction call; targets enter the losses after reconstruction.
+
+Freeze sensor selections when comparing models on the same conditions:
+
+```bash
+python cases/brusselator/run.py build-manifest \
+  --config configs/base/coordinate_mlp.yaml --split validation \
+  --max-samples 8 --output manifests/validation_sensors.json
+```
+
+This creates a manifest for the first eight validation samples. Use an appropriate matched panel size for a model assessment. Preserve sample IDs, query indices, sensor values/locations and, for generators, member seeds and the reconstruction solver.
+
+## 3. Configure and pretrain a model
+
+### 3.1 Configuration composition
+
+YAML `defaults` merge recursively in order; later files and then the leaf file override earlier values. Shared architecture fragments live in `configs/models/`, general training defaults in `configs/defaults/`, and scientific choices in the case directory. A complete base profile looks like this:
+
+```yaml
+# cases/brusselator/configs/base/custom_coordinate_mlp.yaml
+defaults:
+  - ../../../../configs/defaults/base_training.yaml
+  - ../dataset.yaml
+  - ../sensors/u_only_random_variable.yaml
+  - ../../../../configs/models/coordinate_mlp.yaml
+case: brusselator
+optimization:
+  epochs: 200
+  batch_size: 4
+runtime:
+  seed: 42
+  device: cpu
+  plot_every_steps: 10
+output:
+  experiment_name: Brusselator_CoordinateMLP_Base
+```
+
+Dotted overrides select runtime settings or a deliberately changed experiment:
+
+```bash
+python cases/brusselator/run.py validate \
+  --config configs/base/coordinate_mlp.yaml \
+  --override runtime.device=cuda:0 --override optimization.batch_size=4
+```
+
+The new run saves the fully resolved configuration. Keep model architecture, field order, normalizer and sensor semantics together with the checkpoint; weights alone are insufficient to reconstruct the same model law.
+
+### 3.2 Available model choices
+
+| Registry name | Reconstruction and native base objective | Practical entry point |
+|---|---|---|
+| `coordinate_mlp`, `mlp_rbf` | Deterministic point predictions; masked field MSE | Small case-integration baselines |
+| `deeponet` | Deterministic branch/trunk operator; masked MSE | Sparse observations with a coordinate trunk |
+| `senseiver` | Deterministic latent attention; masked MSE | Variable sparse sensor tokens and point queries |
+| `mimonet` | Deterministic multiplicative branch/trunk operator; masked MSE | Fixed-capacity sensor-value/location branches |
+| `geofno` | Deterministic grid operator; masked MSE | Supported structured-grid observation raster |
+| `gl_rbf_cq` | Point-cloud conditional flow; velocity MSE | GL-RBF local geometry and cached query attention |
+| `pointcloud_ffm` | Point-cloud rectified flow; velocity MSE | GL-RBF or supported FNO backbone |
+| `latent_fm` | Autoencoder followed by conditional latent flow | Two-stage training; Stage 2 is the reconstruction model |
+| `diffusion_pde` | Conditional grid diffusion; EDM weighted denoising | Complete two-dimensional grids and native Heun reconstruction |
+| `pinn` | Case-provided data and equation residuals | `train-direct` with a supported physics provider |
+
+These are available interfaces, not an accuracy ranking. [Model capabilities and equations](docs/models.md) describe inputs, stages and limitations; [upstream provenance](docs/provenance.md) records reference implementations. Shared post-training dispatch checks model capabilities. An adapter supporting differentiable reconstruction establishes compatibility, while improvement still requires measured field and coherence results on the intended data.
+
+### 3.3 Base-training commands and horizons
+
+The general base defaults use **200 epochs**; individual case profiles can override that horizon. Base training defines an epoch from the training sample count and optimizer batch size. Review the composed horizon, observations, query budget, normalization and checkpoint selection before starting a substantive fit.
+
+```bash
+python cases/brusselator/run.py train-base \
+  --config configs/base/coordinate_mlp.yaml --override runtime.device=cuda:0
+
+python cases/brusselator/run.py train-base \
+  --config configs/base/senseiver.yaml --override runtime.device=cuda:0
+```
+
+The supplied turbulent-combustion Senseiver and cached-query flow source profiles specify **5,000 epochs** with TRAIN mean/std normalization and temperature-only sensors. They are larger worked source configurations, rather than a universal required horizon:
+
+```bash
+python cases/turbulent_combustion/run.py train-base \
+  --config configs/base/senseiver_5000ep.yaml \
+  --override runtime.device=cuda:0 --override runtime.plot_every_steps=10
+
+python cases/turbulent_combustion/run.py train-base \
+  --config configs/base/gl_rbf_cq_cached_kv_5000ep.yaml \
+  --override runtime.device=cuda:0 --override runtime.plot_every_steps=10
+```
+
+Some preserved source profiles record an older plotting interval. The explicit override above gives a new fit first/every-ten-epoch curves without altering that profile's historical definition. Training-loss and fixed-validation-loss curves describe their labeled objectives; a flow velocity loss or EDM denoising loss is not a reconstructed-field error. Use held-out field measurements to select a useful source.
+
+DiffusionPDE's current source profile uses conditional EDM, complete targets, EMA evaluation and 32-step Heun reconstruction:
+
+```bash
+python cases/turbulent_combustion/run.py train-base \
+  --config configs/base/diffusion_pde.yaml --override runtime.device=cuda:0
+```
+
+For a new EDM case, retain complete two-dimensional queries (`evaluation.query_points: null` and preview queries `null`) and configure both evaluation and preview generation steps. `model.train_microbatch_size` controls native base-loss accumulation. See [the EDM guide](docs/diffusion_pde_edm.md). Older DDPM/DDIM checkpoints retain their original formulation; the EDM config does not convert those weights.
+
+Latent flow has an explicit two-stage lifecycle:
+
+```bash
+python cases/brusselator/run.py train-base --config configs/base/latent_fm_stage1.yaml
+python cases/brusselator/run.py train-base --config configs/base/latent_fm_stage2.yaml \
+  --override 'model.stage1_checkpoint=runs/<stage1-experiment>/<run-id>/checkpoints/best.pt'
+```
+
+Stage 2 loads and freezes the Stage-1 autoencoder. Keep both checkpoints and their resolved definitions. For interruption recovery and deliberate horizon extensions, use [the saved-run workflow](#7-histories-resume-and-longer-training).
+
+## 4. Field-constrained SSS post-training
+
+### 4.1 What State, Scale and Shape measure
+
+The method starts from a trained source and refines its reconstruction endpoints using paired TRAIN targets. It supplies finite, complementary descriptions of the coupled state:
+
+| Family and config key | Observable | Interpretation |
+|---|---|---|
+| **State** — `global_distribution` | Physical-measure field marginals and frozen mixed projections | Which field values and relations occupy the domain; spatial location is discarded |
+| **Scale** — `multiscale_spectrum` | Signed multiscale fields, connected-piece means, complete joint/log-power anchors and sampled relations | Amplitude, signed organization and cross-field relations over declared spatial scales |
+| **Shape** — `topology` | Fixed-transform unary and joint excursion persistence, finite and essential H0/H1 features | Connected components and holes across filtration levels on the declared raster |
+
+The field count comes from the case, with no fixed five-field assumption. Physical masses, field order/units, geometry, boundaries, positive task floors and query distributions are part of each observable. The scalable implementation retains complete anchors while sampling supported field/pair queries. Graph frequencies describe the chosen graph unless a physical wavelength interpretation has been established.
+
+The three descriptions overlap and omit information. Better descriptor agreement can coexist with worse local field reconstruction. They do not by themselves recover a complete physical law or enforce an application-specific PDE residual. [ModelExplain](ModelExplain.md#7-data-driven-coherence-model) provides the mathematical definitions and implementation map.
+
+### 4.2 Deterministic J1 and conditional JN
+
+A deterministic model supplies its one actual output: **J1**. A generative model supplies **JN**, independent conditional draws with the same observations, solver, prior and endpoint law. For a frozen family distance `d` and paired reference `Y`, conditional scoring separates attraction, member separation and their net score:
+
+$$
+A=\frac1J\sum_j d(X_j,Y),\qquad
+R=\frac1{J(J-1)}\sum_{j<k}d(X_j,X_k),\qquad S=A-R.
+$$
+
+For genuine J1, `R=0` and `S=d(X,Y)`. Copying a deterministic prediction does not create independent members. One stochastic draw measures attraction but cannot estimate the fair member-separation correction. Report `A`, `R` and `S` together; increased separation alone does not establish a better reconstruction law.
+
+The trainer resolves deterministic versus conditional execution from the model's capabilities. All families reuse the conditioned reconstruction endpoints. Structured-grid models may still generate a full native grid before gathering score sites; a smaller score support does not automatically reduce their model work.
+
+### 4.3 Fidelity feedback and the separate assessment allowance
+
+For each field `c`, the profile measures physically weighted **member MSE**, averaged over the sampled TRAIN conditions and actual members. It calibrates a frozen reference risk from the matching source law. Its final TRAIN feedback target is
+
+$$
+r_c^{\mathrm{child}}\le1.03\,r_c^{\mathrm{source}},
+\qquad \text{with zero absolute allowance in the supplied profile.}
+$$
+
+ConFIG combines the fresh State, Scale and Shape family gradients. Lagrangian/PI feedback supplies the per-field risk contribution. The source's native base loss is absent, while paired targets remain essential to both coherence and field risk. PI is adaptive stochastic feedback; it does not project every update onto an exactly feasible set.
+
+Keep training and assessment definitions separate:
+
+| Quantity | Default profile/example allowance | Meaning |
+|---|---|---|
+| TRAIN feedback | `member-MSE ratio ≤ 1.03` per field | Controller target on its frozen matching TRAIN reference law |
+| Matched held-out assessment | `pooled-member RMSE ratio ≤ 1.05` per field | Separate point allowance for evaluating the resulting model |
+
+A 5% RMSE allowance is a member-MSE ratio of `1.05² = 1.1025`. A 3% MSE allowance corresponds to approximately 1.49% RMSE under the same measure. Neither conversion equates different TRAIN and held-out populations. Pool squared errors over declared conditions, members and physical support before taking the square root; averaging per-snapshot relative RMSE is a different statistic. Report physical absolute errors and mark ratios unavailable when the reference risk is zero.
+
+For generators, also report ensemble-mean error and member spread. Reducing member MSE can reduce diversity. The 3% and 5% values are explicit starting allowances for this profile, rather than universal scientific tolerances or confidence guarantees.
+
+### 4.4 Compose a case configuration
+
+The [portable fragment](configs/defaults/field_constrained_sss.yaml) supplies scalable SSS, factored family-gradient execution, evaluation-mode reconstruction and the 3% member-MSE controller settings. It needs a complete case definition: source, fields, geometry, physical measure, endpoint solver, observation consistency, optimizer, horizon and assessment policy.
+
+Here is a concrete composition for a complete rectilinear turbulent-combustion dataset. Save it as `cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml` and supply your own completed source at launch:
 
 ```yaml
 defaults:
-  - global_distribution_canonical.yaml  # complete case post-training profile first
+  - global_distribution_canonical.yaml
   - ../../../../configs/defaults/field_constrained_sss.yaml
-source_run: null  # supply the completed case-owned SOURCE with --override
+
+source_run: null  # supplied with --override
 source_checkpoint: last.pt
-source: {allow_integration_source: false}
-dataset: {physical_measure: native_rectilinear_area}
+inherit_base_config: true
+source: {kind: native_run, allow_integration_source: false}
+dataset:
+  physical_measure: native_rectilinear_area
+
 optimization:
   epochs: 500
   batch_size: 1
   train_fraction: 1.0
   sampling: full_pass
+  lr: 5.0e-5
+
 coherence:
   compute_budget: {batch_size: 1, point_count: 4096}
   families:
     topology:
       geometry: {grid_shape: [32, 128]}
+
 runtime:
   device: cuda:0
-  plot_every_steps: 10  # legacy key; interpreted in completed reporting epochs
+  plot_every_steps: 10
 evaluation:
   external_assessment: true
   query_points: null
   preview: {enabled: false}
-checkpointing: {selection_metric: reconstruction_mse}
+checkpointing:
+  enabled: true
+  every_epochs: 10
+  selection_metric: reconstruction_mse
 output:
   experiment_name: Combustion_FieldConstrained_SSS
 ```
 
-For another case, extend its own complete post-training profile before the portable fragment. The native-area measure, 4096 score points and `32 × 128` raster above are combustion choices. Keep optimizer/coherence batch caps consistent, and choose the source-compatible rollout, member law, physical geometry, units and calibration/support choices using [the profile guide](docs/Scalable_Anchored_Coherence.md). A fresh source needs its own reference risks and calibration; copying an FFM reference into Senseiver or diffusion is invalid. This example leaves population assessment to the explicit matched-panel workflow below; saving a checkpoint does not automatically run or select on a held-out panel.
+The case profile first supplies the complete post-training interface; the later portable fragment supplies the current family definitions and optimization route. Defaults merge recursively: explicitly disable additional inherited families when adapting a different profile. With `inherit_base_config: true`, the supplied source's resolved dataset, model and observations are inherited before validation, while the explicitly selected physical measure is retained. Thus the same machinery can use a deterministic source or a compatible generator with its own calibration.
 
-The current release separates two choices:
+The `4096` score sites and `32 × 128` Shape raster are **combustion example choices**. For another case, compose its complete profile and choose its own physical measure, field units/floors, topology domain, boundaries and resolution. Keep optimizer and coherence batch caps consistent. The batch size of one is a conservative illustrative setting; determine an affordable batch and complete epoch cost for your model before a substantive fit. Sensor counts and rollout/clamping must match the intended reconstruction law.
 
-- **Training feedback:** each field's physically weighted member-MSE target is at most `1.03 × SOURCE TRAIN member-MSE`, with zero absolute allowance in this profile. PI supplies adaptive feedback; this is not an exact feasible projection.
-- **Evaluation allowance:** each field's pooled-member RMSE ratio is assessed against `1.05` on a matched held-out panel. Equivalently its member-MSE ratio is at most `1.1025`, under the same units, weights and support. The point allowance is an application choice, not a confidence guarantee or a promise of hard validation constraints.
+`external_assessment: true` disables automatic population assessment in this example. Save recovery checkpoints at the chosen cadence, and assess only the planned review and endpoint using the matched workflow below. This example does not define a separate complete SSS population-assessment CLI or automatically select a checkpoint on a held-out panel.
 
-These are intentionally different TRAIN and evaluation contracts. The 3% MSE target corresponds to about 1.49% RMSE under an identical measure; it must not be relabeled 3% RMSE. Ensemble-mean error and predictive spread are separate quantities.
-
-The profile's PI gain and 10-epoch response horizon are transferred starting settings from the FFM/Senseiver study, not universal optima. Its update clock is resolved from the actual reporting epoch. Total training horizon, PI response horizon, learning-rate warmup and progressive allowance release are separate controls. Optional 100-epoch progressive release protects startup; it remains disabled unless explicitly selected. The original backbone loss stays absent.
+### 4.5 Validate, launch and understand fitting
 
 ```bash
-python cases/turbulent_combustion/run.py validate --config configs/posttrain/field_constrained.yaml \
-  --override source_run=runs/<source_experiment>/<run_id>
-python cases/turbulent_combustion/run.py post-train --config configs/posttrain/field_constrained.yaml \
-  --override source_run=runs/<source_experiment>/<run_id> \
-  --override source_checkpoint=last.pt --override runtime.device=cuda:0
+python cases/turbulent_combustion/run.py validate \
+  --config configs/posttrain/field_constrained_sss.yaml \
+  --override 'source_run=runs/<source-experiment>/<source-run-id>'
+
+python cases/turbulent_combustion/run.py post-train \
+  --config configs/posttrain/field_constrained_sss.yaml \
+  --override 'source_run=runs/<source-experiment>/<source-run-id>' \
+  --override source_checkpoint=last.pt --override runtime.device=cuda:0 \
+  --capture-score-components
 ```
 
-For an interrupted child, use `post-train --config ... --resume cases/<case>/runs/<experiment>/<run-id>` with the compatible saved definition. Preserve optimizer, controller, sampler, RNG, source and recording semantics. A permitted runtime device change or authorized epoch-horizon extension alone does not redefine the experiment. Existing historical profiles remain unchanged; selecting the new fragment does not silently migrate an old run.
+The source stays immutable and the trainer creates a separate child run. Before its first optimizer update, it fits geometry-dependent representations, field scales, State directions and pooled Shape calibration using the declared TRAIN data and source reconstructions. There is no required separate fitting script. A new source needs matching reference risks and fitted artifacts; an FFM calibration cannot simply be reused for Senseiver or diffusion.
 
-A 100-epoch learning review and provisional 500-epoch endpoint are useful starting points for a similar repair study, not universal convergence requirements. Forecast source fitting, full training epochs, failed attempts, generation and CPU scoring. A weak short smoke cannot reject a learning method. Longer training needs a useful unresolved question and remaining budget.
+The optional `--capture-score-components` flag records detached sampled attraction, separation and score components in `logs/score_components.jsonl`, with column definitions in `logs/score_component_recording_definitions.json`. It reuses the already computed components without extra reconstruction, persistence pairing or backward passes. These TRAIN action records complement the ordinary epoch history; they are not a held-out assessment. Pass the flag again when resuming a run whose component journal should continue.
 
-## 5. Sampling and evaluation
+The default internal coefficient lifecycle probes ordinary training batches at epochs 1, 3, 6, 8 and 10, then freezes the positive coefficients. A declared compatible prefit artifact is an alternative lifecycle. Fitting/calibration identities, query support and random state are saved for recovery. Normal resume restores them instead of fitting again.
 
-Use full available native resolution initially (`time_stride: 1` where applicable) unless the scientific question justifies a coarser dataset. Sensor stride, dataset stride, selected training support, Shape raster resolution and evaluation sample fraction are different controls. There is no universal “4096 nodes” or downsample ratio for a new physical system; the combustion values are worked examples only. See [support recommendations](docs/Posttraining_Data_and_Artifacts.md).
+The PI profile supplies initial response gains and a 10-epoch response horizon. That horizon controls controller behavior, not the total training length. Learning-rate warmup, optional progressive allowance release and the overall training horizon are separate controls. Progressive release is disabled unless explicitly configured. See [the fidelity guide](docs/Fidelity_Budget_Posttraining.md#allowance-pi-response-and-config-have-different-roles).
 
-Routine model evaluation uses approximately **10% of the relevant split's conditions**, reproducibly selected and matched across SOURCE/child. This does not authorize dropping 90% of each field's native spatial support. Keep TEST outside calibration and selection. Generate required predictions once per checkpoint and reuse the cache for field risk, complete frozen SSS, tasks and figures. Report the selected checkpoint and endpoint separately if they differ.
+For a similar pretrained-model repair study, a **100-epoch learning review and provisional 500-epoch endpoint** provide a useful starting design. Choose the actual horizon from prior curves and the scientific question. Forecast fitting, training and required generation/CPU scoring together. Continue for a useful unresolved field/coherence question; retain the source when the measured tradeoff offers no worthwhile benefit. A short smoke establishes execution and cannot establish efficacy.
 
-For the ordinary case interface, set the split and coverage explicitly. In the following command, `PANEL_COUNT` means approximately 10% of the validation split, with the same sample indices and sensor/member identities at both endpoints. The generic checkpoint command provides reconstruction diagnostics; it is not a substitute for the complete frozen-observer J1/JN assessment used by a declared study.
+### 4.6 Other training routes
+
+Retained native-loss-plus-coherence, fixed weighted sums, other family scalarizations and external constraint policies remain available through explicit profiles. Their objectives and fidelity definitions differ from the current field-constrained SSS route. See [post-training strategies](docs/Posttraining_Strategies.md) and [optimizer alternatives](docs/posttraining/FAST_LAGRANGIAN_LPC_USER_GUIDE.md).
+
+Equation-based training additionally requires a case-owned differentiable physics provider:
 
 ```bash
-python cases/<case>/run.py evaluate-run --run runs/<experiment>/<run_id> \
-  --checkpoint last --split validation --sample-index 0 --max-samples PANEL_COUNT
-python cases/<case>/run.py visualize-run --run runs/<experiment>/<run_id> \
-  --checkpoint last --split validation --snapshot-index 0
+python cases/brusselator/run.py post-train \
+  --config configs/posttrain/physics_periodic.yaml \
+  --override 'source_run=runs/<source-experiment>/<source-run-id>'
+python cases/brusselator/run.py train-direct --config configs/direct_physics/pinn.yaml
 ```
 
-Legacy visualization defaults can target TEST or a fixed sample count; do not rely on those defaults for a new study. Use cached comparison rendering when predictions and scores already exist.
+Use the case's available profile names and physics contract. SSS descriptors and PDE residuals answer different questions and should be evaluated as such.
 
-Useful comparison layers are fieldwise pooled-member RMSE, ensemble-mean RMSE/spread for generators, each family's complete A/R/S, direct descriptor panels and a small number of independent scientific tasks. Show benefits and costs separately rather than requiring every metric to win or hiding them in a single scalar. A development-panel result is not independent generalization to a new physical trajectory.
+## 5. Evaluate and visualize saved models
 
-## 6. Figures, histories and run layout
+### 5.1 Choose a matched panel and output law
 
-Training owns `logs/`: complete ordered histories and first/every-ten-epoch/review/pause/final curves. Rendering those histories adds no inference or optimizer updates. A checkpoint restores state; saved column definitions own append order, units and meanings. Resume must not rewrite historical records.
+Use approximately **10% of samples in the split needed by the question**, with reproducible selection and identical IDs across compared models. Default routine comparisons to VALIDATION; keep TEST outside representation fitting and model selection. Full-population evaluation is a separate explicit choice. A condition fraction does not reduce each field's spatial resolution.
 
-A campaign groups configs, immutable attempts, source references, operations, assessment, reports and cache under one index. On the development host, generated payloads live under the DATA2 project root with stable case-owned aliases. Portable publication Markdown and selected PNG/PDF assets are ordinary tracked files; raw predictions/checkpoints remain local. See [artifact policy](docs/Experiment_Artifacts.md) and [run guide](docs/Posttraining_Data_and_Artifacts.md).
+For a single-trajectory split, adjacent frames do not provide independent-trajectory evidence. Record the checkpoint, sample IDs, sensor manifest, query support, decoded units, normalization, model/EMA weight selection, seeds, generation steps and boundary/mask definition. `best.pt` means the run's configured selection rule; `last.pt` means its recovery/final state. State which one is assessed.
 
-The [cached coherence comparison](docs/Coherence_Visualization.md) accepts reference and before/after fields, physical masks/mass, coordinates and saved observer summaries. It produces reusable field/error panels, A/R/S comparisons and available State/Scale/Shape descriptor panels without rerunning a model. Every reconstruction panel with a reference reports fieldwise RMSE or explicitly labeled relative L2 on the plotted physical support. Do not invent a triangulation across holes in an unstructured domain.
+Generate required predictions once per checkpoint, panel and member manifest, and reuse them for field errors, frozen SSS, application diagnostics and figures. The generic reconstruction tools below generate their own outputs; launching both a metric pass and a set visualizer is additional inference. Use the cached comparison path when an assessment already supplies the required outputs.
 
-Existing case commands remain available:
+### 5.2 Checkpoint reconstruction diagnostics
+
+`evaluate-run` evaluates a contiguous range starting at `--sample-index`. For the following commands, set `PANEL_COUNT` to approximately 10% of the selected split and `RUN` to a path relative to the case directory. For a validation split of 1,000 snapshots, for example:
 
 ```bash
-python cases/<case>/run.py render-history --help
-python cases/<case>/run.py evaluate-run --help
-python cases/<case>/run.py visualize-run --help
-python scripts/visualization/coherence_comparison.py --help
+RUN='runs/<experiment>/<run-id>'
+PANEL_COUNT=100
+
+python cases/turbulent_combustion/run.py evaluate-run \
+  --run "$RUN" --checkpoint last --split validation \
+  --sample-index 0 --max-samples "$PANEL_COUNT" \
+  --weight-selection configured --report-name validation
 ```
 
-## 7. Evidence and practical limits
+The report records normalized and decoded physical field errors, observed/unobserved diagnostics, query/sensor identities, checkpoint/configuration provenance and timing. `--sensor-manifest` replays saved observation selections; omit sensor overrides to use the run's recorded protocol. `--weight-selection configured` respects its configured EMA/live policy; `live` is an explicit alternative.
 
-The [R12 publication](UpdatePlans/_Reports/Coherence_Adaptive_Repair/_bk/Round_12/report.md) selects epoch-2000 FFM and Senseiver for **scoped PH/event research**. FFM PH improves 11.97% against SOURCE and event score 36.97% against its epoch-1500 parent; Senseiver PH improves 6.05% and event score 35.20% against its own SOURCE. Both satisfy the 5% pooled-member RMSE point allowance. FFM Scale/ensemble-mean costs and Senseiver regional-error cost remain. These are matched development results from one physical trajectory, not an architecture ranking or universal repair claim.
+This command provides ordinary reconstruction diagnostics. It does not by itself calculate the complete frozen-observer conditional SSS comparison or prove the pooled-member RMSE allowance for an independently declared JN assessment.
 
-Earlier exact-executor studies established a substantial matched FFM epoch-time reduction with increased memory use. R11's additional gain was about 1%; R12's optional invariant-reuse proposal was rejected at 0.3176%. The FFM-qualified joint executor failed the real Senseiver action comparison, so Senseiver retained the qualified factored executor. Prefer the tested portable route and qualify a more aggressive executor on the actual source before claiming equivalence.
-
-SOURCE/C8 and all accepted historical checkpoints remain preserved. The [R13 closeout](UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_13/report.md) records code adoption, tests, archive locations and the separate optional DiffusionPDE application. The [manuscript foundation](UpdatePlans/Coherence_Manuscript_Foundation/README.md) distinguishes mathematical guarantees, finite-observer assumptions and empirical evidence.
-
-## 8. Contributing
-
-Keep generic changes in the shared package; put dataset-specific units, geometry and tasks in the case. Use descriptive experiment names, immutable source references and runtime-configured devices. Do not commit data/checkpoints or reproduce local GPU restrictions in a scientific contract.
-
-Before proposing a change, run focused value/gradient/action tests for the affected seam, plus lint and relevant integration checks. Verify fresh-process resume when state or recording changes. Do not infer efficacy from tests or a synthetic speed measurement.
+### 5.3 One full-field reconstruction
 
 ```bash
-ruff check src tests scripts cases benchmarks tools
-CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 pytest
-python tools/docs/check_markdown_links.py UpdatePlans/_Reports --portable
-python tools/docs/check_workspace_layout.py
+python cases/turbulent_combustion/run.py visualize-run \
+  --run "$RUN" --checkpoint last --split validation --snapshot-index 0 \
+  --weight-selection configured --contour-levels 20
+```
+
+The snapshot index is relative to the selected split. The renderer reconstructs the full grid and uses physical coordinates. Target and reconstruction share the same color limits per field, while absolute error has its own scale. Field/error panels display fieldwise relative L2 or RMSE on the plotted support. Unknown units stay labeled as dataset units.
+
+The usual destination is `evaluation/reconstruction_validation_0000_last/`, containing `reconstruction.png`, `report.json`, `sensor_manifest.json`, `query_indices.pt` and the portable `reconstruction.npz` plotting payload. Re-render a saved snapshot without inference using:
+
+```python
+from pathlib import Path
+from phycoflow_reconstruction.evaluation.reconstruction_visualization import (
+    render_reconstruction_payload,
+)
+
+view = Path("cases/turbulent_combustion/runs/<experiment>/<run-id>/evaluation/reconstruction_validation_0000_last")
+render_reconstruction_payload(view / "reconstruction.npz", view / "reconstruction_rerender.png")
+```
+
+Always set `--split`: the legacy snapshot visualizer defaults to TEST. It also accepts `--generation-steps`, `--device`, `--sensor-config`, `--sensor-manifest` and `--output` when an explicit different evaluation is intended.
+
+### 5.4 Set-level errors and retained family diagnostics
+
+```bash
+python cases/turbulent_combustion/run.py visualize-run \
+  --run "$RUN" --checkpoint last --eval-set validation \
+  --eval-samples "$PANEL_COUNT" --stat-scale log
+```
+
+Set visualization selects deterministic, evenly spaced indices across the split; these differ from `evaluate-run`'s first contiguous panel. Use the same tool and recorded indices at both endpoints. The explicit count overrides its legacy 200-sample default.
+
+Outputs under `evaluation/reconstruction_set_validation_last/` include `relative_l2_violin.png`, per-sample `relative_l2.csv`, reusable numerical metrics, the sensor manifest and a JSON report. For a post-trained run, the tool automatically evaluates its recorded source on matching inputs and writes adjacent `-base` figures plus `comparison_report.json`. Corresponding source/child plots share scales. `--no-base-comparison` skips that additional source inference when a comparison is unnecessary or already cached.
+
+The established diagnostic suite can also render global-distribution, cross-spectrum and cubical-persistence statistics:
+
+```bash
+python cases/turbulent_combustion/run.py visualize-run \
+  --run "$RUN" --checkpoint last --eval-set validation \
+  --eval-samples "$PANEL_COUNT" \
+  --eval-coherence global_distribution cross_spectrum topology \
+  --cross-spectrum-aggregation training_aligned --extraview-coherence
+```
+
+Use this command with a compatible saved profile. The legacy `cross_spectrum` family and its snapshot-ensemble statistics are distinct from the current signed `multiscale_spectrum` Scale observer. The suite is useful for its declared diagnostics; it is not a replacement for complete current J1/JN frozen SSS scoring.
+
+| Diagnostic output under `coherence/` | How to read it |
+|---|---|
+| `global_distribution/marginal_field_distributions.png` | Per-field distribution discrepancies; lower is better under the saved definition |
+| `global_distribution/pairwise_field_distributions.png` | Cross-field distribution discrepancies; distribution matching does not establish spatial fidelity |
+| `global_distribution/global_distribution_extra/joint_pdf_<field-pair>.png` | Shared-bin reference/reconstruction joint density and Jensen–Shannon divergence in bits |
+| `cross_spectrum/same_frequency_coherence.png`, `cross_frequency_coherence.png` | Bounded agreement by configured field pair; one means exact agreement |
+| `cross_spectrum/spectral_band_profiles.png` | Reference/reconstruction graph-band energy fractions |
+| `cross_spectrum/cross_pair_scores.png`, `cross_band_error.png` | Paired score changes and band-energy deviations from one reference |
+| `topology/persistence_term_distributions.png` | Configured H0/H1 persistence discrepancies and weighted totals |
+| `topology/betti_curves.png` | Component/hole counts along the declared filtration and count error |
+| `topology/configured_grid_topology.png`, `diagrams/<field>.png` | Representative raster interpretation and birth/death features |
+
+Cross-spectrum `training_aligned` aggregation forms complete ensembles using the run's coherence batch size and reports discarded trailing sample IDs. `pooled` instead uses one all-selected-snapshot diagnostic ensemble. These ensembles group different snapshots; they must not be confused with independent conditional members of one observation. `--stat-scale linear` changes discrepancy-distribution axes; the bounded agreement bars keep their own labeled scales.
+
+Topology plots replay the saved query/raster/filtration contract. Median-level masks are interpretation aids; persistence diagrams summarize features over levels. Per-family CSV/NPZ/JSON files retain numerical evidence. Optional explanatory rendering reads those saved metrics without loading a model:
+
+```bash
+python cases/turbulent_combustion/run.py render-coherence-explanatory \
+  --run "$RUN" --split validation --checkpoint last
+```
+
+### 5.5 Complete current SSS assessment from saved outputs
+
+The shared Python interface is `FrozenCoherenceObserver` in [evaluation/frozen_coherence.py](src/phycoflow_reconstruction/evaluation/frozen_coherence.py). Construct it with the common TRAIN-fitted families/artifact identity, reference fields, sample IDs, coordinates, physical masses and frozen query pack. Its `score(members)` accepts `[J,B,N,C]`: one genuine deterministic member or the declared independent conditional members. It performs scoring without fitting, inference or training updates.
+
+The case owns the prediction cache, exact panel and coupling. Compare both endpoints using the same positive observer coefficients, field order, normalization and support. Retain complete attraction/separation/score components where available; totals alone do not provide every descriptor or a complete decomposition for later rendering. Assess per-field pooled-member RMSE separately from ensemble-mean RMSE, spread, each complete SSS family and any application-specific task.
+
+### 5.6 Cached before/after figures
+
+For an already assessed condition, the generic CPU renderer accepts paired physical fields plus saved observer results:
+
+```bash
+python scripts/visualization/coherence_comparison.py \
+  --payload 'cases/<case>/runs/<experiment>/<run-id>/evaluation/cache/condition.npz' \
+  --metadata 'cases/<case>/runs/<experiment>/<run-id>/evaluation/cache/condition.json' \
+  --output-dir 'cases/<case>/runs/<experiment>/<run-id>/evaluation/Cached_Comparison'
+```
+
+The output directory must be new. The cache supplies `reference [N,C]`, `before/after [J,N,C]`, physical coordinates/weights, member identities and complete saved `[A,R,S]` rows. Optional arrays provide already computed CDFs, spectral coordinates or persistence diagrams. The renderer computes plotted physical RMSE and descriptive spread; it does not recompute SSS scores or fit missing descriptors.
+
+It writes PNG previews, PDF masters and `comparison.json` with input hashes, definitions and fieldwise errors. Structured grids use a supplied index map; unstructured two-dimensional data are shown as points without inventing mesh connectivity. Three-dimensional data need an explicitly declared two-dimensional slice/projection for this renderer. See [the full cache contract and examples](docs/Coherence_Visualization.md).
+
+## 6. Visualization gallery
+
+### 6.1 Current cached SSS views
+
+These figures reuse saved outputs and observer components. They illustrate how to inspect a comparison; one displayed condition does not estimate a population effect. Their [asset provenance](docs/assets/coherence_comparison/provenance.json) records the original inputs and presentation changes.
+
+![Conditional reconstruction comparison with physical temperature maps, signed errors and fieldwise RMSE](docs/assets/coherence_comparison/conditional_fields.png)
+
+*A conditional flow example with four members: reference, source and refined temperature maps with signed-error panels. The displayed map is the ensemble mean; its annotated RMSE differs from pooled-member RMSE. [PDF master](docs/assets/coherence_comparison/conditional_fields.pdf).*
+
+![Complete saved State, Scale and Shape attraction, member separation and fair scores for the conditional example](docs/assets/coherence_comparison/conditional_scores.png)
+
+*The same condition's complete saved attraction A, separation R and net score S = A − R. Compare source and refined results within each declared family; the axes are family-specific. [PDF master](docs/assets/coherence_comparison/conditional_scores.pdf).*
+
+![Saved deterministic temperature CDF, Scale coordinates and finite persistence descriptors](docs/assets/coherence_comparison/deterministic_descriptors.png)
+
+*A separate genuine-J1 Senseiver example shows a weighted temperature CDF, three saved self log-power coordinates and finite H0 features. These partial descriptor views explain parts of the observables; they do not replace complete Scale or Shape scores. [PDF master](docs/assets/coherence_comparison/deterministic_descriptors.pdf).*
+
+### 6.2 Retained reconstruction and training examples
+
+The figures below preserve the repository's earlier teaching gallery. They come from several saved turbulent-combustion base and legacy post-training examples with different checkpoints, panels and objectives. They are diagnostic illustrations, rather than evidence that the current constrained SSS route improves every metric. Original PNG assets are retained unchanged; their linked galleries document their individual provenance.
+
+![Senseiver base-training and fixed-validation loss curves over 5000 epochs](docs/assets/reconstruction_examples/senseiver_base_5000ep_loss_history.png)
+
+*Base Senseiver history over 5,000 epochs. TRAIN and fixed-validation objectives expose the learning trajectory; field accuracy requires a separate reconstruction assessment. [Original gallery](docs/assets/reconstruction_examples/README.md).*
+
+![Full-grid multi-field reconstruction with physical coordinates, sensor locations and fieldwise relative L2 errors](cases/turbulent_combustion/diagnostics/ExampleVisual/reconstruction/fullgrid_validation_frame8000.png)
+
+*One retained validation reconstruction shows all five physical fields, their sparse sensor support and absolute-error panels annotated with relative L2. Interpret the individual field errors alongside spatial structure. [Plot payload and provenance](cases/turbulent_combustion/diagnostics/ExampleVisual/README.md).*
+
+![Per-field relative L2 distributions over a retained validation snapshot panel](cases/turbulent_combustion/diagnostics/ExampleVisual/postprocessing/relative_l2_violin.png)
+
+*Per-snapshot relative L2 distributions expose field-specific spread and difficult cases. This retained 64-snapshot panel is a historical example; new assessment counts follow the declared approximately 10% split panel. [Matched source counterpart](cases/turbulent_combustion/diagnostics/ExampleVisual/postprocessing/relative_l2_violin-base.png).*
+
+### 6.3 Distribution and density examples
+
+| Pretrained source | Refined model |
+|---|---|
+| ![Source reference-versus-reconstruction CO and temperature joint densities](docs/assets/reconstruction_examples/ab_test_last_global_distribution_joint_pdf_CO-T_base.png) | ![Refined reference-versus-reconstruction CO and temperature joint densities](docs/assets/reconstruction_examples/ab_test_last_global_distribution_joint_pdf_CO-T_posttraining.png) |
+
+*The CO–temperature joint-density examples share 200 historical TEST snapshots, bin edges, field axes and normalization. Jensen–Shannon divergence measures density agreement; it does not measure spatial field error. [Original figure provenance](docs/assets/reconstruction_examples/README.md).*
+
+| Pretrained source | Refined model |
+|---|---|
+| ![Source pairwise field-distribution discrepancies on a matched training panel](docs/assets/reconstruction_examples/ab_train_last_global_distribution_pairwise_base.png) | ![Refined pairwise field-distribution discrepancies on the same training panel](docs/assets/reconstruction_examples/ab_train_last_global_distribution_pairwise_posttraining.png) |
+
+*Matched 200-snapshot TRAIN distribution diagnostics use shared logarithmic limits. Lower discrepancy means closer agreement under these saved legacy components; TRAIN fitting gains still need held-out field and coherence checks. [Original figure provenance](docs/assets/reconstruction_examples/README.md).*
+
+### 6.4 Spectral and topology examples
+
+![Source and refined legacy spectral agreement scores by field pair](cases/turbulent_combustion/diagnostics/ExampleVisual/explanatory/cross_pair_scores.png)
+
+*Legacy same-frequency and cross-frequency scores for two matched 32-snapshot validation ensembles. Higher bounded agreement is better. This snapshot-ensemble diagnostic differs from the current conditional signed Scale observer. [Saved metrics and explanations](cases/turbulent_combustion/diagnostics/ExampleVisual/README.md).*
+
+| Pretrained source | Refined model |
+|---|---|
+| ![Source CO persistence birth and death features with paired reference](docs/examples/abc_co_posttraining/assets/topology_diagram_CO_base.png) | ![Refined CO persistence birth and death features with paired reference](docs/examples/abc_co_posttraining/assets/topology_diagram_CO_post.png) |
+
+*Retained CO persistence diagrams show finite H0/H1 features and essential-birth summaries on the saved raster. Closeness to the paired reference describes that raster/filtration observable; it does not establish complete native-field fidelity. Representative sample IDs are printed on the panels and can differ between the two saved examples. [Worked diagnostic report](docs/examples/abc_co_posttraining/README.md).*
+
+![Refined model and reference Betti curves over the saved topology filtration](docs/examples/abc_co_posttraining/assets/betti_curves_post.png)
+
+*Betti curves count connected components and holes across levels; the annotated count errors complement persistence distances. Use aggregate matched-set metrics for a source/refined comparison. [Source Betti curves](docs/examples/abc_co_posttraining/assets/betti_curves_base.png).*
+
+## 7. Histories, resume and longer training
+
+### 7.1 What a run saves
+
+The trainer uses a case-owned run directory:
+
+```text
+cases/<case>/runs/<experiment>/<run-id>/
+  resolved_config.yaml        composed scientific and runtime configuration
+  run_manifest.json           identity, source lineage and artifact bindings
+  environment.json            software/device environment
+  command.txt, status.json     launch and lifecycle records
+  checkpoints/                last.pt, selected best.pt, requested epoch states
+  logs/                       ordered complete histories and curve PNG/PDF files
+  metrics/                    legacy-compatible history locations
+  artifacts/                  normalization, fitted families and recovery receipts
+  evaluation/                 metrics, prediction/plot payloads and figures
+```
+
+Generated checkpoints, prediction arrays, manifests and routine figures remain local and ignored by Git. Publish a separately identified artifact bundle when collaborators need replayable weights/data. A source checkpoint's hash, original model definition, normalizer, observations and EMA policy remain part of the reconstruction contract.
+
+Runs retain complete histories. Field-constrained runs additionally save ordered recording definitions: names, types, units, meanings and loss-component accumulation order. Refresh curves as soon as history exists, every **10 completed epochs**, and at validation, pause and completion. `runtime.plot_every_steps` is a legacy name for an **epoch interval**. Curve rendering uses saved history and adds no model evaluation.
+
+Base runs automatically write `loss_history.png`; coherence runs additionally provide `coherence_history.png` and corresponding PDF masters. The following command rebuilds **coherence-component history only** from an existing run with saved components; it is not a general base-loss replotting command:
+
+```bash
+python cases/turbulent_combustion/run.py render-history --run "$RUN"
+```
+
+Sampled TRAIN endpoint member-MSE, held-out validation metrics, family scores and gradient diagnostics have distinct meanings. Under ConFIG, a logged weighted family sum is a reporting diagnostic, rather than a scalar objective whose gradient equals the update direction.
+
+### 7.2 Resume an interrupted run
+
+Resume from the run's saved resolved configuration:
+
+```bash
+python cases/brusselator/run.py train-base \
+  --config 'runs/<experiment>/<run-id>/resolved_config.yaml' \
+  --resume 'runs/<experiment>/<run-id>' --override runtime.device=cuda:0
+
+python cases/turbulent_combustion/run.py post-train \
+  --config 'runs/<experiment>/<run-id>/resolved_config.yaml' \
+  --resume 'runs/<experiment>/<run-id>' --override runtime.device=cuda:0
+```
+
+The checkpoint restores model, optimizer, EMA where applicable, controller, fitted representations, sampler and random state. Saved recording definitions govern append order; resume validates the scientific configuration. A runtime device change is permitted. JSON/YAML key order alone does not redefine scientific meaning. Recovery preserves records associated with the saved checkpoint rather than restarting a new history in the same directory.
+
+Evaluation-only loading needs the original model/data/normalizer contract. Exact training continuation additionally needs the compatible saved training state and implementation. A changed objective, source or observer starts a separate child experiment.
+
+### 7.3 Deliberately extend a horizon
+
+Do not pass a larger `optimization.epochs` override to an ordinary resume: the saved run identity still binds its original configuration. For an intentionally extended run, the existing `RunStore.extend_epochs` API archives pre-extension metadata/checkpoint links and updates the saved horizon/manifest consistently. With the run stopped, for example:
+
+```bash
+python - <<'PY'
+from phycoflow_reconstruction.training.run_store import RunStore
+
+RunStore.extend_epochs("cases/<case>/runs/<experiment>/<run-id>", 750)
+PY
+```
+
+The new value is the **total run horizon**, so this example extends a 500-epoch run to 750, rather than adding 750 epochs. Then use the same saved-config resume command. Histories, fitted references and controller/sampler state remain the continuation's records. Review any schedule whose definition depends on the horizon; a longer fit is a deliberate experimental choice, not a reason to reinterpret its earlier epochs.
+
+The Python post-training API also accepts `execution_end_epoch` for a run-relative execution limit at or beyond the configured horizon, without rewriting the saved scientific configuration. Use that interface only when the surrounding continuation code explicitly manages it; the case CLI does not expose that argument. See [run storage](src/phycoflow_reconstruction/training/run_store.py) and [post-training lifecycle](src/phycoflow_reconstruction/training/post_training.py).
+
+## 8. Extend the repository
+
+### 8.1 Shared code and case ownership
+
+| Change | Primary location |
+|---|---|
+| Model math or architecture | `src/phycoflow_reconstruction/models/` |
+| Data loading, normalization, splits, sensors | `src/phycoflow_reconstruction/data/` |
+| State, Scale or Shape observables | `src/phycoflow_reconstruction/coherence/` |
+| Optimizers, recording, checkpoint and resume behavior | `src/phycoflow_reconstruction/training/` |
+| Evaluation, diagnostics and plotting | `src/phycoflow_reconstruction/evaluation/`, `scripts/visualization/` |
+| Generic configuration composition and validation | `src/phycoflow_reconstruction/config/`, `configs/` |
+| Physical field meaning, case diagnostics and launch profiles | `cases/<case>/` |
+
+`contracts.py` defines the shared `DataSpec`, `FieldSample`, `ObservationBatch`, reconstruction and capability boundaries. Case launchers are thin. Shared modules must not import a named case or duplicate its trainer. See [architecture](docs/architecture.md), [configuration](docs/configuration.md) and [contributing](CONTRIBUTING.md).
+
+### 8.2 Add a case
+
+Use `cases/brusselator/` as a complete example:
+
+1. Register a `CaseSpec` in `case.py` with ordered field names/units, coordinate meaning, reconstruction unit and logical geometry.
+2. Add a thin `run.py` calling the shared case CLI.
+3. Document the payload under `datasets/<case>/README.md` and provide `configs/dataset.yaml`, including splits, TRAIN-only normalization and physical measure where required.
+4. Add sensor profiles and base launch profiles composed from shared model/default fragments.
+5. Add post-training profiles with source-compatible endpoints, physical support, SSS definitions and explicit horizons. Add a physics provider only when the case supplies the required differentiable residual.
+6. Validate the data/configuration and exercise a small relevant integration before a substantive experiment. Preserve tests for field order, shape, splitting and any new scientific boundary.
+
+Keep reusable functionality in the installed package, and update the documentation for the changed interface. Existing checkpoints retain their original state-dict keys, normalization, observation semantics and EMA contract unless a reviewed migration explicitly changes them.
+
+### 8.3 Relevant checks
+
+```bash
+ruff check src tests scripts cases benchmarks
+pytest tests/test_config_contracts.py
+python cases/brusselator/run.py validate --config configs/base/coordinate_mlp.yaml
 git diff --check
 ```
 
-See repository [agent instructions](AGENTS.md) for bounded experiments, monitoring and publication conventions. Keep PRs reviewable and distinguish adopted implementation from research results.
+Run focused tests for the behavior being changed. The optional `scripts/smoke/models.py --device cpu` exercises registered models with tiny synthetic inputs; it establishes execution, rather than model quality. For documentation changes, validate affected commands/configuration, render the Markdown and check links and image decoding. [Benchmarks](benchmarks/README.md) describe the repository's retained reproducibility fixtures and their claim boundaries.

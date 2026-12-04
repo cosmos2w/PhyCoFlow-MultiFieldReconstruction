@@ -59,7 +59,7 @@ Historical GPU admission, filesystem setup, experiment queues, campaign recovery
 
 ## Evaluate through the shared case interface
 
-Use `evaluate-run` for checkpoint metrics and `visualize-run` for reconstruction/coherence figures. Both use the saved run configuration and ordinary local run directories. See the [README evaluation commands](../../README.md#5-sampling-and-evaluation) for panel coverage and the CLI entry points.
+Use `evaluate-run` for checkpoint metrics and `visualize-run` for reconstruction/coherence figures. Both use the saved run configuration and ordinary local run directories. See the [README evaluation commands](../../README.md#5-evaluate-and-visualize-saved-models) for panel coverage and the CLI entry points.
 
 ```bash
 python cases/YOUR_CASE/run.py evaluate-run --run RUN_DIRECTORY --checkpoint last

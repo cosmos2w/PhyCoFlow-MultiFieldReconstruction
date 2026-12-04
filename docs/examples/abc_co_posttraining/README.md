@@ -143,7 +143,7 @@ python cases/turbulent_combustion/run.py visualize-run \
 python cases/turbulent_combustion/run.py render-history --run "$RUN"
 ```
 
-For a source-only L2 sensitivity check using the **same 64 sample IDs and two generation steps**, use `--run "$BASE" --checkpoint last --eval-set test --eval-samples 64 --generation-steps 2 --weight-selection live`; the CSV in this example was saved before restoring the source run's default configured-weight evaluation. To reproduce the paired snapshot shown above, use the post-trained snapshot's `sensor_manifest.json` with `--sensor-manifest` and `--generation-steps 2` when running `visualize-run` on the source checkpoint. The [repository's evaluation guide](../../../README.md#5-sampling-and-evaluation) explains each command and output category.
+For a source-only L2 sensitivity check using the **same 64 sample IDs and two generation steps**, use `--run "$BASE" --checkpoint last --eval-set test --eval-samples 64 --generation-steps 2 --weight-selection live`; the CSV in this example was saved before restoring the source run's default configured-weight evaluation. To reproduce the paired snapshot shown above, use the post-trained snapshot's `sensor_manifest.json` with `--sensor-manifest` and `--generation-steps 2` when running `visualize-run` on the source checkpoint. The [repository's evaluation guide](../../../README.md#5-evaluate-and-visualize-saved-models) explains each command and output category.
 
 ## Reading this example and its limits
 
