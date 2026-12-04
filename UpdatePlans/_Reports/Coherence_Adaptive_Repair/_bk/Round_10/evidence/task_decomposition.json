@@ -1,0 +1,699 @@
+{
+  "schema": "car_round10_review1000_task_decomposition_v1",
+  "status": "completed",
+  "readout": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/readout.json",
+    "sha256": "fe7aa979f54d02d69a5063ea5d852cc55608a32c8e1bdae80c21503687597535"
+  },
+  "analysis_source": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/task_decomposition.py",
+    "sha256": "3588dbe652f4524b382459aead6e31fd996c52e93abeaad8693da2176eeff95b"
+  },
+  "inputs": {
+    "Progressive100_BaseShape_Epoch1000": {
+      "wrapper": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_BaseShape_Epoch1000_Extension_v1/round10_tasks.json",
+        "sha256": "202153c20761373fb0672ad27b9403e570eee08b74721dc295a156e54145e66b"
+      },
+      "tasks": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_BaseShape_Epoch1000_Extension_v1/tasks/tasks.json",
+        "sha256": "018554b6cf6e01ac0b1633775f3b16aa609943baa5b89056652acc09a6fedb33"
+      },
+      "spec": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_BaseShape_Epoch1000_Extension_v1/validation_spec.json",
+        "sha256": "b9d7e54f7f1748592644a52d12104147cfce60ecb41e3588daf78fbdfb112032"
+      }
+    },
+    "Progressive100_BaseShape_Epoch300": {
+      "wrapper": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_BaseShape_Epoch300_Primary_v1/round10_tasks.json",
+        "sha256": "60a8d2dc988ce2688862c72b350cd6522bb6816c638c535ffb71a2e18d821132"
+      },
+      "tasks": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_BaseShape_Epoch300_Primary_v1/tasks/tasks.json",
+        "sha256": "276e7a98b7c4c4b193ba621924fca51cccd14237a74d710202c479d700196ec3"
+      },
+      "spec": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_BaseShape_Epoch300_Primary_v1/validation_spec.json",
+        "sha256": "da5d73a8782e9da17f79f369692ff153ec40aee133a25b7153faf0ac0f2814c6"
+      }
+    },
+    "Progressive100_BaseShape_Epoch500": {
+      "wrapper": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_BaseShape_Epoch500_Primary_v1/round10_tasks.json",
+        "sha256": "3d61ff4c17192cf8ca6dde2658bc4729f2790968149464a336d326e8511ef7f5"
+      },
+      "tasks": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_BaseShape_Epoch500_Primary_v1/tasks/tasks.json",
+        "sha256": "b464eaac0bc08fcc36ce0277f44b28e2663d881b762412af24160f14f443e7a5"
+      },
+      "spec": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_BaseShape_Epoch500_Primary_v1/validation_spec.json",
+        "sha256": "0d3a81dabea4963ce65d084f63c41ed3a09523a329f0bfcca7305efb0626f907"
+      }
+    },
+    "Progressive100_PH_Preserving_SpatialShape_Epoch1000": {
+      "wrapper": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_PH_Preserving_SpatialShape_Epoch1000_Extension_v1/round10_tasks.json",
+        "sha256": "a0af16136b05695948365d1462742fe6f1ac7b2688aca0287a372ce015c7646f"
+      },
+      "tasks": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_PH_Preserving_SpatialShape_Epoch1000_Extension_v1/tasks/tasks.json",
+        "sha256": "18827e08b9ed439fd6e550a090681ad6f1ebe91b2223e031bcc6dc46379f396d"
+      },
+      "spec": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_PH_Preserving_SpatialShape_Epoch1000_Extension_v1/validation_spec.json",
+        "sha256": "0c66536abd1677a0e5b94296acfb1f56f5e75b0d8465918b7dc7f32074fcb109"
+      }
+    },
+    "Progressive100_PH_Preserving_SpatialShape_Epoch300": {
+      "wrapper": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_PH_Preserving_SpatialShape_Epoch300_Primary_v1/round10_tasks.json",
+        "sha256": "6497743e44b90432d2517a659f3592dedbbed099061665dcbf5766726abd019f"
+      },
+      "tasks": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_PH_Preserving_SpatialShape_Epoch300_Primary_v1/tasks/tasks.json",
+        "sha256": "18ec4c6d0aedb05037979e627b882c050c418e54142bac72de60b43a5e804b56"
+      },
+      "spec": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_PH_Preserving_SpatialShape_Epoch300_Primary_v1/validation_spec.json",
+        "sha256": "d4dbdb78fb5e609e8701943ff75cd085a57dbbac7804eb35ced2661c67437dfd"
+      }
+    },
+    "Progressive100_PH_Preserving_SpatialShape_Epoch500": {
+      "wrapper": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_PH_Preserving_SpatialShape_Epoch500_Primary_v1/round10_tasks.json",
+        "sha256": "675da6fc45def1695883fe4de9c5051068945e22877c81186f4b682bed68a29b"
+      },
+      "tasks": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_PH_Preserving_SpatialShape_Epoch500_Primary_v1/tasks/tasks.json",
+        "sha256": "068ddf197d524d17ece3568619fb1e4a4b1f7caa101e0a406b4aefaecdd864b2"
+      },
+      "spec": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Progressive100_PH_Preserving_SpatialShape_Epoch500_Primary_v1/validation_spec.json",
+        "sha256": "6fd34dd75adef9a637cb5cdf3bfd1d980133dfcbab7fd58bd1f32f89fb992713"
+      }
+    },
+    "ProgressiveBudget_BaseShape_Epoch500": {
+      "wrapper": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/ProgressiveBudget_BaseShape_Epoch500_ProgressiveMain_v1/round9_tasks.json",
+        "sha256": "d85a828a28475fdc5be8f3b86930c37a30e276bbab819072b09808cbe05ad576"
+      },
+      "tasks": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/ProgressiveBudget_BaseShape_Epoch500_ProgressiveMain_v1/tasks/tasks.json",
+        "sha256": "f8ad919a0948ee893a352eba397b42bc8586672847bfcc3c6ce9ff5325cf7f76"
+      },
+      "spec": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/ProgressiveBudget_BaseShape_Epoch500_ProgressiveMain_v1/validation_spec.json",
+        "sha256": "f1dae37f432b0b441e41f2126e6804d68c6b2ffd9cedc3cd3926b9180e8057c8"
+      }
+    },
+    "ProgressiveBudget_SpatialShape_Epoch500": {
+      "wrapper": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/ProgressiveBudget_SpatialShape_Epoch500_ProgressiveSpatialResume_v1/round9_tasks.json",
+        "sha256": "f01af8f688dbbc3010cb72138c94334db3d968a83c470d5303d782a8d1e581d9"
+      },
+      "tasks": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/ProgressiveBudget_SpatialShape_Epoch500_ProgressiveSpatialResume_v1/tasks/tasks.json",
+        "sha256": "6310e17e51044d67be3990b697ee180da57b6cf2565f8ec042036ca03a4dec4d"
+      },
+      "spec": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/ProgressiveBudget_SpatialShape_Epoch500_ProgressiveSpatialResume_v1/validation_spec.json",
+        "sha256": "1f92d9edbb01c702634b01a4f8f70fd177a4ce31e411708a5414eb86be45d076"
+      }
+    },
+    "StaticBudget_BaseShape_Epoch300": {
+      "wrapper": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/StaticBudget_BaseShape_Epoch300_Task_Replay_v1/round10_tasks.json",
+        "sha256": "9c41fef453ec04b719be1b1d2ea140b0465b840c10be3c88d7832f2e66af7585"
+      },
+      "tasks": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/StaticBudget_BaseShape_Epoch300_Task_Replay_v1/tasks.json",
+        "sha256": "8d46c3dfea2c3c09861b597d16ba7ecfd9caefdb286c44b5b1e82d4ee1a41f86"
+      },
+      "spec": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/StaticBudget_BaseShape_Epoch300_StaticMain_v2/validation_spec.json",
+        "sha256": "830b78125ef0eb2c4d01d6a3a6928fb1a72ba8645964ec98184dabe396d606b2"
+      }
+    },
+    "StaticBudget_BaseShape_Epoch500": {
+      "wrapper": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/StaticBudget_BaseShape_Epoch500_StaticMain_v2/round9_tasks.json",
+        "sha256": "07c9c35c503aba7deefa6c7aa3e49ac588f8f2b5be56e7e294b5def69cb12e4d"
+      },
+      "tasks": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/StaticBudget_BaseShape_Epoch500_StaticMain_v2/tasks/tasks.json",
+        "sha256": "5f8ddc0c2d5d6381d85ee90b2146c52e3d4b2ad97c452aca146392906fcf7e8b"
+      },
+      "spec": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/StaticBudget_BaseShape_Epoch500_StaticMain_v2/validation_spec.json",
+        "sha256": "dbce4728c64889a185cb76590646f3b8a3b9a9b8355938542a500f49c7f18cc2"
+      }
+    },
+    "StaticBudget_SpatialShape_Epoch500": {
+      "wrapper": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/StaticBudget_SpatialShape_Epoch500_StaticSpatialResume_v1/round9_tasks.json",
+        "sha256": "9158b0af1e5a502116f36291f858d0804b0ab9bb693d4c254dba6987a9849ee6"
+      },
+      "tasks": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/StaticBudget_SpatialShape_Epoch500_StaticSpatialResume_v1/tasks/tasks.json",
+        "sha256": "681fb0ca9785c738bdfa6a66cecdb1cc77781e4a1931f77f218f86ec70672f40"
+      },
+      "spec": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/StaticBudget_SpatialShape_Epoch500_StaticSpatialResume_v1/validation_spec.json",
+        "sha256": "8eb9a62428ac9f09855e64d14487ef6ab0e96d6c51ee4d7926e626603520525a"
+      }
+    }
+  },
+  "arms": {
+    "SOURCE_Epoch0": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.021188860847614704,
+        "positive_separation": 0.002321240638072292,
+        "fair_score_stored": 0.01886762012145482,
+        "fair_score_reconstructed": 0.018867620209542413,
+        "max_score_reconstruction_difference": 5.898376308210995e-09,
+        "mean_member_value": 0.023503849687986075,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.02604895518050893
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.11179527834989131,
+        "positive_separation": 0.035322172747304044,
+        "fair_score_stored": 0.07647310566157102,
+        "fair_score_reconstructed": 0.07647310560258727,
+        "max_score_reconstruction_difference": 2.9802322387695312e-08,
+        "mean_member_value": -0.356206336049363,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.12582887878697582
+      }
+    },
+    "Progressive100_BaseShape_Epoch1000": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.02122848872328177,
+        "positive_separation": 0.003054464758994679,
+        "fair_score_stored": 0.018174023933243008,
+        "fair_score_reconstructed": 0.018174023964287092,
+        "max_score_reconstruction_difference": 4.967053733595517e-09,
+        "mean_member_value": 0.02191650080261752,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.02621285753642297,
+        "candidate_minus_source_normalized": {
+          "attraction": 0.0044438313676109465,
+          "positive_separation": 0.082223038535263,
+          "fair_score_stored": -0.07777920077084864
+        }
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.10654886536998674,
+        "positive_separation": 0.023501765269320452,
+        "fair_score_stored": 0.08304710108786821,
+        "fair_score_reconstructed": 0.08304710010066631,
+        "max_score_reconstruction_difference": 4.470348358154297e-08,
+        "mean_member_value": -0.3618968211417086,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.12528240216464837,
+        "candidate_minus_source_normalized": {
+          "attraction": -0.014817347501202288,
+          "positive_separation": -0.03338415902026054,
+          "fair_score_stored": 0.018566814140607714
+        }
+      }
+    },
+    "Progressive100_BaseShape_Epoch300": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.032725503549154385,
+        "positive_separation": 0.00268142357255177,
+        "fair_score_stored": 0.030044080298393963,
+        "fair_score_reconstructed": 0.030044079976602616,
+        "max_score_reconstruction_difference": 5.393909909001682e-09,
+        "mean_member_value": 0.008969796977762599,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.03778166261238823,
+        "candidate_minus_source_normalized": {
+          "attraction": 1.2937078723255293,
+          "positive_separation": 0.040390563343980675,
+          "fair_score_stored": 1.2533173549449736
+        }
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.10436041682260111,
+        "positive_separation": 0.02245764228437717,
+        "fair_score_stored": 0.08190277469344437,
+        "fair_score_reconstructed": 0.08190277453822395,
+        "max_score_reconstruction_difference": 1.9868214934382067e-08,
+        "mean_member_value": -0.37618159712059424,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.12422240508450647,
+        "candidate_minus_source_normalized": {
+          "attraction": -0.02099814240608683,
+          "positive_separation": -0.03633305632612582,
+          "fair_score_stored": 0.015334914191838456
+        }
+      }
+    },
+    "Progressive100_BaseShape_Epoch500": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.021147772706171963,
+        "positive_separation": 0.003396297307432784,
+        "fair_score_stored": 0.01775147528620437,
+        "fair_score_reconstructed": 0.01775147539873918,
+        "max_score_reconstruction_difference": 5.277494587174747e-09,
+        "mean_member_value": 0.022244013958552387,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.02555649641034125,
+        "candidate_minus_source_normalized": {
+          "attraction": -0.004607584148948703,
+          "positive_separation": 0.1205558074674632,
+          "fair_score_stored": -0.12516339435789917
+        }
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.10887478876393289,
+        "positive_separation": 0.02375565429683775,
+        "fair_score_stored": 0.08511913522146643,
+        "fair_score_reconstructed": 0.08511913446709513,
+        "max_score_reconstruction_difference": 2.9802322387695312e-08,
+        "mean_member_value": -0.3748086093040183,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.1300284009759756,
+        "candidate_minus_source_normalized": {
+          "attraction": -0.008248284920485892,
+          "positive_separation": -0.03266710491836738,
+          "fair_score_stored": 0.02441882196185168
+        }
+      }
+    },
+    "Progressive100_PH_Preserving_SpatialShape_Epoch1000": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.024493832640291657,
+        "positive_separation": 0.003051961768748394,
+        "fair_score_stored": 0.021441870961571113,
+        "fair_score_reconstructed": 0.021441870871543266,
+        "max_score_reconstruction_difference": 4.3461720125592684e-09,
+        "mean_member_value": 0.017882748277916107,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.029597012441326093,
+        "candidate_minus_source_normalized": {
+          "attraction": 0.37061631677553464,
+          "positive_separation": 0.08194235564772409,
+          "fair_score_stored": 0.2886739811015027
+        }
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.10395280691212974,
+        "positive_separation": 0.02346752255883379,
+        "fair_score_stored": 0.08048528410494328,
+        "fair_score_reconstructed": 0.08048528435329595,
+        "max_score_reconstruction_difference": 2.4835268674916477e-08,
+        "mean_member_value": -0.3559671685996,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.12326860576631551,
+        "candidate_minus_source_normalized": {
+          "attraction": -0.022149347565025363,
+          "positive_separation": -0.03348087007648265,
+          "fair_score_stored": 0.011331521643452679
+        }
+      }
+    },
+    "Progressive100_PH_Preserving_SpatialShape_Epoch300": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.03179452263702842,
+        "positive_separation": 0.0026672083804078284,
+        "fair_score_stored": 0.02912731405813247,
+        "fair_score_reconstructed": 0.029127314256620594,
+        "max_score_reconstruction_difference": 8.614733815193176e-09,
+        "mean_member_value": 0.009975449741359626,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.036698507607091084,
+        "candidate_minus_source_normalized": {
+          "attraction": 1.18930857990041,
+          "positive_separation": 0.03879648554691214,
+          "fair_score_stored": 1.1505120819732897
+        }
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.10472813244909047,
+        "positive_separation": 0.022855355671296512,
+        "fair_score_stored": 0.08187277639750391,
+        "fair_score_reconstructed": 0.08187277677779398,
+        "max_score_reconstruction_difference": 1.9868214934382067e-08,
+        "mean_member_value": -0.3779891175031662,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.12499261311468102,
+        "candidate_minus_source_normalized": {
+          "attraction": -0.019959609938249284,
+          "positive_separation": -0.03520980173628772,
+          "fair_score_stored": 0.015250190557405521
+        }
+      }
+    },
+    "Progressive100_PH_Preserving_SpatialShape_Epoch500": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.026454471396573354,
+        "positive_separation": 0.0029218273764126932,
+        "fair_score_stored": 0.02353264404926449,
+        "fair_score_reconstructed": 0.023532644020160663,
+        "max_score_reconstruction_difference": 5.471520125865936e-09,
+        "mean_member_value": 0.01556930420891149,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.031665752380196775,
+        "candidate_minus_source_normalized": {
+          "attraction": 0.5904804366420229,
+          "positive_separation": 0.06734921168197343,
+          "fair_score_stored": 0.5231312381017813
+        }
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.10865034866612405,
+        "positive_separation": 0.023574247562016048,
+        "fair_score_stored": 0.08507610084488988,
+        "fair_score_reconstructed": 0.085076101104108,
+        "max_score_reconstruction_difference": 1.9868214934382067e-08,
+        "mean_member_value": -0.3546765996189788,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.12689194852392027,
+        "candidate_minus_source_normalized": {
+          "attraction": -0.008882166952871733,
+          "positive_separation": -0.03317944861666322,
+          "fair_score_stored": 0.024297280765099787
+        }
+      }
+    },
+    "ProgressiveBudget_BaseShape_Epoch500": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.024439339224645664,
+        "positive_separation": 0.003399891845347156,
+        "fair_score_stored": 0.021039447097573428,
+        "fair_score_reconstructed": 0.021039447379298505,
+        "max_score_reconstruction_difference": 5.432715013964362e-09,
+        "mean_member_value": 0.01809070903209431,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.029254125484957195,
+        "candidate_minus_source_normalized": {
+          "attraction": 0.36450547823827817,
+          "positive_separation": 0.12095889544699946,
+          "fair_score_stored": 0.24354656107695943
+        }
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.1127181257144548,
+        "positive_separation": 0.024084365835879,
+        "fair_score_stored": 0.08863376003224403,
+        "fair_score_reconstructed": 0.08863375987857579,
+        "max_score_reconstruction_difference": 2.9802322387695312e-08,
+        "mean_member_value": -0.3691865870519541,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.13350419512780232,
+        "candidate_minus_source_normalized": {
+          "attraction": 0.0026063808060254445,
+          "positive_separation": -0.03173873097596419,
+          "fair_score_stored": 0.034345112049405255
+        }
+      }
+    },
+    "ProgressiveBudget_SpatialShape_Epoch500": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.024175299421331148,
+        "positive_separation": 0.003997272903943668,
+        "fair_score_stored": 0.02017802644520998,
+        "fair_score_reconstructed": 0.02017802651738748,
+        "max_score_reconstruction_difference": 3.725290298461914e-09,
+        "mean_member_value": 0.01910174363627448,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.029300102324041906,
+        "candidate_minus_source_normalized": {
+          "attraction": 0.33489631195026565,
+          "positive_separation": 0.18794862532580753,
+          "fair_score_stored": 0.14694768840860056
+        }
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.1086387364496477,
+        "positive_separation": 0.023922356558808436,
+        "fair_score_stored": 0.08471638002898545,
+        "fair_score_reconstructed": 0.08471637989083926,
+        "max_score_reconstruction_difference": 1.986821490662649e-08,
+        "mean_member_value": -0.3593928083847277,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.12871018127410253,
+        "candidate_minus_source_normalized": {
+          "attraction": -0.008914963121882532,
+          "positive_separation": -0.03219629079177892,
+          "fair_score_stored": 0.02328132789347339
+        }
+      }
+    },
+    "StaticBudget_BaseShape_Epoch300": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.026346931017251336,
+        "positive_separation": 0.0033831014701233165,
+        "fair_score_stored": 0.0229638294049073,
+        "fair_score_reconstructed": 0.022963829547128015,
+        "max_score_reconstruction_difference": 6.51925802230835e-09,
+        "mean_member_value": 0.015800975060774363,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.03144961114965902,
+        "candidate_minus_source_normalized": {
+          "attraction": 0.5784209632821345,
+          "positive_separation": 0.1190760391283686,
+          "fair_score_stored": 0.4593449180833298
+        }
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.10217324545636075,
+        "positive_separation": 0.022965793828770984,
+        "fair_score_stored": 0.07920745266601444,
+        "fair_score_reconstructed": 0.07920745162758976,
+        "max_score_reconstruction_difference": 2.4835268674916477e-08,
+        "mean_member_value": -0.3809511987675796,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.12301639264428574,
+        "candidate_minus_source_normalized": {
+          "attraction": -0.027175330191797954,
+          "positive_separation": -0.03489789328322471,
+          "fair_score_stored": 0.007722565857643674
+        }
+      }
+    },
+    "StaticBudget_BaseShape_Epoch500": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.021796443067723884,
+        "positive_separation": 0.003565912572278952,
+        "fair_score_stored": 0.01823053045431152,
+        "fair_score_reconstructed": 0.01823053049544493,
+        "max_score_reconstruction_difference": 6.51925802230835e-09,
+        "mean_member_value": 0.021722710769390686,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.026350761318477387,
+        "candidate_minus_source_normalized": {
+          "attraction": 0.06813367819178141,
+          "positive_separation": 0.13957629801006982,
+          "fair_score_stored": -0.07144261455289229
+        }
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.10815685406327248,
+        "positive_separation": 0.02390345678199083,
+        "fair_score_stored": 0.08425339761190116,
+        "fair_score_reconstructed": 0.08425339728128164,
+        "max_score_reconstruction_difference": 3.476937610047415e-08,
+        "mean_member_value": -0.35809558905661104,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.12658142768925154,
+        "candidate_minus_source_normalized": {
+          "attraction": -0.010275934665864956,
+          "positive_separation": -0.032249669083170444,
+          "fair_score_stored": 0.02197373518448135
+        }
+      }
+    },
+    "StaticBudget_SpatialShape_Epoch500": {
+      "event": {
+        "normalizer": 0.008917502125732425,
+        "attraction": 0.024619724816438975,
+        "positive_separation": 0.0036649397667012328,
+        "fair_score_stored": 0.020954784946516158,
+        "fair_score_reconstructed": 0.02095478504973774,
+        "max_score_reconstruction_difference": 4.967053733595517e-09,
+        "mean_member_value": 0.018301353146525798,
+        "mean_target_value": 0.04158853741362691,
+        "ensemble_mean_scalar_rmse": 0.02991801460885559,
+        "candidate_minus_source_normalized": {
+          "attraction": 0.38473374275113853,
+          "positive_separation": 0.15068111110975238,
+          "fair_score_stored": 0.2340526299442751
+        }
+      },
+      "regional": {
+        "normalizer": 0.3540723452344537,
+        "attraction": 0.10943663479061798,
+        "positive_separation": 0.024272953389057265,
+        "fair_score_stored": 0.08516368216834963,
+        "fair_score_reconstructed": 0.08516368140156072,
+        "max_score_reconstruction_difference": 2.4835268674916477e-08,
+        "mean_member_value": -0.3583044470730238,
+        "mean_target_value": -0.37700131833553313,
+        "ensemble_mean_scalar_rmse": 0.1291119129849552,
+        "candidate_minus_source_normalized": {
+          "attraction": -0.006661473540701188,
+          "positive_separation": -0.031206106624707988,
+          "fair_score_stored": 0.024544635083047873
+        }
+      }
+    }
+  },
+  "sample_ids": [
+    "trajectory_000000:8000",
+    "trajectory_000000:8001",
+    "trajectory_000000:8002",
+    "trajectory_000000:8003",
+    "trajectory_000000:8004",
+    "trajectory_000000:8005",
+    "trajectory_000000:8006",
+    "trajectory_000000:8007",
+    "trajectory_000000:8008",
+    "trajectory_000000:8009",
+    "trajectory_000000:8010",
+    "trajectory_000000:8011",
+    "trajectory_000000:8012",
+    "trajectory_000000:8013",
+    "trajectory_000000:8014",
+    "trajectory_000000:8015",
+    "trajectory_000000:8016",
+    "trajectory_000000:8017",
+    "trajectory_000000:8018",
+    "trajectory_000000:8019",
+    "trajectory_000000:8020",
+    "trajectory_000000:8021",
+    "trajectory_000000:8022",
+    "trajectory_000000:8023",
+    "trajectory_000000:8024",
+    "trajectory_000000:8025",
+    "trajectory_000000:8026",
+    "trajectory_000000:8027",
+    "trajectory_000000:8028",
+    "trajectory_000000:8029",
+    "trajectory_000000:8030",
+    "trajectory_000000:8031",
+    "trajectory_000000:8032",
+    "trajectory_000000:8033",
+    "trajectory_000000:8034",
+    "trajectory_000000:8035",
+    "trajectory_000000:8036",
+    "trajectory_000000:8037",
+    "trajectory_000000:8038",
+    "trajectory_000000:8039",
+    "trajectory_000000:8040",
+    "trajectory_000000:8041",
+    "trajectory_000000:8042",
+    "trajectory_000000:8043",
+    "trajectory_000000:8044",
+    "trajectory_000000:8045",
+    "trajectory_000000:8046",
+    "trajectory_000000:8047",
+    "trajectory_000000:8048",
+    "trajectory_000000:8049",
+    "trajectory_000000:8050",
+    "trajectory_000000:8051",
+    "trajectory_000000:8052",
+    "trajectory_000000:8053",
+    "trajectory_000000:8054",
+    "trajectory_000000:8055",
+    "trajectory_000000:8056",
+    "trajectory_000000:8057",
+    "trajectory_000000:8058",
+    "trajectory_000000:8059",
+    "trajectory_000000:8060",
+    "trajectory_000000:8061",
+    "trajectory_000000:8062",
+    "trajectory_000000:8063",
+    "trajectory_000000:8064",
+    "trajectory_000000:8065",
+    "trajectory_000000:8066",
+    "trajectory_000000:8067",
+    "trajectory_000000:8068",
+    "trajectory_000000:8069",
+    "trajectory_000000:8070",
+    "trajectory_000000:8071",
+    "trajectory_000000:8072",
+    "trajectory_000000:8073",
+    "trajectory_000000:8074",
+    "trajectory_000000:8075",
+    "trajectory_000000:8076",
+    "trajectory_000000:8077",
+    "trajectory_000000:8078",
+    "trajectory_000000:8079",
+    "trajectory_000000:8080",
+    "trajectory_000000:8081",
+    "trajectory_000000:8082",
+    "trajectory_000000:8083",
+    "trajectory_000000:8084",
+    "trajectory_000000:8085",
+    "trajectory_000000:8086",
+    "trajectory_000000:8087",
+    "trajectory_000000:8088",
+    "trajectory_000000:8089",
+    "trajectory_000000:8090",
+    "trajectory_000000:8091",
+    "trajectory_000000:8092",
+    "trajectory_000000:8093",
+    "trajectory_000000:8094",
+    "trajectory_000000:8095",
+    "trajectory_000000:8096",
+    "trajectory_000000:8097",
+    "trajectory_000000:8098",
+    "trajectory_000000:8099"
+  ],
+  "members": 4,
+  "binding": {
+    "source_native": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_2/assessment/early_closeout/validation/source_ffm/receipt.json",
+      "sha256": "471bb91325888546ca897cf79d3703973220cb557077b1467e378105a695211d"
+    },
+    "event": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_2/artifacts/development_event_round1_reused_v1.json",
+      "sha256": "25a518d2374eb9ff8484b3ec46ae5d7873067dee12fe3e593c3066aca3e13e58"
+    },
+    "regional_task": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_2/artifacts/reserved_regional_covariance_train_truth_v1.json",
+      "sha256": "7a48ed0bd97c992875c35b69ba7182fcb14b4d3c528a1032af2f02bc75887008"
+    },
+    "normalizers": {
+      "event": 0.008917502125732425,
+      "regional": 0.3540723452344537
+    }
+  },
+  "definition": "J4 A=mean absolute member-reference distance; positive R=sum of six member-pair distances/12; fair S=A-R. Event scalar RMSE is area fraction (multiply by100 for percentage points); regional units retain the frozen task definition.",
+  "interpretation": "Saved scalar task decomposition only. Paired and temporal-block task-score intervals are in the bound readout; these are panel uncertainty, not training-seed variability.",
+  "timing": {
+    "wall_seconds": 0.3875448270700872,
+    "cpu_seconds": 0.462281898,
+    "cpu_inside_gpu_lease": false,
+    "scope": "Standalone process including imports; no overlapping wrapper time added."
+  },
+  "additional_inference": false,
+  "test_locked": true
+}

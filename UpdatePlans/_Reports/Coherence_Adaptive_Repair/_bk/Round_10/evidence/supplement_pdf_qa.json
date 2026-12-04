@@ -1,0 +1,283 @@
+{
+  "schema": "car_round10_supplement_pdf_visual_qa_v1",
+  "status": "accepted",
+  "recorded_at_utc": "2026-11-29T19:31:00.932980+00:00",
+  "reviewed_pdf": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Main_v1/supplement.pdf",
+    "sha256": "106333ec3b57fa93d1dea16509f0da7e830f4841e6c5eff96e2ff0b190a4d6b2"
+  },
+  "render_source_pdf": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Supplement_PDF_v2/report.pdf",
+    "sha256": "106333ec3b57fa93d1dea16509f0da7e830f4841e6c5eff96e2ff0b190a4d6b2"
+  },
+  "page_count": 17,
+  "rasterizer": "Poppler pdftoppm 144 dpi PNG",
+  "pages": [
+    {
+      "page": 1,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-01.png",
+        "sha256": "4fbdbd4fb59733a4ca58c0bc216b86aa5dd248cb3c1c975956ae9f5eb8c1d135"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Cover and links"
+    },
+    {
+      "page": 2,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-02.png",
+        "sha256": "fa61e7ef67ea163a21f808b4b1497d584afb27eef17dd8c7a304c0670885bd30"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Methods, equations and wrapped SOURCE hash"
+    },
+    {
+      "page": 3,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-03.png",
+        "sha256": "a20c89f1e7dc6f5a964b32dcb3b573042da451183bf628fdcf7f047b695100e7"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Population table and scientific boundaries"
+    },
+    {
+      "page": 4,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-04.png",
+        "sha256": "7dc5d5c9a7158e09c7925922e2ef79e167b3358418d69a270a3c58b603795431"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Source locators; intentionally sparse section-ending page"
+    },
+    {
+      "page": 5,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-05.png",
+        "sha256": "a44972842945e7ac0188389b66f716ead59ee9051366abae8d0dc2c644b4ae5b"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Controller exposition, index and field table"
+    },
+    {
+      "page": 6,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-06.png",
+        "sha256": "f61238d391ff3c7b81f5a4b68e7e2fd55f0b660eda94f4bb5fbfc3ec5d0d757a"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Figure 1 and caption"
+    },
+    {
+      "page": 7,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-07.png",
+        "sha256": "a7af18f2c7f2ad8b6e7caa28a72657d16df4b6ca1bed7e9af3489190f1d6af88"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Shape component table and recording exposition"
+    },
+    {
+      "page": 8,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-08.png",
+        "sha256": "9854c596c2d3925eeab7293bf8d9b1fdff6c1d9b085665129e097978ca5cd2a5"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Figure 2, caption and timing introduction"
+    },
+    {
+      "page": 9,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-09.png",
+        "sha256": "f9a5228f4c54ef113c751b2db10ffb51b2e35c6190e93319afbcc9c3f1520be3"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Complete-epoch timing table"
+    },
+    {
+      "page": 10,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-10.png",
+        "sha256": "7b964963a6949ab960413fdd4f88ba2052ca63818f1a73c0c2e1dc025af88c4d"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Figure 3 and caption"
+    },
+    {
+      "page": 11,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-11.png",
+        "sha256": "674887cb32a8431d2a82ca3b95f5ead7d5f2f6e4f8ae39529443df36cc1ba8c5"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Figure 4 and caption"
+    },
+    {
+      "page": 12,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-12.png",
+        "sha256": "0770eb43514f4dad678d6bd2e06f2330de91eacb8fe9634b8d62ca7d729b33bb"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Figure 5 and caption; full figure independently viewed"
+    },
+    {
+      "page": 13,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-13.png",
+        "sha256": "9ca40611c5744a0d3679158e5066e6f7b21ed635ece7f38c3452617c2668b8ef"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Event table and beginning of regional table"
+    },
+    {
+      "page": 14,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-14.png",
+        "sha256": "48b70a9a38b1eba46ca2bdd10b0e842c62fe7bf4d775e2329131d347db7e9bb4"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Regional table continuation and task scope"
+    },
+    {
+      "page": 15,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-15.png",
+        "sha256": "29545d7c9107a7386045f9fff00e7462c0bdd9619345c9d3de43598d3f81f0ae"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Code qualification and evidence table"
+    },
+    {
+      "page": 16,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-16.png",
+        "sha256": "75733f6628225046dd544194e1cc6902ecbf1bebe9c14fc22ea3e204c8af057d"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Checkpoint paths, four wrapped SHA-256 values and cost"
+    },
+    {
+      "page": 17,
+      "raster": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/page-17.png",
+        "sha256": "ae579661a1c1c838ee43705c9233ec4b5ec9ee389b21de45ebc1167cd17ac06f"
+      },
+      "dimensions": [
+        1584,
+        1224
+      ],
+      "visual_status": "passed",
+      "content_reviewed": "Final documentation and evidence-index continuation"
+    }
+  ],
+  "contact_sheets": [
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/contact_sheet_01_06.png",
+      "sha256": "b9cb6bf7f377e4c4084dbc01ba7ec4f5635eeb3982e2e7768e51208f1913477e"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/contact_sheet_07_12.png",
+      "sha256": "db100c81fa6be544ae27e8274ae1b98fb5c13c559a168ca43813c9fcd043e1e8"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/contact_sheet_13_17.png",
+      "sha256": "414c548399d7c8ca92e9ea44fea37e0b5616fe7d19952f82e4940a1fc38f04c2"
+    }
+  ],
+  "figure_pages": [
+    6,
+    8,
+    10,
+    11,
+    12
+  ],
+  "figure_assessment": "All five plots, axes, legends and captions are present within page bounds; embedded PNGs retain separately linked PDF masters.",
+  "hash_wraps": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/sha256_wraps.json",
+    "sha256": "e56fd8bfa7e0e1cdba656f729c6ab675cc51118d9bde862a40d40ad8ae017ee3"
+  },
+  "four_checkpoint_sha256_wraps_match": true,
+  "local_link_checks": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Final1000_Supplement_PDF_QA_v1/link_targets.json",
+    "sha256": "b048c4bc0f4bf0090749a10a70e4fe81635df33bf13e83eb3a3c0d6b21ba02e8"
+  },
+  "unique_local_targets": 33,
+  "missing_local_targets": 0,
+  "local_pdf_targets_including_gotor": 6,
+  "log_review": {
+    "overfull_boxes": 0,
+    "underfull_box_occurrences": 4,
+    "underfull_note": "Two underlying underfull hbox messages are repeated by the renderer; no visual truncation found.",
+    "cross_reference_rerun_warning_occurrences": 1
+  },
+  "correction": "Initial report that page 12 clipped Figure 5 was a display false alarm from multi-image tool output. The individual page-12 raster and Poppler image geometry show the complete title, both panel titles, legends and plot; page 12 is accepted.",
+  "minor_layout": "Some section-ending pages are sparse and the page-12 PDF-master link wraps onto two lines; content and link targets remain complete.",
+  "publication_or_source_modified": false,
+  "additional_inference": false,
+  "test_locked": true
+}

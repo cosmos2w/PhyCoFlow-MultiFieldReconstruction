@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 from .schema import STAGE_SCHEMAS
@@ -32,6 +33,7 @@ COMMON_KEYS = {
     "benchmark_telemetry",
     "trainable",
     "posttrain_fidelity",
+    "residual",
 }
 
 
@@ -167,6 +169,7 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
         "seed",
         "device",
         "deterministic",
+        "strict_algorithms",
         "num_workers",
         "progress",
         "plot_every_steps",
@@ -174,6 +177,13 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
         "vram_dataset_threshold_gb",
     }
     _reject_unknown(runtime, runtime_keys, "runtime")
+    if "strict_algorithms" in runtime:
+        if not isinstance(runtime["strict_algorithms"], bool):
+            raise TypeError("runtime.strict_algorithms must be boolean")
+        if config.get("stage") != "post_training" or "coherence" not in config:
+            raise ValueError("runtime.strict_algorithms currently requires coherence post-training")
+        if runtime["strict_algorithms"] and runtime.get("deterministic", True) is not True:
+            raise ValueError("runtime.strict_algorithms requires deterministic runtime")
     if int(runtime.get("num_workers", 0)) < 0:
         raise ValueError("runtime.num_workers must be non-negative")
     if "progress" in runtime and not isinstance(runtime["progress"], bool):
@@ -201,13 +211,28 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
             "seed",
             "preview",
             "sample_selection",
+            "sample_indices",
+            "sensor_counts",
+            "sensor_seed",
+            "members",
             "native_topology",
             "group_size",
             "batch_size",
+            "external_assessment",
             "reconstruction_panel",
         },
         "evaluation",
     )
+    external_assessment = config.get("evaluation", {}).get("external_assessment", False)
+    if not isinstance(external_assessment, bool):
+        raise TypeError("evaluation.external_assessment must be boolean")
+    if external_assessment:
+        if config["stage"] != "post_training":
+            raise ValueError("external assessment is only supported for post-training")
+        if config.get("evaluation", {}).get("preview", {}).get("enabled", True):
+            raise ValueError("external assessment requires evaluation.preview.enabled: false")
+        if config.get("checkpointing", {}).get("selection_metric") == "topology_with_fidelity":
+            raise ValueError("external assessment cannot use internal topology selection")
     group_size = config.get("evaluation", {}).get("group_size")
     evaluation_batch_size = evaluation.get("batch_size")
     if evaluation_batch_size is not None and (
@@ -289,16 +314,22 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
             "every_steps",
             "epochs",
             "save_epoch_one",
+            "save_epoch_zero",
+            "panel_milestones_only",
             "selection_metric",
             "validation_every_epochs",
         },
         "checkpointing",
     )
-    for key in ("enabled", "save_epoch_one"):
+    for key in ("enabled", "save_epoch_one", "save_epoch_zero", "panel_milestones_only"):
         if key in checkpointing and not isinstance(checkpointing[key], bool):
             raise TypeError(f"checkpointing.{key} must be boolean")
     if int(checkpointing.get("every_epochs", 10)) < 1:
         raise ValueError("checkpointing.every_epochs must be positive")
+    if checkpointing.get("panel_milestones_only") and (
+        not checkpointing.get("epochs") or "validation_every_epochs" in checkpointing
+    ):
+        raise ValueError("panel_milestones_only requires epochs and excludes validation_every_epochs")
     if "every_steps" in checkpointing:
         interval = checkpointing["every_steps"]
         if isinstance(interval, bool) or not isinstance(interval, int) or interval < 1:
@@ -406,15 +437,20 @@ def _validate_lr_warmup(settings: Mapping[str, Any]) -> None:
     warmup = settings["lr_warmup"]
     if not isinstance(warmup, Mapping):
         raise TypeError("optimization.lr_warmup must be a mapping")
-    _reject_unknown(warmup, {"enabled", "start_lr", "updates"}, "optimization.lr_warmup")
+    _reject_unknown(warmup, {"enabled", "start_lr", "updates", "epochs"}, "optimization.lr_warmup")
     if "enabled" not in warmup or not isinstance(warmup["enabled"], bool):
         raise TypeError("optimization.lr_warmup.enabled must be boolean")
 
     enabled = warmup["enabled"]
     if enabled and "start_lr" not in warmup:
         raise ValueError("optimization.lr_warmup.start_lr is required when enabled")
-    if enabled and "updates" not in warmup:
+    if "updates" in warmup and "epochs" in warmup:
+        raise ValueError("optimization.lr_warmup cannot define both epochs and updates")
+    if enabled and "updates" not in warmup and "epochs" not in warmup:
         raise ValueError("optimization.lr_warmup.updates is required when enabled")
+
+    if "epochs" in warmup:
+        _method_parameter(warmup["epochs"], "optimization.lr_warmup.epochs")
 
     start_lr = None
     if "start_lr" in warmup:
@@ -540,9 +576,32 @@ def _validate_external_policy(multitask: Mapping[str, Any]) -> None:
     defaults, integer_keys = parameter_defaults[method]
     _reject_unknown(
         parameters,
-        set(defaults),
+        set(defaults) | ({"epoch_calibrated_pi", "control_schedule", "control_release_epochs"} if method == "lagrangian" else set()),
         f"optimization.multitask.external_policy.{parameter_key}",
     )
+    if method == "lagrangian":
+        schedule = parameters.get("control_schedule")
+        if "control_schedule" in parameters and schedule not in ("lr_warmup_smoothstep", "epoch_smoothstep"):
+            raise ValueError("unsupported fidelity control_schedule")
+        if schedule is not None and parameters.get("epoch_calibrated_pi") is None:
+            raise ValueError("fidelity control_schedule requires epoch_calibrated_pi")
+        if schedule == "epoch_smoothstep":
+            _method_parameter(parameters.get("control_release_epochs"), "control_release_epochs")
+        elif "control_release_epochs" in parameters:
+            raise ValueError("control_release_epochs requires fidelity control_schedule=epoch_smoothstep")
+    if method == "lagrangian" and "epoch_calibrated_pi" in parameters:
+        pi = parameters["epoch_calibrated_pi"]
+        required = {"gamma", "tau_epochs", "horizon_epochs"}
+        if (not isinstance(pi, Mapping) or not required <= set(pi)
+                or set(pi) - required - {"steps_per_epoch"}):
+            raise ValueError("epoch_calibrated_pi requires gamma, tau_epochs and horizon_epochs; steps_per_epoch is optional")
+        for key in pi:
+            _method_parameter(pi[key], f"epoch_calibrated_pi.{key}", allow_zero=key == "gamma")
+        invalid_clock = "steps_per_epoch" in pi and (
+            isinstance(pi["steps_per_epoch"], bool) or not isinstance(pi["steps_per_epoch"], int)
+        )
+        if invalid_clock or parameters.get("penalty_interval_updates", 1) != 1:
+            raise ValueError("epoch_calibrated_pi requires integer steps_per_epoch and penalty_interval_updates=1")
     values: dict[str, float] = {}
     for key, default in defaults.items():
         value = parameters.get(key, default)
@@ -578,13 +637,22 @@ def _validate_coherence_aggregation(multitask: Mapping[str, Any]) -> None:
         raise TypeError("optimization.multitask.coherence_aggregation must be a mapping")
     _reject_unknown(
         aggregation,
-        {"method"},
+        {"method", "family_vjp", "vjp_chunk_size"},
         "optimization.multitask.coherence_aggregation",
     )
     if aggregation.get("method") != "torchjd_config":
         raise ValueError(
             "optimization.multitask.coherence_aggregation.method must be torchjd_config"
         )
+    if aggregation.get("family_vjp", "separate") not in {
+        "separate", "batched", "factored", "joint_selected_family_field"
+    }:
+        raise ValueError("coherence_aggregation.family_vjp must be separate, batched, factored or joint_selected_family_field")
+    if (aggregation.get("family_vjp") == "joint_selected_family_field"
+            and aggregation.get("vjp_chunk_size", 2) != 2):
+        raise ValueError("joint_selected_family_field requires vjp_chunk_size=2")
+    if aggregation.get("vjp_chunk_size", 1) not in (1, 2, 3):
+        raise ValueError("coherence_aggregation.vjp_chunk_size must be 1, 2 or 3")
 
 
 def _validate_fidelity_budget(multitask: Mapping[str, Any]) -> None:
@@ -601,28 +669,72 @@ def _validate_fidelity_budget(multitask: Mapping[str, Any]) -> None:
             "calibration_batches",
             "calibration_draws",
             "calibration_seed",
+            "mean_risk_scales",
+            "member_allowance_fraction",
+            "reference_artifact",
+            "reference_law",
+            "rotating_complement",
+            "reference_member_mse_from_panel",
+            "reference_member_count_reuse",
+            "field_units_squared",
         },
         "optimization.multitask.fidelity_budget",
     )
     if budget.get("metric", "endpoint_mse_model_units") not in {
         "endpoint_mse_model_units",
         "physical_member_mse_model_units",
+        "physical_mean_risk_model_units",
     }:
         raise ValueError("unsupported fidelity budget metric")
-    _method_parameter(
-        budget.get("relative_increase", 0.05),
-        "optimization.multitask.fidelity_budget.relative_increase",
-        allow_zero=True,
-    )
-    _method_parameter(
-        budget.get("absolute_allowance", 0.0),
-        "optimization.multitask.fidelity_budget.absolute_allowance",
-        allow_zero=True,
-    )
-    _method_parameter(
-        budget.get("denominator_floor", 1.0e-8),
-        "optimization.multitask.fidelity_budget.denominator_floor",
-    )
+    if budget.get("metric") == "physical_mean_risk_model_units":
+        scales = budget.get("mean_risk_scales")
+        if ("absolute_allowance" in budget) == ("member_allowance_fraction" in budget) or "relative_increase" in budget:
+            raise ValueError("mean risk requires exactly one absolute allowance or member allowance fraction and no relative_increase")
+        if "member_allowance_fraction" in budget:
+            _method_parameter(budget["member_allowance_fraction"], "member_allowance_fraction", allow_zero=True)
+        if not isinstance(scales, (list, tuple)) or not scales or any(not math.isfinite(float(x)) or float(x) <= 0 for x in scales):
+            raise ValueError("mean risk requires positive independent per-field mean_risk_scales")
+    complement = budget.get("rotating_complement")
+    if budget.get("reference_law") not in (None, "training_selected_complement_v1"):
+        raise ValueError("unsupported fidelity reference_law")
+    if budget.get("reference_law") == "training_selected_complement_v1" and complement is None:
+        raise ValueError("training_selected_complement_v1 requires a rotating complement")
+    if complement is not None:
+        if (not isinstance(complement, Mapping) or set(complement) != {"points", "seed"}
+                or type(complement["points"]) is not int or complement["points"] < 1
+                or type(complement["seed"]) is not int or complement["seed"] < 0):
+            raise ValueError("rotating_complement requires positive integer points and nonnegative integer seed")
+        if budget.get("metric") not in {"physical_member_mse_model_units", "physical_mean_risk_model_units"}:
+            raise ValueError("rotating_complement requires a physical field risk")
+    reuse = budget.get("reference_member_mse_from_panel", False)
+    if not isinstance(reuse, bool):
+        raise TypeError("reference_member_mse_from_panel must be boolean")
+    if reuse and (budget.get("metric") != "physical_member_mse_model_units" or budget.get("reference_artifact") is None):
+        raise ValueError("reference_member_mse_from_panel requires a member-MSE metric and reference artifact")
+    count_reuse = budget.get("reference_member_count_reuse", False)
+    if not isinstance(count_reuse, bool):
+        raise TypeError("reference_member_count_reuse must be boolean")
+    if count_reuse and not reuse:
+        raise ValueError("reference_member_count_reuse requires explicit member-MSE panel reuse")
+    units = budget.get("field_units_squared")
+    if units is not None and (not isinstance(units, (list, tuple)) or not units or any(not isinstance(unit, str) or not unit for unit in units)):
+        raise ValueError("field_units_squared requires nonempty ordered field-unit strings")
+    artifact = budget.get("reference_artifact")
+    if artifact is not None:
+        if not isinstance(artifact, Mapping) or set(artifact) != {"path", "sha256"}:
+            raise ValueError("fidelity reference_artifact requires path and sha256")
+        path, digest = artifact["path"], artifact["sha256"]
+        if not isinstance(path, str) or not Path(path).is_absolute() or not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError("fidelity reference_artifact requires an absolute path and lowercase SHA-256")
+    for key, default, allow_zero in (("relative_increase", 0.05, True),
+                                      ("absolute_allowance", 0.0, True),
+                                      ("denominator_floor", 1.0e-8, False)):
+        setting = budget.get(key, default)
+        values = setting if isinstance(setting, (list, tuple)) else [setting]
+        if not values:
+            raise ValueError(f"fidelity_budget.{key} cannot be empty")
+        for value in values:
+            _method_parameter(value, f"optimization.multitask.fidelity_budget.{key}", allow_zero=allow_zero)
     for key, default in (("calibration_batches", 4), ("calibration_draws", 2)):
         value = budget.get(key, default)
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
@@ -696,6 +808,14 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
             raise ValueError("external_policy cannot be combined with legacy gradient_balance")
         _validate_external_policy(multitask)
         _validate_fidelity_budget(multitask)
+        lagrangian = multitask["external_policy"].get("lagrangian", {})
+        if lagrangian.get("control_schedule") is not None:
+            if multitask.get("fidelity_budget", {}).get("metric") != "physical_member_mse_model_units":
+                raise ValueError("fidelity control_schedule requires physical_member_mse_model_units")
+            if lagrangian["control_schedule"] == "lr_warmup_smoothstep":
+                warmup = optimization.get("lr_warmup", {})
+                if not isinstance(warmup, Mapping) or not warmup.get("enabled", False) or "epochs" not in warmup:
+                    raise ValueError("fidelity control_schedule requires enabled lr_warmup.epochs")
     else:
         _validate_multitask_interface(
             multitask,
@@ -736,12 +856,21 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             "kind",
             "channel_mapping",
             "allow_integration_source",
+            "admission",
+            "snapshot_receipt",
+            "weight_view",
             "inherited_base_keys",
             "config_origins",
         },
         "source",
     )
     source_kind = source.get("kind", "native_run")
+    if source.get("admission", "completed") not in {"completed", "frozen_snapshot"}:
+        raise ValueError("invalid source admission")
+    if source.get("admission") == "frozen_snapshot" and not source.get("snapshot_receipt"):
+        raise ValueError("frozen snapshot requires a receipt")
+    if source.get("weight_view", "live") not in {"live", "ema_materialized"}:
+        raise ValueError("invalid source weight view")
     if source_kind not in {"native_run", "legacy_demo50"}:
         raise ValueError("source.kind must be native_run or legacy_demo50")
     if source_kind == "legacy_demo50" and config["model"].get("name") != "legacy_demo50":
@@ -784,6 +913,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             "hard",
             "endpoint",
             "endpoint_smooth",
+            "native",
         }:
             raise ValueError("invalid observation_consistency.mode")
         _reject_unknown(config["trainable"], {"scope", "modules"}, "trainable")
@@ -882,11 +1012,100 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise TypeError("coherence.scalable_anchored_coherence must be a mapping")
     _reject_unknown(
         scalable,
-        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor"},
+        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_joint_kappa", "reference_seed", "shape_mixture"},
         "coherence.scalable_anchored_coherence",
     )
     if not isinstance(scalable.get("enabled", False), bool):
         raise TypeError("coherence.scalable_anchored_coherence.enabled must be boolean")
+    if "reference_seed" in scalable:
+        reference_seed = scalable["reference_seed"]
+        if isinstance(reference_seed, bool) or not isinstance(reference_seed, int) or reference_seed < 0:
+            raise ValueError("coherence.scalable_anchored_coherence.reference_seed must be a nonnegative integer")
+    sensor_field = scalable.get("source_sensor_field")
+    if sensor_field is not None and (not isinstance(sensor_field, str) or sensor_field not in config["observations"]["fields"]):
+        raise ValueError("source_sensor_field must identify a declared observed field")
+    if scalable.get("scale_objective", "composite") not in {"composite", "joint_anchor"}:
+        raise ValueError("scale_objective must be composite or joint_anchor")
+    if scalable.get("scale_objective") == "joint_anchor" and "scale_joint_kappa" not in scalable:
+        raise ValueError("joint_anchor requires an explicitly fitted scale_joint_kappa")
+    if "scale_joint_kappa" in scalable:
+        _method_parameter(scalable["scale_joint_kappa"], "scale_joint_kappa", allow_zero=False)
+    allocation = scalable.get("allocation")
+    if allocation is not None and (
+            not isinstance(allocation, Mapping) or set(allocation) != {"mode", "uniform_epochs"}
+            or allocation["mode"] not in {"uniform", "qualified_fixed"}
+            or isinstance(allocation["uniform_epochs"], bool) or not isinstance(allocation["uniform_epochs"], int) or allocation["uniform_epochs"] < 0):
+        raise ValueError("allocation requires uniform/qualified_fixed mode and nonnegative uniform_epochs")
+    groups = scalable.get("condition_query_groups", 1)
+    if type(groups) is not int or groups not in (1, 8):
+        raise ValueError("condition_query_groups must be 1 or 8")
+    if groups == 8 and (not scalable.get("adaptive", {}).get("bank_artifact") or scalable.get("allocation", {}).get("mode") not in ("uniform", "qualified_fixed")):
+        raise ValueError("eight condition-query groups require an adaptive bank and uniform or qualified_fixed allocation")
+    prefit = scalable.get("common_prefit")
+    if prefit is not None:
+        if not isinstance(prefit, Mapping) or set(prefit) != {"path", "sha256"} or not isinstance(prefit["path"], str) or not Path(prefit["path"]).is_absolute() or not isinstance(prefit["sha256"], str) or len(prefit["sha256"]) != 64 or any(c not in "0123456789abcdef" for c in prefit["sha256"]):
+            raise ValueError("common_prefit requires absolute path and lowercase SHA-256")
+        if int(coherence["compute_budget"]["batch_size"]) != int(config["optimization"]["batch_size"]):
+            raise ValueError("common prefit runs require coherence and optimization batch sizes to match")
+    position = scalable.get("position_artifact")
+    if position is not None and (
+            not isinstance(position, Mapping) or set(position) != {"path", "sha256"}
+            or not isinstance(position["path"], str) or not Path(position["path"]).is_absolute()
+            or not isinstance(position["sha256"], str) or len(position["sha256"]) != 64
+            or any(char not in "0123456789abcdef" for char in position["sha256"])):
+        raise ValueError("position_artifact requires absolute path and lowercase SHA-256")
+    if "shape_mixture" in scalable:
+        mixture = scalable["shape_mixture"]
+        expected = {"version", "ph_coefficient", "location_coefficient", "ramp_epochs"}
+        if not isinstance(mixture, Mapping) or set(mixture) != expected:
+            raise ValueError("shape_mixture requires version, ph_coefficient, location_coefficient and ramp_epochs")
+        if mixture["version"] != "ph_location_epoch_smoothstep_v1":
+            raise ValueError("unsupported shape_mixture version")
+        _method_parameter(mixture["ph_coefficient"], "shape_mixture.ph_coefficient", allow_zero=True)
+        location_coefficient = _method_parameter(
+            mixture["location_coefficient"], "shape_mixture.location_coefficient", allow_zero=True
+        )
+        _method_parameter(mixture["ramp_epochs"], "shape_mixture.ramp_epochs")
+        if not scalable.get("enabled", False):
+            raise ValueError("shape_mixture requires enabled scalable coherence")
+        if location_coefficient > 0 and position is None:
+            raise ValueError("positive shape_mixture location_coefficient requires position_artifact")
+    common = scalable.get("common_core")
+    if common is not None:
+        if not isinstance(common, Mapping) or set(common) != {"path", "sha256", "source_panel_path", "source_panel_sha256"}:
+            raise ValueError("common_core requires artifact and SOURCE panel paths and SHA-256 hashes")
+        for key in ("path", "source_panel_path"):
+            if not isinstance(common[key], str) or not Path(common[key]).is_absolute():
+                raise ValueError("common_core paths must be absolute")
+        for key in ("sha256", "source_panel_sha256"):
+            digest = common[key]
+            if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+                raise ValueError("common_core hashes must be lowercase SHA-256")
+    adaptive = scalable.get("adaptive", {})
+    if not isinstance(adaptive, Mapping):
+        raise TypeError("scalable adaptive settings must be a mapping")
+    _reject_unknown(adaptive, {"enabled", "panel_batch_size", "sketch_size", "floor", "redundancy_limit", "units", "bank_artifact"}, "coherence.scalable_anchored_coherence.adaptive")
+    if not isinstance(adaptive.get("enabled", False), bool):
+        raise TypeError("adaptive.enabled must be boolean")
+    for key, default in (("panel_batch_size", 8), ("sketch_size", 128)):
+        value = adaptive.get(key, default)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f"adaptive.{key} must be a positive integer")
+    floor = float(adaptive.get("floor", 0.01))
+    redundancy = float(adaptive.get("redundancy_limit", 0.95))
+    if not math.isfinite(floor) or floor <= 0 or not math.isfinite(redundancy) or not 0 <= redundancy <= 1:
+        raise ValueError("adaptive floor and redundancy_limit are invalid")
+    if not isinstance(adaptive.get("units", "model"), str) or not adaptive.get("units", "model"):
+        raise ValueError("adaptive.units must be a nonempty string")
+    if adaptive.get("enabled", False) and not scalable.get("enabled", False):
+        raise ValueError("adaptive bank requires scalable coherence")
+    frozen_bank = adaptive.get("bank_artifact")
+    if frozen_bank is not None:
+        if not adaptive.get("enabled", False) or common is None or not isinstance(frozen_bank, Mapping) or set(frozen_bank) != {"path", "sha256"}:
+            raise ValueError("frozen adaptive bank requires enabled adaptive, common_core, path and sha256")
+        path, digest = frozen_bank["path"], frozen_bank["sha256"]
+        if not isinstance(path, str) or not Path(path).is_absolute() or not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError("adaptive bank artifact requires an absolute path and lowercase SHA-256")
     for key, default in (("max_samples", 32), ("candidate_count", 32), ("shape_batches", 8)):
         value = scalable.get(key, default)
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
@@ -914,12 +1133,12 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         .get("fidelity_budget", {})
         .get("metric", "endpoint_mse_model_units")
     )
-    if metric == "physical_member_mse_model_units" and not scalable.get("enabled", False):
+    if metric in {"physical_member_mse_model_units", "physical_mean_risk_model_units"} and not scalable.get("enabled", False):
         raise ValueError("physical member fidelity metric requires scalable coherence")
     if (
         scalable.get("enabled", False)
         and config["optimization"].get("multitask", {}).get("external_policy") is not None
-        and metric != "physical_member_mse_model_units"
+        and metric not in {"physical_member_mse_model_units", "physical_mean_risk_model_units"}
     ):
         raise ValueError(
             "scalable external fidelity policy requires physical_member_mse_model_units"
@@ -1317,7 +1536,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         {"mode", "strength", "sigma", "schedule_power", "final_clamp", "chunk_size"},
         "observation_consistency",
     )
-    if observation.get("mode") not in {"none", "hard", "endpoint", "endpoint_smooth"}:
+    if observation.get("mode") not in {"none", "hard", "endpoint", "endpoint_smooth", "native"}:
         raise ValueError("invalid observation_consistency.mode")
     if config["observations"].get("protocol") == "structured_block_mean" and (
         observation.get("mode") != "none" or observation.get("final_clamp", False)
@@ -1344,6 +1563,8 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             "weight_decay",
             "grad_clip",
             "multitask",
+            "direct_supervision",
+            "adam_betas",
             "fast_lagrangian",
             "execution_strategy",
             "lpc_ordered",
@@ -1361,6 +1582,46 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         },
         "optimization",
     )
+    direct = optimization.get("direct_supervision")
+    if direct is not None:
+        if not isinstance(direct, Mapping):
+            raise TypeError("optimization.direct_supervision must be a mapping")
+        _reject_unknown(direct, {"mode", "units", "source_member_mse", "field_tolerance", "dot_tolerance"}, "optimization.direct_supervision")
+        if direct.get("mode") not in {"native", "safeguarded"}:
+            raise ValueError("direct_supervision.mode must be native or safeguarded")
+        if any(optimization.get(k) is not None for k in ("multitask", "fast_lagrangian", "execution_strategy", "lpc_ordered")):
+            raise ValueError("direct_supervision cannot be combined with another optimization policy")
+        if optimization.get("gradient_balance", "weighted_sum") != "weighted_sum":
+            raise ValueError("direct_supervision requires the weighted_sum route")
+        if optimization.get("model_mode", "eval") != "eval":
+            raise ValueError("direct_supervision requires matching deterministic eval-mode endpoints")
+        units = direct.get("units")
+        if not isinstance(units, Mapping) or set(units) != {"native", "state", "scale", "shape"}:
+            raise ValueError("direct_supervision.units requires native, state, scale and shape")
+        if any(not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or v <= 0 for v in units.values()):
+            raise ValueError("direct_supervision units must be positive and finite")
+        if direct["mode"] == "safeguarded":
+            from ..coherence.compose import three_family_order
+            three_family_order(name for name, settings in config["coherence"]["families"].items() if settings.get("enabled", True))
+            for key, positive in (("source_member_mse", True), ("field_tolerance", False)):
+                values = direct.get(key)
+                if not isinstance(values, list) or not values or any(not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or (v <= 0 if positive else v < 0) for v in values):
+                    raise ValueError(f"direct_supervision.{key} has invalid field values")
+            if len(direct["source_member_mse"]) != len(direct["field_tolerance"]):
+                raise ValueError("direct_supervision field arrays differ in length")
+            if not config["coherence"].get("scalable_anchored_coherence", {}).get("enabled", False):
+                raise ValueError("safeguarded direct supervision requires scalable physical coherence")
+        elif config["coherence"].get("scalable_anchored_coherence", {}).get("enabled", False):
+            raise ValueError("native direct supervision must disable scalable coherence")
+        dot_tolerance = direct.get("dot_tolerance", 0.0)
+        if not isinstance(dot_tolerance, (int, float)) or isinstance(dot_tolerance, bool) or not math.isfinite(dot_tolerance) or dot_tolerance < 0:
+            raise ValueError("direct_supervision.dot_tolerance must be nonnegative and finite")
+        if any(config.get("objectives", {}).get(k, {}).get("enabled", False) for k in ("endpoint", "source_anchor")):
+            raise ValueError("direct supervision does not combine extra endpoint objectives")
+    if "adam_betas" in optimization:
+        betas = optimization["adam_betas"]
+        if not isinstance(betas, (list, tuple)) or len(betas) != 2 or any(not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or not 0 <= v < 1 for v in betas):
+            raise ValueError("optimization.adam_betas must contain two values in [0,1)")
     _validate_optimization_values(optimization)
     _validate_lr_warmup(optimization)
     _validate_multitask(optimization)
@@ -1432,17 +1693,14 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     execution = optimization.get("rollout_execution", {})
     if not isinstance(execution, Mapping):
         raise TypeError("optimization.rollout_execution must be a mapping")
-    _reject_unknown(execution, {"context_cache", "checkpointing"}, "optimization.rollout_execution")
+    _reject_unknown(execution, {"context_cache", "checkpointing", "native_endpoint_reuse"}, "optimization.rollout_execution")
     if execution:
         model = config["model"]
         # The CLI resolves name-only source templates before validating again.
-        inherited_model_pending = config.get("inherit_base_config", True) and model == {
-            "name": "gl_rbf_cq"
-        }
-        if model.get("name") != "gl_rbf_cq" or (
-            not model.get("physical_field_transform") and not inherited_model_pending
-        ):
-            raise ValueError("rollout_execution requires a physical CQ model")
+        if execution.get("context_cache", "none") != "none" and model.get("name") != "gl_rbf_cq":
+            raise ValueError("rollout context caching requires a CQ model")
+        if model.get("name") not in {"gl_rbf_cq", "diffusion_pde"}:
+            raise ValueError("rollout checkpointing requires a qualified generative source")
         if execution.get("context_cache", "none") not in {
             "none",
             "condition",
@@ -1457,6 +1715,10 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             raise ValueError("shared rollout context requires model_mode=eval")
         if "checkpointing" in execution and not isinstance(execution["checkpointing"], bool):
             raise ValueError("rollout_execution.checkpointing must be boolean")
+        if "native_endpoint_reuse" in execution and not isinstance(execution["native_endpoint_reuse"], bool):
+            raise ValueError("rollout_execution.native_endpoint_reuse must be boolean")
+        if execution.get("native_endpoint_reuse", False) and optimization.get("model_mode", "eval") != "eval":
+            raise ValueError("native endpoint reuse requires model_mode=eval")
     if any(family.get("strategy") == "cubical_persistence" for family in families.values()):
         if optimization.get("model_mode", "eval") != "eval":
             raise ValueError(
@@ -1588,6 +1850,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             "seed",
             "device",
             "deterministic",
+            "strict_algorithms",
             "num_workers",
             "progress",
             "plot_every_steps",
@@ -1606,9 +1869,14 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             "seed",
             "preview",
             "sample_selection",
+            "sample_indices",
+            "sensor_counts",
+            "sensor_seed",
+            "members",
             "native_topology",
             "group_size",
             "batch_size",
+            "external_assessment",
         },
         "evaluation",
     )
@@ -1807,6 +2075,21 @@ def validate_config(config: Mapping[str, Any]) -> None:
         raise ValueError(f"unknown top-level config keys: {unknown}")
     if schema.requires_one_of and not (schema.requires_one_of & config.keys()):
         raise ValueError(f"{stage} requires one of {sorted(schema.requires_one_of)}")
+
+    residual = config.get("residual")
+    if residual is not None:
+        if stage != "post_training" or not isinstance(residual, Mapping):
+            raise ValueError("residual requires a post-training configuration")
+        _reject_unknown(residual, {"enabled", "coordinate_dim", "field_scales", "width", "max_fraction"}, "residual")
+        if not isinstance(residual.get("enabled", False), bool):
+            raise ValueError("residual.enabled must be boolean")
+        if residual.get("enabled"):
+            if any(isinstance(residual.get(k), bool) or not isinstance(residual.get(k), int) or residual[k] <= 0 for k in ("coordinate_dim", "width")):
+                raise ValueError("residual dimensions must be positive integers")
+            scales = residual.get("field_scales")
+            if not isinstance(scales, (list, tuple)) or not scales or any(not math.isfinite(float(v)) or float(v) <= 0 for v in scales):
+                raise ValueError("residual.field_scales must be positive finite")
+            _method_parameter(residual.get("max_fraction"), "residual.max_fraction")
 
     _validate_common_sections(config)
 

@@ -95,16 +95,19 @@ class TrainingMonitor:
         description: str,
         enabled: bool = True,
         plot_every_steps: int = 10,
+        resume_state: Mapping[str, Any] | None = None,
+        origin_step: int = 0,
     ) -> None:
         self.run_dir = Path(run_dir)
         self.history_path = log_path(self.run_dir, "history.jsonl")
         self.validation_history_path = log_path(self.run_dir, "validation_history.jsonl")
         self.plot_path = log_path(self.run_dir, "loss_history.png")
         self.optimization_plot_path = log_path(self.run_dir, "optimization_diagnostics.png")
+        self.origin_step = int(origin_step)
         self.final_step = int(final_step)
         self.configured_steps = int(configured_steps)
         self.steps_per_epoch = max(1, int(steps_per_epoch))
-        self.total_epochs = max(1, math.ceil(self.configured_steps / self.steps_per_epoch))
+        self.total_epochs = max(1, math.ceil((self.configured_steps - self.origin_step) / self.steps_per_epoch))
         # Keep the established config key for compatibility, but interpret its
         # value as an epoch interval.  History and plots should scale with the
         # number of epochs, not with potentially millions of optimizer steps.
@@ -129,14 +132,58 @@ class TrainingMonitor:
         self.last_epoch_report: dict[str, Any] | None = None
         self._plot_available = True
         self._calibration_freeze_epoch = None
+        self._recording_definitions = None
+        self._loss_component_order = []
+        self._direct_recording = False
+        self._member_mse_recording = False
+        self._recording_batch_size = None
+        self._recording_definitions_path = self.run_dir / "logs" / "recording_definitions.json"
         config_path = self.run_dir / "resolved_config.yaml"
         if config_path.is_file():
             from ..config import load_config
 
             self._calibration_freeze_epoch = find_calibration_freeze([], load_config(config_path))
+            config = load_config(config_path)
+            self._recording_batch_size = config.get("optimization", {}).get("batch_size")
+            self._loss_component_order = [name for name, settings in config.get("coherence", {}).get("families", {}).items() if settings.get("enabled", True)]
+            fidelity = config.get("optimization", {}).get("multitask", {}).get("fidelity_budget", {})
+            saved_columns = []
+            if int(start_step) and self._recording_definitions_path.is_file():
+                saved_columns = [column["name"] for column in
+                    json.loads(self._recording_definitions_path.read_text()).get("columns", [])]
+            history_started = False
+            if self.history_path.is_file():
+                with self.history_path.open(encoding="utf-8") as history:
+                    history_started = any(line.strip() for line in history)
+            # Before epoch one, the checkpoint owns the partial accumulators;
+            # no column file exists yet. Existing legacy history keeps its mode.
+            before_first_record = not self._recording_definitions_path.is_file() and not history_started
+            self._member_mse_recording = (fidelity.get("metric") == "physical_member_mse_model_units" and
+                (not int(start_step) or before_first_record or "fidelity_estimator" in saved_columns))
+            self._ordered_recording = bool(config.get("coherence", {}).get("scalable_anchored_coherence", {}).get("common_prefit") or config.get("optimization", {}).get("direct_supervision") or self._member_mse_recording)
+            if config.get("optimization", {}).get("direct_supervision"):
+                self._direct_recording = True
+                self._loss_component_order = ["native", "state", "scale", "shape"] if config["optimization"]["direct_supervision"]["mode"] == "safeguarded" else ["native"]
+        else:
+            self._ordered_recording = False
+        if self._ordered_recording and int(start_step) % self.steps_per_epoch:
+            if resume_state is None or resume_state.get("version") != "ordered_monitor_state_v1" or resume_state.get("step") != int(start_step):
+                raise ValueError("ordered recording requires checkpointed partial-epoch loss accumulation")
+            self._epoch_sums.update(resume_state["sums"])
+            self._epoch_counts.update(resume_state["counts"])
+            self._epoch_latest.update(resume_state["latest"])
+            self._epoch_booleans.update(resume_state["booleans"])
+            self._epoch_modes.update(resume_state["modes"])
+            self._epoch_missing.update(resume_state["missing"])
+            self._epoch_batch_count_seen = int(resume_state["batch_count"])
+            if self._epoch_batch_count_seen != int(start_step) % self.steps_per_epoch:
+                raise ValueError("checkpointed loss accumulation cursor mismatch")
+        if self._ordered_recording and self._recording_definitions_path.is_file():
+            self._recording_definitions = json.loads(self._recording_definitions_path.read_text())
         self._load_existing_history()
         self._load_existing_validation_history()
-        self.active_epoch = int(start_step) // self.steps_per_epoch + 1
+        self._last_step = int(start_step) if start_step else None
+        self.active_epoch = (int(start_step) - self.origin_step) // self.steps_per_epoch + 1
         self._epoch_started = perf_counter()
         self._epoch_observed_batches = 0
         self.progress = self._new_epoch_bar(
@@ -149,7 +196,15 @@ class TrainingMonitor:
 
     def _epoch_batch_count(self, epoch: int) -> int:
         epoch_start = (epoch - 1) * self.steps_per_epoch
-        return min(self.steps_per_epoch, self.configured_steps - epoch_start)
+        return min(self.steps_per_epoch, self.configured_steps - self.origin_step - epoch_start)
+
+    def checkpoint_state(self) -> dict[str, Any]:
+        """Snapshot ordered partial-epoch accumulators at the accepted cursor."""
+        return {"version": "ordered_monitor_state_v1", "step": self._last_step or 0,
+                "sums": dict(self._epoch_sums), "counts": dict(self._epoch_counts),
+                "latest": dict(self._epoch_latest), "booleans": dict(self._epoch_booleans),
+                "modes": dict(self._epoch_modes), "missing": sorted(self._epoch_missing),
+                "batch_count": self._epoch_batch_count_seen}
 
     def _new_epoch_bar(self, epoch: int, *, initial: int):
         self._epoch_started = perf_counter()
@@ -180,7 +235,10 @@ class TrainingMonitor:
     def _capture(self, row: Mapping[str, Any]) -> None:
         freeze = find_calibration_freeze([dict(row)])
         if freeze is not None:
-            self._calibration_freeze_epoch = min(freeze, self._calibration_freeze_epoch or freeze)
+            self._calibration_freeze_epoch = (
+                freeze if self._calibration_freeze_epoch is None
+                else min(freeze, self._calibration_freeze_epoch)
+            )
         if row.get("validation_plot_label"):
             self._validation_plot_label = str(row["validation_plot_label"])
         step = int(row.get("step", 0))
@@ -211,7 +269,7 @@ class TrainingMonitor:
 
     def _epoch_coordinates(self, steps: list[int]) -> list[float]:
         """Express completed optimizer batches as fractional training epochs."""
-        return [step / self.steps_per_epoch for step in steps]
+        return [(step - self.origin_step) / self.steps_per_epoch for step in steps]
 
     def _accumulate_epoch(self, row: Mapping[str, Any]) -> None:
         self._epoch_batch_count_seen += 1
@@ -236,12 +294,13 @@ class TrainingMonitor:
             raise RuntimeError("cannot flush an empty training-history epoch")
         row = {
             "step": int(step),
+            **({"absolute_epoch": int((step - 1) // self.steps_per_epoch + 1)} if self.origin_step else {}),
             "epoch": int(epoch),
             "batches": int(batches),
             "epoch_complete": batches == self._epoch_batch_count(epoch),
             **{key: value / self._epoch_counts[key] for key, value in self._epoch_sums.items()},
             **self._epoch_latest,
-            **{key: None for key in self._epoch_missing if key not in self._epoch_counts},
+            **{key: None for key in sorted(self._epoch_missing) if key not in self._epoch_counts},
             **{key: count > 0 for key, count in self._epoch_booleans.items()},
             **{f"{key}_fraction": count / batches for key, count in self._epoch_booleans.items()},
             "finite_counts": dict(self._epoch_counts),
@@ -251,8 +310,176 @@ class TrainingMonitor:
             row["update_mode"] = (
                 next(iter(self._epoch_modes)) if len(self._epoch_modes) == 1 else "mixed"
             )
+        if "attempted_condition_visits" in self._epoch_sums:
+            row["attempted_condition_visits"] = int(self._epoch_sums["attempted_condition_visits"])
+            row["accepted_objective_condition_visits"] = int(self._epoch_sums["accepted_objective_condition_visits"])
+            row["accepted_actions"] = int(self._epoch_booleans.get("update_accepted", batches))
+        if self._ordered_recording:
+            if self._recording_definitions is not None:
+                order = self._recording_definitions["accumulation_order"]
+                current = dict(self._epoch_sums)
+                self._epoch_sums.clear()
+                self._epoch_sums.update({key: current[key] for key in order if key in current})
+                self._epoch_sums.update({key: value for key, value in current.items() if key not in order})
+            def kind(value):
+                if value is None:
+                    return "nullable"
+                if isinstance(value, bool):
+                    return "bool"
+                if isinstance(value, (int, float)):
+                    return "number"
+                if isinstance(value, str):
+                    return "string"
+                return "object"
+            def definition(key, value):
+                # Existing histories own their exact recording definitions.
+                # Retain these known predecessor descriptions on resume, while
+                # giving newly created member-risk runs their actual clock.
+                if self._member_mse_recording and self._recording_definitions is not None:
+                    prior = next((column for column in self._recording_definitions["columns"]
+                                  if column["name"] == key), None)
+                    legacy = {
+                        "field_violation": ("normalized_field_risk", "Field-ordered member-MSE excess above its frozen bound divided by the declared positive field scale."),
+                        "field_signed_mean_risk": ("model_field_units_squared", "Field-ordered signed mean-risk diagnostic on the same training action, unavailable for a single member."),
+                    }
+                    if key in {"step", "epoch", "absolute_epoch", "batches", "completed_updates"}:
+                        legacy[key] = ("reporting_epochs" if key in {"epoch", "absolute_epoch"} else "updates", "Completed clock or count in the saved B64/12 reporting convention.")
+                    if prior is not None and key in legacy and (prior.get("units"), prior.get("meaning")) == legacy[key]:
+                        return {"name": key, "type": kind(value), "units": prior["units"], "meaning": prior["meaning"]}
+                if self.origin_step and key in {"step", "epoch", "absolute_epoch"}:
+                    meanings = {
+                        "step": f"Absolute accepted updates, including the {self.origin_step} accepted parent updates before this fork.",
+                        "epoch": "Reporting epoch within this new fork phase, starting at 1.",
+                        "absolute_epoch": f"Absolute reporting epoch including the {self.origin_step / self.steps_per_epoch:g} parent epochs before this fork.",
+                    }
+                    return {"name": key, "type": kind(value),
+                            "units": "updates" if key == "step" else "reporting_epochs",
+                            "meaning": meanings[key]}
+                if self._direct_recording:
+                    units = "dimensionless"
+                    meaning = "Finite numeric values are averaged over attempted updates, including rejected attempts; structured values retain the last attempt."
+                    if key in {"step", "batches", "attempted_updates"}:
+                        units, meaning = "attempts", "Completed attempted updates, including consumed rejections."
+                    elif key == "epoch":
+                        units, meaning = "reporting_epochs", "Completed reporting epoch."
+                    elif key in {"accepted_actions", "accepted_updates"}:
+                        units, meaning = "actions", "Number of accepted optimizer actions in this reporting epoch."
+                    elif key == "attempted_condition_visits":
+                        units, meaning = "condition_visits", "Sum of condition visits in attempted updates, including rejections."
+                    elif key == "accepted_objective_condition_visits":
+                        units, meaning = "condition_visits", "Sum of objective-bearing condition visits for accepted actions."
+                    elif key.endswith("_seconds"):
+                        units, meaning = "seconds", "Measured wall duration averaged over attempted updates; update and data-wait durations are recorded separately."
+                    elif key in {"native_data_loss", "data_loss"}:
+                        units, meaning = "native_objective_units", "Raw sampled mean-squared bridge-velocity error in model-field velocity units squared, averaged over attempted updates before the native outer unit is applied."
+                    elif key in {"total", "direct_scalar"}:
+                        units, meaning = "normalized_scalar", "Attempt-mean optimized scalar: native divided by its fixed unit, plus the equally weighted unit-normalized State, Scale and Shape terms for the safeguarded route."
+                    elif key in {"field_excess_pre", "field_excess_post", "field_source_risk", "field_tolerance"}:
+                        units, meaning = "model_field_units_squared", "Last attempted batch values, ordered by the saved dataset field order; excess is the paired live-minus-immutable-SOURCE signed mean risk and tolerance is the fixed replay-derived numerical allowance."
+                    elif key == "action_dot":
+                        units, meaning = "normalized_scalar", "Attempt-mean dot product of the unclipped direct-objective gradient and the complete proposed AdamW displacement, including weight decay."
+                    elif key == "action_norm":
+                        units, meaning = "parameter_space_norm", "Attempt-mean Euclidean norm of the complete proposed AdamW displacement before any half action."
+                    elif key == "action_alpha":
+                        units, meaning = "displacement_fraction", "Attempt-mean applied fraction: 1 for full action, 0.5 for half action, 0 for rejection or no-op."
+                    elif key == "action_reason":
+                        units, meaning = "category", "Reason for the last attempted proposal; per-attempt reasons are in direct_updates.jsonl."
+                    elif key in {"field_source_ensemble_checks", "field_post_ensemble_checks"}:
+                        units, meaning = "ensemble_checks_per_attempt", "Mean count of no-gradient SOURCE or post-proposal J2 field checks per attempted update."
+                    elif key in {"update_accepted", "update_accepted_fraction"}:
+                        units, meaning = "boolean_or_fraction", "Any accepted action in the epoch, or the fraction of all attempts accepted."
+                    elif key == "optimizer_lr":
+                        units, meaning = "optimizer_step_scale", "AdamW learning rate used by the attempted proposal, averaged over attempts."
+                    elif key.startswith("coherence_family/") or "coherence" in key:
+                        units, meaning = "declared_representation_units", "Sampled coherence diagnostic under the frozen family definitions, averaged over attempts."
+                    elif key.endswith(("_grad_norm", "_direction_norm")):
+                        units, meaning = "parameter_gradient_norm", "Attempt-mean norm in the declared trainable parameter space."
+                    return {"name": key, "type": kind(value), "units": units, "meaning": meaning}
+                units, meaning = "dimensionless", "Accepted-update epoch diagnostic; structured values retain their named axes."
+                if self._member_mse_recording and key == "fidelity_estimator":
+                    units, meaning = "configuration", "Selected risk, sampled physical quadrature and genuine member count for the accepted training action."
+                elif self._member_mse_recording and key in {"field_risk", "field_member_mse", "field_reference_risk", "field_upper_bound"}:
+                    units, meaning = "model_field_units_squared", "Field-ordered pooled member MSE on the training batch, frozen SOURCE reference, or accepted bound as named; structured values retain the last accepted action."
+                elif self._member_mse_recording and key == "field_control_upper_bound":
+                    units, meaning = "model_field_units_squared", "Field-ordered temporary controller bound for the last accepted action; the separate frozen upper bound remains the final fidelity allowance."
+                elif self._member_mse_recording and key == "field_control_violation":
+                    units, meaning = "normalized_field_risk", "Field-ordered member-MSE excess over the temporary controller bound divided by the declared positive field scale for the last accepted batch."
+                elif self._member_mse_recording and key == "field_measured_risk_drift":
+                    units, meaning = "normalized_field_risk", "Field-ordered sampled member-MSE difference from the SOURCE reference divided by the declared positive field scale for the last accepted batch."
+                elif self._member_mse_recording and key == "fidelity_control_epoch":
+                    units, meaning = "reporting_epochs", "Mean absolute pre-action reporting age used by the fidelity-control schedule over accepted updates in this epoch."
+                elif self._member_mse_recording and key == "fidelity_control_fraction":
+                    units, meaning = "fraction", "Mean released fraction of the final relative fidelity allowance over accepted updates in this epoch."
+                elif self._member_mse_recording and key == "field_signed_mean_risk":
+                    units, meaning = "model_field_units_squared", "Field-ordered signed mean-risk diagnostic from the last accepted batch, unavailable for a single member."
+                elif self._member_mse_recording and key == "field_violation":
+                    units, meaning = "normalized_field_risk", "Field-ordered member-MSE excess above its frozen bound divided by the declared positive field scale for the last accepted batch."
+                elif self._member_mse_recording and key == "field_quadrature":
+                    units, meaning = "native_grid_points", "Declared selected support and rotating without-replacement complement for field-risk feedback."
+                elif self._member_mse_recording and key in {"step", "epoch", "absolute_epoch", "batches", "completed_updates"}:
+                    units = "reporting_epochs" if key in {"epoch", "absolute_epoch"} else "updates"
+                    meaning = (f"Completed clock or count with {self.steps_per_epoch} updates per reporting epoch "
+                               f"and an optimization batch cap of {self._recording_batch_size} conditions.")
+                elif key == "round7_executor":
+                    units, meaning = "configuration", "Executor row-chunk, checkpoint and rollout context-cache policies, fixed Scale objective, and SHA-256 identity of the selected-complement field reference."
+                elif key == "round7_scale_kappa":
+                    units, meaning = "dimensionless", "Fixed TRAIN-derived multiplier of raw joint Scale; one for the composite control."
+                elif key in {"round7_active_field_row", "round7_active_field_row_fraction"}:
+                    units, meaning = "boolean_or_fraction", "Any active multiplier-weighted field row, or fraction of accepted updates with that row."
+                elif key in {"step", "epoch", "absolute_epoch", "batches", "completed_updates"}:
+                    units, meaning = "reporting_epochs" if key in {"epoch", "absolute_epoch"} else "updates", "Completed clock or count in the saved B64/12 reporting convention."
+                elif key == "data_wait_seconds":
+                    units, meaning = "seconds", "Mean host time from completed callbacks to the next yielded batch, including batch-source waiting and host-to-device enqueue; no GPU synchronization is added."
+                elif key.endswith("_seconds"):
+                    units, meaning = "seconds", "Measured wall duration averaged over accepted updates in this epoch."
+                elif key == "field_quadrature":
+                    units, meaning = "native_grid_points", "Declared fixed SSS support and rotating without-replacement native complement for signed field-risk feedback."
+                elif key == "field_risk" or key == "field_reference_risk" or key == "field_upper_bound":
+                    units, meaning = "model_field_units_squared", "Field-ordered physical risk under the saved point/member/signed-mean contract."
+                elif key.startswith("coherence_family/") or "coherence" in key or key.endswith("_loss"):
+                    units, meaning = "declared_representation_units", "Sampled training coherence or loss diagnostic under frozen family units and coefficients; evaluation is recorded separately."
+                elif key == "total":
+                    units, meaning = "configured_scalar_units_or_null", "Optimized scalar only when defined; ConFIG parameter-direction updates have no scalar objective."
+                elif key.endswith(("_grad_norm", "_direction_norm")):
+                    units, meaning = "parameter_gradient_norm", "Norm in the declared trainable parameter space before the documented clipping/update stage."
+                elif key == "optimizer_lr":
+                    units, meaning = "optimizer_step_scale", "AdamW learning rate actually used for the accepted update."
+                elif key == "action_family_products":
+                    units, meaning = "family_units_times_parameter_action", "Last accepted action products of each fixed-unit family gradient with fresh ConFIG, composed and clipped gradients (positive denotes first-order descent for their negation), and the actual AdamW displacement (negative denotes first-order descent)."
+                elif key == "action_constraint_product":
+                    units, meaning = "normalized_constraint_units", "Dot product of the current multiplier-weighted combined field gradient and the actual AdamW displacement, including weight decay."
+                elif key == "action_displacement_norm":
+                    units, meaning = "parameter_space_norm", "Euclidean norm of the actual accepted AdamW parameter displacement, including weight decay."
+                return {"name": key, "type": kind(value), "units": units, "meaning": meaning}
+            if self._recording_definitions is None:
+                self._recording_definitions = {
+                    "version": "ordered_epoch_recording_v1",
+                    "columns": [definition(k, v) for k, v in row.items()],
+                    "accumulation_order": list(self._epoch_sums),
+                    "loss_component_accumulation_order": self._loss_component_order,
+                    "aggregation": ("finite numeric values averaged over attempted updates including consumed rejections; structured values retain the last attempt; booleans recorded as any and fraction; explicit visit and action counts are summed" if self._direct_recording else "finite values averaged in accepted update order; booleans recorded as any and fraction"),
+                }
+                self._recording_definitions_path.write_text(json.dumps(self._recording_definitions, indent=2) + "\n")
+            else:
+                columns = self._recording_definitions["columns"]
+                old, new = [c["name"] for c in columns], list(row)
+                added, missing = [k for k in new if k not in old], [k for k in old if k not in new]
+                # JSON/dictionary order does not redefine the saved columns.
+                reordered = self._recording_definitions.get("loss_component_accumulation_order", self._loss_component_order) != self._loss_component_order
+                semantic = []
+                for column in columns:
+                    name = column["name"]
+                    if name not in row:
+                        continue
+                    current = definition(name, row[name])
+                    type_changed = column["type"] not in ("nullable", current["type"]) and current["type"] != "nullable"
+                    if type_changed or any(column.get(key) != current[key] for key in ("units", "meaning")):
+                        semantic.append(name)
+                if added or missing or reordered or semantic or list(self._epoch_sums) != self._recording_definitions["accumulation_order"]:
+                    raise ValueError(f"recording definitions incompatible: added={added}, missing={missing}, reordered={reordered}, semantic={semantic}, accumulation_order_changed={list(self._epoch_sums) != self._recording_definitions['accumulation_order']}")
+                row = {k: row[k] for k in old}
         with self.history_path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(row, sort_keys=True) + "\n")
+            handle.write(json.dumps(row, sort_keys=not self._ordered_recording) + "\n")
         self._capture(row)
         self._epoch_sums.clear()
         self._epoch_counts.clear()
@@ -309,6 +536,23 @@ class TrainingMonitor:
                 if isinstance(summary.get(key), (int, float))
             },
         }
+        # This separate append-only operational journal includes the data
+        # stream wait and leaves the existing scientific history unchanged.
+        timing = {
+            "version": "complete_epoch_timing_v2",
+            "epoch": int(pending["epoch"]),
+            "step": int(pending["step"]),
+            "attempted_updates": int(summary["batches"]),
+            "accepted_updates": int(summary.get("accepted_actions", summary["batches"])),
+            "timed_updates": batches,
+            "complete_epoch_duration": bool(summary["epoch_complete"] and batches == int(summary["batches"])),
+            "duration_scope": "current-process epoch span including callbacks; excludes prior-process time and offline pauses",
+            "train_seconds": train_seconds,
+            "wall_seconds": wall_seconds,
+            "callback_and_reporting_seconds": max(0.0, wall_seconds - train_seconds),
+        }
+        with log_path(self.run_dir, "epoch_timing.jsonl").open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(timing, allow_nan=False) + "\n")
         postfix: dict[str, str] = {
             f"{_LOSS_LABELS[key]}_avg": f"{report[key]:.4e}" for key in _LOSS_KEYS if key in report
         }
@@ -336,7 +580,7 @@ class TrainingMonitor:
         # before the next batch starts.
         self._complete_pending_epoch()
         step = int(row["step"])
-        epoch = (max(step, 1) - 1) // self.steps_per_epoch + 1
+        epoch = (max(step - self.origin_step, 1) - 1) // self.steps_per_epoch + 1
         self._last_step = step
         self._last_epoch = epoch
         if epoch != self.active_epoch:
@@ -345,7 +589,8 @@ class TrainingMonitor:
             self.progress = self._new_epoch_bar(epoch, initial=0)
         batch_in_epoch = (step - 1) % self.steps_per_epoch + 1
         increment = max(0, batch_in_epoch - self.progress.n)
-        self._epoch_observed_batches += increment
+        # Count record calls independently of tqdm; disabled bars do not advance n.
+        self._epoch_observed_batches += 1
         elapsed = perf_counter() - self._epoch_started
         epoch_estimate = (
             elapsed * self._epoch_batch_count(epoch) / self._epoch_observed_batches
@@ -359,7 +604,7 @@ class TrainingMonitor:
         self.progress.update(increment)
         self._accumulate_epoch(row)
         epoch_finished = batch_in_epoch == self._epoch_batch_count(epoch)
-        if epoch_finished or step == self.final_step:
+        if epoch_finished or (step == self.final_step and not self._ordered_recording):
             train_seconds = perf_counter() - self._epoch_started
             summary = self._flush_epoch(epoch=epoch, step=step)
             if epoch == 1 or epoch % self.plot_every_epochs == 0 or step == self.final_step:
@@ -453,6 +698,9 @@ class TrainingMonitor:
         from .fidelity_history import render_fidelity_history
 
         render_fidelity_history(self.run_dir, pyplot=plt)
+        from .score_component_recording import render_score_component_history
+
+        render_score_component_history(self.run_dir, pyplot=plt)
 
     def _shown_loss_series(self, key: str) -> tuple[list[float], list[float]]:
         values = self._values[key]
@@ -697,7 +945,7 @@ class TrainingMonitor:
         best_checkpoint_saved: bool = False,
     ) -> None:
         """Write the latest figure and leave a completed terminal progress line."""
-        if self._epoch_batch_count_seen:
+        if self._epoch_batch_count_seen and not self._ordered_recording:
             assert self._last_epoch is not None and self._last_step is not None
             summary = self._flush_epoch(epoch=self._last_epoch, step=self._last_step)
             self._pending_epoch_report = {

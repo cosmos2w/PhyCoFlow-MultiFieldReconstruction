@@ -17,10 +17,10 @@ import statistics
 import warnings
 from collections.abc import Mapping
 from copy import deepcopy
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, time
 from typing import Any
 
 import numpy as np
@@ -49,6 +49,7 @@ from .coherence_calibration import (
     resolve_family_scales,
 )
 from .coherence_sampling import (
+    _coherence_query_seed,
     _conditional_draw_count,
     _conditional_draw_seed,
     _family_context,
@@ -65,7 +66,14 @@ from .fast_lagrangian import (
     implementation_binding,
     training_execution,
 )
-from .fidelity_budget import ExternalPolicy, FidelityBudget, field_error_sums, field_mse
+from .fidelity_budget import (
+    ExternalPolicy,
+    FidelityBudget,
+    MeanRiskDifferenceBudget,
+    _budget_from_state,
+    field_error_sums,
+    field_mse,
+)
 from .gradient_balance import data_only_update
 from .gradient_balance import two_objective_update as legacy_two_objective_update
 from .model_lifecycle import (
@@ -108,16 +116,34 @@ from .topology_constraints import (
     topology_constraint_components,
 )
 from .topology_selection import fidelity_eligibility, topology_selection_report
-from .update_budget import post_training_steps_per_epoch, sample_exposure
+from .update_budget import (
+    post_training_steps_per_epoch,
+    resolve_external_policy_settings,
+    sample_exposure,
+)
 
 
-def _scheduled_model_lr(optimization: Mapping[str, Any], completed_updates: int) -> float | None:
+def _warmup_updates(optimization: Mapping[str, Any], steps_per_epoch: int | None = None) -> float:
+    warmup = optimization["lr_warmup"]
+    if "epochs" in warmup and "updates" in warmup:
+        raise ValueError("optimization.lr_warmup cannot define both epochs and updates")
+    if "epochs" in warmup:
+        if steps_per_epoch is None or steps_per_epoch < 1:
+            raise ValueError("epoch warmup requires resolved steps_per_epoch")
+        return float(warmup["epochs"]) * steps_per_epoch
+    return int(warmup["updates"])
+
+
+def _scheduled_model_lr(optimization: Mapping[str, Any], completed_updates: int, steps_per_epoch: int | None = None) -> float | None:
     """Return the opt-in model LR for the next update, using restored global count."""
     warmup = optimization.get("lr_warmup", {})
     if not warmup.get("enabled", False):
         return None
     base_lr = float(optimization.get("lr", 5e-5))
-    last_warmup_index = int(warmup["updates"]) - 1
+    duration = _warmup_updates(optimization, steps_per_epoch)
+    # Historical update schedules reached their endpoint on the final indexed
+    # update. Epoch schedules use elapsed fractional reporting epochs.
+    last_warmup_index = duration if "epochs" in warmup else duration - 1
     if completed_updates >= last_warmup_index:
         return base_lr
     start_lr = float(warmup["start_lr"])
@@ -248,6 +274,16 @@ def _validate_reference_geometry(
         raise ValueError(f"{family_name} training references do not share prediction geometry")
 
 
+def _selected_coherence_batch(model, batch, config, *, generator):
+    """Gather the frozen SSS support after a native-grid model input is built."""
+    compute = config["coherence"]["compute_budget"]
+    count = int(compute["point_count"])
+    indices = None
+    if model.capabilities.structured_grid_required and compute.get("query_policy") == "fixed_shared":
+        indices = fixed_query_indices(batch.query_coords.shape[1], count, seed=_coherence_query_seed(config))
+    return subset_query_batch(batch, count, generator=generator, indices=indices)
+
+
 def _coherence_objective(
     model,
     batch: ObservationBatch,
@@ -266,11 +302,12 @@ def _coherence_objective(
     execution: Mapping[str, Any] | None = None,
     scalable_runtime=None,
     scalable_probe=True,
+    endpoint_boundary=None,
 ) -> tuple[FamilyResult, tuple[str, ...]]:
     compute = config["coherence"]["compute_budget"]
     selected = _slice_batch(batch, int(compute["batch_size"]))
     complete = selected
-    selected = subset_query_batch(complete, int(compute["point_count"]), generator=generator)
+    selected = _selected_coherence_batch(model, complete, config, generator=generator)
     if not bool(selected.query_valid_mask.all()):
         raise ValueError("coherence requires every selected query_valid_mask entry to be true")
     # Dense targets are reference payloads only. They never enter a coherence
@@ -278,15 +315,19 @@ def _coherence_objective(
     model_batch = complete if model.capabilities.structured_grid_required else selected
     model_batch = _without_target(model_batch)
     initial_generator_state = generator.get_state()
-    prediction = differentiable_reconstruction(
-        model,
-        model_batch,
-        steps=int(config["rollout"]["steps"]),
-        solver=config["rollout"]["solver"],
-        generator=generator,
-        observation_config=dict(config["observation_consistency"]),
-    )
+    with torch.autograd.profiler.record_function("endpoint_forward"):
+        prediction = differentiable_reconstruction(
+            model,
+            model_batch,
+            steps=int(config["rollout"]["steps"]),
+            solver=config["rollout"]["solver"],
+            generator=generator,
+            observation_config=dict(config["observation_consistency"]),
+        )
+    native_members = []
     if model.capabilities.structured_grid_required:
+        if not model.training and (not torch.is_grad_enabled() or getattr(model, "rollout_native_endpoint_reuse", False)):
+            native_members.append(prediction)
         prediction = _gather_prediction(prediction, complete, selected)
     families = dict(family) if isinstance(family, Mapping) else {family.family_name: family}
     conditional_draws = []
@@ -294,25 +335,30 @@ def _coherence_objective(
         name: module for name, module in families.items() if family_execution(execution, name)[0]
     }
     draw_count = (
-        1
-        if scalable_runtime is not None and not model.capabilities.generative
-        else _conditional_draw_count(active_families)
+        (1 if not model.capabilities.generative else _conditional_draw_count(families))
+        if scalable_runtime is not None else _conditional_draw_count(active_families)
     )
     for draw in range(1, draw_count):
         draw_generator = torch.Generator(device=prediction.device).manual_seed(
             _conditional_draw_seed(generator.initial_seed(), draw)
         )
-        value = differentiable_reconstruction(
-            model,
-            model_batch,
-            steps=int(config["rollout"]["steps"]),
-            solver=config["rollout"]["solver"],
-            generator=draw_generator,
-            observation_config=dict(config["observation_consistency"]),
-        )
+        with torch.autograd.profiler.record_function("endpoint_forward"):
+            value = differentiable_reconstruction(
+                model,
+                model_batch,
+                steps=int(config["rollout"]["steps"]),
+                solver=config["rollout"]["solver"],
+                generator=draw_generator,
+                observation_config=dict(config["observation_consistency"]),
+            )
         if model.capabilities.structured_grid_required:
+            if not model.training and (not torch.is_grad_enabled() or getattr(model, "rollout_native_endpoint_reuse", False)):
+                native_members.append(value)
             value = _gather_prediction(value, complete, selected)
         conditional_draws.append(value)
+    if endpoint_boundary is not None:
+        prediction = endpoint_boundary.leaf(prediction)
+        conditional_draws = [endpoint_boundary.leaf(value) for value in conditional_draws]
     if endpoint_context is not None:
         # Payload only: unlike the legacy component-controller context, this
         # never reconstructs a teacher or evaluates the live model again.
@@ -322,7 +368,18 @@ def _coherence_objective(
             mask=selected.query_valid_mask,
             measure=batch_measure_context(selected),
             members=(prediction, *conditional_draws),
+            query_indices=selected.metadata.get("query_indices"),
+            coupling_selected_batch=selected,
+            rollout_generator_state_sha256=hashlib.sha256(initial_generator_state.cpu().numpy().tobytes()).hexdigest(),
+            rollout_generator_state=initial_generator_state.clone(),
+            rollout_model_batch=model_batch,
+            rollout_complete_batch=complete,
         )
+        if native_members:
+            # Same invocation, observations and genuine member streams. Retain
+            # the live native tensors so field feedback can gather its other
+            # sites without another complete structured-model rollout.
+            endpoint_context["native_members"] = tuple(native_members)
     if step_context is not None:
 
         def reconstruct(candidate):
@@ -442,19 +499,24 @@ def _coherence_objective(
             },
             conditional_draws,
         )
-        if scalable_runtime is None:
-            result = family_call(
-                prediction, reference, coordinates=selected.query_coords, context=call_context
-            )
-        else:
-            result = scalable_runtime.score_family(
-                family_name,
-                family_module,
-                prediction,
-                reference,
-                coordinates=selected.query_coords,
-                context=call_context,
-            )
+        if scalable_runtime is not None:
+            # Scalable families score the same genuine endpoint population,
+            # even when one legacy family advertises fewer conditional draws.
+            call_context["conditional_draws"] = tuple(conditional_draws)
+        with torch.autograd.profiler.record_function("descriptor_forward_" + family_name):
+            if scalable_runtime is None:
+                result = family_call(
+                    prediction, reference, coordinates=selected.query_coords, context=call_context
+                )
+            else:
+                result = scalable_runtime.score_family(
+                    family_name,
+                    family_module,
+                    prediction,
+                    reference,
+                    coordinates=selected.query_coords,
+                    context=call_context,
+                )
         family_results[family_name] = result
         inclusion_scale = 1.0 / probability
         if family_losses is not None:
@@ -1007,8 +1069,26 @@ def _calibrate_family_balance(
     }
 
 
-def _physical_endpoint_risk(endpoint, dataset):
-    from ..coherence.physical_risk import physical_field_mse
+def _bound_family_artifact(family, dataset, config):
+    """Keep TRAIN geometry identity on every saved family artifact."""
+    query = fixed_query_indices(
+        math.prod(dataset.data_spec.logical_shape),
+        int(config["coherence"]["compute_budget"]["point_count"]),
+        seed=_coherence_query_seed(config),
+    )
+    artifact = family.state_artifact()
+    artifact["frozen_training_context"] = {
+        "dataset_fingerprint": dataset_fingerprint(dataset.path),
+        "query_indices_sha256": hashlib.sha256(query.numpy().tobytes()).hexdigest(),
+        "normalizer_digest": dataset.normalizer.digest(),
+        "field_names": list(dataset.data_spec.field_names),
+        "split": "train",
+    }
+    return artifact
+
+
+def _physical_endpoint_risk(endpoint, dataset, *, mean_risk=False):
+    from ..coherence.physical_risk import physical_ensemble_risks, physical_field_mse
 
     measure = endpoint.get("measure", {})
     masses = measure.get("generated_weights")
@@ -1021,6 +1101,13 @@ def _physical_endpoint_risk(endpoint, dataset):
         raise ValueError("selected support exceeds native support")
     full = query_count == population
     members = torch.stack(endpoint.get("members", (endpoint["prediction"],)))
+    if mean_risk:
+        _, corrected = physical_ensemble_risks(
+            members.movedim(0, 1), endpoint["target"], masses,
+            total_mass=native.sum(), sampling="full" if full else "without_replacement",
+            probabilities=None if full else query_count / population,
+        )
+        return corrected
     return physical_field_mse(
         members,
         endpoint["target"],
@@ -1029,6 +1116,216 @@ def _physical_endpoint_risk(endpoint, dataset):
         sampling="full" if full else "without_replacement",
         probabilities=None if full else query_count / population,
     ).mean(dim=0)
+
+
+def _fit_source_physical_risk(model, dataset, config, device, *, seed, families):
+    """Independently fit member fidelity on a reproducible ten-percent TRAIN panel."""
+    limit = max(1, math.ceil(0.1 * len(dataset)))
+    chosen = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[:limit].tolist()
+    batch_size = int(config["coherence"]["compute_budget"]["batch_size"])
+    indices = [chosen[i:i + batch_size] for i in range(0, limit, batch_size)]
+    points = None if model.capabilities.structured_grid_required else int(config["coherence"]["compute_budget"]["point_count"])
+    source = build_training_batch_source(dataset, indices, config, query_points=points, device=device, start_step=0)
+    member_total = mean_total = None
+    count = 0
+    sample_ids = []
+    draw_manifest = []
+    member_count = _conditional_draw_count(families) if model.capabilities.generative else 1
+    try:
+        with torch.no_grad():
+            for index, batch in enumerate(source):
+                generator = torch.Generator(device=device).manual_seed(seed + 1_000_003 + index)
+                complete = _slice_batch(batch, batch_size)
+                selected = _selected_coherence_batch(model, complete, config, generator=generator)
+                model_batch = _without_target(complete if model.capabilities.structured_grid_required else selected)
+                initial_generator_state = generator.get_state().clone()
+                members = []
+                native_members = []
+                for j in range(member_count):
+                    member_generator = generator if j == 0 else torch.Generator(device=device).manual_seed(_conditional_draw_seed(generator.initial_seed(), j))
+                    value = differentiable_reconstruction(model, model_batch, steps=int(config["rollout"]["steps"]), solver=config["rollout"]["solver"], generator=member_generator, observation_config=dict(config["observation_consistency"]))
+                    if model.capabilities.structured_grid_required:
+                        if not model.training:
+                            native_members.append(value)
+                        value = _gather_prediction(value, complete, selected)
+                    members.append(value)
+                endpoint = {"prediction": members[0], "members": tuple(members), "target": selected.target_fields, "mask": selected.query_valid_mask, "measure": batch_measure_context(selected),
+                            "coupling_selected_batch": selected, "query_indices": selected.metadata.get("query_indices"),
+                            "rollout_generator_state": initial_generator_state}
+                if native_members:
+                    endpoint.update(native_members=tuple(native_members), rollout_complete_batch=complete)
+                fidelity = config["optimization"]["multitask"].get("fidelity_budget", {})
+                if fidelity.get("rotating_complement") is not None:
+                    from .fidelity_quadrature import rotating_field_risks, stratified_field_risks
+                    selected_risk, complement = rotating_field_risks(model, endpoint, dataset, config,
+                        absolute_step=index, rollout_seed=seed + 1_000_003 + index,
+                        device=device, capture_endpoints=True)
+                    def quadrature(metric, members=members, selected=selected,
+                                   endpoint=endpoint, complement=complement):
+                        return stratified_field_risks(torch.stack(members, dim=1), selected.target_fields,
+                            torch.stack(endpoint["complement_members"], dim=1), endpoint["complement_target"],
+                            endpoint["query_indices"], complement, dataset.physical_weights, metric=metric)
+                    member_risk = selected_risk if fidelity.get("metric") == "physical_member_mse_model_units" else quadrature("member_mse")
+                    mean_risk = (None if member_count < 2 else
+                        selected_risk if fidelity.get("metric") == "physical_mean_risk_model_units" else quadrature("mean_risk"))
+                else:
+                    member_risk = _physical_endpoint_risk(endpoint, dataset)
+                    mean_risk = _physical_endpoint_risk(endpoint, dataset, mean_risk=True) if member_count >= 2 else None
+                member_total = member_risk.double().sum(0) if member_total is None else member_total + member_risk.double().sum(0)
+                if mean_risk is not None:
+                    mean_total = mean_risk.double().sum(0) if mean_total is None else mean_total + mean_risk.double().sum(0)
+                count += member_risk.shape[0]
+                sample_ids.extend(selected.sample_ids)
+                draw_manifest.append({"sample_ids": list(selected.sample_ids), "query_sha256": _query_digest(selected.metadata["query_indices"]), "observation_indices_sha256": _query_digest(selected.obs_indices) if selected.obs_indices is not None else None, "rollout_seeds": [seed + 1_000_003 + index] + [_conditional_draw_seed(seed + 1_000_003 + index, j) for j in range(1, member_count)]})
+    finally:
+        source.close()
+    if count != limit:
+        raise ValueError("SOURCE risk panel did not cover its declared population")
+    member_reference = member_total / count
+    mean_reference = None if mean_total is None else mean_total / count
+    fidelity = config["optimization"]["multitask"].get("fidelity_budget", {})
+    support = ("selected_plus_rotating_complement" if fidelity.get("rotating_complement") is not None else
+               "native" if int(config["coherence"]["compute_budget"]["point_count"]) == math.prod(dataset.data_spec.logical_shape) else "selected")
+    receipt = {"sample_ids": sample_ids, "seed": seed, "sample_count": count, "support": support, "units": "model_field_units_squared", "members": member_count, "draw_manifest": draw_manifest, "field_order": list(dataset.field_names), "source_member_mse": member_reference.tolist(), "source_mean_risk": None if mean_reference is None else mean_reference.tolist()}
+    if fidelity.get("rotating_complement") is not None:
+        receipt.update(reference_law=fidelity.get("reference_law"), rotating_complement=dict(fidelity["rotating_complement"]))
+    selected_risk = mean_reference if config["optimization"]["multitask"].get("fidelity_budget", {}).get("metric") == "physical_mean_risk_model_units" else member_reference
+    return selected_risk, receipt
+
+
+def _fidelity_reference_binding(config, dataset, source_hashes_before, source_metadata, scalable_runtime, family_scales):
+    """Bind a shared risk/C8 C0 reference to its full scientific source contract."""
+    from .scalable_fitting import _digest
+
+    if scalable_runtime is None:
+        raise ValueError("shared fidelity references require scalable coherence")
+    artifacts = scalable_runtime.artifacts
+    provenance = artifacts["provenance"]
+    core_artifacts = {k: deepcopy(artifacts[k]) for k in ("state_bank", "shape_artifact", "priorities", "units", "active")}
+    # Adaptive-bank settings change the outer config identity but not the C8
+    # Shape object; bind its actual fitted values and shared source/support.
+    # A separately bound position observation does not alter the physical
+    # member-risk calibration or the pre-existing objective scale.
+    core_artifacts["shape_artifact"].pop("position", None)
+    core_artifacts["shape_artifact"]["provenance"].pop("config_sha256", None)
+    settings = dict(config["optimization"]["multitask"].get("fidelity_budget", {}))
+    settings.pop("reference_artifact", None)
+    # Legacy references deliberately predate rotating quadrature. New-law
+    # references bind the complete estimator, including its complement RNG.
+    if settings.get("reference_law") != "training_selected_complement_v1":
+        settings.pop("rotating_complement", None)
+    value = {
+        "version": 1,
+        "source_checkpoint_sha256": source_hashes_before["checkpoint"],
+        "weight_view": source_metadata.get("weight_view", "live"),
+        "materialized_view_sha256": source_metadata.get("materialized_view_sha256"),
+        "dataset_fingerprint": dataset_fingerprint(dataset.path),
+        "normalizer_sha256": dataset.normalizer.digest(),
+        "field_order": list(dataset.field_names),
+        "support_sha256": provenance["support_sha256"],
+        "train_sample_ids": provenance["sample_ids"],
+        "rollout": config["rollout"],
+        "observations": config["observations"],
+        "observation_consistency": config["observation_consistency"],
+        "compute_budget": config["coherence"]["compute_budget"],
+        "core_family_config": config["coherence"]["families"],
+        "core_artifact_sha256": _digest(core_artifacts),
+        "family_scales": dict(family_scales),
+        "fidelity_settings": settings,
+    }
+    return {**value, "sha256": _digest(value)}
+
+
+def _load_shared_fidelity_reference(declaration, expected_binding):
+    path = Path(declaration["path"])
+    if file_sha256(path) != declaration["sha256"]:
+        raise ValueError("shared fidelity reference artifact hash mismatch")
+    report = json.loads(path.read_text(encoding="utf-8"))
+    if report.get("binding") != expected_binding:
+        new_settings = expected_binding.get("fidelity_settings", {})
+        if not new_settings.get("reference_member_mse_from_panel", False):
+            raise ValueError("shared fidelity reference scientific binding mismatch")
+        old_binding, new_binding = deepcopy(report.get("binding", {})), deepcopy(expected_binding)
+        old_binding.pop("sha256", None)
+        new_binding.pop("sha256", None)
+        old_settings = old_binding.pop("fidelity_settings", {})
+        new_binding.pop("fidelity_settings", None)
+        old_compute = dict(old_binding.pop("compute_budget", {}))
+        new_compute = dict(new_binding.pop("compute_budget", {}))
+        source_batch = old_compute.pop("batch_size", None)
+        training_batch = new_compute.pop("batch_size", None)
+        if (old_compute != new_compute or type(source_batch) is not int or source_batch < 1
+                or type(training_batch) is not int or training_batch < 1):
+            raise ValueError("member-MSE reuse requires the same query and support law")
+        panel = report.get("risk_reference_panel", {})
+        source_members = panel.get("members")
+        training_members = source_members
+        if new_settings.get("reference_member_count_reuse", False):
+            def without_draw_counts(value, counts):
+                if isinstance(value, Mapping):
+                    result = {}
+                    for key, child in value.items():
+                        if key == "conditional_draws":
+                            if type(child) is not int or child < 2:
+                                raise ValueError("conditional member count must describe independent draws")
+                            counts.append(child)
+                        else:
+                            result[key] = without_draw_counts(child, counts)
+                    return result
+                if isinstance(value, list):
+                    return [without_draw_counts(child, counts) for child in value]
+                return value
+            old_counts, new_counts = [], []
+            old_family = without_draw_counts(old_binding.pop("core_family_config", {}), old_counts)
+            new_family = without_draw_counts(new_binding.pop("core_family_config", {}), new_counts)
+            if (old_family != new_family or len(old_counts) != len(new_counts) or not old_counts
+                    or type(source_members) is not int or source_members < 2
+                    or max(old_counts) != source_members):
+                raise ValueError("member-count reuse requires the same independent-member family law")
+            training_members = max(new_counts)
+        adjustable = {"metric", "mean_risk_scales", "member_allowance_fraction",
+                      "relative_increase", "absolute_allowance", "denominator_floor",
+                      "field_units_squared", "reference_member_mse_from_panel", "reference_member_count_reuse"}
+        if (old_binding != new_binding or
+                {k: v for k, v in old_settings.items() if k not in adjustable} !=
+                {k: v for k, v in new_settings.items() if k not in adjustable}):
+            raise ValueError("shared member-MSE calibration observation, source, support or sampling law differs")
+        old_reference = _budget_from_state(report["reference"])
+        member = panel.get("source_member_mse")
+        if (not isinstance(old_reference, MeanRiskDifferenceBudget)
+                or panel.get("field_order") != list(old_reference.field_names)
+                or panel.get("source_mean_risk") != list(old_reference.reference_risks)
+                or panel.get("reference_law") != new_settings.get("reference_law")
+                or not isinstance(member, list) or len(member) != len(old_reference.field_names)
+                or any(not math.isfinite(float(x)) or float(x) < 0 for x in member)):
+            raise ValueError("shared reference lacks a matching ordered member-MSE calibration panel")
+        reference = FidelityBudget.from_reference(old_reference.field_names, member,
+            old_reference.objective_scale, relative_increase=new_settings.get("relative_increase", 0.05),
+            absolute_allowance=new_settings.get("absolute_allowance", 0.0),
+            denominator_floor=new_settings.get("denominator_floor", 1e-8),
+            field_units_squared=new_settings.get("field_units_squared"))
+        report = {**report, "binding": expected_binding, "settings": new_settings,
+                  "reference": reference.state_dict(),
+                  "member_mse_calibration_reuse": {"path": str(path), "sha256": declaration["sha256"],
+                    "source_reference_kind": "mean_risk_difference", "source_panel_member_count": source_members,
+                    "training_member_count": training_members, "source_batch_size": source_batch,
+                    "training_batch_size": training_batch,
+                    "member_count_effect": "Monte Carlo precision; population member-MSE estimand unchanged"}}
+        return reference, report
+    reference = _budget_from_state(report["reference"])
+    if isinstance(reference, MeanRiskDifferenceBudget):
+        panel = report.get("risk_reference_panel", {})
+        settings = report.get("settings", {})
+        if panel.get("field_order") != list(reference.field_names) or panel.get("source_mean_risk") != list(reference.reference_risks):
+            raise ValueError("shared mean-risk reference is inconsistent with its fieldwise panel")
+        fraction = settings.get("member_allowance_fraction")
+        if fraction is not None:
+            member = panel.get("source_member_mse")
+            if not isinstance(member, list) or len(member) != len(reference.field_names) or any(not math.isfinite(float(x)) or float(x) < 0 for x in member):
+                raise ValueError("shared mean-risk reference lacks valid member risks")
+            if list(reference.absolute_allowance) != [float(fraction) * float(x) for x in member]:
+                raise ValueError("shared mean-risk field allowances differ from member risks")
+    return reference, report
 
 
 def _calibrate_fidelity_budget(
@@ -1055,11 +1352,11 @@ def _calibrate_fidelity_budget(
     scalable = scalable_runtime is not None
     if scalable:
         draws = 1  # each shared scalable objective already includes every member
-        limit = min(32, max(1, math.ceil(0.1 * len(dataset))))
+        limit = max(1, math.ceil(0.1 * len(dataset)))
         chosen = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[
             :limit
         ].tolist()
-        batch_size = int(config["optimization"]["batch_size"])
+        batch_size = int(config["coherence"]["compute_budget"]["batch_size"])
         indices = [chosen[i : i + batch_size] for i in range(0, len(chosen), batch_size)]
         count = len(indices)
     else:
@@ -1076,15 +1373,21 @@ def _calibrate_fidelity_budget(
     )
     cpu_rng, python_rng, numpy_rng = torch.get_rng_state(), random.getstate(), np.random.get_state()
     cuda_rng = torch.cuda.get_rng_state_all() if device.type == "cuda" else []
-    source = build_training_batch_source(
-        dataset, indices, config, query_points=query_points, device=device, start_step=0
-    )
+    source = None
     sums = counts = None
     scientific_sum, samples = 0.0, 0
+    coherence_sample_ids = []
+    coherence_query_digests = []
     family_sums = {name: 0.0 for name in families} if family_means is not None else None
     started = perf_counter()
     try:
         post_training_mode(model, config)
+        risk_reference, risk_receipt = (None, None)
+        if scalable:
+            risk_reference, risk_receipt = _fit_source_physical_risk(model, dataset, config, device, seed=seed + 271828, families=families)
+        source = build_training_batch_source(
+            dataset, indices, config, query_points=query_points, device=device, start_step=0
+        )
         with torch.no_grad():
             for index, batch in enumerate(source):
                 for draw in range(draws):
@@ -1100,6 +1403,7 @@ def _calibrate_fidelity_budget(
                             expected_provenance=scalable_runtime.artifacts["provenance"],
                             seed=seed + index * draws + draw,
                             scoring_mode=scalable_runtime.scoring_mode,
+                            core_only=True,
                         )
                         observer.begin_step(0)
                     result, _ = _coherence_objective(
@@ -1137,9 +1441,13 @@ def _calibrate_fidelity_budget(
                                 * size
                             )
                     samples += size
+                    if scalable:
+                        coherence_sample_ids.extend(batch.sample_ids[:size])
+                        coherence_query_digests.append(_query_digest(endpoint["query_indices"]))
                     del endpoint, result
     finally:
-        source.close()
+        if source is not None:
+            source.close()
         torch.set_rng_state(cpu_rng)
         if device.type == "cuda":
             torch.cuda.set_rng_state_all(cuda_rng)
@@ -1147,25 +1455,36 @@ def _calibrate_fidelity_budget(
         np.random.set_state(numpy_rng)
     if sums is None or samples == 0:
         raise ValueError("SOURCE fidelity calibration requires nonempty TRAIN batches")
+    if scalable and samples != limit:
+        raise ValueError("SOURCE coherence panel did not cover its declared population")
     if family_means is not None:
         family_means.update({name: total / samples for name, total in family_sums.items()})
-    reference = FidelityBudget.from_reference(
-        dataset.field_names,
-        sums / counts,
-        scientific_sum / samples,
-        relative_increase=float(settings.get("relative_increase", 0.05)),
-        absolute_allowance=float(settings.get("absolute_allowance", 0.0)),
-        denominator_floor=float(settings.get("denominator_floor", 1e-8)),
-    )
+    if settings.get("metric") == "physical_mean_risk_model_units":
+        if not scalable or risk_reference is None:
+            raise ValueError("mean risk requires a scalable generative source with independent members")
+        fraction = settings.get("member_allowance_fraction")
+        absolute = settings.get("absolute_allowance", 0.0)
+        allowance = ([float(fraction) * x for x in risk_receipt["source_member_mse"]] if fraction is not None else (list(absolute) if isinstance(absolute, (list, tuple)) else [float(absolute)] * len(dataset.field_names)))
+        reference = MeanRiskDifferenceBudget.from_reference(dataset.field_names, risk_reference, allowance, settings["mean_risk_scales"], objective_scale=max(scientific_sum / samples, 1e-8))
+    else:
+        reference = FidelityBudget.from_reference(
+            dataset.field_names, risk_reference if scalable else sums / counts, scientific_sum / samples,
+            relative_increase=settings.get("relative_increase", 0.05),
+            absolute_allowance=settings.get("absolute_allowance", 0.0),
+            denominator_floor=settings.get("denominator_floor", 1e-8),
+            field_units_squared=settings.get("field_units_squared"),
+        )
     return reference, {
         "settings": settings,
-        "effective_draws": (2 if model.capabilities.generative else 1) if scalable else draws,
+        "effective_draws": risk_receipt["members"] if scalable else draws,
         "calibration_repeats": draws,
         "batches": count,
-        "risk_definition": "physical_member_mse_model_units"
+        "risk_definition": settings.get("metric", "physical_member_mse_model_units")
         if scalable
         else "endpoint_mse_model_units",
         "calibration_seconds": perf_counter() - started,
+        "risk_reference_panel": risk_receipt,
+        "coherence_reference_panel": {"sample_ids": coherence_sample_ids, "sample_indices": chosen, "query_sha256_by_batch": coherence_query_digests, "seed": seed, "sample_count": samples, "support": "coherence_scoring_support", "units": "configured_core_objective"} if scalable else None,
         "reference": reference.state_dict(),
     }
 
@@ -1260,13 +1579,36 @@ def _build_evaluation_batch(
     if count < 1:
         raise ValueError(f"evaluation split {dataset.split_name!r} contains no samples")
     selection = config.get("evaluation", {}).get("sample_selection", "first")
+    explicit = config.get("evaluation", {}).get("sample_indices")
     indices = (
-        np.linspace(0, len(dataset) - 1, count).round().astype(int).tolist()
+        [int(index) for index in explicit]
+        if explicit is not None
+        else np.linspace(0, len(dataset) - 1, count).round().astype(int).tolist()
         if selection == "uniform"
         else list(range(count))
     )
+    if len(indices) != count or len(set(indices)) != count or any(
+        index < 0 or index >= len(dataset) for index in indices
+    ):
+        raise ValueError("evaluation sample_indices must contain the declared count of unique in-range indices")
     samples = [dataset[index] for index in indices]
-    return build_observation_batch(samples, protocol, query_points=None).to(device)
+    sensor_counts = config.get("evaluation", {}).get("sensor_counts")
+    manifest = None
+    if sensor_counts is not None:
+        protocol = replace(protocol, field_counts=sensor_counts, field_count_ranges=None)
+        manifest = {}
+        sensor_seed = int(config.get("evaluation", {}).get("sensor_seed", 2047))
+        for index, sample in zip(indices, samples):
+            generator = torch.Generator().manual_seed(sensor_seed + index)
+            sample_id = f"{sample.trajectory_id}:{sample.time_index if sample.time_index is not None else 'all'}"
+            manifest[sample_id] = [
+                (int(point), sample.field_names.index(field))
+                for field, sensors in sensor_counts.items()
+                for point in torch.randperm(sample.values.shape[0], generator=generator)[:int(sensors)]
+            ]
+    return build_observation_batch(
+        samples, protocol, query_points=None, manifest_indices=manifest
+    ).to(device)
 
 
 def _build_comparison_batch(
@@ -1425,8 +1767,10 @@ def _evaluate(
         draw_count = (
             1
             if scalable_runtime is not None and not model.capabilities.generative
-            else _conditional_draw_count(families)
+            else int(evaluation.get("members", _conditional_draw_count(families)))
         )
+        if draw_count < 1:
+            raise ValueError("evaluation.members must be positive")
         for draw in range(1, draw_count):
             draw_generator = torch.Generator(device=prediction.device).manual_seed(
                 _conditional_draw_seed(draw_seed, draw)
@@ -1773,16 +2117,55 @@ def _fidelity_guard_report(
     }
 
 
+def _phase_milestone_path(run_dir, step, steps_per_epoch, origin_step=0):
+    return Path(run_dir) / 'checkpoints' / f'epoch_{(step-origin_step)//steps_per_epoch:03d}.pt'
+
+
+def _record_checkpoint_clock(run_dir, epoch, global_step, checkpoint_path):
+    """Record the wall-clock instant and content identity of a saved milestone."""
+    path = Path(checkpoint_path)
+    row = {"schema": "checkpoint_clock_v1", "epoch": int(epoch), "global_step": int(global_step),
+           "checkpoint_path": str(path.resolve()), "checkpoint_sha256": file_sha256(path),
+           "recorded_unix": time()}
+    with (Path(run_dir) / "logs" / "checkpoint_timing.jsonl").open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(row, allow_nan=False) + "\n")
+
+
+def strict_post_training_algorithms(config):
+    """Resolve explicit strict mode without changing historical defaults."""
+    return bool(config.get("runtime", {}).get("strict_algorithms", False) or
+        config.get("coherence", {}).get("scalable_anchored_coherence", {}).get("common_prefit"))
+
+
+def prepare_post_training_cuda_workspace(config):
+    """Prepare strict CUDA workspace before an outer runner initializes CUDA."""
+    strict = strict_post_training_algorithms(config)
+    if strict:
+        from ..utils.reproducibility import configure_deterministic_cublas_workspace
+        configure_deterministic_cublas_workspace()
+    return strict
+
+
 def run_post_training(
     config: Mapping[str, Any],
     *,
     case_dir: str | Path,
     max_steps: int | None = None,
+    execution_end_epoch: int | None = None,
     resume: str | Path | None = None,
     scalable_artifacts=None,
     scalable_expected_provenance=None,
+    budget_stop_requested=None,
+    prepare_only: bool = False,
+    capture_score_components: bool = False,
+    source_panel_calibration: bool = False,
 ) -> Path:
-    """Create or resume one immutable child post-training run."""
+    """Create or resume one child run, optionally extending its execution horizon.
+
+    ``execution_end_epoch`` is a run-relative reporting epoch and affects only
+    this invocation's execution limit. The saved scientific configuration,
+    including its original epoch count and all schedules, remains unchanged.
+    """
     if (
         "multitask" in config["optimization"]
         or config["optimization"].get("lpc_ordered") is not None
@@ -1800,9 +2183,20 @@ def run_post_training(
         raise ValueError("run_post_training accepts only stage=post_training")
     if max_steps is not None and max_steps < 0:
         raise ValueError("max_steps must be non-negative")
+    if execution_end_epoch is not None:
+        if (isinstance(execution_end_epoch, bool) or not isinstance(execution_end_epoch, int)
+                or execution_end_epoch <= 0):
+            raise ValueError("execution_end_epoch must be a positive integer")
+        if execution_end_epoch < int(config["optimization"].get("epochs", 1)):
+            raise ValueError("execution_end_epoch cannot shorten the configured epoch horizon")
+    if prepare_only and resume is not None:
+        raise ValueError("prepare_only requires a fresh immutable attempt")
+    if source_panel_calibration and not prepare_only:
+        raise ValueError("source-panel calibration is only available during fresh preparation")
     _configure_persistence_workers(config)
     seed = int(config["runtime"].get("seed", 42))
-    seed_everything(seed, bool(config["runtime"].get("deterministic", True)))
+    strict_algorithms = strict_post_training_algorithms(config)
+    seed_everything(seed, bool(config["runtime"].get("deterministic", True)), strict_algorithms=strict_algorithms)
     device = torch.device(config["runtime"].get("device", "cpu"))
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is unavailable")
@@ -1812,10 +2206,13 @@ def run_post_training(
     for key, attribute in (
         ("context_cache", "rollout_context_cache"),
         ("checkpointing", "rollout_checkpointing"),
+        ("native_endpoint_reuse", "rollout_native_endpoint_reuse"),
     ):
         if key in execution:
-            if not hasattr(model, attribute):
-                raise ValueError("rollout_execution requires a compatible physical CQ model")
+            if key == "context_cache" and not hasattr(model, attribute):
+                raise ValueError("rollout_execution requires a compatible CQ model")
+            if key == "native_endpoint_reuse" and execution[key] and not model.capabilities.structured_grid_required:
+                raise ValueError("native endpoint reuse requires a structured-grid model")
             setattr(model, attribute, execution[key])
     subset_manifest = None
     if "training_subset" in config["optimization"]:
@@ -1824,19 +2221,34 @@ def run_post_training(
         subset_manifest = apply_training_subset(
             train_dataset, config["optimization"]["training_subset"]
         )
+    direct_settings = config["optimization"].get("direct_supervision")
+    direct_safeguarded = direct_settings is not None and direct_settings["mode"] == "safeguarded"
     constrained = config["optimization"].get("gradient_balance") in {
         "component_constrained",
         "topology_regularized",
     }
+    if direct_safeguarded and len(direct_settings["source_member_mse"]) != len(train_dataset.field_names):
+        raise ValueError("direct supervision field values must match dataset field order and count")
     source_anchor_model = None
-    if constrained or config.get("objectives", {}).get("source_anchor", {}).get("enabled", False):
+    if constrained or direct_safeguarded or config.get("objectives", {}).get("source_anchor", {}).get("enabled", False):
         # Snapshot before loading a resumed child: the anchor is always the source.
         source_anchor_model = deepcopy(model).eval().requires_grad_(False)
     if not len(train_dataset):
         raise ValueError(f"training split is empty for {config['dataset']['path']}")
     if not model.capabilities.differentiable_rollout:
         raise ValueError("source model does not support differentiable rollout post-training")
+    residual = config.get("residual", {})
+    if residual.get("enabled", False):
+        from ..models.source_residual import FrozenSourceResidual
+
+        model = FrozenSourceResidual(model, coordinate_dim=int(residual["coordinate_dim"]), field_scales=residual["field_scales"], width=int(residual["width"]), max_fraction=float(residual["max_fraction"])).to(device)
+    source_for_fit = model.source if residual.get("enabled", False) else model
     trainable_names = set_trainable_scope(model, config["trainable"])
+    if residual.get("enabled", False):
+        model.freeze_source()
+        trainable_names = [name for name, parameter in model.named_parameters() if parameter.requires_grad]
+        if not trainable_names:
+            raise ValueError("residual trainable scope selects no head parameters")
     parameter_count = sum(parameter.numel() for parameter in model.parameters())
     trainable_parameter_count = sum(
         parameter.numel() for parameter in model.parameters() if parameter.requires_grad
@@ -1845,9 +2257,10 @@ def run_post_training(
         [parameter for parameter in model.parameters() if parameter.requires_grad],
         lr=float(config["optimization"].get("lr", 5e-5)),
         weight_decay=float(config["optimization"].get("weight_decay", 0.0)),
+        betas=tuple(config["optimization"].get("adam_betas", (0.9, 0.999))),
     )
     multitask = config["optimization"].get("multitask")
-    external_settings = (multitask or {}).get("external_policy")
+    external_settings = resolve_external_policy_settings(config, len(train_dataset))
     fast_settings = config["optimization"].get("fast_lagrangian", {})
     strategy_settings = config["optimization"].get("execution_strategy", {})
     if strategy_settings is None:
@@ -1870,6 +2283,7 @@ def run_post_training(
         else None
     )
 
+    origin_step = 0
     if resume is None:
         store = RunStore.create(
             case_dir,
@@ -1881,7 +2295,17 @@ def run_post_training(
         checkpoint = None
     else:
         store = RunStore.resume(resume, config)
+        config = store.config
+        fork_origin = json.loads((store.run_dir / "run_manifest.json").read_text()).get("fork_origin")
+        origin_step = int(fork_origin["absolute_step"]) if fork_origin else 0
         checkpoint = store.load_checkpoint("last")
+        if fork_origin and (
+            origin_step < 0
+            or origin_step % post_training_steps_per_epoch(config, len(train_dataset)) != 0
+            or int(checkpoint["global_step"]) < origin_step
+            or checkpoint.get("fork_origin") != fork_origin
+        ):
+            raise ValueError("fork parent binding or absolute origin differs from checkpoint")
         if (
             config["optimization"].get("fast_lagrangian") is not None
             and checkpoint.get("fast_lagrangian_implementation") != implementation_binding()
@@ -1903,7 +2327,31 @@ def run_post_training(
         load_training_aux_state(model, checkpoint)
         optimizer.load_state_dict(checkpoint["optimizer"])
         start_step = int(checkpoint["global_step"])
+        if direct_settings is not None:
+            stream = checkpoint.get("native_stream", {})
+            expected = torch.Generator(device=device).manual_seed(seed + 2_000_003 + start_step).get_state()
+            if stream.get("scheme") != "per_attempt_seed_v1" or stream.get("next_attempt") != start_step or not torch.equal(stream.get("next_state", torch.empty(0, dtype=torch.uint8)).cpu(), expected.cpu()):
+                raise ValueError("direct native random stream checkpoint mismatch")
         store.recover_metric_histories(start_step)
+        if (external_settings or {}).get("lagrangian", {}).get("epoch_calibrated_pi") is not None:
+            from .journals import recover_journal
+            pi_journal = store.run_dir / "logs" / "epoch_calibrated_pi_updates.jsonl"
+            if start_step > origin_step and not pi_journal.is_file():
+                raise FileNotFoundError("PI checkpoint is missing its action history")
+            recover_journal(pi_journal, start_step)
+            cursors = [json.loads(line)["step"] for line in pi_journal.read_text().splitlines() if line.strip()] if pi_journal.is_file() else []
+            if cursors != list(range(origin_step + 1, start_step + 1)):
+                raise ValueError("PI action history is incomplete at checkpoint cursor")
+        if direct_settings is not None:
+            from .journals import recover_journal
+            direct_journal = store.run_dir / "logs" / "direct_updates.jsonl"
+            if start_step > origin_step and not direct_journal.is_file():
+                raise FileNotFoundError("direct checkpoint is missing its attempt history")
+            recover_journal(direct_journal, start_step)
+            cursors = ([json.loads(line)["step"] for line in direct_journal.read_text().splitlines() if line.strip()]
+                       if direct_journal.is_file() else [])
+            if cursors != list(range(origin_step + 1, start_step + 1)):
+                raise ValueError("direct attempt history is not contiguous through the checkpoint")
         torch.set_rng_state(checkpoint["rng_state"]["torch_cpu"])
         if device.type == "cuda" and checkpoint["rng_state"].get("torch_cuda"):
             torch.cuda.set_rng_state_all(checkpoint["rng_state"]["torch_cuda"])
@@ -1976,14 +2424,14 @@ def run_post_training(
         )
         _fit_source_calibrations(
             families,
-            model,
+            source_for_fit,
             train_dataset,
             config,
             device=device,
             source_checkpoint_sha256=source_hashes_before["checkpoint"],
         )
         family_paths = {
-            name: store.save_artifact(f"{name}_family.pt", family.state_artifact())
+            name: store.save_artifact(f"{name}_family.pt", _bound_family_artifact(family, train_dataset, config))
             for name, family in families.items()
         }
     scalable_settings = config["coherence"].get("scalable_anchored_coherence", {})
@@ -1998,7 +2446,7 @@ def run_post_training(
         if resume is not None and not artifact_path.is_file():
             raise FileNotFoundError("resume is missing scalable TRAIN artifact")
         scalable_artifacts, scalable_expected_provenance, fit_cost = prepare_scalable_artifacts(
-            model,
+            source_for_fit,
             train_dataset,
             families,
             config,
@@ -2009,6 +2457,15 @@ def run_post_training(
         if fit_cost is not None:
             store.save_artifact("scalable_coherence.pt", scalable_artifacts)
             store.write_json("artifacts/scalable_fit_cost.json", fit_cost)
+        if scalable_settings.get("common_core") is not None:
+            common_receipt = store.run_dir / "artifacts" / "common_core_receipt.json"
+            receipt_hash = file_sha256(common_receipt)
+            if resume is None:
+                store.update_manifest(common_core_receipt_sha256=receipt_hash)
+            else:
+                manifest = json.loads((store.run_dir / "run_manifest.json").read_text())
+                if manifest.get("common_core_receipt_sha256") != receipt_hash:
+                    raise ValueError("common-core receipt changed since initial training")
     scalable_runtime = None
     if scalable_artifacts is not None:
         if any(
@@ -2041,6 +2498,11 @@ def run_post_training(
             raise ValueError("scalable coherence requires live expected provenance")
         from .scalable_runtime import ScalableRuntime
 
+        position_declaration = scalable_settings.get("position_artifact")
+        if position_declaration is not None:
+            from .scalable_prefit import attach_position_artifact
+
+            scalable_artifacts = attach_position_artifact(scalable_artifacts, position_declaration)
         scalable_runtime = ScalableRuntime(
             scalable_artifacts,
             families,
@@ -2048,7 +2510,30 @@ def run_post_training(
             expected_provenance=scalable_expected_provenance,
             seed=seed + 800048,
             scoring_mode="conditional" if model.capabilities.generative else "deterministic",
+            allocation_mode=scalable_settings.get("allocation", {}).get("mode"),
+            uniform_epochs=int(scalable_settings.get("allocation", {}).get("uniform_epochs", 0)),
+            condition_query_groups=int(scalable_settings.get("condition_query_groups", 1)),
+            scale_objective=scalable_settings.get("scale_objective", "composite"),
+            scale_joint_kappa=scalable_settings.get("scale_joint_kappa", 1.0),
+            shape_mixture=scalable_settings.get("shape_mixture"),
         )
+        # Observational capture has a separate append contract, so an unchanged
+        # historical run retains its exact saved epoch columns and RNG streams.
+        scalable_runtime.capture_score_components = bool(capture_score_components)
+        prefit_declaration = scalable_settings.get("common_prefit")
+        if prefit_declaration is not None:
+            prefit_path = Path(prefit_declaration["path"])
+            if file_sha256(prefit_path) != prefit_declaration["sha256"]:
+                raise ValueError("common prefit artifact hash mismatch")
+            prefit = json.loads(prefit_path.read_text(encoding="utf-8"))
+            binding = prefit.get("binding", {})
+            for key in ("source_checkpoint_sha256", "normalizer_sha256", "support_sha256", "field_order", "sample_ids"):
+                if binding.get(key) != scalable_artifacts["provenance"].get(key):
+                    raise ValueError(f"common prefit binding differs: {key}")
+            from ..coherence.adaptive_fitting import validate_bank_target_binding
+
+            validate_bank_target_binding(binding, scalable_runtime.bank)
+            scalable_runtime.calibration.load_prefit(prefit)
         if checkpoint is not None:
             if "scalable_runtime" not in checkpoint:
                 raise ValueError("resume checkpoint lacks scalable runtime state")
@@ -2058,7 +2543,7 @@ def run_post_training(
             from .journals import recover_journal
 
             journal_path = store.run_dir / "logs" / "scalable_updates.jsonl"
-            if start_step and not journal_path.is_file():
+            if start_step > origin_step and not journal_path.is_file():
                 raise FileNotFoundError("scalable checkpoint is missing its update history")
             recover_journal(journal_path, start_step)
             if journal_path.is_file():
@@ -2067,8 +2552,16 @@ def run_post_training(
                     for line in journal_path.read_text().splitlines()
                     if line.strip()
                 ]
-                if cursors != list(range(1, start_step + 1)):
+                if cursors != list(range(origin_step + 1, start_step + 1)):
                     raise ValueError("scalable update history is incomplete at checkpoint cursor")
+            coupling_path = store.run_dir / "metrics" / "training_coupling.jsonl"
+            if start_step > origin_step and not coupling_path.is_file():
+                raise FileNotFoundError("scalable checkpoint is missing training coupling history")
+            recover_journal(coupling_path, start_step)
+            if coupling_path.is_file():
+                cursors = [json.loads(line)["step"] for line in coupling_path.read_text().splitlines() if line.strip()]
+                if cursors != list(range(origin_step + 1, start_step + 1)):
+                    raise ValueError("training coupling history is incomplete at checkpoint cursor")
         train_dataset.scalable_runtime = scalable_runtime
     elif checkpoint is not None and "scalable_runtime" in checkpoint:
         raise ValueError("scalable checkpoint requires its original TRAIN artifacts")
@@ -2118,25 +2611,52 @@ def run_post_training(
             raise ValueError("resume checkpoint family scales differ from calibration artifact")
     family_scales = {name: float(calibration["resolved_scales"][name]) for name in families}
     if external_settings is not None:
+        schedule_kwargs = {}
+        if external_settings.get("lagrangian", {}).get("control_schedule") == "lr_warmup_smoothstep":
+            schedule_kwargs["model_lr_warmup_epochs"] = config["optimization"]["lr_warmup"]["epochs"]
+        declaration = config["optimization"]["multitask"].get("fidelity_budget", {}).get("reference_artifact")
+        reference_binding = _fidelity_reference_binding(
+            config, train_dataset, source_hashes_before, source_metadata, scalable_runtime, family_scales
+        ) if scalable_runtime is not None else None
         if checkpoint is None:
             ordered_means = {} if ordered_settings is not None else None
-            reference, reference_report = _calibrate_fidelity_budget(
-                model,
-                train_dataset,
-                families,
-                banks,
-                config,
-                family_scales,
-                device,
-                family_means=ordered_means,
-                scalable_runtime=scalable_runtime,
-            )
+            if declaration is not None:
+                if ordered_means is not None or reference_binding is None:
+                    raise ValueError("shared fidelity reference requires scalable unordered policy")
+                reference, reference_report = _load_shared_fidelity_reference(declaration, reference_binding)
+                reference_report = {**reference_report, "loaded_from": dict(declaration)}
+            else:
+                if source_panel_calibration:
+                    if ordered_means is not None or scalable_runtime is None:
+                        raise ValueError("source-panel calibration requires scalable unordered policy")
+                    from .round12_source_calibration import calibrate_cached_point_source
+
+                    reference, reference_report = calibrate_cached_point_source(
+                        source_for_fit, train_dataset, families, config, family_scales, device,
+                        scalable_runtime, store.run_dir / "artifacts" / "source_panel.pt",
+                        store.run_dir / "artifacts" / "source_panel_complement.pt",
+                    )
+                else:
+                    reference, reference_report = _calibrate_fidelity_budget(
+                        source_for_fit, train_dataset, families, banks, config, family_scales, device,
+                        family_means=ordered_means, scalable_runtime=scalable_runtime,
+                    )
+                if reference_binding is not None:
+                    reference_report["binding"] = reference_binding
             store.write_json("artifacts/fidelity_budget_reference.json", reference_report)
-            policy = ExternalPolicy(external_settings, reference, device)
+            policy = ExternalPolicy(external_settings, reference, device, **schedule_kwargs)
         else:
             saved_policy = checkpoint["external_policy"]
-            reference = FidelityBudget.from_state_dict(saved_policy["reference"])
-            policy = ExternalPolicy(external_settings, reference, device)
+            reference = _budget_from_state(saved_policy["reference"])
+            if reference_binding is not None:
+                stored_report = json.loads((store.run_dir / "artifacts/fidelity_budget_reference.json").read_text())
+                if stored_report.get("binding") != reference_binding or stored_report.get("reference") != saved_policy["reference"]:
+                    raise ValueError("resumed fidelity reference scientific binding differs")
+                if declaration is not None:
+                    shared, _ = _load_shared_fidelity_reference(declaration, reference_binding)
+                    if shared.state_dict() != reference.state_dict():
+                        raise ValueError("resumed shared fidelity reference differs")
+            policy = ExternalPolicy(external_settings, reference, device, **schedule_kwargs)
         if int(fast_settings.get("coefficient_interval", 1)) > 1:
             from .periodic_config import PeriodicConfigState
 
@@ -2146,6 +2666,9 @@ def run_post_training(
             )
         if checkpoint is not None:
             policy.load_state_dict(saved_policy)
+            if (external_settings.get("lagrangian", {}).get("control_schedule") is not None
+                    and policy.completed_updates != start_step):
+                raise ValueError("scheduled fidelity recovery PI cursor differs from accepted model updates")
         if ordered_settings is not None:
             from .lpc_ordered import LPCOrderedReference, LPCOrderedState
 
@@ -2192,6 +2715,19 @@ def run_post_training(
                     raise ValueError(
                         "ordered recovery field dual cursor differs from model updates"
                     )
+    if prepare_only:
+        store.update_manifest(
+            source_kind=source_metadata["kind"], source_hashes=source_hashes_before,
+            source_metadata=source_metadata, dataset_path=str(train_dataset.path),
+            dataset_fingerprint=dataset_fingerprint(train_dataset.path),
+            coherence_family_state_sha256s={name: file_sha256(path) for name, path in family_paths.items()},
+            coherence_families=list(families), coherence_family_scales=family_scales,
+            coherence_calibration_sha256=file_sha256(calibration_path),
+            source_immutable_verified=source_hashes(config) == source_hashes_before,
+        )
+        store.set_status("prepared", training_updates=0)
+        train_dataset.close()
+        return store.run_dir
     execution_runtime = None
     if strategy_settings.get("enabled", False):
         from .execution_strategy.runtime import ExecutionRuntime
@@ -2252,6 +2788,7 @@ def run_post_training(
         source_checkpoint=str(source_checkpoint_path(config)),
         source_hashes=source_hashes_before,
         source_metadata=source_metadata,
+        effective_child_ema_enabled=getattr(model, "_ema", None) is not None,
         inherited_base_keys=config.get("source", {}).get("inherited_base_keys", []),
         config_origins=config.get("source", {}).get("config_origins", {}),
         trainable_scope=config["trainable"],
@@ -2287,60 +2824,64 @@ def run_post_training(
         coherence_family_balance_mode=calibration["mode"],
     )
 
+    external_assessment = bool(config.get("evaluation", {}).get("external_assessment", False))
     evaluation_split = config.get("evaluation", {}).get("split", "validation")
-    evaluation_dataset = open_field_dataset(
-        config["dataset"], split=evaluation_split, normalizer=train_dataset.normalizer
-    )
-    protocol = sensor_protocol_from_config(config)
-    evaluation_batch = _build_evaluation_batch(evaluation_dataset, config, protocol, device)
-    comparison_batch = _build_comparison_batch(evaluation_batch, config)
-    if any(
-        getattr(family, "strategy", None) == "cubical_persistence" for family in families.values()
-    ):
-        contract_batch = (
-            evaluation_batch if model.capabilities.structured_grid_required else comparison_batch
+    evaluation_dataset = evaluation_manifest = before_metrics = source_metrics = None
+    if not external_assessment:
+        evaluation_split = config.get("evaluation", {}).get("split", "validation")
+        evaluation_dataset = open_field_dataset(
+            config["dataset"], split=evaluation_split, normalizer=train_dataset.normalizer
         )
-        report = verify_rollout_contract(
-            model, _without_target(_slice_batch(contract_batch, 1)), config
+        protocol = sensor_protocol_from_config(config)
+        evaluation_batch = _build_evaluation_batch(evaluation_dataset, config, protocol, device)
+        comparison_batch = _build_comparison_batch(evaluation_batch, config)
+        if any(
+            getattr(family, "strategy", None) == "cubical_persistence" for family in families.values()
+        ):
+            contract_batch = (
+                evaluation_batch if model.capabilities.structured_grid_required else comparison_batch
+            )
+            report = verify_rollout_contract(
+                model, _without_target(_slice_batch(contract_batch, 1)), config
+            )
+            store.write_json("evaluation/rollout_contract.json", report)
+        # Bind sensors and the exact fixed comparison queries into one replayable
+        # evaluation contract. The complete batch remains available only for
+        # structured-model reconstruction before gathering these comparison IDs.
+        evaluation_manifest = manifest_from_batch(
+            comparison_batch, evaluation_dataset.path, evaluation_split
         )
-        store.write_json("evaluation/rollout_contract.json", report)
-    # Bind sensors and the exact fixed comparison queries into one replayable
-    # evaluation contract. The complete batch remains available only for
-    # structured-model reconstruction before gathering these comparison IDs.
-    evaluation_manifest = manifest_from_batch(
-        comparison_batch, evaluation_dataset.path, evaluation_split
-    )
-    evaluation_manifest.save(store.run_dir / "artifacts" / "evaluation_sensor_manifest.json")
-    query_path = store.save_artifact(
-        "evaluation_query_indices.pt",
-        {"query_indices": comparison_batch.metadata.get("query_indices")},
-    )
-    store.update_manifest(evaluation_query_indices_sha256=file_sha256(query_path))
-    before_metrics = None
-    if resume is None:
-        before_metrics = _evaluate(
-            model,
-            evaluation_batch,
-            comparison_batch,
-            families,
-            banks,
-            train_dataset.field_names,
-            config,
-            normalizer=train_dataset.normalizer,
-            family_scales=family_scales,
-            scalable_runtime=scalable_runtime,
+        evaluation_manifest.save(store.run_dir / "artifacts" / "evaluation_sensor_manifest.json")
+        query_path = store.save_artifact(
+            "evaluation_query_indices.pt",
+            {"query_indices": comparison_batch.metadata.get("query_indices")},
         )
-        before_metrics["sensor_manifest_sha256"] = evaluation_manifest.digest()
-        store.write_json("evaluation/before.json", before_metrics)
-    source_metrics = (
-        before_metrics
-        if before_metrics is not None
-        else json.loads((store.run_dir / "evaluation" / "before.json").read_text(encoding="utf-8"))
-    )
+        store.update_manifest(evaluation_query_indices_sha256=file_sha256(query_path))
+        before_metrics = None
+        if resume is None:
+            before_metrics = _evaluate(
+                model,
+                evaluation_batch,
+                comparison_batch,
+                families,
+                banks,
+                train_dataset.field_names,
+                config,
+                normalizer=train_dataset.normalizer,
+                family_scales=family_scales,
+                scalable_runtime=scalable_runtime,
+            )
+            before_metrics["sensor_manifest_sha256"] = evaluation_manifest.digest()
+            store.write_json("evaluation/before.json", before_metrics)
+        source_metrics = (
+            before_metrics
+            if before_metrics is not None
+            else json.loads((store.run_dir / "evaluation" / "before.json").read_text(encoding="utf-8"))
+        )
     # Evaluation initializes geometry-dependent fixed artifacts. Persist those
     # exact tensors rather than the empty lazy-construction placeholders.
     family_paths = {
-        name: store.save_artifact(f"{name}_family.pt", family.state_artifact())
+        name: store.save_artifact(f"{name}_family.pt", _bound_family_artifact(family, train_dataset, config))
         for name, family in families.items()
     }
     store.update_manifest(
@@ -2359,7 +2900,12 @@ def run_post_training(
     if not 0.0 < fraction <= 1.0:
         raise ValueError("optimization.train_fraction must lie in (0,1]")
     steps_per_epoch = post_training_steps_per_epoch(config, len(train_dataset))
-    configured_steps = epochs * steps_per_epoch
+    configured_steps = origin_step + epochs * steps_per_epoch
+    execution_steps = (configured_steps if execution_end_epoch is None else
+                       origin_step + execution_end_epoch * steps_per_epoch)
+    execution_metadata = ({} if execution_end_epoch is None else
+                          {"execution_end_epoch": execution_end_epoch,
+                           "execution_steps": execution_steps})
     execution_probe_batches = []
     if execution_runtime is not None:
         from .execution_strategy.audit import preserve_rng_and_modes
@@ -2383,13 +2929,13 @@ def run_post_training(
             finally:
                 probe_source.close()
     final_step = (
-        min(configured_steps, start_step + max_steps) if max_steps is not None else configured_steps
+        min(execution_steps, start_step + max_steps) if max_steps is not None else execution_steps
     )
     # A preemption can leave the terminal checkpoint intact but interrupt
     # reporting. Resuming that checkpoint must finish evaluation without
     # replaying an optimizer update or changing the configured training budget.
-    reporting_only = resume is not None and start_step == configured_steps
-    if start_step > configured_steps or (start_step >= final_step and not reporting_only):
+    reporting_only = resume is not None and start_step == execution_steps
+    if start_step > execution_steps or (start_step >= final_step and not reporting_only):
         raise ValueError("post-training would perform no optimizer steps")
     index_generator = torch.Generator(device="cpu").manual_seed(seed + 17)
     if checkpoint is not None:
@@ -2439,7 +2985,7 @@ def run_post_training(
         steps_per_epoch=steps_per_epoch,
         batches_per_dataset_pass=math.ceil(len(train_dataset) / batch_size),
     )
-    store.set_status("running", start_step=start_step, final_step=final_step)
+    store.set_status("running", start_step=start_step, final_step=final_step, **execution_metadata)
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
         torch.cuda.synchronize(device)
@@ -2449,12 +2995,24 @@ def run_post_training(
         store.run_dir,
         start_step=start_step,
         final_step=final_step,
-        configured_steps=configured_steps,
+        configured_steps=execution_steps,
         steps_per_epoch=steps_per_epoch,
         description=f"post:{config['model']['name']}",
         enabled=bool(config["runtime"].get("progress", True)),
         plot_every_steps=int(config["runtime"].get("plot_every_steps", 10)),
+        resume_state=None if checkpoint is None else checkpoint.get("training_monitor"),
+        origin_step=origin_step,
     )
+    train_dataset.training_monitor = monitor
+    component_recorder = None
+    if capture_score_components:
+        if scalable_runtime is None:
+            raise ValueError("sampled A/R/S capture requires the existing scalable executor")
+        from .score_component_recording import ScoreComponentRecorder
+        component_recorder = ScoreComponentRecorder(store.run_dir, start_step=start_step,
+                                                    steps_per_epoch=steps_per_epoch)
+    if origin_step:
+        train_dataset.fork_origin = fork_origin
     preview = TrainingReconstructionPreview(
         config,
         store=store,
@@ -2465,9 +3023,10 @@ def run_post_training(
         config,
         store=store,
         steps_per_epoch=steps_per_epoch,
+        origin_step=origin_step,
     )
     panel_metrics_cache = {}
-    if policy is not None and checkpoint_manager.selection_metric == "reconstruction_mse":
+    if not external_assessment and policy is not None and checkpoint_manager.selection_metric == "reconstruction_mse":
 
         def evaluate_endpoint_panel(step):
             metrics = _evaluate(
@@ -2483,12 +3042,17 @@ def run_post_training(
                 scalable_runtime=scalable_runtime,
             )
             metrics["sensor_manifest_sha256"] = evaluation_manifest.digest()
+            if evaluation_split == "train" and step % steps_per_epoch == 0:
+                store.write_json(
+                    f"evaluation/train_core_epoch_{(step-origin_step) // steps_per_epoch:03d}.json",
+                    {"global_step": step, "epoch": (step-origin_step) // steps_per_epoch, "metrics": metrics},
+                )
             panel_metrics_cache.clear()
             panel_metrics_cache[step] = metrics
             return {"metrics": metrics}
 
         checkpoint_manager.panel_evaluator = evaluate_endpoint_panel
-    if checkpoint_manager.selection_metric == "topology_with_fidelity":
+    if not external_assessment and checkpoint_manager.selection_metric == "topology_with_fidelity":
 
         def evaluate_panel(step):
             metrics = (
@@ -2540,28 +3104,107 @@ def run_post_training(
                 fallback_metric=0.0,
                 force=True,
             )
+    if resume is None and config.get("checkpointing", {}).get("save_epoch_zero", False):
+        # Capture the fully materialized child, references and random streams
+        # after setup and before the first optimizer or query-policy update.
+        initial_path = store.save_checkpoint(
+            "epoch_000",
+            _post_checkpoint_payload(
+                model, optimizer, global_step=0, config=config,
+                train_dataset=train_dataset, families=families,
+                source_hashes_before=source_hashes_before, index_generator=index_generator,
+                device=device, config_sha256=store.config_hash,
+                coherence_calibration_sha256=calibration_hash, family_scales=family_scales,
+                controller=controller, scalarizer=scalarizer, policy=policy,
+            ),
+        )
+        store.update_manifest(epoch_zero_checkpoint_sha256=file_sha256(initial_path))
+        _record_checkpoint_clock(store.run_dir, 0, 0, initial_path)
+        if not external_assessment and evaluation_split == "train":
+            store.write_json(
+                "evaluation/train_core_epoch_000.json",
+                {"global_step": 0, "epoch": 0, "metrics": source_metrics},
+            )
+    # A budget pause can coincide with a milestone. Its weights are saved at
+    # once, while the expensive panel waits until the resumed budget permits it.
+    manifest = json.loads((store.run_dir / "run_manifest.json").read_text())
+    if resume is not None and manifest.get("pending_panel_step") == start_step:
+        if budget_stop_requested is not None and budget_stop_requested(start_step, store.run_dir):
+            batch_source.close()
+            monitor.close(checkpoint_checked=False, best_checkpoint_saved=False)
+            preview.close()
+            store.set_status("budget_paused", global_step=start_step,
+                             configured_steps=configured_steps, steps_per_epoch=steps_per_epoch,
+                             **execution_metadata,
+                             reporting_epoch=(start_step-origin_step) / steps_per_epoch,
+                             absolute_reporting_epoch=start_step / steps_per_epoch,
+                             source_immutable_verified=True)
+            train_dataset.close()
+            if evaluation_dataset is not None:
+                evaluation_dataset.close()
+            return store.run_dir
+        checkpoint_manager.save(
+            _post_checkpoint_payload(
+                model, optimizer, global_step=start_step, config=config,
+                train_dataset=train_dataset, families=families,
+                source_hashes_before=source_hashes_before, index_generator=index_generator,
+                device=device, config_sha256=store.config_hash,
+                coherence_calibration_sha256=calibration_hash, family_scales=family_scales,
+                controller=controller, scalarizer=scalarizer, policy=policy,
+            ), model=model, preview=preview, global_step=start_step, fallback_metric=0.0,
+        )
+        if checkpoint_manager.milestone_due(start_step):
+            _record_checkpoint_clock(store.run_dir, (start_step-origin_step) // steps_per_epoch, start_step,
+                                     _phase_milestone_path(store.run_dir, start_step, steps_per_epoch, origin_step))
+        store.update_manifest(pending_panel_step=None)
     last_coherence_loss = None
+    record_batch_wait = direct_settings is not None or (
+        (multitask or {}).get("fidelity_budget", {}).get("reference_law")
+        == "training_selected_complement_v1"
+    )
+    batch_wait_started = perf_counter() if record_batch_wait else None
     for offset, batch in enumerate(batch_source):
+        data_wait_seconds = (perf_counter() - batch_wait_started) if batch_wait_started is not None else None
+        if direct_settings is not None:
+            step_started = perf_counter()
         global_step = start_step + offset
         if not full_pass:
             torch.randperm(len(train_dataset), generator=index_generator)
-        epoch = global_step // steps_per_epoch + 1
-        if scalable_runtime is not None:
+        epoch = (global_step - origin_step) // steps_per_epoch + 1
+        if scalable_runtime is not None and (direct_settings is None or direct_safeguarded):
             scalable_runtime.begin_step(global_step)
         post_training_mode(model, config)
-        step_started = perf_counter()
-        scheduled_lr = _scheduled_model_lr(config["optimization"], global_step)
+        if direct_settings is None:
+            step_started = perf_counter()
+        scheduled_lr = _scheduled_model_lr(config["optimization"], global_step, steps_per_epoch)
         if scheduled_lr is not None:
             for group in optimizer.param_groups:
                 group["lr"] = scheduled_lr
-        data_loss = (
-            torch.zeros((), device=device)
-            if constrained or policy is not None
-            else model.training_loss(batch).total
-        )
+        if direct_settings is not None:
+            from ..models.flows.pointcloud.adapters.gl_rbf_cq_adapter import _generator_rng_context
+            native_seed = seed + 2_000_003 + global_step
+            native_generator = torch.Generator(device=device).manual_seed(native_seed)
+            with _generator_rng_context(native_generator, device):
+                data_loss = model.training_loss(batch).total
+            from .scalable_fitting import _digest
+            direct_native_coupling = {
+                "sample_ids": list(batch.sample_ids),
+                "observation_sha256": _digest([batch.obs_indices, batch.obs_field_ids, batch.obs_coords, batch.obs_values, batch.obs_valid_mask]),
+                "query_sha256": _digest([batch.metadata.get("query_indices"), batch.query_coords, batch.query_valid_mask]),
+                "native_seed": native_seed,
+                "native_generator_state_after_sha256": _digest(native_generator.get_state()),
+            }
+        else:
+            data_loss = (
+                torch.zeros((), device=device)
+                if constrained or policy is not None
+                else model.training_loss(batch).total
+            )
         every = int(config["coherence"]["schedule"].get("every_n_steps", 1))
-        coherence_weight = _coherence_weight(config, epoch)
+        coherence_weight = _coherence_weight(config, global_step // steps_per_epoch + 1)
         coherence_active = coherence_weight > 0 and global_step % every == 0
+        if direct_settings is not None:
+            coherence_active = direct_safeguarded
         retention_active = (
             any(
                 config["objectives"].get(name, {}).get("enabled", False)
@@ -2584,9 +3227,17 @@ def run_post_training(
         }
         if coherence_active or retention_active:
             step_context = {} if constrained else None
-            endpoint_context = {} if policy is not None else None
+            endpoint_context = {} if policy is not None or scalable_runtime is not None else None
+            endpoint_boundary = None
+            if coherence_aggregator is not None and coherence_aggregator.family_vjp in {
+                "factored", "joint_selected_family_field"
+            }:
+                if policy is None or policy.method != "lagrangian" or constrained or retention_active or getattr(policy, "periodic_config", None) is not None:
+                    raise ValueError("factored VJP requires fresh ConFIG, lagrangian feedback and endpoint-only objectives")
+                from .multitask import EndpointBoundary
+                endpoint_boundary = EndpointBoundary()
             retention_losses: dict[str, torch.Tensor] = {}
-            raw_family_losses = {} if scalarizer is not None else None
+            raw_family_losses = {} if scalarizer is not None or direct_safeguarded else None
             rollout_generator = torch.Generator(device=device).manual_seed(
                 seed + 1_000_003 + global_step
             )
@@ -2611,7 +3262,21 @@ def run_post_training(
                 endpoint_context=endpoint_context,
                 execution=execution,
                 scalable_runtime=scalable_runtime,
+                endpoint_boundary=endpoint_boundary,
             )
+            if scalable_runtime is not None:
+                from .scalable_fitting import _digest
+
+                selected = endpoint_context["coupling_selected_batch"]
+                actual_coupling = {
+                    "schema": "training_endpoint_coupling_v1",
+                    "step": global_step + 1,
+                    "sample_ids": list(selected.sample_ids),
+                    "observation_sha256": _digest([selected.obs_indices, selected.obs_field_ids, selected.obs_values, selected.obs_valid_mask]),
+                    "query_sha256": _digest([selected.metadata.get("query_indices"), selected.query_coords, selected.query_valid_mask]),
+                    "member_seeds": [_conditional_draw_seed(seed + 1_000_003 + global_step, member) for member in range(len(endpoint_context["members"]))],
+                    "first_member_generator_state_sha256": endpoint_context["rollout_generator_state_sha256"],
+                }
             for name, loss in retention_losses.items():
                 # Retention has the same sparse cadence as the shared rollout.
                 factor = (
@@ -2685,7 +3350,45 @@ def run_post_training(
             )
             row["data_update_weight"] = data_update_weight
             row["coherence_update_weight"] = coherence_update_weight
-            if policy is not None:
+            if direct_safeguarded:
+                row["data_update_weight"] = 1.0 / float(direct_settings["units"]["native"])
+                row["coherence_update_weight"] = 1.0 / 3.0
+                row["direct_family_units"] = {key: float(direct_settings["units"][key]) for key in ("state", "scale", "shape")}
+                if len(endpoint_context["members"]) != 2:
+                    raise ValueError("direct safeguard requires exactly two independent endpoint members")
+                from .direct_supervision import direct_scalar, finite_field_action
+                scalar = direct_scalar(data_loss, raw_family_losses, direct_settings["units"], family_scales, families)
+                post_training_mode(source_anchor_model, config)
+                def replay(candidate, endpoint_context=endpoint_context,
+                           rollout_generator=rollout_generator):
+                    members = []
+                    for member in range(len(endpoint_context["members"])):
+                        gen = torch.Generator(device=device)
+                        if member == 0:
+                            gen.set_state(endpoint_context["rollout_generator_state"])
+                        else:
+                            gen.manual_seed(_conditional_draw_seed(rollout_generator.initial_seed(), member))
+                        value = differentiable_reconstruction(candidate, endpoint_context["rollout_model_batch"],
+                            steps=int(config["rollout"]["steps"]), solver=config["rollout"]["solver"],
+                            generator=gen, observation_config=dict(config["observation_consistency"]))
+                        if candidate.capabilities.structured_grid_required:
+                            value = _gather_prediction(value, endpoint_context["rollout_complete_batch"], endpoint_context["coupling_selected_batch"])
+                        members.append(value)
+                    replay_endpoint = dict(endpoint_context, prediction=members[0], members=members)
+                    return _physical_endpoint_risk(replay_endpoint, train_dataset, mean_risk=True).mean(dim=0)
+                with torch.no_grad():
+                    source_risk = replay(source_anchor_model)
+                    pre_excess = _physical_endpoint_risk(endpoint_context, train_dataset, mean_risk=True).mean(dim=0) - source_risk
+                gradient = finite_field_action(model, optimizer, scalar, pre_excess,
+                    direct_settings["source_member_mse"], direct_settings["field_tolerance"],
+                    lambda source_risk=source_risk: replay(model) - source_risk,
+                    config["optimization"].get("grad_clip"), direct_settings.get("dot_tolerance", 0.0))
+                gradient["field_source_risk"] = source_risk.detach().cpu().tolist()
+                gradient["field_source_ensemble_checks"] = 1
+                gradient["direct_scalar"] = float(scalar.detach().cpu())
+                gradient["direct_loss_order"] = ["native", "state", "scale", "shape"]
+                row["data_retention_objective"] = "native_with_paired_source_finite_field_filter"
+            elif policy is not None:
                 ordered = getattr(policy, "lpc_ordered", None)
                 if ordered is not None:
                     ordered_losses = {
@@ -2698,15 +3401,57 @@ def run_post_training(
                         ordered_losses, objective_scale=policy.reference.objective_scale
                     )
                     row["ordered_primary_surrogate"] = float(coherence_loss.detach().cpu())
-                risks = (
-                    _physical_endpoint_risk(endpoint_context, train_dataset).mean(dim=0)
-                    if scalable_runtime is not None
-                    else field_mse(
-                        endpoint_context["prediction"],
-                        endpoint_context["target"],
-                        endpoint_context["mask"],
+                fidelity_settings = config["optimization"]["multitask"].get("fidelity_budget", {})
+                metric = fidelity_settings.get("metric")
+                record_member_diagnostics = monitor._member_mse_recording
+                if fidelity_settings.get("rotating_complement") is not None:
+                    if scalable_runtime is None:
+                        raise ValueError("rotating complement requires scalable physical fidelity")
+                    from .fidelity_quadrature import rotating_field_risks, stratified_field_risks
+                    field_risks, field_complement = rotating_field_risks(model, endpoint_context, train_dataset, config,
+                        absolute_step=global_step, rollout_seed=seed + 1_000_003 + global_step,
+                        device=device, endpoint_boundary=endpoint_boundary,
+                        capture_endpoints=record_member_diagnostics)
+                    risks = field_risks.mean(dim=0)
+                    if record_member_diagnostics:
+                        with torch.no_grad():
+                            row["field_member_mse"] = dict(zip(train_dataset.field_names,
+                                (float(value) for value in risks.detach().cpu())))
+                            signed = None
+                            if len(endpoint_context["members"]) >= 2:
+                                signed = stratified_field_risks(
+                                    torch.stack(endpoint_context["members"], dim=1).detach(), endpoint_context["target"],
+                                    torch.stack(endpoint_context["complement_members"], dim=1).detach(), endpoint_context["complement_target"],
+                                    endpoint_context["query_indices"], field_complement, train_dataset.physical_weights,
+                                    metric="mean_risk").mean(dim=0)
+                            row["field_signed_mean_risk"] = (None if signed is None else
+                                dict(zip(train_dataset.field_names, (float(value) for value in signed.cpu()))))
+                            row["fidelity_estimator"] = {"risk": "member_mse", "units": "model_field_units_squared",
+                                "estimator": "selected_plus_rotating_complement", "members": len(endpoint_context["members"])}
+                    # Only risks should own this graph until the existing
+                    # post-action cleanup, before the next rollout allocates.
+                    del field_risks
+                    actual_coupling["field_complement_sha256"] = _digest(field_complement)
+                    actual_coupling["field_complement_seed"] = fidelity_settings["rotating_complement"]["seed"] + global_step
+                    row["field_quadrature"] = {"selected_points": int(endpoint_context["query_indices"].shape[1]), "complement_points": int(field_complement.shape[1]),
+                        "native_points": int(train_dataset.physical_weights.numel()),
+                        "design": "fixed_S_plus_uniform_complement_without_replacement"}
+                else:
+                    risks = (
+                        _physical_endpoint_risk(endpoint_context, train_dataset, mean_risk=metric == "physical_mean_risk_model_units").mean(dim=0)
+                        if scalable_runtime is not None
+                        else field_mse(endpoint_context["prediction"], endpoint_context["target"], endpoint_context["mask"])
                     )
-                )
+                    if record_member_diagnostics:
+                        with torch.no_grad():
+                            row["field_member_mse"] = dict(zip(train_dataset.field_names,
+                                (float(value) for value in risks.detach().cpu())))
+                            signed = (_physical_endpoint_risk(endpoint_context, train_dataset, mean_risk=True).mean(dim=0)
+                                      if len(endpoint_context["members"]) >= 2 else None)
+                            row["field_signed_mean_risk"] = (None if signed is None else
+                                dict(zip(train_dataset.field_names, (float(value) for value in signed.cpu()))))
+                            row["fidelity_estimator"] = {"risk": "member_mse", "units": "model_field_units_squared",
+                                "estimator": "selected_or_native_support", "members": len(endpoint_context["members"])}
                 if coherence_aggregator is not None:
                     # This mapping defines three separate parameter gradients.
                     # Keep A/B/T order explicit rather than the alphabetical
@@ -2771,6 +3516,7 @@ def run_post_training(
                                 risks,
                                 config["optimization"].get("grad_clip"),
                                 coherence_aggregator,
+                                endpoint_boundary=endpoint_boundary,
                             )
                         finally:
                             policy.force_periodic_refresh = False
@@ -2861,6 +3607,37 @@ def run_post_training(
                 **_family_scalar_report(result),
                 **gradient,
             )
+            fidelity_settings = config["optimization"].get("multitask", {}).get("fidelity_budget", {})
+            if fidelity_settings.get("reference_law") == "training_selected_complement_v1":
+                row["round7_executor"] = {
+                    "family_vjp": coherence_aggregator.family_vjp,
+                    "vjp_chunk_size": coherence_aggregator.vjp_chunk_size,
+                    "rollout_checkpointing": bool(getattr(model, "rollout_checkpointing", False)),
+                    "rollout_context_cache": getattr(model, "rollout_context_cache", "none"),
+                    "field_reference_sha256": (fidelity_settings["reference_artifact"]["sha256"] if fidelity_settings.get("reference_artifact")
+                        else file_sha256(store.run_dir / "artifacts/fidelity_budget_reference.json")),
+                    "reference_law": fidelity_settings["reference_law"],
+                    "scale_objective": scalable_settings.get("scale_objective", "composite"),
+                }
+                row["round7_scale_kappa"] = float(scalable_settings.get("scale_joint_kappa", 1.0))
+                row["round7_active_field_row"] = bool(gradient["constraint_gradient_evaluations"])
+            if policy is not None and policy._pi is not None:
+                pi_state = policy.state_dict()["epoch_calibrated_pi"]
+                pi_record = {"step": global_step + 1, "epoch": epoch,
+                    "field_violation": gradient["field_violation"],
+                    "multipliers_before": gradient["multipliers_before"],
+                    "multipliers_after": gradient["multipliers_after"], "z_after": pi_state["z"],
+                    "action_family_products": gradient["action_family_products"],
+                    "action_constraint_product": gradient["action_constraint_product"],
+                    "action_displacement_norm": gradient["action_displacement_norm"]}
+                for key in ("fidelity_control_epoch", "fidelity_control_fraction", "field_control_upper_bound",
+                            "field_control_violation", "field_measured_risk_drift"):
+                    if key in gradient:
+                        pi_record[key] = gradient[key]
+                if "filter_kind" in pi_state:
+                    pi_record["filter_kind"] = pi_state["filter_kind"]
+                with (store.run_dir / "logs" / "epoch_calibrated_pi_updates.jsonl").open("a", encoding="utf-8") as stream:
+                    stream.write(json.dumps(pi_record, allow_nan=False) + "\n")
             if "lpc_ordered" in gradient:
                 row["objective_semantics"] = "T_over_T0_with_dense_A_B_and_endpoint_constraints"
                 with (store.run_dir / "metrics/lpc_ordered_updates.jsonl").open("a") as handle:
@@ -2925,26 +3702,29 @@ def run_post_training(
                         + "\n"
                     )
             last_coherence_loss = row["coherence_loss"]
+            if component_recorder is not None:
+                component_recorder.record(result, step=global_step + 1)
             # The final report needs a scalar, not a retained rollout graph.
             # Release it before the next rollout or large validation panel.
             del result, coherence_loss, coherence_objectives
-            del retention_losses, step_context, raw_family_losses, endpoint_context
+            del retention_losses, step_context, raw_family_losses, endpoint_context, endpoint_boundary
         else:
-            row["data_update_weight"] = _data_weight(config)
+            row["data_update_weight"] = (1.0 / float(direct_settings["units"]["native"]) if direct_settings is not None else _data_weight(config))
             row["coherence_update_weight"] = 0.0
             row.update(
                 data_only_update(
                     model,
                     optimizer,
                     data_loss,
-                    weight=_data_weight(config),
+                    weight=(1.0 / float(direct_settings["units"]["native"]) if direct_settings is not None else _data_weight(config)),
                     grad_clip=config["optimization"].get("grad_clip"),
                 )
             )
-        if scalable_runtime is not None:
+        if scalable_runtime is not None and (direct_settings is None or direct_safeguarded):
             accepted = row.get("update_accepted", True)
-            scalable_row = scalable_runtime.finish_step(accepted)
-            if not accepted:
+            scalable_runtime.record_occupied_time(perf_counter() - step_started)
+            scalable_row = scalable_runtime.finish_step(accepted, consume_rejected=direct_safeguarded)
+            if not accepted and not direct_safeguarded:
                 raise FloatingPointError(
                     "scalable coherence cannot advance a rejected optimizer update"
                 )
@@ -2953,6 +3733,18 @@ def run_post_training(
                 "a", encoding="utf-8"
             ) as stream:
                 stream.write(json.dumps(scalable_row, allow_nan=False) + "\n")
+            coupling = {**actual_coupling, "accepted": bool(accepted)}
+            with (store.run_dir / "metrics" / "training_coupling.jsonl").open(
+                "a", encoding="utf-8"
+            ) as stream:
+                stream.write(json.dumps(coupling, allow_nan=False) + "\n")
+        if direct_settings is not None:
+            row["native_coupling"] = direct_native_coupling
+            row["data_wait_seconds"] = data_wait_seconds
+            row["attempted_condition_visits"] = len(batch.sample_ids)
+            row["accepted_objective_condition_visits"] = len(batch.sample_ids) if row.get("update_accepted", True) else 0
+        elif record_batch_wait:
+            row["data_wait_seconds"] = data_wait_seconds
         if row.get("update_accepted", True):
             after_optimizer_step(model)
         if scalarizer is not None and (global_step + 1) % steps_per_epoch == 0:
@@ -2990,7 +3782,10 @@ def run_post_training(
         ] * row.get("coherence_loss", 0.0) * (
             every if config["coherence"]["schedule"].get("interval_rescale", False) else 1
         )
-        if policy is not None:
+        if direct_settings is not None:
+            row["total"] = (row["direct_scalar"] if direct_safeguarded else row["native_data_loss"] / float(direct_settings["units"]["native"]))
+            row["total_semantics"] = "native_state_scale_shape_normalized_scalar" if direct_safeguarded else "normalized_native_scalar"
+        elif policy is not None:
             # ConFIG supplies a parameter direction, not a scalar surrogate
             # whose derivative equals that direction. Retain scientific A/B/T
             # metrics and leave the scalar-objective history empty for it.
@@ -3006,8 +3801,8 @@ def run_post_training(
                 every if config["coherence"]["schedule"].get("interval_rescale", False) else 1
             )
         row["optimizer_lr"] = float(optimizer.param_groups[0]["lr"])
-        if scheduled_lr is not None and global_step < int(
-            config["optimization"]["lr_warmup"]["updates"]
+        if scheduled_lr is not None and global_step < _warmup_updates(
+            config["optimization"], steps_per_epoch
         ):
             # Endpoint risks and coherence are measured on the shared prediction
             # before this model step; the LR is the value actually used by AdamW.
@@ -3039,15 +3834,72 @@ def run_post_training(
             }
             with (store.run_dir / "metrics/lr_warmup_updates.jsonl").open("a") as handle:
                 handle.write(json.dumps(detail, allow_nan=False) + "\n")
+        if direct_settings is not None:
+            with (store.run_dir / "logs" / "direct_updates.jsonl").open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(_json_safe(row), allow_nan=False) + "\n")
         monitor.record(row, lr=row["optimizer_lr"])
+        # Campaign accounting is checked only at a durable accepted-update
+        # boundary, before potentially expensive inference callbacks. A budget
+        # pause preserves optimizer/policy/streams and performs no final scoring.
+        if budget_stop_requested is not None and budget_stop_requested(
+            global_step + 1, store.run_dir
+        ):
+            batch_source.close()
+            family_paths = {
+                name: store.save_artifact(f"{name}_family.pt", _bound_family_artifact(family, train_dataset, config))
+                for name, family in families.items()
+            }
+            store.update_manifest(coherence_family_state_sha256s={name: file_sha256(path) for name, path in family_paths.items()})
+            payload = _post_checkpoint_payload(
+                model, optimizer, global_step=global_step + 1, config=config,
+                train_dataset=train_dataset, families=families,
+                source_hashes_before=source_hashes_before, index_generator=index_generator,
+                device=device, config_sha256=store.config_hash,
+                coherence_calibration_sha256=calibration_hash, family_scales=family_scales,
+                controller=controller, scalarizer=scalarizer, policy=policy,
+            )
+            last_path = store.save_checkpoint("last", payload)
+            if checkpoint_manager.milestone_due(global_step + 1):
+                milestone = store.save_checkpoint(
+                    f"epoch_{(global_step + 1 - origin_step) // steps_per_epoch:03d}", payload
+                )
+                current_manifest = json.loads((store.run_dir / "run_manifest.json").read_text())
+                hashes = dict(current_manifest.get("checkpoint_hashes", {}))
+                hashes[f"epoch_{(global_step + 1 - origin_step) // steps_per_epoch:03d}"] = file_sha256(milestone)
+                store.update_manifest(
+                    checkpoint_hashes=hashes,
+                    pending_panel_step=(global_step + 1 if checkpoint_manager.panel_evaluator is not None else None),
+                )
+                _record_checkpoint_clock(store.run_dir, (global_step+1-origin_step)//steps_per_epoch, global_step+1, milestone)
+            monitor.close(checkpoint_checked=False, best_checkpoint_saved=False)
+            preview.close()
+            if source_hashes(config) != source_hashes_before:
+                raise RuntimeError("source run changed before budget recovery save")
+            store.update_manifest(
+                source_immutable_verified=True,
+                budget_recovery_checkpoint_sha256=file_sha256(last_path),
+            )
+            store.set_status(
+                "budget_paused", global_step=global_step + 1,
+                configured_steps=configured_steps, steps_per_epoch=steps_per_epoch,
+                **execution_metadata,
+                reporting_epoch=(global_step + 1 - origin_step) / steps_per_epoch,
+                absolute_reporting_epoch=(global_step + 1) / steps_per_epoch,
+                source_immutable_verified=True,
+            )
+            train_dataset.close()
+            if evaluation_dataset is not None:
+                evaluation_dataset.close()
+            return store.run_dir
         checkpoint_result = None
         if checkpoint_manager.due_for_preview_or_checkpoint(global_step + 1, preview):
             # Keep the case artifacts and checkpoint family state at the same
             # recovery boundary.
             family_paths = {
-                name: store.save_artifact(f"{name}_family.pt", family.state_artifact())
+                name: store.save_artifact(f"{name}_family.pt", _bound_family_artifact(family, train_dataset, config))
                 for name, family in families.items()
             }
+            store.update_manifest(coherence_family_state_sha256s={name: file_sha256(path) for name, path in family_paths.items()})
             checkpoint_result = checkpoint_manager.save(
                 _post_checkpoint_payload(
                     model,
@@ -3072,12 +3924,16 @@ def run_post_training(
                 fallback_metric=row["data_loss"],
             )
         if checkpoint_result is not None:
+            if checkpoint_manager.milestone_due(global_step + 1):
+                _record_checkpoint_clock(store.run_dir, (global_step+1-origin_step)//steps_per_epoch, global_step+1,
+                                         _phase_milestone_path(store.run_dir, global_step+1, steps_per_epoch, origin_step))
             monitor.record_validation(checkpoint_manager.last_validation_report)
             store.write_json(
                 "progress.json",
                 {
                     "completed_updates": global_step + 1,
-                    "reporting_epoch": (global_step + 1) / steps_per_epoch,
+                    "reporting_epoch": (global_step + 1 - origin_step) / steps_per_epoch,
+                    "absolute_reporting_epoch": (global_step + 1) / steps_per_epoch,
                     **sample_exposure(global_step + 1, len(train_dataset), batch_size),
                     "last_update_seconds": row["update_seconds"],
                     "optimizer_lr": row["optimizer_lr"],
@@ -3092,59 +3948,64 @@ def run_post_training(
                 checkpoint_result is not None and checkpoint_result[1] is not None
             ),
         )
+        if record_batch_wait:
+            batch_wait_started = perf_counter()
 
     batch_source.close()
 
     if device.type == "cuda":
         torch.cuda.synchronize(device)
     post_training_seconds = perf_counter() - training_started
-    after_metrics = panel_metrics_cache.get(final_step)
-    if after_metrics is None:
-        after_metrics = _evaluate(
-            model,
-            evaluation_batch,
-            comparison_batch,
-            families,
-            banks,
-            train_dataset.field_names,
-            config,
-            normalizer=train_dataset.normalizer,
-            family_scales=family_scales,
-            scalable_runtime=scalable_runtime,
-        )
-    after_metrics["sensor_manifest_sha256"] = evaluation_manifest.digest()
-    if policy is not None:
-        after_metrics["validation_source_endpoint_mse_model_units"] = source_metrics[
-            "endpoint_mse_model_units"
-        ]
-        after_metrics["validation_endpoint_source_ratios"] = {
-            name: (
-                value / source_metrics["endpoint_mse_model_units"][name]
-                if source_metrics["endpoint_mse_model_units"][name] > 0
-                else None
+    after_metrics = fidelity_guard = None
+    guard_failed = False
+    if not external_assessment:
+        after_metrics = panel_metrics_cache.get(final_step)
+        if after_metrics is None:
+            after_metrics = _evaluate(
+                model,
+                evaluation_batch,
+                comparison_batch,
+                families,
+                banks,
+                train_dataset.field_names,
+                config,
+                normalizer=train_dataset.normalizer,
+                family_scales=family_scales,
+                scalable_runtime=scalable_runtime,
             )
-            for name, value in after_metrics["endpoint_mse_model_units"].items()
-        }
-    if scalable_runtime is not None:
-        source_physical = source_metrics["physical_member_mse_model_units"]
-        after_metrics["validation_source_physical_member_mse_model_units"] = source_physical
-        after_metrics["validation_physical_member_source_ratios"] = {
-            name: value / source_physical[name] if source_physical[name] > 0 else None
-            for name, value in after_metrics["physical_member_mse_model_units"].items()
-        }
-    _add_source_relative_coherence(source_metrics, after_metrics)
-    store.write_json("evaluation/after.json", after_metrics)
-    fidelity_guard = _fidelity_guard_report(source_metrics, after_metrics, config)
-    store.write_json("evaluation/fidelity_guard.json", fidelity_guard)
-    if fidelity_guard["exceeded"] and fidelity_guard["behavior"] == "warn":
-        warnings.warn(
-            "post-training reconstruction MSE exceeded the configured fidelity guard",
-            RuntimeWarning,
-            stacklevel=2,
-        )
-    guard_failed = fidelity_guard["exceeded"] and fidelity_guard["behavior"] == "error"
+        after_metrics["sensor_manifest_sha256"] = evaluation_manifest.digest()
+        if policy is not None:
+            after_metrics["validation_source_endpoint_mse_model_units"] = source_metrics[
+                "endpoint_mse_model_units"
+            ]
+            after_metrics["validation_endpoint_source_ratios"] = {
+                name: (
+                    value / source_metrics["endpoint_mse_model_units"][name]
+                    if source_metrics["endpoint_mse_model_units"][name] > 0
+                    else None
+                )
+                for name, value in after_metrics["endpoint_mse_model_units"].items()
+            }
+        if scalable_runtime is not None:
+            source_physical = source_metrics["physical_member_mse_model_units"]
+            after_metrics["validation_source_physical_member_mse_model_units"] = source_physical
+            after_metrics["validation_physical_member_source_ratios"] = {
+                name: value / source_physical[name] if source_physical[name] > 0 else None
+                for name, value in after_metrics["physical_member_mse_model_units"].items()
+            }
+        _add_source_relative_coherence(source_metrics, after_metrics)
+        store.write_json("evaluation/after.json", after_metrics)
+        fidelity_guard = _fidelity_guard_report(source_metrics, after_metrics, config)
+        store.write_json("evaluation/fidelity_guard.json", fidelity_guard)
+        if fidelity_guard["exceeded"] and fidelity_guard["behavior"] == "warn":
+            warnings.warn(
+                "post-training reconstruction MSE exceeded the configured fidelity guard",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+        guard_failed = fidelity_guard["exceeded"] and fidelity_guard["behavior"] == "error"
     family_paths = {
-        name: store.save_artifact(f"{name}_family.pt", family.state_artifact())
+        name: store.save_artifact(f"{name}_family.pt", _bound_family_artifact(family, train_dataset, config))
         for name, family in families.items()
     }
     checkpoint_payload = _post_checkpoint_payload(
@@ -3164,11 +4025,11 @@ def run_post_training(
         scalarizer=scalarizer,
         policy=policy,
     )
-    if checkpoint_manager.selection_metric == "topology_with_fidelity":
+    if not external_assessment and checkpoint_manager.selection_metric == "topology_with_fidelity":
         checkpoint_manager.panel_evaluator = lambda step: topology_selection_report(
             source_metrics, after_metrics, config["posttrain_fidelity"]
         )
-    elif policy is not None and checkpoint_manager.selection_metric == "reconstruction_mse":
+    elif not external_assessment and policy is not None and checkpoint_manager.selection_metric == "reconstruction_mse":
         checkpoint_manager.panel_evaluator = lambda step: {"metrics": after_metrics}
     saved = checkpoint_manager.save(
         checkpoint_payload,
@@ -3176,19 +4037,22 @@ def run_post_training(
         preview=preview,
         global_step=final_step,
         fallback_metric=(
-            float(after_metrics["mse_normalized"]) if reporting_only else float(row["data_loss"])
+            0.0 if external_assessment and reporting_only else (float(after_metrics["mse_normalized"]) if reporting_only else float(row["data_loss"]))
         ),
         force=True,
     )
     if saved is None:
         raise RuntimeError("final checkpoint save was unexpectedly skipped")
+    if checkpoint_manager.milestone_due(final_step):
+        _record_checkpoint_clock(store.run_dir, (final_step-origin_step)//steps_per_epoch, final_step,
+                                 _phase_milestone_path(store.run_dir, final_step, steps_per_epoch, origin_step))
     last_path, saved_best_path = saved
     if last_path is None:
         raise RuntimeError("forced final save did not create last.pt")
     monitor.record_validation(checkpoint_manager.last_validation_report)
     best_checkpoint_saved = saved_best_path is not None
     best_path = store.run_dir / "checkpoints" / "best.pt"
-    if not best_path.is_file():
+    if not external_assessment and not best_path.is_file():
         best_path = store.save_checkpoint("best", checkpoint_payload)
         best_checkpoint_saved = True
     monitor.close(
@@ -3199,7 +4063,7 @@ def run_post_training(
     source_hashes_after = source_hashes(config)
     if source_hashes_after != source_hashes_before:
         raise RuntimeError("source run changed during child post-training")
-    status = "completed" if final_step >= configured_steps else "integration_truncated"
+    status = "completed" if final_step >= execution_steps else "integration_truncated"
     if scalable_runtime is not None and scalable_runtime.calibration.coefficients is None:
         status = "integration_truncated"
     if guard_failed:
@@ -3209,7 +4073,7 @@ def run_post_training(
             "checkpoint_hashes", {}
         ),
         "last": file_sha256(last_path),
-        "best": file_sha256(best_path),
+        **({"best": file_sha256(best_path)} if best_path.is_file() else {}),
     }
     best_fidelity_path = store.run_dir / "checkpoints" / "best_fidelity.pt"
     if best_fidelity_path.is_file():
@@ -3218,9 +4082,9 @@ def run_post_training(
         checkpoint_hashes=final_checkpoint_hashes,
         source_hashes_after=source_hashes_after,
         source_immutable_verified=True,
-        evaluation_sensor_manifest_sha256=evaluation_manifest.digest(),
+        evaluation_sensor_manifest_sha256=None if evaluation_manifest is None else evaluation_manifest.digest(),
         before_metric=None if before_metrics is None else before_metrics.get("mse_normalized"),
-        after_metric=after_metrics.get("mse_normalized"),
+        after_metric=None if after_metrics is None else after_metrics.get("mse_normalized"),
         fidelity_guard=fidelity_guard,
         coherence_family_state_sha256s={
             name: file_sha256(path) for name, path in family_paths.items()
@@ -3230,8 +4094,12 @@ def run_post_training(
         status,
         global_step=final_step,
         configured_steps=configured_steps,
+        **execution_metadata,
         segment_start_step=start_step,
         segment_steps=final_step - start_step,
+        reporting_epoch=(final_step-origin_step)/steps_per_epoch,
+        absolute_reporting_epoch=final_step/steps_per_epoch,
+        phase_samples_seen=(final_step-origin_step)*batch_size,
         steps_per_epoch=steps_per_epoch,
         **sample_exposure(final_step, len(train_dataset), batch_size),
         source_immutable_verified=True,
@@ -3250,7 +4118,8 @@ def run_post_training(
         ),
     )
     train_dataset.close()
-    evaluation_dataset.close()
+    if evaluation_dataset is not None:
+        evaluation_dataset.close()
     if guard_failed:
         raise RuntimeError(
             "post-training reconstruction MSE exceeded the fidelity guard; recovery checkpoint saved"
@@ -3300,8 +4169,15 @@ def _post_checkpoint_payload(
             "index_generator": index_generator.get_state(),
         },
     }
+    if config["optimization"].get("direct_supervision") is not None:
+        next_native = torch.Generator(device=device).manual_seed(int(config["runtime"].get("seed", 42)) + 2_000_003 + int(global_step))
+        payload["native_stream"] = {"scheme": "per_attempt_seed_v1", "next_attempt": int(global_step), "next_state": next_native.get_state()}
     if hasattr(train_dataset, "scalable_runtime"):
         payload["scalable_runtime"] = train_dataset.scalable_runtime.state_dict()
+    if hasattr(train_dataset, "fork_origin"):
+        payload["fork_origin"] = train_dataset.fork_origin
+    if hasattr(train_dataset, "training_monitor"):
+        payload["training_monitor"] = train_dataset.training_monitor.checkpoint_state()
     if controller is not None:
         payload["component_controller"] = controller.state_dict()
     if scalarizer is not None and scalarizer.method == "dwa":

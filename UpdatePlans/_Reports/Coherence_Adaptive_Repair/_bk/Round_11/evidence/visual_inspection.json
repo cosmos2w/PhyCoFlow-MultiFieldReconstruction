@@ -1,0 +1,447 @@
+{
+  "blocking_visual_defects": [],
+  "checks": [
+    "All 51 main pages and 35 scientific figure pages inspected.",
+    "Dense numerical tables repeat headers across pages and retain complete rows.",
+    "Legends, actual endpoint ages, field-limit lines and captions are visible.",
+    "Complete 300-epoch and 1000-epoch histories remain distinct from fixed panel assessments; no scalar ConFIG objective.",
+    "State family curves include both core and group-projection contributions; all Scale blocks and PH components remain visible.",
+    "Representative/source-adverse cases are selected from SOURCE; each predicted field displays computed physical-mask RMSE in dataset units.",
+    "Ensemble-mean reconstruction RMSE is explicitly distinct from pooled member-MSE risk.",
+    "Preferred epoch300 and last/terminal epoch1000 identities remain separate.",
+    "PDF masters decode and all PNG previews verify.",
+    "Unknown physical units and missing process clocks remain explicitly unknown."
+  ],
+  "contact_sheets": {
+    "main": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/cache/Final_Terminal1000_Visual_v2",
+    "scientific_figures": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/cache/Final_Terminal1000_Visual_v1"
+  },
+  "figure_pages_inspected": [
+    {
+      "group": "fidelity",
+      "page": 1,
+      "png_sha256": "a9937a685107e9cb0f3cb04298aa436c565af27b07436e043f0696e7b4bdcafe"
+    },
+    {
+      "group": "fidelity",
+      "page": 2,
+      "png_sha256": "de86627f3f2cd82e87d4924f5fdd0d7ed75d4088fceced78e01d256bb91e8579"
+    },
+    {
+      "group": "fidelity",
+      "page": 3,
+      "png_sha256": "ef2b3b215e5d738c9ba0eb6f65db8fc42fc7d2d8a335b08c6dfc06b2a79d0efd"
+    },
+    {
+      "group": "tradeoff",
+      "page": 1,
+      "png_sha256": "499cd0c881228f826bd02c7cdc11c35394d7586da43676e9da4ae292e4294013"
+    },
+    {
+      "group": "morphology",
+      "page": 1,
+      "png_sha256": "fffc9b201ec100fb5b55e73d6e914115d72f2794dd626cb2a73457c46d1f1ffa"
+    },
+    {
+      "group": "morphology",
+      "page": 2,
+      "png_sha256": "cd25a50d6aeae68d16a775b6c1c7af5d84a613f4909d99c178852946c41c67be"
+    },
+    {
+      "group": "morphology",
+      "page": 3,
+      "png_sha256": "e36f1b9a6e951610aaca23c4351adb9ba6d29b1afa7debef410ed93ad35a045f"
+    },
+    {
+      "group": "morphology",
+      "page": 4,
+      "png_sha256": "71366b024355184d7c77cdccea05f5a7504c982e272e113bb71ab47deb184e99"
+    },
+    {
+      "group": "state_scale",
+      "page": 1,
+      "png_sha256": "538c3d05e5c1dc69f3dba10a072707eee54527bc1a3be0588b268d4efcb3b4b0"
+    },
+    {
+      "group": "state_scale",
+      "page": 2,
+      "png_sha256": "98349a4b9600441e821e44e764732ad9598096f3622b5b9499b43a335831e352"
+    },
+    {
+      "group": "state_scale",
+      "page": 3,
+      "png_sha256": "696a73a8130b881d19e0df8f12e9fe2315ca404cf8460b00357e7d17748e65bb"
+    },
+    {
+      "group": "state_scale",
+      "page": 4,
+      "png_sha256": "456b98989adbe8857d87c6c11fa845925128bb5032ce52bcf2ad2163fe13a203"
+    },
+    {
+      "group": "state_scale",
+      "page": 5,
+      "png_sha256": "57fcb01c6812cebfb2c286694b01e9b29eff41fb9aaab8440fe3e1269c0f52ad"
+    },
+    {
+      "group": "training",
+      "page": 1,
+      "png_sha256": "a01e5085e2a2bf487150bee04acc4673d3731b451600dfb1c15fa9297d38961d"
+    },
+    {
+      "group": "training",
+      "page": 2,
+      "png_sha256": "ea2cf263510ac3c56b5af5da602e396731205c9d04ed4225fcbf2743df644113"
+    },
+    {
+      "group": "training",
+      "page": 3,
+      "png_sha256": "fb283df4d9587bdc932a452b6a37f9881fdfeff0ef4c6be386dc3e51b29767c8"
+    },
+    {
+      "group": "training",
+      "page": 4,
+      "png_sha256": "f00d6343ea328db6714a310b733f6fde708b3a8ee916ba6d98ce06e85615c042"
+    },
+    {
+      "group": "startup",
+      "page": 1,
+      "png_sha256": "118f7f63cb186526d1cb775f2e84a9bdc23c6711f9c95f9ed2ae3d4c12dda521"
+    },
+    {
+      "group": "startup",
+      "page": 2,
+      "png_sha256": "8c57cd202b049d44c0ff36150d8d9f70924ca02c25d49659762244e8c9cabcee"
+    },
+    {
+      "group": "startup",
+      "page": 3,
+      "png_sha256": "b462395e95dcce2c9872f6bc5dbb36657844f0c7f3621aa55f417c137cb2a29c"
+    },
+    {
+      "group": "mean_spread",
+      "page": 1,
+      "png_sha256": "8e4503033c86e828a67553ba64cba6341d32ba61aa29b15ec0e9af7482d0412c"
+    },
+    {
+      "group": "mean_spread",
+      "page": 2,
+      "png_sha256": "3504497396774137eb4c107a9de165343fa8389594e2ad9bfde14b0a8de4e7ee"
+    },
+    {
+      "group": "mean_spread",
+      "page": 3,
+      "png_sha256": "9dfbd234ac53b87f98e2a056e3b61621bff8e7ce1141800bfc231e74b13392dd"
+    },
+    {
+      "group": "engineering",
+      "page": 1,
+      "png_sha256": "2f9ffac67cee60f370e3300c3648de327e894d0a4e5ade94119ee449f0e1417b"
+    },
+    {
+      "group": "mechanism",
+      "page": 1,
+      "png_sha256": "d2f1b82572ed065b5af5d2bcfa4f10001af7e67084f32c1f2512252f0349fc2c"
+    },
+    {
+      "group": "physical_examples",
+      "page": 1,
+      "png_sha256": "f270aca2323162be4d4658aef5df0dd83bf3eadd1a91728d8861a93d1cb00955"
+    },
+    {
+      "group": "physical_examples",
+      "page": 2,
+      "png_sha256": "ca1e1081a2bc76c7746c87ee70823746302264db2c210968a15155b228ac76c4"
+    },
+    {
+      "group": "physical_examples",
+      "page": 3,
+      "png_sha256": "05773ea021b7f315270bb93ccfb43edbb2c8c56c26a74e24965fadbbbaac051f"
+    },
+    {
+      "group": "physical_examples",
+      "page": 4,
+      "png_sha256": "1b728e0d851ba873fbcecc2a83c6e5545366fb3a1fdf2860b00e4f3c5938688b"
+    },
+    {
+      "group": "physical_examples",
+      "page": 5,
+      "png_sha256": "2791c3c68264e345fbf4bb669d0816a12792369cda42f2d48355f167d6e87b87"
+    },
+    {
+      "group": "physical_examples",
+      "page": 6,
+      "png_sha256": "f2654a21ddb14c168d8810cd878ae4322e6f86ab47da862cc7037ef510606bdb"
+    },
+    {
+      "group": "regional_excursion",
+      "page": 1,
+      "png_sha256": "1b4b02d6e42ee2c4411b7900b8c517c90ac600fcbf162b19054381f66b01f762"
+    },
+    {
+      "group": "regional_excursion",
+      "page": 2,
+      "png_sha256": "eb62ff0fc6f2adf1cf10acfa218842cdaae612193a16085799c5514123cff62b"
+    },
+    {
+      "group": "example_ph_scale",
+      "page": 1,
+      "png_sha256": "02b3b0f1b97dc08ba99a3251d52b7a116f53b6a3184509954c59e8c466ff1ccd"
+    },
+    {
+      "group": "example_ph_scale",
+      "page": 2,
+      "png_sha256": "969d0e92203e584ed070e7a81214a70068bf3488c336aa72bcfd11d9c86ef7f6"
+    }
+  ],
+  "inputs": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Terminal1000_v1/REPORT_INPUTS_FINAL_v2.json",
+    "sha256": "977c011f6731e6f12689b66d2fada2ad4589f089630089b29fae846990843f03"
+  },
+  "main_pages_inspected": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51
+  ],
+  "new_inference_or_gpu_work": false,
+  "pdfs": [
+    {
+      "pages": 1,
+      "path": "figures/engineering_01.pdf",
+      "sha256": "4bca7e12da4845ec00ff0fab527cc3fa8b617e91c80b883b580d98205683519d"
+    },
+    {
+      "pages": 1,
+      "path": "figures/example_ph_scale_01.pdf",
+      "sha256": "9c9ef3aca33e7366226a5fcbcb75af31efec4f1552e5e12cc4329e1e8e34a2db"
+    },
+    {
+      "pages": 1,
+      "path": "figures/example_ph_scale_02.pdf",
+      "sha256": "7451a75506e7e556ad33547ef872d62a464616bd58cb48863419e679e4417f14"
+    },
+    {
+      "pages": 1,
+      "path": "figures/fidelity_01.pdf",
+      "sha256": "2f69108f4248213f4b30ab64115cff8e10ec2a2d570e3ea3b83e09859d190d7a"
+    },
+    {
+      "pages": 1,
+      "path": "figures/fidelity_02.pdf",
+      "sha256": "0b518a7eacdb9f85fb2e20ad985135c4ee7f07ea4c1a5703624f512001ab7740"
+    },
+    {
+      "pages": 1,
+      "path": "figures/fidelity_03.pdf",
+      "sha256": "6c0861514e6538d1e0776d951c64f782c874b16e9b7cd8657d05168817a5c7a9"
+    },
+    {
+      "pages": 1,
+      "path": "figures/mean_spread_01.pdf",
+      "sha256": "80dfff12eb28af28006f0a79c64196b759b1f9cc9e96ba67384a24b0ccee4efa"
+    },
+    {
+      "pages": 1,
+      "path": "figures/mean_spread_02.pdf",
+      "sha256": "2063c1577eb0b0f322d1aacb8455ea748315cdcc62b019e585089b946cf209be"
+    },
+    {
+      "pages": 1,
+      "path": "figures/mean_spread_03.pdf",
+      "sha256": "93d7f0899dc45b68484fbc6706241a8ac344f41e23088530f668fbe71b8a6253"
+    },
+    {
+      "pages": 1,
+      "path": "figures/mechanism_01.pdf",
+      "sha256": "102312fd55940254278f10299d2852f23307d6ef3312de43144e6faa07917fce"
+    },
+    {
+      "pages": 1,
+      "path": "figures/morphology_01.pdf",
+      "sha256": "0f3f9c4edaf0029a84e9955e807f245000b44054db6153701d91ed5cf6843371"
+    },
+    {
+      "pages": 1,
+      "path": "figures/morphology_02.pdf",
+      "sha256": "8a4181d03efc39db1e11056b03dc90bd070b6b043281a09c2b2c48e27ff30669"
+    },
+    {
+      "pages": 1,
+      "path": "figures/morphology_03.pdf",
+      "sha256": "3b03e5c889095aa3d4db18cf71d122ba0d0c985abf12492c578257d8e0c2ac60"
+    },
+    {
+      "pages": 1,
+      "path": "figures/morphology_04.pdf",
+      "sha256": "4cce81d79f944cb2e826ac2d13b4a199acc45583c54caa033a5fbd58be3e9f0b"
+    },
+    {
+      "pages": 1,
+      "path": "figures/physical_examples_01.pdf",
+      "sha256": "f4dc7891172659a13c38ed1ed8a6fea83b5c7eb8e80098b09ede1de7936b1809"
+    },
+    {
+      "pages": 1,
+      "path": "figures/physical_examples_02.pdf",
+      "sha256": "fd762c138dfad29d1d8a5b65810bf1da5900df04143f909e2b2a9dbb30dbfbed"
+    },
+    {
+      "pages": 1,
+      "path": "figures/physical_examples_03.pdf",
+      "sha256": "c9a7fa06b42aa714638c3ce9708a5581b7355aa3b99b391427a7183526e82e03"
+    },
+    {
+      "pages": 1,
+      "path": "figures/physical_examples_04.pdf",
+      "sha256": "23cb744c0b5842556bbd88ee188fb8e26d67692fd4141e9da53c20f7cc36464b"
+    },
+    {
+      "pages": 1,
+      "path": "figures/physical_examples_05.pdf",
+      "sha256": "bab31f6e651621de9cf0f4dfef9491b6ec54fecc71127f35ef3ce20caf79db97"
+    },
+    {
+      "pages": 1,
+      "path": "figures/physical_examples_06.pdf",
+      "sha256": "b2e50e2ca2843808c493846a9d6bc92758d1b352bf1f75b038815843e1dae8c0"
+    },
+    {
+      "pages": 1,
+      "path": "figures/regional_excursion_01.pdf",
+      "sha256": "27f1e487215bc325ff9f21b1bf5ad910b44233b1b1316c4925d43a989027fe92"
+    },
+    {
+      "pages": 1,
+      "path": "figures/regional_excursion_02.pdf",
+      "sha256": "f55ec5d5795543be9c385283515eda5e7db3752227fee56bea7a762f9e3793f6"
+    },
+    {
+      "pages": 1,
+      "path": "figures/startup_01.pdf",
+      "sha256": "7cd4bf15e9b8a83b578d0c160c2100b313f58ee5d6bb9c7478d9332e9894f7b0"
+    },
+    {
+      "pages": 1,
+      "path": "figures/startup_02.pdf",
+      "sha256": "169d788a7b2f98748ba3619fe4159c045dc3c50f8335672b32349884a569e650"
+    },
+    {
+      "pages": 1,
+      "path": "figures/startup_03.pdf",
+      "sha256": "dfba018e32669dab1c5b7297ac9c5264c5526576f8a69d94174026e7cd1a8453"
+    },
+    {
+      "pages": 1,
+      "path": "figures/state_scale_01.pdf",
+      "sha256": "ebc3558bc94f4d1391b5dd000a9e2e85ea19c6e2b7fb0bc68c0a46437e687061"
+    },
+    {
+      "pages": 1,
+      "path": "figures/state_scale_02.pdf",
+      "sha256": "4c7ab0591f0e8a5a5b3d9c3533258a661930e17c1d7abfc1de66d27971a2f5fd"
+    },
+    {
+      "pages": 1,
+      "path": "figures/state_scale_03.pdf",
+      "sha256": "a835b49975a5151eee587d53207f0055a0097726b39552408b77cd00fed8ca46"
+    },
+    {
+      "pages": 1,
+      "path": "figures/state_scale_04.pdf",
+      "sha256": "7945077f2dd766bb3d95f590c3b87e27455d8f31782113f5d0ae03efd18d756e"
+    },
+    {
+      "pages": 1,
+      "path": "figures/state_scale_05.pdf",
+      "sha256": "dd40ea95c2952979d1d073b67310a1a0e904d30d342708bf684d246dca4c3dda"
+    },
+    {
+      "pages": 1,
+      "path": "figures/tradeoff_01.pdf",
+      "sha256": "20aa8bca8d03b338410a77d3815ee6d3879d73a0fedecb99838344a09e8887c3"
+    },
+    {
+      "pages": 1,
+      "path": "figures/training_01.pdf",
+      "sha256": "b5e41d24ce0016f7e65e69d5b7221c4976f6034963734dd5b00e9541f0818f08"
+    },
+    {
+      "pages": 1,
+      "path": "figures/training_02.pdf",
+      "sha256": "58116f519e25676019d41335de6f41182da1c08d73a509d143595dbe9ceef99b"
+    },
+    {
+      "pages": 1,
+      "path": "figures/training_03.pdf",
+      "sha256": "d2ac672903164a4290758bf923febc51f34a7f1bdaf577338b252aed4ae29aff"
+    },
+    {
+      "pages": 1,
+      "path": "figures/training_04.pdf",
+      "sha256": "37a4368488e07480f594771b2557f99aeefa916434d86d11e01393cbd66e73e9"
+    },
+    {
+      "pages": 51,
+      "path": "report.pdf",
+      "sha256": "58cccc63484c7dc24fb25b7b8e0fc482ba0f6562664d466c29a0f6f632f44c2f"
+    }
+  ],
+  "schema": "car_round11_report_visual_inspection_v1",
+  "selected_markdown": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Terminal1000_v1/Report_v2/report.md",
+    "sha256": "a3294ec004431bd6f29726fcc34f9097829682d20631c94d3b7b8cd610a6626d"
+  },
+  "selected_report": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Terminal1000_v1/Report_v2/report.pdf",
+    "sha256": "58cccc63484c7dc24fb25b7b8e0fc482ba0f6562664d466c29a0f6f632f44c2f"
+  },
+  "status": "reviewed_by_report_agent",
+  "visual_method": "Opened every final main-PDF page in four-page contact sheets at 2400x1920, and all 35 scientific figure pages separately in the same layout. The selected figure PNGs are byte-identical to the inspected first render; final main pages were inspected again after prose revision."
+}

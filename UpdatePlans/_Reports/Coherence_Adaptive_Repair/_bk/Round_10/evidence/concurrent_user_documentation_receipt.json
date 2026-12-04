@@ -1,0 +1,28 @@
+{
+  "schema": "car_round10_concurrent_user_documentation_preservation_v1",
+  "status": "preserved",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "45afdd561d3d65380a7585f1497456e68f80bf8655b0c56ca0689fc3da52c06b",
+      "preserved_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/User_Documentation_20261129_v1/files/README.md"
+    },
+    {
+      "path": "docs/Fidelity_Budget_Posttraining.md",
+      "sha256": "3e2521c59b512e7828fa93189f7273250170dded1bedda3a3cc9940e1ec0292d",
+      "preserved_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/User_Documentation_20261129_v1/files/docs/Fidelity_Budget_Posttraining.md"
+    },
+    {
+      "path": "docs/Posttraining_Strategies.md",
+      "sha256": "4d89f8bd9048c5a043ef46d16db5b4e647b19e29abf493d875c2c306d13ea18f",
+      "preserved_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/User_Documentation_20261129_v1/files/docs/Posttraining_Strategies.md"
+    },
+    {
+      "path": "docs/Scalable_Anchored_Coherence.md",
+      "sha256": "d075c5e972b64f1a2abfa8ba0ba5b507aba354c23026c81dc5e69044f2cec57f",
+      "preserved_path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/User_Documentation_20261129_v1/files/docs/Scalable_Anchored_Coherence.md"
+    }
+  ],
+  "patch_sha256": "87dffbac353e622190eefe583c53bb049211677f2d5c9cec79f23defe67986b0",
+  "scope": "These four related allowance/PI/loss-curve documentation revisions appeared during the continuations. Preserve exact current user work and include it in final documentation review; no source-code or scientific-definition change inferred."
+}

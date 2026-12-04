@@ -15,6 +15,7 @@ from .families.multiscale_spectrum.statistics import (
 from .families.topology.betti_curves import gaussian_blur
 from .families.topology.geometry import rasterize_fields
 from .scale_compute import sampled_scale
+from .query_sampling import ConditionQueryGroups
 
 
 def _scale_statistics(family, fields):
@@ -29,6 +30,18 @@ def _scale_statistics(family, fields):
         family.relation_self_scale.numel()
     )
     return coef, means, logpower / denominator
+
+
+def _shape_grid(family, fields, reference):
+    fields, _ = family._units_and_fields(fields, reference)
+    return gaussian_blur(
+        rasterize_fields(
+            fields, family.neighbor_indices, family.neighbor_weights.to(fields), family.grid_shape
+        ),
+        family.smoothing_sigma,
+        family.periodic,
+        radius=family.smoothing_radius,
+    ).float()
 
 
 def _draws(context, first, count):
@@ -85,6 +98,8 @@ def score(
     the exact raster, field ordering and TRAIN transform. Family physical weights
     are applied before these multipliers. This function never draws a batch.
     """
+    capture_score_components = bool((context or {}).get("_capture_score_components", False))
+    score_breakdown = {}
     if name in ("multiscale_spectrum", "scale"):
         f = original_family
         if not f.fitted or not hasattr(f, "relation_extension") or not f.mean_augmented:
@@ -94,7 +109,10 @@ def score(
         f._require_ready(prediction, coordinates)
         with torch.autocast(device_type=prediction.device.type, enabled=False):
             with torch.no_grad():
-                target, target_means, target_desc = _scale_statistics(f, reference)
+                cached = (context or {}).get("compiled_scale_reference")
+                target, target_means, target_desc = (
+                    _scale_statistics(f, reference) if cached is None else cached
+                )
             deterministic = (context or {}).get("scoring_mode") == "deterministic"
             draws = (
                 (prediction,) if deterministic else _draws(context, prediction, f.conditional_draws)
@@ -103,28 +121,88 @@ def score(
             draw_coef, draw_means, desc = (
                 torch.stack([item[i] for item in stats]) for i in range(3)
             )
-            blocks = sampled_scale(
-                draw_coef,
-                target,
-                sampler_batch,
+            if context is not None and context.get("_reuse_scale_for_expanded", False):
+                context["_expanded_scale_coefficients"] = (draw_coef, target)
+            scale_args = dict(
                 filters=f.filters,
                 scales=f.band_scale,
                 mass=f.mass,
                 power_floor=f.power_floor,
                 band_weights=f._band_weights(f.compute_dtype, prediction.device),
+                mode="paired" if deterministic else ("empirical" if context.get("_empirical_teacher") else "conditional"),
+                capture_score_components=capture_score_components,
+            )
+            mean_args = {
+                "draw_piece_means": draw_means,
+                "target_piece_means": target_means,
+                "piece_weights": f.piece_measures.sum(dim=1),
+                "mean_scales": f.piece_mean_scale,
+                "mean_weight": f.settings.mean_weight,
+            }
+            joint_only = (context or {}).get("_scale_joint_anchor", False)
+            if joint_only:
+                from .families.multiscale_spectrum.losses import (
+                    joint_spectral_energy_score, paired_joint_spectral_mean_distance,
+                )
+                if deterministic:
+                    paired_args = dict(mean_args)
+                    paired_args["prediction_piece_means"] = paired_args.pop("draw_piece_means")[0]
+                    joint = paired_joint_spectral_mean_distance(
+                        draw_coef[0], target, filters=f.filters, scales=f.band_scale,
+                        mass=f.mass, **paired_args)
+                    if capture_score_components:
+                        score_breakdown["joint"] = {"attraction": joint.detach(),
+                                                    "separation": torch.zeros_like(joint),
+                                                    "score": joint.detach()}
+                else:
+                    joint_values = joint_spectral_energy_score(
+                        draw_coef, target, filters=f.filters, scales=f.band_scale,
+                        mass=f.mass, empirical=bool(context.get("_empirical_teacher")), **mean_args)
+                    joint = joint_values[0]
+                    if capture_score_components:
+                        score_breakdown["joint"] = dict(zip(
+                            ("score", "attraction", "separation"),
+                            (value.detach() for value in joint_values),
+                        ))
+                blocks = {"version": "joint_anchor_v1", "joint": joint,
+                          "leaves": {"self": {}, "pair_signed": {}, "pair_rho": {}}}
+            elif isinstance(sampler_batch, ConditionQueryGroups):
+                groups = list(sampler_batch.slices(len(prediction)))
+                blocks = sampled_scale(draw_coef, target, groups[0][1],
+                    self_descriptors=desc, target_self_descriptor=target_desc,
+                    mean_kwargs=mean_args, _anchors_only=True, **scale_args)
+                pieces = []
+                for sl, group in groups:
+                    group_means = {**mean_args, "draw_piece_means": draw_means[:, sl],
+                                   "target_piece_means": target_means[sl]}
+                    pieces.append(sampled_scale(draw_coef[:, sl], target[sl], group,
+                        self_descriptors=desc[:, sl], target_self_descriptor=target_desc[sl],
+                        mean_kwargs=group_means, _skip_anchors=True, **scale_args))
+                for key in ("signed", "rho"):
+                    blocks[key] = None if pieces[0][key] is None else torch.cat([part[key] for part in pieces])
+                    if capture_score_components and key in pieces[0]["score_breakdown"]:
+                        blocks["score_breakdown"][key] = {
+                            term: torch.cat([part["score_breakdown"][key][term] for part in pieces])
+                            for term in ("attraction", "separation", "score")
+                        }
+                blocks["leaves"] = {
+                    kind: {index: torch.cat([part["leaves"][kind][index] for part in pieces if index in part["leaves"][kind]])
+                           for index in set().union(*(part["leaves"][kind] for part in pieces))}
+                    for kind in ("self", "pair_signed", "pair_rho")
+                }
+            else:
+                blocks = sampled_scale(
+                draw_coef,
+                target,
+                sampler_batch,
+                **scale_args,
                 self_descriptors=desc,
                 target_self_descriptor=target_desc,
-                mean_kwargs={
-                    "draw_piece_means": draw_means,
-                    "target_piece_means": target_means,
-                    "piece_weights": f.piece_measures.sum(dim=1),
-                    "mean_scales": f.piece_mean_scale,
-                    "mean_weight": f.settings.mean_weight,
-                },
-                mode="paired" if deterministic else "conditional",
-            )
+                mean_kwargs=mean_args,
+                )
         score_version = blocks.pop("version")
         raw_leaves = blocks.pop("leaves")
+        score_breakdown.update(blocks.pop("score_breakdown", {}))
         unit = coefficients.get("_difficulty_units", {})
         signed_unit, rho_unit = (
             float(unit.get("scale.signed", 1.0)),
@@ -144,38 +222,85 @@ def score(
             "log_power_self": f.relation_extension["self_weight"],
             "rho": f.relation_extension["rho_weight"],
         }
+        if joint_only:
+            # The fitted multiplier applies to the raw joint score, independent
+            # of the composite's physical and calibration coefficients.
+            physical["joint"] = float(context["_scale_joint_kappa"])
     elif name in ("topology", "shape"):
         f = original_family
         shape = coefficients["shape_object"]
+        declaration = (context or {}).get("_shape_mixture")
+        mixture = None
+        shape_weights = {}
+        if declaration is not None:
+            from .shape_compute import resolve_shape_mixture
+            mixture = resolve_shape_mixture(
+                declaration,
+                step=(context or {}).get("_shape_reporting_step"),
+                steps_per_epoch=(context or {}).get("_shape_steps_per_epoch"),
+            )
+            if mixture["location_coefficient"] > 0 and shape.position is None:
+                raise ValueError("Shape mixture requires a fitted positional observer")
+            shape_weights = {
+                "ph_coefficient": mixture["ph_coefficient"],
+                "location_coefficient": mixture["effective_location_coefficient"],
+            }
         if tuple(f.field_names) != tuple((context or {}).get("field_order", f.field_names)):
             raise ValueError("Shape field order differs from sampler")
         f._raster_map(coordinates)
+        shape.bind_position_geometry(f)
         deterministic = (context or {}).get("scoring_mode") == "deterministic"
         draws = (prediction,) if deterministic else _draws(context, prediction, 2)
-        if not deterministic and len(draws) != 2:
-            raise ValueError("Shape adapter requires exactly two draws")
 
         def grid(x):
-            x, _ = f._units_and_fields(x, reference)
-            return gaussian_blur(
-                rasterize_fields(x, f.neighbor_indices, f.neighbor_weights.to(x), f.grid_shape),
-                f.smoothing_sigma,
-                f.periodic,
-                radius=f.smoothing_radius,
-            ).float()
+            return _shape_grid(f, x, reference)
 
+        capture_component_tensors = bool((context or {}).get("_shape_capture_components", False))
+        capture_unweighted = bool((context or {}).get("_shape_capture_unweighted_components", False))
+        capture_components = capture_component_tensors or capture_score_components or capture_unweighted
+        component_parts = None
         with torch.autocast(device_type=prediction.device.type, enabled=False):
             with torch.no_grad():
                 target = grid(reference.detach())
-            blocks, leaves = shape.score(
-                grid(draws[0]),
-                None if deterministic else grid(draws[1]),
-                target,
-                sampler_batch,
-                valid_mask=f.domain_mask if f.native_masked else None,
-                return_leaves=True,
-                mode="paired" if deterministic else "conditional",
-            )
+            mask = f.domain_mask if f.native_masked else None
+            if isinstance(sampler_batch, ConditionQueryGroups):
+                grids = [grid(x) for x in draws]
+                pieces = [shape.score(grids[0][sl], None if deterministic else grids[1][sl],
+                    target[sl], group, valid_mask=mask, return_leaves=True,
+                    exhaustive=bool(context.get("exhaustive_shape_queries", False)),
+                    mode="paired" if deterministic else "conditional",
+                    additional_members=tuple(value[sl] for value in grids[2:]),
+                    empirical=bool(context.get("_empirical_teacher")),
+                    return_components=capture_components,
+                    capture_score_components=capture_score_components,
+                    capture_unweighted_components=capture_unweighted,
+                    **shape_weights)
+                    for sl, group in sampler_batch.slices(len(prediction))]
+                blocks = {key: torch.cat([p[0][key] for p in pieces]) for key in ("self", "mutual")}
+                leaves = {kind: {index: torch.cat([p[1][kind][index] for p in pieces if index in p[1][kind]])
+                    for index in set().union(*(p[1][kind] for p in pieces))} for kind in ("self", "pair")}
+                if capture_components:
+                    component_parts = {key: torch.cat([p[2][key] for p in pieces]) for key in pieces[0][2]}
+            else:
+                output = shape.score(
+                    grid(draws[0]),
+                    None if deterministic else grid(draws[1]),
+                    target,
+                    sampler_batch,
+                    valid_mask=mask,
+                    return_leaves=True,
+                    exhaustive=bool((context or {}).get("exhaustive_shape_queries", False)),
+                    mode="paired" if deterministic else "conditional",
+                    additional_members=tuple(grid(x) for x in draws[2:]),
+                    empirical=bool(context.get("_empirical_teacher")),
+                    return_components=capture_components,
+                    capture_score_components=capture_score_components,
+                    capture_unweighted_components=capture_unweighted,
+                    **shape_weights,
+                )
+                blocks, leaves = output[:2]
+                if capture_components:
+                    component_parts = output[2]
         physical = {
             "self": f.spatial_objective.weights.get("self.persistence", 0.0),
             "mutual": f.spatial_objective.weights.get("mutual.persistence", 0.0),
@@ -196,7 +321,8 @@ def score(
     weights = {}
     for key in blocks:
         prefix = "scale" if name in ("multiscale_spectrum", "scale") else "shape"
-        value = float(coefficients.get(f"{prefix}.{key}", coefficients.get(key, 1.0)))
+        value = (1.0 if prefix == "scale" and (context or {}).get("_scale_joint_anchor", False)
+                 else float(coefficients.get(f"{prefix}.{key}", coefficients.get(key, 1.0))))
         if not math.isfinite(value) or value <= 0:
             raise ValueError("positive finite frozen block coefficient required")
         weights[key] = physical[key] * value
@@ -205,7 +331,7 @@ def score(
     if family == "multiscale_spectrum":
         result.diagnostics["score_definition"] = score_version
         result.diagnostics["scoring_mode"] = (
-            "deterministic" if deterministic else "conditional_fair"
+            "deterministic" if deterministic else ("empirical_v" if context.get("_empirical_teacher") else "conditional_fair")
         )
     if family == "topology":
         from .query_sampling import SHAPE_SAMPLING_VERSION
@@ -213,12 +339,58 @@ def score(
         from .shape_compute import VERSION as SHAPE_VERSION
 
         result.diagnostics["score_definition"] = (
-            PAIRED_SHAPE_VERSION if deterministic else SHAPE_VERSION
+            PAIRED_SHAPE_VERSION if deterministic else ("round4_empirical_v_shape_v1" if context.get("_empirical_teacher") else SHAPE_VERSION)
         )
         result.diagnostics["shape_sampling"] = SHAPE_SAMPLING_VERSION
-        result.diagnostics["scoring_mode"] = (
-            "deterministic" if deterministic else "conditional_fair"
+        result.diagnostics["shape_observation"] = (
+            "ph_plus_fixed_position" if shape.position is not None else "ph_only"
         )
+        if mixture is not None:
+            result.diagnostics["shape_mixture"] = {
+                **mixture,
+                "location_unit": float(shape.position.unit) if shape.position is not None else None,
+            }
+        result.diagnostics["scoring_mode"] = (
+            "deterministic" if deterministic else ("empirical_v" if context.get("_empirical_teacher") else "conditional_fair")
+        )
+        if capture_component_tensors:
+            labels = ("ph", "position") if shape.position is not None else ("ph",)
+            result.diagnostics["shape_component_tensors"] = {
+                label: sum(component_parts[f"{kind}.{label}"].mean() * weights[kind]
+                           for kind in ("self", "mutual"))
+                for label in labels
+            }
+        if capture_unweighted:
+            result.diagnostics["shape_unweighted_component_tensors"] = {
+                label: sum(component_parts[f"{kind}.unweighted.{label}"].mean() * weights[kind]
+                           for kind in ("self", "mutual"))
+                for label in ("ph", "position")
+            }
+        if capture_score_components:
+            categories = ("ph.finite", "ph.essential", "position") if shape.position is not None else ("ph.finite", "ph.essential")
+            result.diagnostics["score_breakdown"] = {
+                f"shape.{kind}.{category}": {
+                    term: component_parts[f"{kind}.{category}.{term}"].detach().mean() * weights[kind]
+                    for term in ("attraction", "separation", "score")
+                }
+                for kind in ("self", "mutual") for category in categories
+            }
+            if mixture is not None:
+                result.diagnostics["raw_score_breakdown"] = {
+                    f"shape.{kind}.{category}": {
+                        term: component_parts[f"{kind}.raw.{category}.{term}"].detach().mean()
+                        for term in ("attraction", "separation", "score")
+                    }
+                    for kind in ("self", "mutual") for category in categories
+                }
+    elif capture_score_components:
+        result.diagnostics["score_breakdown"] = {
+            f"scale.{key}": {
+                term: value.detach().mean() * weights[key]
+                for term, value in values.items()
+            }
+            for key, values in score_breakdown.items()
+        }
     semantic = {
         key: physical[key] * value.mean() for key, value in blocks.items() if value is not None
     }
@@ -241,6 +413,8 @@ class ScalableQueryAdapter:
             key, self.families[key], prediction, reference, coordinates, context, batch, config
         )
         prefix = "scale" if key == "multiscale_spectrum" else "shape"
+        if context.get("_adaptive_capture_leaves", False):
+            return result, {f"{prefix}.{k}": v for k, v in blocks.items()}, leaves
         return (
             result,
             {f"{prefix}.{k}": v for k, v in blocks.items()},

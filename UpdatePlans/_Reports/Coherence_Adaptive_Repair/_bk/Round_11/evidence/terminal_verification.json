@@ -1,0 +1,257 @@
+{
+  "active_lease_count": 0,
+  "complete_stage_labels": [
+    "validation_readout",
+    "last_vs300_readout",
+    "prepare",
+    "generation",
+    "score",
+    "companions",
+    "closeout"
+  ],
+  "cost": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Terminal1000_Closeout_v1/cost.json",
+    "sha256": "6066428179ad9e213c9a1f26c118e746a19ba461e27ad9e0658d972da2ebaa5a"
+  },
+  "cpu_queue_tail_seconds": 620.1776342391968,
+  "created_utc": "2026-12-01T14:47:02.236004+00:00",
+  "disposition": "Terminal TRAIN800 evidence belongs to last epoch1000. Preferred research checkpoint remains assessed epoch300; SOURCE/C8 operational, no further unchanged learning, TEST locked.",
+  "families": {
+    "Complete expanded Scale": {
+      "candidate_ARS": [
+        0.4610417394400244,
+        0.2088691799167408,
+        0.2521725595232837
+      ],
+      "fair_score_gain_percent": 8.43073289104902,
+      "source_ARS": [
+        0.6428085921177109,
+        0.367418641444365,
+        0.2753899506733451
+      ]
+    },
+    "Half(PH + location / TRAIN unit)": {
+      "candidate_ARS": [
+        1.6622773624273244,
+        0.806074814229162,
+        0.8562025481412057
+      ],
+      "fair_score_gain_percent": 19.197697532193526,
+      "source_ARS": [
+        2.047570593641052,
+        0.9879441696054824,
+        1.0596264239900055
+      ]
+    },
+    "Location": {
+      "candidate_ARS": [
+        0.009732319285103586,
+        0.005090156592050334,
+        0.004642162692325655
+      ],
+      "fair_score_gain_percent": 2.8536683000531027,
+      "source_ARS": [
+        0.012316348740714602,
+        0.007537822766898898,
+        0.004778525973233627
+      ]
+    },
+    "Location / TRAIN unit": {
+      "candidate_ARS": [
+        1.5237482397014972,
+        0.7969443787991289,
+        0.7268038607884496
+      ],
+      "fair_score_gain_percent": 2.853668300053047,
+      "source_ARS": [
+        1.9283188481021845,
+        1.1801651626682954,
+        0.7481536853427544
+      ]
+    },
+    "Native-to-raster location": {
+      "candidate_ARS": [
+        0.009635882252769078,
+        0.005005901419790462,
+        0.004629980831814464
+      ],
+      "fair_score_gain_percent": 2.77941966437244,
+      "source_ARS": [
+        0.012179043910291511,
+        0.007416697485605255,
+        0.004762346424831776
+      ]
+    },
+    "Native-to-raster location / TRAIN unit": {
+      "candidate_ARS": [
+        1.5086494997242064,
+        0.7837529013459357,
+        0.724896598196004
+      ],
+      "fair_score_gain_percent": 2.7794196643725066,
+      "source_ARS": [
+        1.90682160910593,
+        1.1612010875339083,
+        0.745620521594807
+      ]
+    },
+    "PH Shape": {
+      "candidate_ARS": [
+        1.8008064851531527,
+        0.8152052496591932,
+        0.9856012354939594
+      ],
+      "fair_score_gain_percent": 28.115977140691008,
+      "source_ARS": [
+        2.1668223391799257,
+        0.7957231765426696,
+        1.3710991626372562
+      ]
+    },
+    "State": {
+      "candidate_ARS": [
+        0.053971781795844435,
+        0.025452738828025758,
+        0.02851904291426763
+      ],
+      "fair_score_gain_percent": 20.86322176986144,
+      "source_ARS": [
+        0.08010973575059324,
+        0.044072075968142596,
+        0.03603765979874879
+      ]
+    }
+  },
+  "fields": [
+    {
+      "ensemble_mean_mse_ratio": 1.2134559113078096,
+      "field": "CH4",
+      "member_ratio": 0.9914412228635825
+    },
+    {
+      "ensemble_mean_mse_ratio": 1.2074143318031942,
+      "field": "CO",
+      "member_ratio": 0.9947958635421362
+    },
+    {
+      "ensemble_mean_mse_ratio": 1.1424573818308588,
+      "field": "T",
+      "member_ratio": 1.0212633469181474
+    },
+    {
+      "ensemble_mean_mse_ratio": 1.1853647888423564,
+      "field": "U_1",
+      "member_ratio": 1.0327371831863108
+    },
+    {
+      "ensemble_mean_mse_ratio": 1.0686950048596773,
+      "field": "p",
+      "member_ratio": 1.0286232627834828
+    }
+  ],
+  "final_cpu_tail": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/CPU_Completion_v1/final_cpu_tail.json",
+    "sha256": "db80e6500a4cb54ba377adb21052ef85fd290ff335499294407ba5e3c8959463"
+  },
+  "finite_numeric_values_checked": 961,
+  "generation": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/completions/7222bf51f8a347c0aaffe4df04df29f9.json",
+    "sha256": "bca90d2177ce292a5841c87fe28656eb71f710b4b6cbb2f2061362a05219c32e"
+  },
+  "gpu_work": false,
+  "learning_hard_stop_epoch": 1000,
+  "missing_occupation_clocks": 0,
+  "occupied_gpu_hours": 31.371295667688052,
+  "panel": {
+    "condition_count": 800,
+    "member_count": 4,
+    "physical_mask": "All valid 40,300 native rectilinear sites, native physical area weights; original declared field units.",
+    "same_ids_as_inherited": true,
+    "units": [
+      "unknown",
+      "unknown",
+      "unknown",
+      "unknown",
+      "unknown"
+    ]
+  },
+  "pipeline": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/receipt.json",
+    "sha256": "5881189ba79cc146f2ef6f6b04262d4b24814893554bcc0f544424702b095dd4"
+  },
+  "point_decisions": {
+    "1.03": {
+      "all_fields_pass": false,
+      "field_pass": [
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "point_limit": 1.03,
+      "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+    },
+    "1.05": {
+      "all_fields_pass": true,
+      "field_pass": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "point_limit": 1.05,
+      "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+    },
+    "declared": {
+      "all_fields_pass": false,
+      "field_pass": [
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "point_limit": 1.03,
+      "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+    }
+  },
+  "report_refs": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/report_refs.json",
+    "sha256": "09c00993c6a75a7424e5be51a330fde5f527fbd02873cbfab4b37edf1aca2973"
+  },
+  "schema": "car_round11_terminal1000_completed_verification_v1",
+  "source_cache_pins_verified": {
+    "inherited": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/sources/inherited_inputs.json",
+      "sha256": "203ee6907835d3128436b6be67c774e236bb6d25febde8c736c62ffa9f610256"
+    },
+    "review": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/readout.json",
+      "sha256": "fe7aa979f54d02d69a5063ea5d852cc55608a32c8e1bdae80c21503687597535"
+    },
+    "source_cache": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/cache/Fixed_TRAIN800_Location_SOURCE_v1/manifest.json",
+      "sha256": "9995b7a86ed7b435413594c90f3a2d3e74416c17924389fbc855fb943cf2877e"
+    },
+    "source_state": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/cache/Fixed_TRAIN800_Location_SOURCE_v1/state_ars_train800_v1.json",
+      "sha256": "d131ef6e64ac11dadedc4d4baadd5a45e1f9a666aa3b76b4e81e045836d53c4b"
+    }
+  },
+  "status": "completed",
+  "terminal": {
+    "arm": "Progressive100_MemberMSE03_BaseShape",
+    "checkpoint": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/endpoint_checkpoint.pt",
+      "sha256": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+    },
+    "epoch": 1000
+  },
+  "test_locked": true,
+  "transfer": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Terminal1000_Closeout_v1/transfer.json",
+    "sha256": "1fbb8a983ad63d3b99b9cceea8859e8b680ffc5067d502c9195430c87ef65bc6"
+  }
+}

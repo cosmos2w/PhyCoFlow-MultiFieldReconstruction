@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -153,7 +154,7 @@ def test_coherence_rejects_any_invalid_selected_query_before_family_execution():
     )
     with pytest.raises(ValueError, match="every selected query_valid_mask"):
         _coherence_objective(
-            object(), batch, object(), None,
+            SimpleNamespace(capabilities=SimpleNamespace(structured_grid_required=False)), batch, object(), None,
             {"coherence": {"compute_budget": {"batch_size": 1, "point_count": 2}}},
             step=0, generator=torch.Generator().manual_seed(1),
         )

@@ -1,6 +1,7 @@
 """Keep reporting epochs separate from the uninterrupted shuffled data stream."""
 
 import math
+from copy import deepcopy
 
 
 def post_training_steps_per_epoch(config, dataset_length):
@@ -20,6 +21,26 @@ def post_training_steps_per_epoch(config, dataset_length):
             / int(optimization["batch_size"])
         ),
     )
+
+
+def resolve_external_policy_settings(config, dataset_length):
+    """Resolve an omitted PI update clock without changing saved configuration.
+
+    The PI response horizon is an explicit gain parameter, independent of the
+    training horizon. Only the backend updates-per-epoch clock is derived here.
+    Explicit predecessor clocks retain their strict consistency check.
+    """
+    settings = config["optimization"].get("multitask", {}).get("external_policy")
+    if settings is None:
+        return None
+    settings = deepcopy(settings)
+    pi = settings.get("lagrangian", {}).get("epoch_calibrated_pi")
+    if pi is not None:
+        resolved = post_training_steps_per_epoch(config, dataset_length)
+        if pi.get("steps_per_epoch", resolved) != resolved:
+            raise ValueError("epoch_calibrated_pi steps_per_epoch differs from resolved reporting clock")
+        pi["steps_per_epoch"] = resolved
+    return settings
 
 
 def sample_exposure(completed_steps, dataset_length, batch_size):

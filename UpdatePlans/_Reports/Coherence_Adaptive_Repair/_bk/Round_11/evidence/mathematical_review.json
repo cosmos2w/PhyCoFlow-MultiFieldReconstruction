@@ -1,0 +1,89 @@
+{
+  "schema": "car_round11_final_mathematical_review_v1",
+  "status": "passed",
+  "readout": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Terminal1000_v1/combined_readout.json",
+    "sha256": "785e07a0e243a1d936010c57978b4f12a836d9d15db88d1d79a47d6d03ee6a4e"
+  },
+  "checks": [
+    {
+      "quantity": "exact VALIDATION100/J4 panel and completed metric coverage",
+      "passed": true
+    },
+    {
+      "quantity": "R9_StaticBase300 family A\u2212R=S, member/mean/spread, pooled roots and exact point decisions",
+      "passed": true,
+      "epoch": 300,
+      "checkpoint_sha256": "d22f978eee37324447fb75361c8a560e21159edcde39ecca83046f78db531ffa"
+    },
+    {
+      "quantity": "R9_StaticBase500 family A\u2212R=S, member/mean/spread, pooled roots and exact point decisions",
+      "passed": true,
+      "epoch": 500,
+      "checkpoint_sha256": "08166e7ad88a0b0b21256bf375cc8a1e703c994c193a2bf3cc87494408a137c9"
+    },
+    {
+      "quantity": "R10_Base300 family A\u2212R=S, member/mean/spread, pooled roots and exact point decisions",
+      "passed": true,
+      "epoch": 300,
+      "checkpoint_sha256": "183f4dec5a8b8c690a3f82e77f2fc8a1689ab5c4a04578912811807ea83e8e56"
+    },
+    {
+      "quantity": "R10_Base500 family A\u2212R=S, member/mean/spread, pooled roots and exact point decisions",
+      "passed": true,
+      "epoch": 500,
+      "checkpoint_sha256": "b7ea316d4265eeb4b671f7926ce2549693bb4cd9308773a0c9332b7d3e1af7fb"
+    },
+    {
+      "quantity": "R10_Base1000 family A\u2212R=S, member/mean/spread, pooled roots and exact point decisions",
+      "passed": true,
+      "epoch": 1000,
+      "checkpoint_sha256": "3a1b54721384f5e97c16a35f6b5e9908afacbd5fbbc31779eb9558cbaabbe72e"
+    },
+    {
+      "quantity": "Progressive100_MemberMSE05_BaseShape_Epoch100 family A\u2212R=S, member/mean/spread, pooled roots and exact point decisions",
+      "passed": true,
+      "epoch": 100,
+      "checkpoint_sha256": "ee9bc8f650ac3445b0c74492a64b0ede14a0ae90ab2ec7174ba7feede2b31fde"
+    },
+    {
+      "quantity": "Progressive100_MemberMSE05_BaseShape_Epoch300 family A\u2212R=S, member/mean/spread, pooled roots and exact point decisions",
+      "passed": true,
+      "epoch": 300,
+      "checkpoint_sha256": "12e9380960da9d4ee2727bcf9db908ce650dbb80cbd875928b7a8792c5b7e985"
+    },
+    {
+      "quantity": "Progressive100_MemberMSE03_BaseShape_Epoch100 family A\u2212R=S, member/mean/spread, pooled roots and exact point decisions",
+      "passed": true,
+      "epoch": 100,
+      "checkpoint_sha256": "208edfe2ff1d0d02fdb7dd8d5566b3f63bc30b9b32492bf844dabbf44b7d525b"
+    },
+    {
+      "quantity": "Progressive100_MemberMSE03_BaseShape_Epoch300 family A\u2212R=S, member/mean/spread, pooled roots and exact point decisions",
+      "passed": true,
+      "epoch": 300,
+      "checkpoint_sha256": "506052150ee2c4d20305b284ea4570ca87d19248a5b6439c2210850c6b356e63"
+    },
+    {
+      "quantity": "Progressive100_MemberMSE03_BaseShape_Epoch500 family A\u2212R=S, member/mean/spread, pooled roots and exact point decisions",
+      "passed": true,
+      "epoch": 500,
+      "checkpoint_sha256": "7320fd49e188d4a8dfd4f0934005de5367d5a5440aece64c6d9707bdba709975"
+    },
+    {
+      "quantity": "Progressive100_MemberMSE03_BaseShape_Epoch1000 family A\u2212R=S, member/mean/spread, pooled roots and exact point decisions",
+      "passed": true,
+      "epoch": 1000,
+      "checkpoint_sha256": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+    },
+    {
+      "quantity": "unique23 cached contrasts including direct1000-minus300; both uncertainty summaries retained",
+      "passed": true
+    }
+  ],
+  "point_rule": "Inclusive pooled native member-MSE ratio; uncertainty intervals do not replace the point gate.300 T ratio1.050665919274328 exceeds1.05.",
+  "nomination": "03@300 is a field/PH research preference within R11, not an all-field retention pass or universal historical superiority.",
+  "late_learning": "Real CO recovery500-to1000 is retained. Continued TRAIN loss decline is not a scalarConFIG convergence certificate or a held-out gain.",
+  "additional_inference": false,
+  "test_locked": true
+}

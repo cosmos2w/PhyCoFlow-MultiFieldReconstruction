@@ -59,13 +59,13 @@ Configuration has three layers. Shared architecture defaults live in [`configs/m
 | `mimonet` | [`operators/mimonet.py`](src/phycoflow_reconstruction/models/operators/mimonet.py) | masked field MSE | fixed sensor slots, fused value/location branches, coordinate trunk |
 | `senseiver` | [`deterministic/senseiver.py`](src/phycoflow_reconstruction/models/deterministic/senseiver.py) | masked field MSE | latent cross-attention |
 | `geofno` | [`operators/geofno.py`](src/phycoflow_reconstruction/models/operators/geofno.py) | masked field MSE | rasterized values and masks on a complete grid |
-| `diffusion_pde` | [`generative/diffusion_pde.py`](src/phycoflow_reconstruction/models/generative/diffusion_pde.py) | noise-prediction MSE | differentiable DDIM-style reconstruction |
+| `diffusion_pde` | [`generative/diffusion_pde.py`](src/phycoflow_reconstruction/models/generative/diffusion_pde.py) | EDM weighted denoising (legacy noise prediction is separate) | native differentiable Heun for EDM; legacy DDIM |
 | `latent_fm` | [`generative/latent_fm.py`](src/phycoflow_reconstruction/models/generative/latent_fm.py) | Stage 1 autoencoder MSE; Stage 2 latent velocity MSE | frozen Stage-1 decoder after Stage-2 latent flow |
 | `pointcloud_ffm` | [`adapters/pointcloud_ffm_adapter.py`](src/phycoflow_reconstruction/models/flows/pointcloud/adapters/pointcloud_ffm_adapter.py) | rectified-flow velocity MSE | point flow with `gl_rbf_enh` or FNO backbone |
 | `gl_rbf_cq` | [`adapters/gl_rbf_cq_adapter.py`](src/phycoflow_reconstruction/models/flows/pointcloud/adapters/gl_rbf_cq_adapter.py) | rectified-flow velocity MSE | portable GL-RBF/CQ flow, cached/streamed reconstruction, EMA |
 | `pinn` | [`deterministic/coordinate_mlp.py`](src/phycoflow_reconstruction/models/deterministic/coordinate_mlp.py) | data MSE plus case PDE loss | direct-physics route only |
 
-The historical Demo50 adapter is deliberately isolated in [`models/compatibility/legacy_tc_demo50.py`](src/phycoflow_reconstruction/models/compatibility/legacy_tc_demo50.py) and is not a new-training registry entry.
+The historical Demo 50 adapter is deliberately isolated in [`models/compatibility/legacy_tc_demo50.py`](src/phycoflow_reconstruction/models/compatibility/legacy_tc_demo50.py) and is not a new-training registry entry.
 
 ### 0.2 Canonical model settings
 
@@ -79,7 +79,7 @@ The following table summarizes the maintained fragments in `configs/models/`. Ca
 | `mimonet` | basis dimension 256; three 512-wide ReLU branch hidden layers; three 256-wide ReLU trunk hidden layers; multiplicative branch merge; canonical point-index sensor ordering for new runs |
 | `senseiver` | width 128; 64 latents; 4 heads; depth 3; 4096 query points |
 | `geofno` | 32 hidden channels; modes `[16,16]`; 4 layers |
-| `diffusion_pde` | conditional U-Net; base width 64; multipliers `[1,2,4,8]`; 2 residual blocks/level; attention at levels 2–3 with 4 heads; time embedding 256; 1000 diffusion training steps (legacy `plain_cnn` optional) |
+| `diffusion_pde` | conditional U-Net; base width 64; multipliers `[1,2,4,8]`; 2 residual blocks/level; attention at levels 2–3 with 4 heads; time embedding 256; EDM noise scales 0.002–80, sigma_data 1, rho 7, EMA; source-specific Heun steps (legacy DDPM/DDIM and `plain_cnn` remain separate) |
 | `latent_fm` | 16 latent channels; explicit Stage 1/2 fragments; Stage 2 requires a selected Stage-1 checkpoint |
 | `pointcloud_ffm` GL-RBF | widths 128; 32 latents; 4 heads; 2 latent blocks; top-16 gathering; 2048 query chunk; RFF prior |
 | `pointcloud_ffm` FNO | 32 FNO hidden channels; RFF prior |
@@ -98,69 +98,39 @@ These settings map through `_portable_config` in the adapter to the preserved po
 
 ### 0.3 Recommended coherence profile and saved examples
 
-The recommended new profile is **Scalable Anchored Coherence**, configured through [the shared fragment](configs/defaults/scalable_anchored_coherence.yaml). Scientific meaning stays with the case: field names and units, physical geometry/measure, finite observer resolution, task floors, SOURCE identity and acceptable fidelity change. [The guide](docs/Scalable_Anchored_Coherence.md) connects these choices to fitting, training and inference.
+Use [field_constrained_sss.yaml](configs/defaults/field_constrained_sss.yaml) for a new constrained SSS composition. It inherits the scalable family definitions, selects the portable factored family executor, and supplies a 3% SOURCE-relative member-MSE TRAIN target. It is not a complete case configuration. Physical units, geometry, masks, independent-member law, source-specific normalizers, fitted calibration and learning budget remain explicit case inputs.
 
-| View or stage | Recommended computation |
+| Stage | Current contract |
 |---|---|
-| State | Keep every field marginal; freeze up to eight TRAIN/SOURCE mixed directions, with four diversity and four hardness selections |
-| Scale | Importance-correct shared sampled signed/rho queries; retain the complete signed fluctuation plus connected-piece-mean joint vector and complete log-power-self vector |
-| Shape | Use the same outer field/pair queries as Scale; construct selected signs/lines only; freeze pooled TRAIN calibration categories |
-| Internal calibration | Measure coherent semantic-block parameter gradients at epochs 1, 3, 6, 8 and 10; freeze positive internal coefficients after epoch 10 |
-| Training | Shared observation-consistent endpoints; one optimizer step; advance sampler/controller state only after a successful update |
-| Inference | Explicitly qualified SOURCE/child output blend; record matched coupling and the measured two-model cost |
+| State | Every field marginal, frozen TRAIN/SOURCE mixed directions, one weighted Hilbert norm |
+| Scale | Sampled signed/rho additive queries with importance correction; complete signed-coefficient/piece-mean joint and log-power anchors |
+| Shape | TRAIN-frozen transform/category scales, declared 2D domain and finite/essential persistence; BaseShape selected in R12 |
+| Internal calibration | Supported online first-ten-epoch mode or prefit frozen coefficients; R11/R12 use their saved prefit contracts, not a new automatic warmup |
+| Update | Three fresh parameter-space family gradients plus multiplier-weighted field-risk gradient; one optimizer action; no native source training loss |
+| Evaluation | Matched cached outputs, common frozen observer, fieldwise 5% pooled-member RMSE point allowance; other costs reported separately |
 
-Conditional scores use independent members of the same observation-conditioned model. Deterministic models use a separately identified paired point score. A full-query reference retains the larger fixed State direction bank and complete queries; it measures the effect of approximation on a new case. Existing saved configurations keep their original definitions.
+The profile uses epoch-calibrated PI with transferred gain 11.621005062848388, one-epoch filter timescale and ten-epoch response horizon. These are FFM/Senseiver starting settings, not universal constants. An omitted update clock is derived from the resolved reporting epoch; an explicitly supplied clock must agree. The controller response horizon is not `optimization.epochs`. Optional progressive release over 100 epochs remains a distinct policy.
 
-#### Saved turbulent-combustion example
-
-The source profile is [`gl_rbf_cq_cached_kv_5000ep.yaml`](cases/turbulent_combustion/configs/base/gl_rbf_cq_cached_kv_5000ep.yaml). It trains the canonical `gl_rbf_cq` model for 5000 epochs with AdamW batch size 128, learning rate $10^{-4}$, weight decay $10^{-6}$, and clip norm 1.0. The state has five output fields in order `CH4, CO, T, U_1, p` on a $100\times403$ grid with training mean/std normalization. Its only sparse input field is `T`, sampled uniformly at 192--384 locations per snapshot. Base training uses 4096 queries and an RFF rectified-flow source; configured evaluation uses four Euler generation steps and EMA weights.
-
-The [portable three-family GL-RBF/CQ profile](cases/turbulent_combustion/configs/posttrain/abc_sliced_persistence.yaml) uses the same A+B+C objective as the completed [formal run profile](cases/turbulent_combustion/configs/readiness/ABC_sliced_persistence_formal_5000ep_gpu1.yaml), but requires the caller to select a completed source run and defaults to its `best.pt` checkpoint. The formal profile inherits the family definitions from [`ABC_sliced_persistence_50ep_gpu1.yaml`](cases/turbulent_combustion/configs/readiness/ABC_sliced_persistence_50ep_gpu1.yaml). Its saved `resolved_config.yaml` records the exact launched values, including the source `last.pt` used for that experiment. The separate [`C_topology.yaml`](cases/turbulent_combustion/configs/readiness/C_topology.yaml) and [`ABC_balanced.yaml`](cases/turbulent_combustion/configs/readiness/ABC_balanced.yaml) profiles use Betti-curve topology and have different scientific settings.
-
-| Formal A+B+C setting | Resolved value |
-|---|---|
-| Source and update | source `last.pt`, live rather than EMA evaluation weights; full-model AdamW, 5000 epochs, batch 32, 15% of training snapshots, learning rate $5\times10^{-5}$, weight decay $10^{-6}$, clip norm 1 |
-| Native data and rollout | adapter-native data loss weight 0.1; aggregate coherence weight 1.0; two Euler steps; smooth endpoint observation consistency with strength 1.0, sigma 0.05, schedule power 2, and final clamp |
-| Shared coherence query | 32 samples per update; 4096 `fixed_shared` query points; `paired_supervised` references in model units with no reference bank |
-| A: global distribution | all five fields; marginal $W_2^2$, pairwise sliced $W_2^2$ with 8 directions, and joint top-tail sliced $W_2^2$ with 16 directions and top fraction 0.1 |
-| B: cross spectrum | four pairs `(CO,T)`, `(T,CH4)`, `(T,U_1)`, `(CH4,U_1)`; 16-neighbor graph, 48 retained modes, low/mid/high bands; same- and cross-frequency terms enabled; `self_spectrum` and band-energy loss disabled |
-| C: topology | `cubical_persistence` with sliced-Wasserstein distance; CO/T on a nonperiodic $32\times128$ raster, H0/H1, sublevel/superlevel, no Gaussian smoothing; 32 diagram projections, self CO/T and three mutual CO--T lines |
-| Combination and selection | family weights 1/1/1 with two-batch `initial_grad_norm` calibration; `gradient_balance: config` for native-data versus aggregate-coherence gradients; `topology_with_fidelity` selects on fixed validation topology subject to 5% total and per-field relative-MSE limits |
-
-The [completed-run example](docs/examples/abc_co_posttraining/README.md) reports the selected checkpoint and matched validation/test results. It records improved distribution and topology agreement alongside a test cross-spectrum regression and mixed per-field reconstruction quality, which are outcomes of this profile rather than properties guaranteed by its objective.
-
-The older A/B/C and `ABC_balanced` files remain valid historical profiles. For example, the older C file has family weight 0.01, reference-quantile Betti curves, and smoothing sigma 0.8; the sliced-persistence C term above has family weight 1.0 and no threshold-sampled Betti loss. The standalone topology-only native-grid recipe instead uses `gradient_balance: topology_regularized`, as documented in [shared topology defaults](configs/defaults/topology_post_training.yaml). It is a different optimizer contract from three-family A+B+C training.
+R12 continued the selected FFM from 1500 to 2000 and a genuine-J1 Senseiver to 2000. Both were selected for scoped PH/event research. FFM's held-out Scale and ensemble-mean costs and Senseiver's regional-error cost remain material. [R12 report](UpdatePlans/_Reports/Coherence_Adaptive_Repair/_bk/Round_12/report.md) preserves the literal models, populations, coupling, native support and decisions. Old native-loss A+B+C profiles remain historical alternatives, not the current constrained method.
 
 ### 0.4 End-to-end code path
 
-The correlation between configuration, model, and coherence code is:
-
-1. [`config/load.py`](src/phycoflow_reconstruction/config/load.py) composes defaults; source loading in [`training/source.py`](src/phycoflow_reconstruction/training/source.py) restores the immutable base model, dataset, and observation contract.
-2. `build_model` in [`models/__init__.py`](src/phycoflow_reconstruction/models/__init__.py) selects the adapter. For `gl_rbf_cq`, the adapter supplies native `training_loss`, flow source/velocity hooks, streamed reconstruction, EMA, and observation-clamp behavior.
-3. [`training/post_training.py`](src/phycoflow_reconstruction/training/post_training.py) removes `target_fields` before differentiable reconstruction and shares the generated endpoints across enabled families. Native-retention routes also compute the adapter's native loss; an external fidelity policy uses endpoint risks instead.
-4. [`coherence/compose.py`](src/phycoflow_reconstruction/coherence/compose.py) and [`coherence/registry.py`](src/phycoflow_reconstruction/coherence/registry.py) instantiate only enabled families. Their component paths correspond to the mathematical terms in Section 7.
-5. For `paired_supervised`, the target is introduced only after reconstruction as the reference argument to the family loss. For `training_reference`, [`coherence/reference_bank.py`](src/phycoflow_reconstruction/coherence/reference_bank.py) selects a distinct training-only empirical reference and validates fixed geometry where required.
-6. [`training/coherence_calibration.py`](src/phycoflow_reconstruction/training/coherence_calibration.py) optionally fixes between-family scales; then [`training/gradient_balance.py`](src/phycoflow_reconstruction/training/gradient_balance.py) combines the weighted native-data gradient with the already-aggregated coherence gradient and performs one optimizer update.
-
-In compact form:
+1. [Configuration](src/phycoflow_reconstruction/config/load.py) composes defaults. [Source loading](src/phycoflow_reconstruction/training/source.py) restores the immutable model, normalization, observation law and selected checkpoint/EMA semantics.
+2. [Post-training](src/phycoflow_reconstruction/training/post_training.py) removes dense targets before differentiable reconstruction. The [rollout adapter](src/phycoflow_reconstruction/training/rollout.py) produces a direct J1 endpoint or independent conditional members under the declared solver.
+3. [Coherence composition](src/phycoflow_reconstruction/coherence/compose.py) introduces paired TRAIN targets only as feedback references. Geometry, physical mass, units and frozen transforms define the observable.
+4. The family VJP executor obtains fresh State/Scale/Shape parameter gradients. [Multitask aggregation](src/phycoflow_reconstruction/training/multitask.py) and the external fidelity policy form the supplied direction; the optimizer clips/preconditions it and commits controller/sampler state after a successful action.
+5. [Monitoring](src/phycoflow_reconstruction/training/monitoring.py) records ordered definitions and complete histories. Cached endpoint assessment applies fixed field and observer contracts rather than treating sampled TRAIN loss as generalization.
 
 ```text
-sparse observations + query coordinates
-              |                         dense training target
-              v                                  |
-       model differentiable rollout              +--> native model loss
-              |                                  |
-              v                                  v
-      reconstructed endpoint -----------> coherence family <--- reference target
-                                           (paired_supervised only)
-                                                   |
-                                                   v
-                                  components --> family weights/scales
-                                             --> aggregate coherence loss
-
-native-data gradient + aggregate-coherence gradient --> weighted sum/ConFIG
-                                                     --> optimizer + EMA update
+observations + coordinates → differentiable model endpoint(s)
+                                       ↓
+paired TRAIN reference → State / Scale / Shape → fresh family ConFIG
+                      → per-field member risk → Lagrangian/PI direction
+                                       ↓
+                           one clipped AdamW action
 ```
+
+The reference is supervised feedback; it is not an extra inference input. Shared endpoint computation and exact VJP factoring do not reduce the number of mathematical family directions. The FFM-qualified joint executor did not pass real Senseiver action qualification; factored remains the portable starting route.
 
 ## 1. Reconstruction problem and notation
 
@@ -470,94 +440,19 @@ Current drawbacks:
 
 ### 4.1 Conditional DiffusionPDE model
 
-Let $\mathbf X_0$ denote the complete normalized target grid. A cosine schedule defines cumulative signal levels $\overline\alpha_t$. Training samples a timestep and Gaussian noise $\boldsymbol\epsilon\sim\mathcal N(0,\mathbf I)$:
+The new-source [DiffusionPDE fragment](configs/models/diffusion_pde.yaml) selects conditional EDM. For normalized target $x_0$, noise $\epsilon\sim N(0,I)$ and noise scale $\sigma$, let $x_\sigma=x_0+\sigma\epsilon$. The preconditioned denoiser is
 
 $$
-\mathbf X_t
-=\sqrt{\overline\alpha_t}\,\mathbf X_0
-+\sqrt{1-\overline\alpha_t}\,\boldsymbol\epsilon.
+D_\theta(x_\sigma,\sigma;y)=c_{\rm skip}x_\sigma+c_{\rm out}F_\theta(c_{\rm in}x_\sigma,c_{\rm noise};y),
 $$
 
-The denoiser is conditioned on noisy state, sparse value raster, mask raster, and normalized time:
+with $c_{\rm skip}=\sigma_{\rm data}^2/(\sigma^2+\sigma_{\rm data}^2)$, $c_{\rm out}=\sigma\sigma_{\rm data}/\sqrt{\sigma^2+\sigma_{\rm data}^2}$, $c_{\rm in}=1/\sqrt{\sigma^2+\sigma_{\rm data}^2}$ and $c_{\rm noise}=\log(\sigma)/4$. Base training uses weighted denoising error with weight $(\sigma^2+\sigma_{\rm data}^2)/(\sigma\sigma_{\rm data})^2$. Sparse value/mask conditioning, the configured noise distribution and the explicit high-noise training mixture are part of the source task.
 
-$$
-\widehat{\boldsymbol\epsilon}_\theta
-=\epsilon_\theta(\mathbf X_t,\mathbf V,\mathbf M,t),
-\qquad
-\mathcal L_{\mathrm{diff}}
-=\mathbb E_{t,\boldsymbol\epsilon}
-\left[
-\lVert\widehat{\boldsymbol\epsilon}_\theta-\boldsymbol\epsilon\rVert_2^2
-\right].
-$$
+Reconstruction integrates the EDM probability-flow direction $(x-D_\theta(x,\sigma;y))/\sigma$ over the configured noise schedule with Heun correction and a final Euler step. The differentiable post-training hook preserves that native law, optionally checkpointing denoiser calls. A 32-step schedule is not equivalent to a four-step flow solver. The full native grid is generated before selected score points are gathered, so score-query reduction alone does not remove the U-Net graph.
 
-Two backbones are available under the same diffusion objective and sampling
-contract:
+The conditional U-Net uses residual blocks, multiresolution skip connections, noise embeddings and configured attention levels. Normalization, EMA materialization, solver, precision and observation enforcement belong to the saved source identity. See [implementation](src/phycoflow_reconstruction/models/generative/diffusion_pde.py) and [EDM](https://arxiv.org/abs/2206.00364).
 
-- `plain_cnn` preserves the original compact checkpoint layout. It concatenates
-  $[\mathbf X_t,\mathbf V,\mathbf M,t]$ and applies three $3\times3$
-  convolutions with GroupNorm and SiLU. With five fields and width 64 it has
-  49,349 trainable parameters and a $7\times7$ receptive field.
-- `conditional_unet` concatenates $[\mathbf X_t,\mathbf V,\mathbf M]$, projects
-  it to the configured base width, and processes it through a multiscale
-  encoder-decoder. Each resolution contains configurable time-conditioned
-  residual blocks; strided convolutions downsample, nearest-neighbor resizing
-  aligns odd grid sizes during decoding, and encoder features enter through
-  skip concatenations. A learned MLP transforms a sinusoidal timestep embedding
-  before injection into every residual block. Spatial self-attention is enabled
-  only at the configured zero-based resolution levels. The maintained
-  five-field profile has 47,056,645 trainable parameters.
-
-The corresponding architecture controls are:
-
-```yaml
-model:
-  name: diffusion_pde
-  backbone: conditional_unet  # choices: plain_cnn | conditional_unet
-  hidden_channels: 64         # plain_cnn only
-  base_channels: 64           # conditional_unet only
-  channel_multipliers: [1, 2, 4, 8]
-  num_res_blocks: 2
-  time_embed_dim: 256
-  attention_levels: [2, 3]
-  attention_heads: 4
-  dropout: 0.0
-  training_timesteps: 1000
-```
-
-Reconstruction starts from Gaussian noise and uses a deterministic DDIM-style subsequence. At step $t$,
-
-$$
-\widehat{\mathbf X}_0
-=\frac{
-\mathbf X_t-\sqrt{1-\overline\alpha_t}
-\widehat{\boldsymbol\epsilon}_\theta
-}{\sqrt{\overline\alpha_t}},
-$$
-
-and for the next selected timestep $s<t$,
-
-$$
-\mathbf X_s
-=\sqrt{\overline\alpha_s}\,\widehat{\mathbf X}_0
-+\sqrt{1-\overline\alpha_s}
-\widehat{\boldsymbol\epsilon}_\theta.
-$$
-
-After each update, observed grid entries are replaced exactly:
-
-$$
-\mathbf X_s\leftarrow
-(\mathbf 1-\mathbf M)\odot\mathbf X_s
-+\mathbf M\odot\mathbf V.
-$$
-
-Current drawbacks:
-
-- The optional plain CNN remains a shallow, local baseline with limited receptive-field and conditioning capacity.
-- The conditional U-Net is substantially more expensive, requires complete two-dimensional grids, and its spatial attention cost is quadratic in the number of cells at each selected level. Attention should therefore remain confined to coarse levels on large grids.
-- The training loss conditions on value/mask channels but does not explicitly clamp the noisy training state at sensors, whereas inference clamps after each DDIM update.
-- `reconstruct` returns one draw and no stacked ensemble, so the advertised stochastic capability does not currently produce uncertainty samples for the common evaluator.
+Legacy DDPM noise-prediction and differentiable DDIM checkpoints remain a separate formulation, including the optional compact `plain_cnn` backbone. Their weights cannot be relabeled EDM. Capacity, native-sampler parity and actual-source action/recovery must be checked before a substantive post-training application. An available generic adapter alone is not evidence that this longer sampler is affordable or that its post-training improves coherence.
 
 ### 4.2 Two-stage latent flow matching
 
@@ -785,78 +680,34 @@ $$
 \end{cases}
 $$
 
-Thus “data loss” in later coherence post-training means the source adapter's native loss. For a flow or diffusion model it is not endpoint reconstruction MSE. Each optimizer step uses AdamW, optional gradient clipping, deterministic sample indexing, and a step-dependent sensor seed. Checkpoints serialize model, optimizer, normalization, data specification, resolved-config hash, and random state required for supported resume paths.
+On a legacy native-retention route, “data loss” means the source adapter's native loss; for flow/diffusion this differs from endpoint MSE. On the current constrained route, recorded `data_loss` is a sampled endpoint member-MSE diagnostic, and the native objective is not replayed. Each optimizer step uses AdamW, optional gradient clipping, deterministic sample indexing, and a step-dependent sensor seed. Checkpoints serialize model, optimizer, normalization, data specification, resolved-config hash, and random state required for supported resume paths.
 
 ## 7. Data-driven coherence model
 
 ### 7.1 Unified objective
 
-The recommended State, Scale and Shape families are
+The selected family map is `global_distribution`→State, `multiscale_spectrum`→Scale and `topology`→Shape. Finite representations and positive frozen coefficients define their scientific meaning. For a distance $d$ between represented outputs and $J\ge2$ independent draws of the same condition,
 
 $$
-\mathfrak F=
-\{\text{State},\text{Scale},\text{Shape}\}.
+A=J^{-1}\sum_jd(X_j,Y),\qquad
+R=[J(J-1)]^{-1}\sum_{j<k}d(X_j,X_k),\qquad S=A-R.
 $$
 
-The recommended implementation maps `global_distribution` to physical occupation geometry, `multiscale_spectrum` to signed multiscale geometry, and `topology` to raster persistence. The fixed representations and their finite resolutions define what each score observes. Section 7.2–7.4 gives their deterministic and conditional interpretations. Family ConFIG receives three family gradients; its recorded sum is a diagnostic, while the update is a parameter direction. The scalar sum below describes scalarization routes.
+For genuine deterministic J1, $R=0$ and $S=d(X,Y)$. A single stochastic draw estimates only attraction; it is not an unbiased fair ensemble score. Finite-observer propriety needs the distance/embedding and conditional-independence assumptions in the [theory](UpdatePlans/Coherence_Manuscript_Foundation/01_Theory/LPC_THEORY.md); a ConFIG trajectory is not minimization of a scalar proper score for the complete field law.
 
-The following table records the legacy YAML component mapping, retained for saved runs:
-
-| YAML component | Implementation | Quantity described below |
-|---|---|---|
-| `global_distribution.components.self` | [`components/self_marginal.py`](src/phycoflow_reconstruction/coherence/families/global_distribution/components/self_marginal.py) | per-field empirical $W_2^2$ |
-| `global_distribution.components.mutual` | [`components/mutual_pairwise.py`](src/phycoflow_reconstruction/coherence/families/global_distribution/components/mutual_pairwise.py) | pairwise sliced $W_2^2$ |
-| `global_distribution.components.cross` | [`components/cross_joint.py`](src/phycoflow_reconstruction/coherence/families/global_distribution/components/cross_joint.py) | joint top-tail sliced $W_2^2$ |
-| `cross_spectrum.components.self_spectrum` | [`cross_spectrum/family.py`](src/phycoflow_reconstruction/coherence/families/cross_spectrum/family.py) and [`statistics.py`](src/phycoflow_reconstruction/coherence/families/cross_spectrum/statistics.py) | modewise per-field auto-spectrum |
-| `cross_spectrum.components.same_frequency` | [`cross_spectrum/family.py`](src/phycoflow_reconstruction/coherence/families/cross_spectrum/family.py) and [`statistics.py`](src/phycoflow_reconstruction/coherence/families/cross_spectrum/statistics.py) | graph-mode magnitude-squared coherence for distinct field pairs |
-| `cross_spectrum.components.cross_frequency` | same files | off-diagonal cross-band energy coupling |
-| `cross_spectrum.components.band_energy` | same files | log spectral-band power |
-| `topology.components.self` with `strategy: cubical_persistence` | [`topology/persistence_objective.py`](src/phycoflow_reconstruction/coherence/families/topology/persistence_objective.py) and [`persistence.py`](src/phycoflow_reconstruction/coherence/families/topology/persistence.py) | self-field H0/H1 persistence-diagram distances |
-| `topology.components.mutual` with the same strategy | same files | persistence distances along fixed positive-line restrictions of joint filtrations |
-
-For enabled family $F$ and component $k$, let $w_F$ and $w_{Fk}$ be configured nonnegative weights. A family produces
+Let $r_c$ be each field's physical-measure member MSE in model units and $r_c^0$ its frozen matching SOURCE TRAIN risk. The current profile uses
 
 $$
-\mathcal L_F
-=\sum_{k\in\mathcal K_F}w_{Fk}\mathcal L_{Fk},
+g_c=\frac{r_c-1.03r_c^0}{\max(r_c^0,\varepsilon_R)},\qquad
+v=\frac{\operatorname{ConFIG}(\nabla_\theta L_{\rm State},\nabla_\theta L_{\rm Scale},\nabla_\theta L_{\rm Shape})}{C_0}
++\sum_c\lambda_c\nabla_\theta g_c.
 $$
 
-If optional source-checkpoint calibration resolves a fixed scale $a_F$, the combined coherence objective is
+Here $C_0>0$ is calibrated on the matching SOURCE/TRAIN law. Internal metric/scalar coefficients follow the declared calibration protocol: the generic profile probes reporting epochs 1, 3, 6, 8 and 10 before freezing; the R11/R12 recipes reuse their saved prefit coefficients. Comparisons use a separately fixed observer and must not refit it for each candidate. The optimizer receives $v$ before clipping and AdamW. The original backbone training loss is absent. Supervision remains in paired references and field-risk feedback. The family sum is a diagnostic, not a scalar ConFIG objective.
 
-$$
-\mathcal L_{\mathrm{coh}}
-=\sum_{F\in\mathfrak F_{\mathrm{enabled}}}w_Fa_F\mathcal L_F.
-$$
+Within-family weights change what is optimized and still matter: ConFIG balances normalized direction geometry, not semantic units or each constituent's influence. State weights are inside its common root; Scale complete anchors and Shape finite/essential normalization retain their definitions. Fitting must not split attraction and separation into independent preferences.
 
-Here $a_F=1$ when `family_balance.mode: none`. For `initial_grad_norm`, the code measures each unweighted family-gradient norm $n_F$ on fixed calibration batches, takes their median $n_{\mathrm{ref}}$, and freezes
-
-$$
-a_F=\operatorname{clip}
-\left(\frac{n_{\mathrm{ref}}}{\max(n_F,\varepsilon)},
-a_{\min},a_{\max}\right).
-$$
-
-This balances families inside $\mathcal L_{\mathrm{coh}}$. It is distinct from ConFIG, which later combines the aggregate coherence gradient with the native-data gradient.
-
-The post-training objective at epoch $e$ is
-
-$$
-\mathcal L_{\mathrm{post}}(e)
-=\lambda_{\mathrm{data}}\mathcal L_{\mathrm{native}}
-+\lambda_{\mathrm{coh}}(e)\mathcal L_{\mathrm{coh}}.
-$$
-
-After its configured start epoch, a linear warmup of length $E_w$ gives
-
-$$
-\lambda_{\mathrm{coh}}(e)
-=\lambda_{\mathrm{coh}}^{\max}
-\min\left(1,\frac{e-e_0+1}{E_w}\right),
-$$
-
-with the maximum weight used directly when $E_w=0$. If coherence is evaluated only every $K$ optimizer steps, optional interval rescaling multiplies the sampled coherence loss by $K$.
-
-The same differentiable reconstruction draws are reused by every enabled family in an update. `self`, `mutual`, and `cross` name components inside a family; they are not separate top-level coherence families. Observation consistency is a reconstruction constraint, and PDE loss is case physics, so neither belongs in $\mathfrak F$.
+Legacy native-loss-plus-coherence scalarization and two-task ConFIG remain selectable historical routes. They answer different optimization questions and must not be presented as the current field-constrained method. The same endpoints are reused by all enabled families; observation consistency belongs to the endpoint law and PDE residuals are a separate case-physics route.
 
 ### 7.2 State: occupation geometry and scoring
 
@@ -876,7 +727,7 @@ $$
 S_d(X_{1:J},Y)=\frac1J\sum_jd(X_j,Y)-\frac{1}{J(J-1)}\sum_{j<k}d(X_j,X_k).
 $$
 
-`conditional_quantile_fair_v1` is the fixed-bank conditional definition; the scalable score uses its separately bound selected direction bank. The attraction and member separation use exactly the same measure, transform, directions and positive coefficients. Finite-sample scores may be negative. Coincident endpoints use a zero norm subgradient. Paired squared occupation distance and paired norm are separately identified deterministic interpretations; copying a deterministic prediction twice does not create independent draws. With one field the mixed channel is absent and the marginal remains active.
+`conditional_quantile_fair_v1` is the fixed-bank conditional definition; the scalable score uses its separately bound selected direction bank. The attraction and member separation use exactly the same measure, transform, directions and positive coefficients. For this fixed metric and the fair coefficients above, finite-sample scores are nonnegative in exact arithmetic by the triangle inequality; tiny floating cancellation is a separate numerical issue. Coincident endpoints use a zero norm subgradient. Paired squared occupation distance and paired norm are separately identified deterministic interpretations; copying a deterministic prediction twice does not create independent draws. With one field the mixed channel is absent and the marginal remains active.
 
 The scalable bank starts from seeded unit directions. It removes sign-equivalent duplicates, selects four farthest-first angular directions, then four high-discrepancy directions with a diversity penalty. Hardness is mean projected weighted $W_2^2$ measured on matched TRAIN/SOURCE outputs. The frozen artifact records directions, selected IDs, field order, seed and identities. Every field marginal remains present. The finite observer identifies its represented law; it does not determine the full multi-field physical law.
 
@@ -1056,9 +907,9 @@ Current drawbacks:
 
 ### 7.4 Shape: fixed-transform persistence
 
-The formal paired definition is `finite_primary_v1`; the conditional definition is `conditional_fixed_transform_fair_v1`. The scalable pooled observer has a separate version because its normalization pools TRAIN discrepancies across fields/pairs. All retain explicit unary positive/negative signs, four mutual sign combinations, three fixed positive pair lines, H0/H1 finite birth–death pairs, and essential births. Their implementation and category conventions are described in [the Shape reference](src/phycoflow_reconstruction/coherence/families/topology/README.md).
+The current fixed-transform conditional definition is `conditional_fixed_transform_fair_v1`, with a genuine J1 reduction using the same frozen distance. The older paired definition `finite_primary_v1` remains a distinct historical observer. The scalable pooled observer has a separate version because its normalization pools TRAIN discrepancies across fields/pairs. All retain explicit unary positive/negative signs, four mutual sign combinations, three fixed positive pair lines, H0/H1 finite birth–death pairs, and essential births. Their implementation and category conventions are described in [the Shape reference](src/phycoflow_reconstruction/coherence/families/topology/README.md).
 
-For the conditional fixed-transform and pooled observers, first apply a frozen TRAIN field/descriptor transform. The paired `finite_primary_v1` observer instead uses per-snapshot paired-reference mean/std with TRAIN-frozen loss scales. A signed pair $(\sigma_f z_f,\sigma_g z_g)$ and positive line $(a,b)$ give the scalar filtration $h=\max_i(\sigma_i z_i-b_i)/a_i$. The same transform, line, domain and positive scales apply to member/reference and member/member distances. Finite diagrams use fixed-angle sliced Wasserstein with diagonal augmentation and valid-raster-vertex-count normalization; essential births are retained separately with their declared count convention. The pooled observer divides finite and essential discrepancies by positive category-specific TRAIN scales, averages H0/H1, and combines finite/essential categories with weights 0.9/0.1. Conditional scoring uses $(d(X_1,Y)+d(X_2,Y)-d(X_1,X_2))/2$; the paired interpretation uses $d(X,Y)$.
+For the conditional fixed-transform and pooled observers, first apply a frozen TRAIN field/descriptor transform. The paired `finite_primary_v1` observer instead uses per-snapshot paired-reference mean/std with TRAIN-frozen loss scales. A signed pair $(\sigma_f z_f,\sigma_g z_g)$ and positive line $(a,b)$ give the scalar filtration $h=\max_i(\sigma_i z_i-b_i)/a_i$. The same transform, line, domain and positive scales apply to member/reference and member/member distances. Finite diagrams use fixed-angle sliced Wasserstein with diagonal augmentation and valid-raster-vertex-count normalization; essential births are retained separately with their declared count convention. The pooled observer divides finite and essential discrepancies by positive category-specific TRAIN scales, averages H0/H1, and combines finite/essential categories with weights 0.9/0.1. For J2, conditional scoring is $(d(X_1,Y)+d(X_2,Y)-d(X_1,X_2))/2$; arbitrary J uses the coefficients in Section 7.1. Genuine J1 uses $d(X,Y)$ with the same frozen transform.
 
 The pooled categories distinguish unary/mutual, sign, line, homology dimension and finite/essential status. They are fitted from a fixed bounded uniform TRAIN/SOURCE query sample and then frozen. Scale and Shape share outer field/pair IDs and proposal probabilities. Shape additionally samples its signs/lines with the declared reference probabilities and builds only those filtrations. Full-query scoring is a useful reference on small systems; all-pair support does not imply every pair is visited in a finite run.
 
@@ -1066,7 +917,7 @@ Raster dimensions, physical cell-overlap or fixed interpolation, smoothing, vali
 
 #### Legacy topology strategies
 
-The current method explicitly selects `strategy: cubical_persistence` and `persistence.distance: sliced_wasserstein`. It compares full finite H0/H1 persistence diagrams and essential births rather than sampled Betti-curve values. [`topology/family.py`](src/phycoflow_reconstruction/coherence/families/topology/family.py) maps values onto a fixed two-dimensional raster; [`persistence_objective.py`](src/phycoflow_reconstruction/coherence/families/topology/persistence_objective.py) constructs the self and mutual filtrations; and [`persistence.py`](src/phycoflow_reconstruction/coherence/families/topology/persistence.py) obtains pairings and diagram distances.
+The persistence method explicitly selects `strategy: cubical_persistence` and `persistence.distance: sliced_wasserstein`. It compares full finite H0/H1 persistence diagrams and essential births rather than sampled Betti-curve values. [`topology/family.py`](src/phycoflow_reconstruction/coherence/families/topology/family.py) maps values onto a fixed two-dimensional raster; [`persistence_objective.py`](src/phycoflow_reconstruction/coherence/families/topology/persistence_objective.py) constructs the self and mutual filtrations; and [`persistence.py`](src/phycoflow_reconstruction/coherence/families/topology/persistence.py) obtains pairings and diagram distances.
 
 For a fixed shared query set, rasterization is a linear map of field values,
 
@@ -1075,7 +926,7 @@ $$
 \longrightarrow\mathbb R^{B\times C\times H\times W}.
 $$
 
-The coordinate map uses a compatible full Cartesian grid's area averages when `antialias_downsample` applies; otherwise it uses fixed inverse-distance neighbor weights. Periodic configurations include wrapped coordinate copies. The turbulent-combustion A+B+C profile selects 4096 shared points and a nonperiodic $32\times128$ raster with four interpolation neighbors; its `antialias_downsample: true` flag does not turn those sparse queries into native-grid topology.
+The coordinate map uses a compatible full Cartesian grid's count/block averages (not physical-area quadrature on nonuniform grids) when `antialias_downsample` applies; otherwise it uses fixed inverse-distance neighbor weights. Periodic configurations include wrapped coordinate copies. The turbulent-combustion A+B+C profile selects 4096 shared points and a nonperiodic $32\times128$ raster with four interpolation neighbors; its `antialias_downsample: true` flag does not turn those sparse queries into native-grid topology.
 
 For each selected scalar field, the reference raster determines a detached per-sample mean $\mu^Y_c$ and scale $s^Y_c=\max(\operatorname{std}(\mathcal R(Y)_c),\epsilon)$. Generated and reference values use the **same** standardization:
 
@@ -1148,7 +999,7 @@ The reference is supplied only after reconstruction to compute $\mathcal L_{\mat
 
 New histories and PDF/PNG curves are written to the run-owned `logs/` directory; readers also accept legacy `metrics/` files. Curves refresh at the first available history, every 10 completed epochs, validation, pause and completion. A checkpoint restores the successful-update cursor, independent draw/query RNG, fitted geometry/transforms, sampler and internal calibration state. Recovery archives records beyond the saved cursor before replay.
 
-The internal calibration uses the eight coherent semantic blocks: State marginal/mixed metric channels, Scale signed/joint/log-power-self/rho, and Shape self/mutual. Parameter-gradient norms are measured on the first ordinary training batch at epochs 1, 3, 6, 8 and 10, using shared reconstruction graphs and an isolated query RNG. The journal records the probe sample IDs and support. Within a family, EMA-smoothed norms produce median-relative coefficients clipped to [0.5,2], with unresolved near-zero channels kept at 1. State coefficients are placed inside its common square root, consistently for every score pair. Coefficients freeze after epoch 10. This changes the internal objective geometry before ConFIG.
+Two calibration lifecycles are supported and must be distinguished. The online mode probes semantic-block parameter gradients at epochs 1,3,6,8,10 and then freezes positive coefficients. Later R11/R12 artifacts use their saved prefit coefficients from the beginning. The blocks are State marginal/mixed, Scale signed/joint/log-power-self/rho and Shape self/mutual; State weights remain inside the common norm and every fair block retains attraction and separation together. A new source needs its own fitted artifacts; an ordinary resume never reruns fitting.
 
 At every recorded epoch, post-training retains each executed component's raw scalar and its additive contribution to the aggregate coherence objective. For component $k$ in family $F$, the history contract records
 
@@ -1157,9 +1008,9 @@ $$
 =w_Fa_Fw_{Fk}\mathcal L^{\mathrm{raw}}_{Fk}.
 $$
 
-Consequently, component contributions sum to the plotted coherence objective before the separate optimizer-level coherence schedule weight is applied. Metrics use family-independent keys of the form `coherence_component/<family>/<component>/raw` and `.../weighted_contribution`; the historical flat `<family>.<component>` raw keys remain available for compatibility.
+For additive scalarization these contributions sum before the optimizer-level schedule. Root-aggregated State leaves are interpretive channels, not additive pieces of its final norm; family totals and A/R/S have their own saved semantics. Under ConFIG the plotted sum is a diagnostic. Metrics use family-independent keys of the form `coherence_component/<family>/<component>/raw` and `.../weighted_contribution`; the historical flat `<family>.<component>` raw keys remain available for compatibility.
 
-`loss_history.png` intentionally remains the compact top-level optimization view. Data-driven post-training additionally writes `coherence_history.png`. Its first row separates total coherence on the left from calibrated weighted family totals on the right, while subsequent family-grouped small multiples give every enabled component its own adaptive vertical scale. This is necessary because valid component losses can differ by many orders of magnitude. Disabled terms are absent, unevaluated epochs are not fabricated, partial epochs receive open markers, and resume collisions use the last recorded value at a given epoch. The standalone `render-history` command reconstructs the figure from `resolved_config.yaml` and `metrics/history.jsonl` without loading a checkpoint or dataset, including for runs created before the namespaced component history contract.
+Run-owned `logs/` retains complete histories and PNG/PDF curves, refreshed at first history, every 10 completed epochs, reviews, pauses and completion. `loss_history.png` is the compact sampled-TRAIN diagnostic view; its data diagnostic on the constrained route is endpoint member MSE, not the source native loss. Data-driven post-training additionally writes `coherence_history.png`. Its first row separates total coherence on the left from calibrated weighted family totals on the right, while subsequent family-grouped small multiples give every enabled component its own adaptive vertical scale. This is necessary because valid component losses can differ by many orders of magnitude. Disabled terms are absent, unevaluated epochs are not fabricated, partial epochs receive open markers, and resume collisions use the last recorded value at a given epoch. The standalone `render-history` command reconstructs the figure from the saved configuration and run-owned histories (legacy `metrics/history.jsonl` remains readable) without loading a checkpoint or dataset, including for runs created before the namespaced component history contract.
 
 ## 8. Differentiable reconstruction and observation consistency
 
@@ -1167,7 +1018,7 @@ Post-training dispatches by capability rather than model name:
 
 - PointCloudFFM, `gl_rbf_cq`, and the legacy combustion adapter expose source sampling and velocity hooks for differentiable Euler/Heun integration.
 - Direct regressors and GeoFNO use their direct prediction.
-- DiffusionPDE uses differentiable DDIM.
+- DiffusionPDE preserves its formulation: native differentiable EDM/Heun or explicitly legacy DDIM.
 - Latent flow Stage 2 uses differentiable latent integration and decoding.
 - Latent flow Stage 1 cannot be a sparse-reconstruction source.
 - PINN belongs to direct physics training and has no plain base source.
@@ -1245,47 +1096,38 @@ Current drawbacks:
 
 ## 10. Gradient combination
 
-For post-training objectives, define weighted flattened gradients
+The constrained route uses fresh parameter-space family gradients through the current reconstruction graph. Factored execution first differentiates SSS with respect to endpoints, then propagates those signals through the model. Qualified joint schedules batch selected family/field rows. Exact factoring is a chain-rule rearrangement; stale gradients, output-space ConFIG or reduced member counts are different algorithms. Three independent family VJPs still carry three signals even if one autograd invocation batches them.
+
+For the current projected PI policy, let $u_c=(r_c-r_c^0)/\max(r_c^0,\varepsilon_R)$ denote measured drift and let $a_c(e)$ be the separately defined normalized allowance. With $\Delta e=1/K$ for $K$ accepted updates per reporting epoch,
 
 $$
-\mathbf g_d=\nabla_\theta(\lambda_d\mathcal L_d),
-\qquad
-\mathbf g_c=\nabla_\theta(\lambda_c\mathcal L_c).
+\nu=e^{-\Delta e/\tau},\quad z^+=\nu z+(1-\nu)f,\quad
+\lambda_c^+=\max[0,\lambda_c+k_I\Delta e(u_c-a_c(e))+h k_I(z_c^+-z_c)],
+\qquad k_I=0.0012\gamma.
 $$
 
-When `gradient_balance: config`, the implementation first also multiplies $\lambda_d$ and $\lambda_c$ by `config_data_grad_scale` and `config_coherence_grad_scale`, respectively. In the current readiness profiles both scales are 1.0. The family-calibration factors $a_F$ from Section 7.1 are already inside $\mathcal L_c$ at this point.
+With an active allowance-release schedule the filter input is $f=u$ (measured drift), so budget release does not itself manufacture proportional feedback. Without a schedule, the existing static PI path uses $f=u-a(e)$ (normalized violation). Both paths integrate the violation. The new fragment leaves progressive release disabled unless requested. Current multipliers affect the action; detached pre-action measurements commit after success. $\tau$ is the filter timescale and $h$ the response horizon in epochs; neither is the total learning horizon. An explicitly configured clock remains checked, while an omitted clock is derived from the resolved epoch definition. See [νPI](https://proceedings.mlr.press/v235/sohrabi24a.html) and the [current strategy](UpdatePlans/Coherence_Manuscript_Foundation/03_Posttraining/POSTTRAINING_STRATEGY.md) for the algorithm/evidence distinction.
 
-The default update uses
+ConFIG's conflict property concerns its supplied family direction under its assumptions. The added field gradient, clipping, weight decay, optimizer preconditioning and finite step can change actual family losses. PI is sampled expected-risk feedback, not a per-action or validation guarantee. Inspect multiplier/risk traces and realized parameter actions when diagnosing drift; a lower scalar history does not resolve these questions.
 
-$$
-\mathbf g=\mathbf g_d+\mathbf g_c.
-$$
-
-The trainer records
-
-$$
-\cos\varphi
-=\frac{\mathbf g_d^\top\mathbf g_c}
-{\lVert\mathbf g_d\rVert_2\lVert\mathbf g_c\rVert_2+\varepsilon}.
-$$
-
-When ConFIG mode is selected and $\cos\varphi<0$, the optional `conflictfree` package proposes a combined gradient. It is accepted only if it is finite and is a descent direction for both component gradients:
-
-$$
-\mathbf g^\top\mathbf g_d>0,
-\qquad
-\mathbf g^\top\mathbf g_c>0.
-$$
-
-For aligned gradients the code deliberately keeps the weighted sum. A missing `conflictfree` installation follows `config_missing_behavior`; the readiness profiles choose `error`. A non-finite or non-descent ConFIG proposal falls back to the weighted sum and is recorded in metrics. Complex parameters are flattened as real/imaginary pairs and restored without changing their dtype.
-
-Current drawbacks:
-
-- Weighted sums are sensitive to loss units, scaling, and schedule choices.
-- Computing two separate flattened gradients increases memory and backward cost.
-- The two-objective combiner treats all coherence families as one aggregate; conflicts among individual families or components are not resolved separately.
+R12 adopted the qualified FFM executor and factored Senseiver path. The FFM joint path failed the actual Senseiver Shape-gradient/action equivalence check; a synthetic generality test cannot overrule that result. Retain the reference executor for matched action/recovery checks. The older `gradient_balance: config` path combines native loss with aggregate coherence via a different conflictfree implementation and is not this three-family algorithm.
 
 ## 11. Evaluation definitions
+
+For the constrained release, average squared error over declared conditions, independent members and physical spatial mass **before** taking the square root. For field $c$,
+
+$$
+r_c=\frac1{BJ}\sum_{b,j}\sum_i w_{bci}(X_{bjci}-Y_{bci})^2,\qquad
+\mathrm{RMSE}_{\mathrm{member},c}=\sqrt{r_c},\qquad
+q_c=\sqrt{r_c/r_c^0}.
+$$
+
+Weights are nonnegative and normalized on each declared valid physical support. Fieldwise $q_c\le1.05$ is the current evaluation point allowance; the equivalent member-MSE ratio is 1.1025, not 1.05. TRAIN controller target 1.03 is a different contract/population. Report units and the exact pooling rule; average per-sample RMSE is not pooled RMSE. For ensembles, member MSE equals ensemble-mean MSE plus population member spread on the same support. Preserve both terms so an apparent improvement cannot silently conceal diversity loss.
+
+Use approximately 10% matched conditions for the relevant split; preserve native spatial support unless the assessment explicitly defines another observable. Reuse cached predictions and immutable SOURCE/reference transforms. VALIDATION used for selection is development evidence. New TEST evaluation needs authorization. Full A/R/S and direct descriptor/task panels complement field risk; fair-score improvement is neither a direct physical-quality guarantee nor evidence of calibration of the complete conditional law.
+
+The formulas below describe additional legacy/convenience metrics. They do not replace the fieldwise physical-measure contract above.
+
 
 For valid query entries, normalized reconstruction MSE is
 
@@ -1320,9 +1162,10 @@ Case-owned diagnostics are evaluated in addition to these shared metrics. Brusse
 
 ## 12. Cross-cutting limitations
 
-- Most base objectives are pointwise or noise/velocity regression objectives; none alone guarantees conservation, correct topology, or correct multiscale cross-field statistics.
-- Data-driven coherence matches selected empirical descriptors, not governing equations. A low coherence loss is necessary only relative to the chosen descriptor and reference population, not proof of physical validity.
-- Physics losses are only as reliable as their discretization, boundary model, normalization, parameters, and temporal context.
-- Fixed normalization, fixed sensor protocols, and fixed geometry artifacts can limit transfer to shifted regimes or meshes.
-- Current uncertainty reporting is incomplete because standard reconstruction adapters generally return a single endpoint even when their sampling process is stochastic.
-- Fair model comparison requires the same dataset split, normalization, sensor manifest, query indices, generation seed/steps, and reference artifacts.
+- LPC organizes the joint-field question; finite SSS maps overlap and do not identify a complete physical law, causality or PDE validity. Post-training is a motivated reuse strategy, not a theorem that training from scratch cannot work.
+- State forgets spatial location. Scale depends on retained basis/support/boundaries. Shape persistence can agree at the wrong location; the optional positional branch has not established a general held-out advantage.
+- Geometry support is explicit: native masked Shape is nonperiodic 2D; periodic masks are unsupported. Unstructured IDW rasters do not infer holes or connectivity. Spectral FEM supports its declared 1D/2D construction; arbitrary-dimensional graph fallback describes graph scales.
+- Live tensor operations and gradients use the selected device, but deterministic setup/CDF work and GUDHI persistence pairing retain CPU boundaries. A batched VJP is not a single ordinary backward's work. Complete-epoch costs and memory determine practical adoption.
+- Paired member-MSE constraints can favor reduced conditional spread. If a SOURCE equals a conditional mean, an independent correctly calibrated draw can have twice its paired MSE. Thus a tight fidelity budget can exclude the correct conditional law; no fair-score formula removes that conflict.
+- R12 supports PH/event-focused repair on two architectures within one physical trajectory. FFM Scale/mean and Senseiver regional costs remain. The 5% RMSE point allowance is not uncertainty-adjusted feasibility on every condition, nor a universal application standard.
+- Existing checkpoints retain their source, solver, EMA, support and recording identities. New scientific definitions require a named child; GPU portability and an authorized horizon extension alone do not migrate logs.

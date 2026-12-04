@@ -1,0 +1,18 @@
+{
+  "schema": "car_round10_final1000_scientific_code_audit_v1",
+  "status": "accepted",
+  "recorded_at": "2026-11-29T19:05:06.159139+00:00",
+  "execution_code": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/sources/code/d35b473cace68d082a5d3bcc8d590f98aa0a1a52075b0840e9f33fd28daa9525/execution_receipt.json",
+    "sha256": "7a67bd2aa91fe61339d0b1291d5ca27be76c38353390a14806465706fdf88d21"
+  },
+  "scientific_source_files": 211,
+  "current_matches_qualified_continuation_source": true,
+  "changed_or_missing_files": [],
+  "qualification_acceptance": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/operations/Horizon_Extension_Recovery_Acceptance_v1.json",
+    "sha256": "db64772a0ce8515897231fd8b3c7c02f78f0f995664aac54080c1122907e37b2"
+  },
+  "scope": "Actual completed1000 learning source identity; analysis, tests and documentation are separate. Reuses numerical qualifications because no scientific source changed since them.",
+  "test_locked": true
+}

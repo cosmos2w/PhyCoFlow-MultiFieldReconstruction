@@ -1,0 +1,33 @@
+{
+  "added_prefix_capture_cpu_seconds": 4.319747,
+  "added_standalone_controller_cpu_seconds": 18.083292,
+  "attempts": [
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/post1000_attempt_dd7a2d23915a4908907da33e6a783dbb.json",
+      "sha256": "42ae4143dd612de3359e90a6f2983b311165615f78f366407c57b143d289b68d"
+    }
+  ],
+  "combined_known_cpu_only_seconds": 4075.3218211989984,
+  "combined_known_cpu_seconds": 247896.119143199,
+  "controller": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/controller_review_metrics.json",
+    "sha256": "e519d4baf9012fb146adb99cc16e3ac1c095257acffc45b579e86c7e911162bb"
+  },
+  "controller_receipt": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/controller_review_receipt.json",
+    "sha256": "e3a634335f9b364598a197c31f2b948aff88ae9cb2b1f59c229142b2d3c7d630"
+  },
+  "core_known_cpu_only_seconds": 4052.9187821989985,
+  "core_known_cpu_seconds": 247873.716104199,
+  "core_known_gpu_enclosed_cpu_seconds": 243820.797322,
+  "excluded_overlapping_common_readout_stage_cpu_seconds": 179.052256,
+  "excluded_wrapper_own_cpu_seconds": 1.338640021,
+  "readout": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/readout.json",
+    "sha256": "fe7aa979f54d02d69a5063ea5d852cc55608a32c8e1bdae80c21503687597535"
+  },
+  "schema": "car_round10_review1000_cost_supplement_v1",
+  "scope": "Process CPU lower bound; common-readout and nested State work are already in the core. Sequence-wrapper totals overlap child stages and are excluded. Wrapper-exclusive bookkeeping is also excluded.",
+  "status": "completed",
+  "test_locked": true
+}

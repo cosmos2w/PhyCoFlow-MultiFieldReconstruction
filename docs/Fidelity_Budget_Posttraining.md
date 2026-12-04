@@ -1,10 +1,49 @@
 # SOURCE-relative fidelity policies and internal ConFIG
 
-This reference records the mathematical and configuration contracts for SOURCE-relative endpoint-fidelity policies. Use [Posttraining strategies](Posttraining_Strategies.md) for the maintained portable recipe and commands, [Posttraining results](Posttraining_Results.md) for the completed comparison, and [Posttraining development](Posttraining_Development.md) when changing shared implementation. Older operational notes and generated run evidence are optional historical archive material and may not be present in a fresh clone.
+This reference records the mathematical and configuration contracts for SOURCE-relative fidelity policies. The recommended [field-constrained SSS profile](../configs/defaults/field_constrained_sss.yaml) selects physical member-MSE, a **3% TRAIN allowance and epoch-calibrated PI feedback**. The separate held-out assessment allowance is **5% pooled-member RMSE**. The underlying older scalable fragment retains its 10% MSE allowance, and the endpoint-MSE/5% examples below retain their legacy definitions; neither is the current recommendation. Use [Posttraining strategies](Posttraining_Strategies.md) for route selection and commands, [Posttraining results](Posttraining_Results.md) for completed comparisons, and [Posttraining development](Posttraining_Development.md) when changing shared implementation. Older operational notes and generated run evidence are optional historical archive material and may not be present in a fresh clone.
+
+## Allowance, PI response and ConFIG have different roles
+
+All parameter paths in this table are relative to `optimization.multitask`.
+
+| Setting | Meaning |
+| --- | --- |
+| `fidelity_budget.metric` | Which field risk is controlled. The current shared profile uses `physical_member_mse_model_units`; the older examples use `endpoint_mse_model_units`. |
+| `fidelity_budget.relative_increase: 0.03` | Current final TRAIN target for each field, giving a bound of `1.03 * SOURCE member-MSE` with zero absolute allowance. This is not a ConFIG parameter. |
+| `fidelity_budget.absolute_allowance: 0.0` | Additive allowance in that field risk's units, independent of the relative allowance. |
+| `external_policy.lagrangian.control_schedule: epoch_smoothstep` and `control_release_epochs: 100` | Optional release of the relative allowance from zero to its final value over 100 reporting epochs. The current profile does not enable this schedule automatically. |
+| `external_policy.lagrangian.epoch_calibrated_pi.{gamma,tau_epochs,horizon_epochs,steps_per_epoch}` | PI feedback is selected by the current profile, with `gamma: 11.621005062848388`, `tau_epochs: 1.0` and `horizon_epochs: 10.0`; the update clock resolves from the reporting epoch. These settings change feedback response, not the MSE target. `horizon_epochs` is a PI gain parameter, separate from the training endpoint and allowance release. |
+| `coherence_aggregation.method: torchjd_config` | Combine the separate State/Scale/Shape parameter-gradient rows. Field-fidelity feedback is composed through the external policy. |
+
+For current member-MSE, each field risk is the physical/population-weighted mean squared error of individual generated members against the paired target, averaged over the genuine members and sampled conditions. It is not the squared error of the ensemble mean and not the historical signed mean-risk diagnostic. The frozen SOURCE reference must use the declared matching risk and observation law. The generic final bound and normalized violation are
+
+\[
+b_f=(1+\epsilon_f)M_{0,f}+\delta_f,\qquad
+d_f=\max(M_{0,f},\mathrm{denominator\_floor}),\qquad
+v_f=(\widehat M_f-b_f)/d_f.
+\]
+
+Here `relative_increase` supplies epsilon and `absolute_allowance` supplies delta. The denominator floor scales feedback; it does not relax the bound. A 3% MSE increase is approximately a 1.49% RMSE increase under the same measure, rather than 3% RMSE. Allowances are per field, so an average across fields cannot establish that all fields qualify.
+
+If epoch-smoothstep release is explicitly selected, at pre-action reporting age e the bound is `b_f(e) = (1 + epsilon_f * s(e/H)) * M0_f + delta_f`, with `s(u)=3u²−2u³` on clipped u in [0,1] and H=`control_release_epochs`. For the current 3% target, zero absolute allowance and H=100, the permitted increases at epochs 0/25/50/75/100 would be 0/0.46875/1.5/2.53125/3 percent. Without that optional schedule, the final target applies from the start. Learning-rate warmup is separate. Resuming or extending a run retains the completed allowance schedule and controller state.
+
+The scheduled PI recursion filters measured SOURCE-relative risk drift q, while the integral feedback uses the scheduled violation v:
+
+\[
+q_{t,f}=(\widehat M_{t,f}-M_{0,f})/d_f,\quad
+z_{t+1}=\nu z_t+(1-\nu)q_t,\quad
+\lambda_{t+1}=[\lambda_t+k_I\Delta e\,v_t+k_P(z_{t+1}-z_t)]_+.
+\]
+
+Here `delta_e=1/steps_per_epoch`, `nu=exp(-delta_e/tau_epochs)`, `kI=0.0012*gamma`, and `kP=horizon_epochs*kI`. The current multiplier contributes to the model update; feedback uses the pre-update measurement and commits only after a successful action. Positive violation raises the integral contribution, but smoothing and history also affect the multiplier; it is not an on/off switch triggered only after crossing the target. Moving the bound alone does not feed a false risk change into the proportional channel. The current profile's active gain comes from its PI parameters; the legacy `dual_lr` is not its tuning knob. The plain dual update described below applies to an explicitly selected route without PI.
+
+The controller observes changing sampled TRAIN batches. Fixed TRAIN evaluation and VALIDATION use their own matched SOURCE references and must be labeled separately. The current held-out point allowance is a pooled-member RMSE ratio of 1.05, equivalent to a member-MSE ratio of 1.1025 on the same support; it is distinct from the TRAIN target of 1.03. Pool squared errors across conditions, members and physical support before taking the square root. For generators also report ensemble-mean error and member spread. These assessment quantities are not online controller inputs. Soft Lagrangian feedback does not project the model into the feasible set or guarantee every sampled/held-out ratio stays below the allowance. The threshold is not itself an automatic training-stop rule.
 
 ## Endpoint-risk definition
 
-For an already model-normalized prediction and target, the per-field risk pools squared error over valid sample/query entries rather than averaging samplewise ratios:
+The following endpoint-risk, scalar-policy and A/B/T examples document retained legacy routes. For the current physical-member-MSE/PI composition and launch workflow, use the [SSS profile guide](Scalable_Anchored_Coherence.md) and [README](../README.md#4-field-constrained-sss-post-training).
+
+For the older `endpoint_mse_model_units` route, given an already model-normalized prediction and target, the per-field risk pools squared error over valid sample/query entries rather than averaging samplewise ratios:
 
 \[
 E_f=\frac{\sum_{bq}m_{bq}(\hat u_{bqf}-u_{bqf})^2}{\sum_{bq}m_{bq}},\qquad
@@ -21,7 +60,7 @@ The reported scientific coherence sum is $C_{\mathrm{scientific}}=\sum_k s_k w_k
 
 The Lagrangian policy minimizes $J=\bar C+\sum_f\lambda_f h_f$ and projects each multiplier after a successful model update using the detached pre-update violations. Its optional penalty cadence changes only whether the primal constraint-gradient term is evaluated on that update; risk measurement and dual updates still occur each batch. The `rectify` policy uses the coherence direction when every field is feasible and otherwise uses the direction for the most violated field. The extended log barrier minimizes $J=\bar C+\sum_f b_t(h_f)$, with a continuous value and first derivative across its feasible and infeasible branches.
 
-Multipliers initialize at zero and use $\lambda_f\leftarrow\max(0,\lambda_f+\eta_\lambda\operatorname{stopgrad}(h_f))$, with default dual LR $\eta_\lambda=0.01$. The detached violations are measured before the model update. Rectification chooses the first field in declared field order when maximum violations tie. The barrier is
+Without `epoch_calibrated_pi`, multipliers initialize at zero and use $\lambda_f\leftarrow\max(0,\lambda_f+\eta_\lambda\operatorname{stopgrad}(h_f))$, with default dual LR $\eta_\lambda=0.01$. The detached violations are measured before the model update. Rectification chooses the first field in declared field order when maximum violations tie. The barrier is
 
 \[
 b_t(h)=\begin{cases}-\log(-h)/t,&h\le-1/t^2,\\th+(2\log t+1)/t,&h>-1/t^2.\end{cases}

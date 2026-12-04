@@ -13,6 +13,7 @@ import torch
 
 from ....contracts import CoherenceComponentSpec, CoherenceFamilySpec, FamilyResult, TermResult
 from ...base import require_field_tensor
+from ...observer_compatibility import compatible_conditional_state_source
 from .family import GlobalDistributionFamily
 
 
@@ -112,7 +113,9 @@ class ConditionalQuantileFairFamily(GlobalDistributionFamily):
             artifact.get("score_definition") != self.definition
             or artifact.get("base_definition") != self.base_definition
             or artifact.get("conditional_draws") != self.conditional_draws
-            or artifact.get("implementation_identity") != _implementation_identity()
+            or not compatible_conditional_state_source(
+                artifact.get("implementation_identity"), _implementation_identity()
+            )
         ):
             raise ValueError("conditional State artifact identity mismatch")
         super().load_state_artifact(artifact)

@@ -23,12 +23,14 @@ class PeriodicCheckpointManager:
         *,
         store: RunStore,
         steps_per_epoch: int,
+        origin_step: int = 0,
     ) -> None:
         settings = config.get("checkpointing", {})
         self.enabled = bool(settings.get("enabled", True))
         self.every_epochs = int(settings.get("every_epochs", 10))
         self.every_steps = settings.get("every_steps")
         self.validation_every_epochs = settings.get("validation_every_epochs")
+        self.panel_milestones_only = bool(settings.get("panel_milestones_only", False))
         self.save_epoch_one = bool(settings.get("save_epoch_one", False))
         configured_epochs = settings.get("epochs")
         self.checkpoint_epochs = (
@@ -37,8 +39,10 @@ class PeriodicCheckpointManager:
             else None
         )
         self.steps_per_epoch = max(1, int(steps_per_epoch))
+        self.origin_step = int(origin_step)
         self.store = store
         self.selection_metric = str(settings.get("selection_metric", "native_validation_loss"))
+        self.external_assessment = bool(config.get("evaluation", {}).get("external_assessment", False))
         self.best_name, self.best_value = self._existing_best_metric()
         self.last_validation_report: dict[str, Any] | None = None
         self.last_best_checked = False
@@ -60,7 +64,7 @@ class PeriodicCheckpointManager:
     def _epoch(self, global_step: int) -> int | None:
         if global_step % self.steps_per_epoch:
             return None
-        return global_step // self.steps_per_epoch
+        return (global_step - self.origin_step) // self.steps_per_epoch
 
     def last_due(self, global_step: int) -> bool:
         """Return whether the rolling recovery checkpoint should be refreshed."""
@@ -148,7 +152,12 @@ class PeriodicCheckpointManager:
                 self.selection_metric == "reconstruction_mse" and self.save_epoch_one and epoch == 1
             )
         )
-        if self.selection_metric == "topology_with_fidelity" and not panel_due:
+        if self.panel_milestones_only:
+            panel_due = force or milestone_due
+        if self.external_assessment:
+            metric_name, metric_value = "unavailable_external_assessment", None
+            eligible_for_best = False
+        elif self.selection_metric == "topology_with_fidelity" and not panel_due:
             eligible_for_best = False
         elif self.selection_metric == "topology_with_fidelity":
             if self.panel_evaluator is None:
@@ -196,8 +205,8 @@ class PeriodicCheckpointManager:
             "name": metric_name,
             "value": metric_value,
         }
-        checkpoint["best_metric_value"] = self.best_value
-        checkpoint["best_metric_name"] = self.best_name
+        checkpoint["best_metric_value"] = None if self.external_assessment else self.best_value
+        checkpoint["best_metric_name"] = None if self.external_assessment else self.best_name
         if panel_report is not None:
             checkpoint["topology_selection"] = {
                 key: value for key, value in panel_report.items() if key != "metrics"
@@ -205,7 +214,7 @@ class PeriodicCheckpointManager:
         last_path = self.store.save_checkpoint("last", checkpoint) if last_due else None
         milestone_path = None
         if milestone_due:
-            epoch = global_step // self.steps_per_epoch
+            epoch = self._epoch(global_step)
             milestone_path = self.store.save_checkpoint(f"epoch_{epoch:03d}", checkpoint)
         best_path = self.store.save_checkpoint("best", checkpoint) if improved else None
         best_fidelity_path = (
@@ -227,7 +236,7 @@ class PeriodicCheckpointManager:
         if last_path is not None:
             checkpoint_hashes["last"] = file_sha256(last_path)
         if milestone_path is not None:
-            checkpoint_hashes[f"epoch_{global_step // self.steps_per_epoch:03d}"] = file_sha256(
+            checkpoint_hashes[f"epoch_{self._epoch(global_step):03d}"] = file_sha256(
                 milestone_path
             )
         existing_best = self.store.run_dir / "checkpoints" / "best.pt"
@@ -244,7 +253,8 @@ class PeriodicCheckpointManager:
             checkpoint_hashes = {**existing_hashes, **checkpoint_hashes}
         manifest_details: dict[str, Any] = {
             "checkpoint_hashes": checkpoint_hashes,
-            "best_metric": {"name": self.best_name, "value": self.best_value},
+            "best_metric": ({"name": None, "value": None} if self.external_assessment
+                            else {"name": self.best_name, "value": self.best_value}),
         }
         if panel_report is not None:
             manifest_details["best_panel_mse"] = self.best_fidelity_value
@@ -282,8 +292,8 @@ class PeriodicCheckpointManager:
                     else None
                 ),
                 "selection_metric": {"name": metric_name, "value": metric_value},
-                "best_metric_name": self.best_name,
-                "best_metric_value": self.best_value,
+                "best_metric_name": None if self.external_assessment else self.best_name,
+                "best_metric_value": None if self.external_assessment else self.best_value,
                 "best_updated": improved,
                 "best_fidelity_updated": best_fidelity_path is not None,
             },
@@ -297,6 +307,7 @@ class PeriodicCheckpointManager:
                 if existing_last.is_file()
                 else None
             ),
-            best_metric={"name": self.best_name, "value": self.best_value},
+            best_metric=({"name": None, "value": None} if self.external_assessment
+                         else {"name": self.best_name, "value": self.best_value}),
         )
         return last_path if last_path is not None else milestone_path, best_path

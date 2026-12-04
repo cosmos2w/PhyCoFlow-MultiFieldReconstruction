@@ -1,0 +1,121 @@
+{
+  "schema": "car_round9_selected_publication_evidence_v1",
+  "test_locked": true,
+  "raw_campaign_logical": "cases/turbulent_combustion/runs/coherence_adaptive_repair/round_9",
+  "raw_campaign_physical": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9",
+  "raw_readout": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/AllSix_Final_Review_v2/readout.json",
+    "sha256": "3f9ee3b829314996db1d256a58c385ebb0051b2bee7ab5fbd5f628dd6d22f52f"
+  },
+  "qualification": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/operations/qualifications/Selected_StaticBudget_BaseShape_Recovery_v2/receipt.json",
+    "sha256": "d5e214f34d1a668209874f126828a6023814e83d14bd51d92c00396392140f27"
+  },
+  "source_execution_code": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/operations/execution_code.json",
+    "sha256": "01e11f1161287a0c9ad3e9c1d97505ccf3e525020afb528b53155a53add9804e"
+  },
+  "seed_execution_code": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/operations/execution_code_second_seed_v2.json",
+    "sha256": "5479eee5333b4b783ded2d662af093d89997d75aff0f30df9a9d7a5bee62d326"
+  },
+  "seed_recovery_code": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/operations/execution_code_second_seed_v3.json",
+    "sha256": "b9a3c39aebbb290a00dc2cbd751a6160266a02e411899156f33a90723fc28de8"
+  },
+  "final_qualification_code": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/operations/execution_code_followup_qualification_v1.json",
+    "sha256": "578b38c4b83eb481a379247c30928c3530b18049a5bc6554dd6684da62b594ee"
+  },
+  "figures": [
+    {
+      "path": "figures/fidelity.pdf",
+      "sha256": "8ad486dacf5963951c87ebf3894dd3479cf3e377ae1b23a1d64f7410a42a8838"
+    },
+    {
+      "path": "figures/morphology.pdf",
+      "sha256": "d9524a2e828a432b16f40c9cfff3e9d41b58e807b70df5945c0067a66cebdd56"
+    },
+    {
+      "path": "figures/physical_examples.pdf",
+      "sha256": "60490da2cf787a982460b80d867d6f3337c2f16f913562a4fddbac6f0ab23958"
+    },
+    {
+      "path": "figures/state_scale.pdf",
+      "sha256": "68f1f1c51d629e1b29a7b8bffe4a66ff9b0024f64370d4f5875d0c3237b873b1"
+    },
+    {
+      "path": "figures/training_cost.pdf",
+      "sha256": "e9be8f6a3fdc2574a8726e56867beb1685a412917cc3719937cf9c9597c45811"
+    }
+  ],
+  "configs": [
+    {
+      "path": "configs/ProgressiveBudget_BaseShape_Epoch300_Optional.yaml",
+      "sha256": "065c88c61b33071deafdd9826022c730ccbb82345bee4cf47422264adc6e5b0d"
+    },
+    {
+      "path": "configs/StaticBudget_BaseShape_Epoch300.yaml",
+      "sha256": "06b3eed74046a7ddc37f18aba54ef596581214c75a79c1a327e848f1bdd9c7ac"
+    },
+    {
+      "path": "configs/StaticBudget_BaseShape_Epoch5000_UNEXECUTED.yaml",
+      "sha256": "f23e768e8a9d6026364170ed1378862c944170eba2cbcd2648ac921dcb486349"
+    }
+  ],
+  "raw_artifacts_are_local_only": true,
+  "publication_format": "PDF-only figures by explicit user instruction; no PNG previews",
+  "science_unchanged_during_cost_refresh": true,
+  "horizon_and_task_contrasts": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/assessment/AllSix_Final_Review_v1/horizon_and_task_contrasts.json",
+    "sha256": "e5b349bc38a441be099356bf9bb2c2adaa73d369940b12c64c061f6cd84c8e35"
+  },
+  "physical_reuse_binding_verified": true,
+  "physical_original_generator": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/reports/Selected_Physical_Figures_v1/frozen_report_car_round9.py",
+    "sha256": "65722793b1a57d2bc3aee9ff7d23de44094a4ae14f355b0539312830e5603de7"
+  },
+  "final_plotting_source": {
+    "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/scripts/analysis/report_car_round9.py",
+    "sha256": "3af5eb7e5ff2a2b0a899fb10ee3b5d6447affc8df8dd8dd4ec5e464aecd30087",
+    "note": "Actual morphology/state-scale generation hash; later changes only affect main-report table typesetting."
+  },
+  "figure_generation_sources": {
+    "fidelity.pdf": "b216241bf12b1791edd742a5fb3b74550068d5c65283dce2ff09b46cfed0cd73",
+    "morphology.pdf": "3af5eb7e5ff2a2b0a899fb10ee3b5d6447affc8df8dd8dd4ec5e464aecd30087",
+    "state_scale.pdf": "3af5eb7e5ff2a2b0a899fb10ee3b5d6447affc8df8dd8dd4ec5e464aecd30087",
+    "physical_examples.pdf": "65722793b1a57d2bc3aee9ff7d23de44094a4ae14f355b0539312830e5603de7",
+    "training_cost.pdf": "b216241bf12b1791edd742a5fb3b74550068d5c65283dce2ff09b46cfed0cd73"
+  },
+  "retained_generator_sources": [
+    {
+      "path": "reports/Final_Report_v1/generator_sources/fidelity_training_b216241b.py",
+      "sha256": "b216241bf12b1791edd742a5fb3b74550068d5c65283dce2ff09b46cfed0cd73"
+    },
+    {
+      "path": "reports/Final_Report_v1/generator_sources/main_report_80d72f47.py",
+      "sha256": "80d72f471f8b44a7c0d3e1da86376ec125faf384f152986370146dd71281f5d0"
+    },
+    {
+      "path": "reports/Final_Report_v1/generator_sources/morphology_state_scale_3af5eb7e.py",
+      "sha256": "3af5eb7e5ff2a2b0a899fb10ee3b5d6447affc8df8dd8dd4ec5e464aecd30087"
+    }
+  ],
+  "main_pdf": {
+    "path": "report.pdf",
+    "sha256": "87efd3a69b64b0110ec2642734873865aebaa0e36441bf67eeeed46532151861",
+    "generator_sha256": "80d72f471f8b44a7c0d3e1da86376ec125faf384f152986370146dd71281f5d0"
+  },
+  "canonical_markdown": {
+    "path": "ROUND9_REPORT.md",
+    "sha256": "205bcfe8d0d63d686858074cd96b5c3d4b62e1762d580c5c18d68bdad733d5f3"
+  },
+  "figure_visual_verification": {
+    "path": "evidence/figure_visual_verification.json",
+    "sha256": "2f4c03301f868d764fdc5b483fb6e2198b098a909c9a747b5fffca136f59a9aa"
+  },
+  "main_report_verification": {
+    "path": "evidence/main_report_verification.json",
+    "sha256": "461bf42aed36cde77d8a8ec33c860bb66035bd5343e4517437671cef04faf3a0"
+  }
+}

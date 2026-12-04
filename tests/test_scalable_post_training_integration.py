@@ -1,6 +1,7 @@
 """End-to-end small CPU profile with artifact reuse at a checkpoint boundary."""
 
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,69 @@ from phycoflow_reconstruction.config import load_config
 from phycoflow_reconstruction.config.load import deep_merge
 from phycoflow_reconstruction.training.base_training import run_base_training
 from phycoflow_reconstruction.training.post_training import run_post_training
-from phycoflow_reconstruction.training.run_store import load_project_checkpoint
+from phycoflow_reconstruction.training.run_store import file_sha256, load_project_checkpoint
+
+
+def test_native_edm_scalable_preparation_uses_selected_descriptor_support(tmp_path):
+    """Production TRAIN fitting accepts Q<N while EDM itself keeps all native sites."""
+    pytest.importorskip("gudhi")
+    path = tmp_path / "fixture.h5"
+    _write_fixture(path)
+    base = _base_config(path)
+    base["dataset"].update(coordinate_dim=2)
+    base["model"] = {
+        "name": "diffusion_pde", "formulation": "edm", "base_channels": 8,
+        "channel_multipliers": [1, 2], "num_res_blocks": 1, "time_embed_dim": 16,
+        "attention_levels": [], "dropout": 0., "model_ema_enabled": False,
+    }
+    base["evaluation"]["generation_steps"] = 2
+    source = run_base_training(base, case_dir=tmp_path / "case")
+    post = _post_config(path, source)
+    post["model"] = base["model"]
+    post["dataset"].update(coordinate_dim=2, physical_measure="native_rectilinear_area")
+    post["optimization"].update(epochs=10, steps_per_epoch=1, sampling="full_pass", batch_size=1)
+    post["coherence"]["families"] = {}
+    post = deep_merge(post, load_config(Path("configs/defaults/field_constrained_sss.yaml")))
+    post["coherence"]["compute_budget"].update(point_count=8, batch_size=1)
+    post["coherence"]["scalable_anchored_coherence"].update(source_members=2, save_source_panel=True)
+    post["coherence"]["families"]["multiscale_spectrum"]["bands"]["count"] = 1
+    post["coherence"]["families"]["topology"]["geometry"]["grid_shape"] = [4, 4]
+    post["coherence"]["families"]["topology"]["persistence"]["projections"] = 4
+    post["rollout"] = {"steps": 2, "solver": "heun"}
+    post["observation_consistency"] = {"mode": "native", "final_clamp": True}
+    post["evaluation"].update(query_points=None, generation_steps=2, batch_size=1,
+                              external_assessment=True, preview={"enabled": False})
+    post["runtime"].update(progress=False, strict_algorithms=True)
+    post["checkpointing"] = {"every_epochs": 10, "selection_metric": "reconstruction_mse"}
+    child = run_post_training(post, case_dir=tmp_path / "case", prepare_only=True)
+    artifact = torch.load(child / "artifacts/multiscale_spectrum_family.pt", weights_only=True)
+    assert artifact["calibration"]["query_points"] == 8
+    panel = torch.load(child / "artifacts/source_panel.pt", weights_only=True)
+    assert panel["members"].shape == (1, 2, 8, 2)
+    assert json.loads((child / "status.json").read_text())["status"] == "prepared"
+    # An independent child consumes this exact J2 SOURCE core and risk/C0,
+    # without another native SOURCE fit or an unrelated artifact capsule.
+    reused = deepcopy(post)
+    core_path = child / "artifacts/scalable_coherence.pt"
+    panel_path = child / "artifacts/source_panel.pt"
+    reused["coherence"]["scalable_anchored_coherence"]["common_core"] = {
+        "path": str(core_path), "sha256": file_sha256(core_path),
+        "source_panel_path": str(panel_path), "source_panel_sha256": file_sha256(panel_path),
+    }
+    reused["coherence"]["frozen_family_artifacts"] = {
+        name: {"path": str(child / f"artifacts/{name}_family.pt"),
+               "sha256": file_sha256(child / f"artifacts/{name}_family.pt")}
+        for name in reused["coherence"]["families"]
+    }
+    risk_path = child / "artifacts/fidelity_budget_reference.json"
+    reused["optimization"]["multitask"]["fidelity_budget"]["reference_artifact"] = {
+        "path": str(risk_path), "sha256": file_sha256(risk_path),
+    }
+    reused["output"]["experiment_name"] = "native_edm_own_source_core_reuse"
+    trained = run_post_training(reused, case_dir=tmp_path / "case", max_steps=1)
+    assert load_project_checkpoint(trained / "checkpoints/last.pt")["global_step"] == 1
+    receipt = json.loads((trained / "artifacts/common_core_receipt.json").read_text())
+    assert receipt["parent_artifact_sha256"] == file_sha256(core_path)
 
 
 @pytest.mark.parametrize("deterministic", [False, True])
@@ -39,7 +102,7 @@ def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic):
     post["coherence"]["families"]["topology"]["persistence"]["projections"] = 4
     post["evaluation"].update(query_points=16, batch_size=1, preview={"enabled": False})
     post["observation_consistency"] = {"mode": "hard", "final_clamp": True}
-    post["checkpointing"] = {"every_epochs": 1, "selection_metric": "reconstruction_mse"}
+    post["checkpointing"] = {"every_epochs": 1, "save_epoch_zero": True, "selection_metric": "reconstruction_mse"}
     post["runtime"]["progress"] = False
     post_path = tmp_path / "posttrain.yaml"
     post_path.write_text(yaml.safe_dump(post))
@@ -47,6 +110,10 @@ def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic):
     assert post["dataset"]["physical_measure"] == "native_rectilinear_area"
     assert post["source"]["config_origins"]["dataset.physical_measure"] == "child_config"
     child = run_post_training(post, case_dir=tmp_path / "case", max_steps=9)
+    initial = load_project_checkpoint(child / "checkpoints/epoch_000.pt")
+    assert initial["global_step"] == 0
+    assert initial["optimizer"]["state"] == {}
+    assert initial["scalable_runtime"]["calibration"]["coefficients"] is None
     first = load_project_checkpoint(child / "checkpoints/last.pt")
     assert first["global_step"] == 9
     assert first["scalable_runtime"]["calibration"]["coefficients"] is None
@@ -80,5 +147,16 @@ def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic):
         else:
             assert a == b
 
-    for key in ("model", "optimizer", "rng_state", "scalable_runtime", "external_policy"):
+    for key in ("model", "optimizer", "rng_state", "external_policy"):
         equal(second[key], uninterrupted[key])
+    measured_timers = {"sampler_seconds", "policy_seconds", "occupied_seconds"}
+    for state in (second["scalable_runtime"], uninterrupted["scalable_runtime"]):
+        for timer in measured_timers:
+            assert 0 <= state[timer] < float("inf")
+        assert state["sampler_completed_updates"] == 12
+        assert state["sampler_timer_complete"] is True
+    equal({key: value for key, value in second["scalable_runtime"].items() if key not in measured_timers},
+          {key: value for key, value in uninterrupted["scalable_runtime"].items() if key not in measured_timers})
+    resumed_coupling = [json.loads(line) for line in (child / "metrics/training_coupling.jsonl").read_text().splitlines()]
+    whole_coupling = [json.loads(line) for line in (other / "metrics/training_coupling.jsonl").read_text().splitlines()]
+    assert resumed_coupling == whole_coupling

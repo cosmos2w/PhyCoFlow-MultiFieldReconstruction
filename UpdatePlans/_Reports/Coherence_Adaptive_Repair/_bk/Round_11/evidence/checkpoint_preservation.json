@@ -1,0 +1,56 @@
+{
+  "checkpoints": [
+    {
+      "epoch": 300,
+      "global_step": 3600,
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/checkpoints/round11_epoch_300_rolling.pt",
+      "recording_binding": null,
+      "sha256": "506052150ee2c4d20305b284ea4570ca87d19248a5b6439c2210850c6b356e63",
+      "source_hashes": {
+        "checkpoint": "2d1da713538f6e9613560f3a7eb4a9df2a95d1ad1f56dd11a1a8a4f9ef65050c",
+        "resolved_config": "a0c32b173696b9f8810b318ba4e27c519ceb27678be16e050e7c82cc87f21c3c",
+        "run_manifest": "037917d2df1bc98eb2748a8c23717c8dc0f3f87799389d174cc7f963a020c644"
+      },
+      "top_level_state_keys": [
+        "batches_per_dataset_pass",
+        "coherence_calibration_sha256",
+        "config_sha256",
+        "data_spec",
+        "dataset_passes",
+        "external_policy",
+        "family_configs",
+        "family_scales",
+        "family_states",
+        "global_step",
+        "model",
+        "normalization",
+        "optimizer",
+        "rng_state",
+        "samples_seen",
+        "scalable_runtime",
+        "source_checkpoint",
+        "source_hashes",
+        "source_run",
+        "training_aux_state",
+        "training_monitor"
+      ]
+    },
+    {
+      "epoch": 500,
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/checkpoints/round11_epoch_500_rolling.pt",
+      "sha256": "7320fd49e188d4a8dfd4f0934005de5367d5a5440aece64c6d9707bdba709975"
+    },
+    {
+      "epoch": 1000,
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/checkpoints/round11_epoch_1000_rolling.pt",
+      "sha256": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+    }
+  ],
+  "new_inference": false,
+  "new_training_or_resume": false,
+  "saved_config_sha256": "52abd5595270b17763886fd5fe3a55c5932ea625e0f79d769c225b79d549c422",
+  "schema": "car_round11_last_preferred_checkpoint_preservation_v1",
+  "scope": "Byte-preserved actual300/500/1000 states; selected300 metadata only. Existing qualified fresh-process recovery remains reused.",
+  "status": "verified",
+  "test_locked": true
+}

@@ -1,0 +1,143 @@
+{
+  "checkpoint_sha256": [
+    "6ae6ce55412197b324a67f5fddc5720f0de59895ebe2b3b4d453cc0276ee628d",
+    "b25a933843fab3285bd22e983826a55bb69b982fd8fb0dfcf82d81289d0e7559"
+  ],
+  "comparison_atol": 1e-07,
+  "comparison_rtol": 1e-06,
+  "completed_epoch_exposures": 5,
+  "component_recording": {
+    "action_count": 24,
+    "component_definitions_sha256": [
+      "fae08be0020e5a58d0b855ae052508ddaa92392e31454bbaefdb812e920ac087",
+      "fae08be0020e5a58d0b855ae052508ddaa92392e31454bbaefdb812e920ac087"
+    ],
+    "component_rows_sha256": [
+      "d3cab707a10bd9769764b0ca6d9dfc0a13ce308d85190ec3bedcdc30ecdd7421",
+      "d3cab707a10bd9769764b0ca6d9dfc0a13ce308d85190ec3bedcdc30ecdd7421"
+    ],
+    "status": "matched"
+  },
+  "config_sha256": "1055cb46d1244fc639e31fde0b275b4e5bdb4d16ccaa49871da8e744d68dd415",
+  "device": "cuda:0",
+  "end_unix": 1795757976.4933236,
+  "epoch_one_boundary": {
+    "paths": [
+      "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/runs/qualification/ProgressiveBudget_BaseShape_ProductionResume_v2/20261127T053207Z_19bef2be/checkpoints/epoch_001.pt",
+      "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/runs/qualification/ProgressiveBudget_BaseShape_ProductionResume_v2/20261127T053502Z_19bef2be/checkpoints/epoch_001.pt"
+    ],
+    "present": [
+      false,
+      false
+    ],
+    "reason": "explicit epoch-one milestones were not saved in both runs",
+    "status": "unavailable"
+  },
+  "final_reporting_epoch": 2,
+  "members": 2,
+  "observational_noninterference": {
+    "capture_checkpoint_sha256": "87e489230127ee3163bb93fae9743bc9bcf8dc20e49f5fc0fd7a5f27de1dc436",
+    "comparison_atol": 1e-07,
+    "comparison_rtol": 1e-06,
+    "plain_checkpoint_sha256": "6796cecd97a1e4283e700f1ee8c530eaaa9023d842c425439135ac34279379c6",
+    "reporting_epoch": 1,
+    "status": "matched"
+  },
+  "pause_reporting_epoch": 1,
+  "process_records": [
+    {
+      "actual_step": 24,
+      "capture_score_components": true,
+      "config": "cases/turbulent_combustion/runs/coherence_adaptive_repair/round_9/configs/ProgressiveBudget_BaseShape.yaml",
+      "end_unix": 1795757698.4956124,
+      "numerical_runtime": {
+        "cublas_workspace_config": ":4096:8",
+        "cudnn_deterministic": true,
+        "strict_algorithms_enabled": true,
+        "strict_requested": true
+      },
+      "peak_allocated_bytes": 39723706368,
+      "peak_scope": "entire fresh worker, including model/artifact setup and training",
+      "pid": 2988021,
+      "resume": null,
+      "run_dir": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/runs/qualification/ProgressiveBudget_BaseShape_ProductionResume_v2/20261127T053207Z_19bef2be",
+      "start_unix": 1795757527.0562007,
+      "stop_action": 24
+    },
+    {
+      "actual_step": 12,
+      "capture_score_components": true,
+      "config": "cases/turbulent_combustion/runs/coherence_adaptive_repair/round_9/configs/ProgressiveBudget_BaseShape.yaml",
+      "end_unix": 1795757791.3808923,
+      "numerical_runtime": {
+        "cublas_workspace_config": ":4096:8",
+        "cudnn_deterministic": true,
+        "strict_algorithms_enabled": true,
+        "strict_requested": true
+      },
+      "peak_allocated_bytes": 39723706368,
+      "peak_scope": "entire fresh worker, including model/artifact setup and training",
+      "pid": 2991505,
+      "resume": null,
+      "run_dir": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/runs/qualification/ProgressiveBudget_BaseShape_ProductionResume_v2/20261127T053502Z_19bef2be",
+      "start_unix": 1795757701.5734427,
+      "stop_action": 12
+    },
+    {
+      "actual_step": 12,
+      "capture_score_components": false,
+      "config": "cases/turbulent_combustion/runs/coherence_adaptive_repair/round_9/configs/ProgressiveBudget_BaseShape.yaml",
+      "end_unix": 1795757884.4889374,
+      "numerical_runtime": {
+        "cublas_workspace_config": ":4096:8",
+        "cudnn_deterministic": true,
+        "strict_algorithms_enabled": true,
+        "strict_requested": true
+      },
+      "peak_allocated_bytes": 39723689472,
+      "peak_scope": "entire fresh worker, including model/artifact setup and training",
+      "pid": 2993327,
+      "resume": null,
+      "run_dir": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/runs/qualification/ProgressiveBudget_BaseShape_ProductionResume_v2/20261127T053635Z_19bef2be",
+      "start_unix": 1795757794.502221,
+      "stop_action": 12
+    },
+    {
+      "actual_step": 24,
+      "capture_score_components": true,
+      "config": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/runs/qualification/ProgressiveBudget_BaseShape_ProductionResume_v2/20261127T053502Z_19bef2be/resolved_config.yaml",
+      "end_unix": 1795757975.399161,
+      "numerical_runtime": {
+        "cublas_workspace_config": ":4096:8",
+        "cudnn_deterministic": true,
+        "strict_algorithms_enabled": true,
+        "strict_requested": true
+      },
+      "peak_allocated_bytes": 39721889280,
+      "peak_scope": "entire fresh worker, including model/artifact setup and training",
+      "pid": 2995735,
+      "resume": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/runs/qualification/ProgressiveBudget_BaseShape_ProductionResume_v2/20261127T053502Z_19bef2be",
+      "run_dir": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/runs/qualification/ProgressiveBudget_BaseShape_ProductionResume_v2/20261127T053502Z_19bef2be",
+      "start_unix": 1795757887.9034858,
+      "stop_action": 24
+    }
+  ],
+  "qualified": true,
+  "recording_definitions_sha256": [
+    "c09035758badb8297051cf13c000fe6f32ab6d19461be9b7eb0bbf5f8d5b4503",
+    "c09035758badb8297051cf13c000fe6f32ab6d19461be9b7eb0bbf5f8d5b4503"
+  ],
+  "reference_sha256": [
+    "4b28f154faaad97119d767710b023e7435c02d305dda34642a36bc227bfc62f6",
+    "4b28f154faaad97119d767710b023e7435c02d305dda34642a36bc227bfc62f6"
+  ],
+  "resumed": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/runs/qualification/ProgressiveBudget_BaseShape_ProductionResume_v2/20261127T053502Z_19bef2be",
+  "saved_config_reloaded": true,
+  "schema": "car_round9_production_resume_v1",
+  "start_unix": 1795757524.7686403,
+  "status": "completed",
+  "steps_per_epoch": 12,
+  "test_locked": true,
+  "uninterrupted": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_9/runs/qualification/ProgressiveBudget_BaseShape_ProductionResume_v2/20261127T053207Z_19bef2be",
+  "wall_seconds": 451.7246837615967
+}

@@ -1,0 +1,26 @@
+# Portable field-constrained State/Scale/Shape composition. Compose with the
+# SOURCE contract, physical measure, case geometry and explicit learning budget.
+defaults:
+  - scalable_anchored_coherence.yaml
+optimization:
+  model_mode: eval
+  gradient_balance: weighted_sum
+  multitask:
+    family_scalarization: {method: none}
+    outer_aggregation: null
+    coherence_aggregation: {method: torchjd_config, family_vjp: factored}
+    external_policy:
+      method: lagrangian
+      vector_reduction: sum
+      lagrangian:
+        # Transferred FFM/Senseiver response settings, not universal optima.
+        # horizon_epochs calibrates PI response; it is not the training horizon.
+        # steps_per_epoch is resolved from the run's reporting-epoch definition.
+        epoch_calibrated_pi: {gamma: 11.621005062848388, tau_epochs: 1.0, horizon_epochs: 10.0}
+    fidelity_budget:
+      metric: physical_member_mse_model_units
+      relative_increase: 0.03
+      absolute_allowance: 0.0
+# Progressive allowance release is optional. To reproduce that policy, add
+# external_policy.lagrangian.control_schedule: epoch_smoothstep and
+# external_policy.lagrangian.control_release_epochs: 100.0 in the case config.

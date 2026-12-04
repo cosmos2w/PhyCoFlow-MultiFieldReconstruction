@@ -6,6 +6,8 @@ import hashlib
 
 import torch
 
+from .member_pairs import member_pair_denominator, member_pair_indices
+
 VERSION = "round8_state_hard_diverse_hilbert_v1"
 PAIRED_VERSION = "scalable_state_paired_hilbert_v1"
 
@@ -134,8 +136,8 @@ def fair_score(
 
     attraction = torch.stack([distance(i, 0, True) for i in range(j)]).mean(0)
     separation = sum(
-        (distance(i, k) for i in range(j) for k in range(i + 1, j)), torch.zeros_like(attraction)
-    ) / (j * (j - 1))
+        (distance(i, k) for i, k in member_pair_indices(j)), torch.zeros_like(attraction)
+    ) / member_pair_denominator(j)
     return attraction - separation, attraction, separation
 
 
@@ -176,7 +178,48 @@ def fit_source_hardness(batches, candidates, *, preserve_input=False):
     return total / count
 
 
-def exact_common_embeddings(endpoints, masses, directions, channel_weights=None):
+def prepare_endpoint(x, masses, directions, channel_weights=None):
+    """Prepare endpoint sorts and CDFs; live inputs retain their gradients.
+
+    For an observer cache, the caller must detach and privately own the result,
+    and validate identity including directions, masses and reference mutation.
+    Breakpoints are not cached.
+    """
+    if x.ndim != 3 or not torch.isfinite(x).all():
+        raise ValueError("invalid endpoint")
+    bsz, _, fields = x.shape
+    d = torch.as_tensor(directions, device=x.device, dtype=x.dtype).detach()
+    if d.ndim != 2 or d.shape[1] != fields:
+        raise ValueError("invalid directions")
+    mass = torch.as_tensor(masses, device=x.device, dtype=x.dtype).detach()
+    if mass.ndim == 1:
+        mass = mass.expand(bsz, -1)
+    if (
+        mass.shape != x.shape[:2]
+        or not torch.isfinite(mass).all()
+        or (mass < 0).any()
+        or (mass.sum(-1) <= 0).any()
+    ):
+        raise ValueError("invalid endpoint masses")
+    mass = mass / mass.sum(-1, keepdim=True)
+    p = torch.cat((x, x @ d.T), -1)
+    val, idx = p.sort(dim=1)
+    sorted_mass = mass.unsqueeze(-1).expand_as(p).gather(1, idx)
+    # This CDF is built only from detached physical masses and detached sort
+    # indices. CUDA cumsum has no strict deterministic kernel in PyTorch 2.5;
+    # the CPU operation preserves the same dtype and leaves field gradients on
+    # the original device and graph.
+    if sorted_mass.is_cuda and torch.are_deterministic_algorithms_enabled():
+        cdf = sorted_mass.cpu().cumsum(1).to(sorted_mass.device)
+    else:
+        cdf = sorted_mass.cumsum(1)
+    cdf = cdf.clamp(max=1)
+    return val.transpose(1, 2).contiguous(), cdf.transpose(1, 2).contiguous()
+
+
+def exact_common_embeddings(
+    endpoints, masses, directions, channel_weights=None, *, compiled_reference=None
+):
     """Sort each endpoint once; embed on all endpoints' merged CDF intervals.
 
     Endpoints are [B,N,C]; masses may differ by endpoint. Every pair then has
@@ -204,25 +247,24 @@ def exact_common_embeddings(endpoints, masses, directions, channel_weights=None)
         raise ValueError("invalid marginal channel weights")
     channel_weights = channel_weights / channel_weights.sum()
     projected, cdfs = [], []
-    for x, raw_mass in zip(endpoints, masses):
-        if x.ndim != 3 or x.shape[0] != bsz or x.shape[2] != fields or not torch.isfinite(x).all():
+    for i, (x, raw_mass) in enumerate(zip(endpoints, masses)):
+        if x.ndim != 3 or x.shape[0] != bsz or x.shape[2] != fields:
             raise ValueError("invalid endpoint")
-        mass = torch.as_tensor(raw_mass, device=x.device, dtype=x.dtype).detach()
-        if mass.ndim == 1:
-            mass = mass.expand(bsz, -1)
-        if (
-            mass.shape != x.shape[:2]
-            or not torch.isfinite(mass).all()
-            or (mass < 0).any()
-            or (mass.sum(-1) <= 0).any()
-        ):
-            raise ValueError("invalid endpoint masses")
-        mass = mass / mass.sum(-1, keepdim=True)
-        p = torch.cat((x, x @ d.T), -1)
-        val, idx = p.sort(dim=1)
-        cdf = mass.unsqueeze(-1).expand_as(p).gather(1, idx).cumsum(1).clamp(max=1)
-        projected.append(val.transpose(1, 2).contiguous())
-        cdfs.append(cdf.transpose(1, 2).contiguous())
+        if compiled_reference is not None and i == len(endpoints) - 1:
+            value, cdf = compiled_reference
+            if (
+                value.shape != (bsz, fields + len(d), x.shape[1])
+                or cdf.shape != value.shape
+                or value.device != x.device
+                or value.dtype != x.dtype
+                or cdf.device != x.device
+                or cdf.dtype != x.dtype
+            ):
+                raise ValueError("incompatible compiled reference")
+        else:
+            value, cdf = prepare_endpoint(x, raw_mass, d, channel_weights)
+        projected.append(value)
+        cdfs.append(cdf)
     all_breaks = torch.cat([torch.zeros_like(cdfs[0][..., :1]), *cdfs], dim=-1).sort(dim=-1).values
     lengths = (all_breaks[..., 1:] - all_breaks[..., :-1]).clamp_min(0)
     mid = ((all_breaks[..., 1:] + all_breaks[..., :-1]) / 2).contiguous()
@@ -250,6 +292,9 @@ def score_family(
     mixed_coefficient=1.0,
     channel_weights=None,
     mode="conditional",
+    compiled_reference=None,
+    empirical=False,
+    capture_score_components=False,
 ):
     """FamilyResult and exact autograd semantic channel probe tensors.
 
@@ -282,6 +327,7 @@ def score_family(
         [member_weights] * len(members) + [reference_weights],
         bank["directions"],
         channel_weights,
+        compiled_reference=compiled_reference,
     )
     ref = embeddings.pop()
     j = len(embeddings)
@@ -304,13 +350,25 @@ def score_family(
         )
 
     attract = [pair(e, ref) for e in embeddings]
-    separate = [pair(embeddings[i], embeddings[k]) for i in range(j) for k in range(i + 1, j)]
+    separate = [pair(embeddings[i], embeddings[k]) for i, k in member_pair_indices(j)]
     vals = [sum((p[n] for p in attract), torch.zeros_like(attract[0][n])) / j for n in range(3)]
+    attraction = vals[0].detach() if capture_score_components else None
     if mode == "conditional":
-        vals = [
-            v - sum((p[n] for p in separate), torch.zeros_like(v)) / (j * (j - 1))
-            for n, v in enumerate(vals)
-        ]
+        if capture_score_components:
+            scored = []
+            for n, value in enumerate(vals):
+                repulsion = sum((p[n] for p in separate), torch.zeros_like(value)) / member_pair_denominator(j, empirical=empirical)
+                scored.append(value - repulsion)
+                if n == 0:
+                    separation = repulsion.detach()
+            vals = scored
+        else:
+            vals = [
+                v - sum((p[n] for p in separate), torch.zeros_like(v)) / member_pair_denominator(j, empirical=empirical)
+                for n, v in enumerate(vals)
+            ]
+    elif capture_score_components:
+        separation = torch.zeros_like(attraction)
     score = vals[0]
     result = FamilyResult(
         {
@@ -323,12 +381,20 @@ def score_family(
         score,
         score.mean(),
         {
-            "score_definition": PAIRED_VERSION if mode == "paired" else VERSION,
+            "score_definition": "round4_empirical_v_state_v1" if empirical else (PAIRED_VERSION if mode == "paired" else VERSION),
             "directions_sha256": bank["sha256"],
             "quantile_representation": "exact_merged_weighted_cdf_v1",
             "conditional_draws": j,
         },
     )
+    if capture_score_components:
+        result.diagnostics["score_breakdown"] = {
+            "state.total": {
+                "attraction": attraction.mean(),
+                "separation": separation.mean(),
+                "score": score.detach().mean(),
+            }
+        }
     return result, {
         "state.marginal": vals[1].mean(),
         "state.mixed": vals[2].mean() if bank["mixed_active"] else None,
@@ -341,3 +407,63 @@ def state_channel_contribution(channel_squared, common_squared, weight):
     denom = torch.sqrt(torch.where(positive, common_squared, torch.ones_like(common_squared)))
     factor = torch.where(positive, weight / (2 * denom), torch.zeros_like(denom)).detach()
     return factor * channel_squared
+
+
+def group_projection_scores(members, reference, member_weights, reference_weights, directions, *, empirical=False, capture_score_components=False):
+    """Complete per-projection W2 energy leaves [B,P], outside the C8 norm.
+
+    Members are [J,B,N,C], reference is [B,N,C]; masses are [N] or [B,N].
+    J=1 gives paired distance; J>=2 uses every member and both gradients.
+    """
+    if members.ndim != 4 or reference.ndim != 3 or members.shape[1:] != reference.shape:
+        raise ValueError("invalid group projection endpoints")
+    d = torch.as_tensor(directions, device=members.device, dtype=members.dtype).detach()
+    if d.ndim != 2 or d.shape[1] != members.shape[-1] or not torch.isfinite(d).all():
+        raise ValueError("invalid projection directions")
+    if len(d) == 0:
+        empty = members.new_empty((members.shape[1], 0))
+        if capture_score_components:
+            return empty, {key: empty.detach() for key in ("attraction", "separation", "score")}
+        return empty
+    if (d.norm(dim=1) == 0).any():
+        raise ValueError("projection direction must be nonzero")
+    # Preserve the original per-direction matrix multiplication (including its
+    # tie behaviour), but sort all independent projected columns together.
+    values, cdfs = [], []
+    for x, raw_mass in zip([*members, reference], [member_weights] * len(members) + [reference_weights]):
+        mass = torch.as_tensor(raw_mass, device=x.device, dtype=x.dtype).detach()
+        if mass.ndim == 1:
+            mass = mass.expand(x.shape[0], -1)
+        if mass.shape != x.shape[:2] or not torch.isfinite(mass).all() or (mass < 0).any() or (mass.sum(-1) <= 0).any() or not torch.isfinite(x).all():
+            raise ValueError("invalid endpoint or masses")
+        mass = mass / mass.sum(-1, keepdim=True)
+        projected = torch.cat([x @ direction[None, :].T for direction in d], dim=-1)
+        value, index = projected.sort(dim=1)
+        sorted_mass = mass.unsqueeze(-1).expand_as(projected).gather(1, index)
+        if sorted_mass.is_cuda and torch.are_deterministic_algorithms_enabled():
+            cdf = sorted_mass.cpu().cumsum(1).to(sorted_mass.device)
+        else:
+            cdf = sorted_mass.cumsum(1)
+        values.append(value.transpose(1, 2).contiguous())
+        cdfs.append(cdf.clamp(max=1).transpose(1, 2).contiguous())
+    breaks = torch.cat([torch.zeros_like(cdfs[0][..., :1]), *cdfs], -1).sort(dim=-1).values
+    lengths = (breaks[..., 1:] - breaks[..., :-1]).clamp_min(0)
+    mid = ((breaks[..., 1:] + breaks[..., :-1]) / 2).contiguous()
+    vectors = [value.gather(-1, torch.searchsorted(cdf, mid).clamp_max(value.shape[-1] - 1)) * lengths.sqrt()
+               for value, cdf in zip(values, cdfs)]
+    def distance(a, b):
+        return torch.linalg.vector_norm(a - b, dim=-1)
+    attraction = torch.stack([distance(v, vectors[-1]) for v in vectors[:-1]]).mean(0)
+    score = attraction
+    if len(members) > 1:
+        separation = sum(
+            (distance(vectors[i], vectors[k]) for i, k in member_pair_indices(len(members))),
+            torch.zeros_like(attraction),
+        ) / member_pair_denominator(len(members), empirical=empirical)
+        score = attraction - separation
+    elif capture_score_components:
+        separation = torch.zeros_like(attraction)
+    if capture_score_components:
+        return score, {"attraction": attraction.detach(), "separation": separation.detach(),
+                       "score": score.detach()}
+    return score

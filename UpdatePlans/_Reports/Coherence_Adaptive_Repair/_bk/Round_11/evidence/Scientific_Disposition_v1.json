@@ -1,0 +1,156 @@
+{
+  "arm": "Progressive100_MemberMSE03_BaseShape",
+  "cost": {
+    "active_leases": 0,
+    "cap_gpu_hours": 48,
+    "closed_leases": 26,
+    "final_cpu_queue_tail_seconds": 620.1776342391968,
+    "interpretation": "Occupation sums both devices across the campaign; the later GPU1-only rule was honored. Remaining budget is not authorization for another run. Known CPU costs are lower bounds; preserved unrecorded failures remain unknown.",
+    "missing_occupation_clocks": 0,
+    "occupied_gpu_hours": 31.371295667688052,
+    "remaining_gpu_hours": 16.628704332311948
+  },
+  "created_utc": "2026-12-01T14:47:54.572131+00:00",
+  "evidence": {
+    "checkpoint_preservation": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/checkpoint_preservation.json",
+      "sha256": "9808b61a6111dda6e89e49364d5a6bea4e602c6125f5db679833d2d9b05f3db7"
+    },
+    "closed_cost": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Terminal1000_Closeout_v1/cost.json",
+      "sha256": "6066428179ad9e213c9a1f26c118e746a19ba461e27ad9e0658d972da2ebaa5a"
+    },
+    "final_cpu_tail": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/CPU_Completion_v1/final_cpu_tail.json",
+      "sha256": "db80e6500a4cb54ba377adb21052ef85fd290ff335499294407ba5e3c8959463"
+    },
+    "history_verification": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/history_verification.json",
+      "sha256": "029cdfc63fb997828d5a6be7da7bfb983b2f188f078ea28207b7bdccdff4e98d"
+    },
+    "pipeline": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/receipt.json",
+      "sha256": "5881189ba79cc146f2ef6f6b04262d4b24814893554bcc0f544424702b095dd4"
+    },
+    "preferred_decision": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Best_Assessed_Decision_v1.json",
+      "sha256": "e03f368cd5f6fbe089fefdde0a0795194caf2c75ee26287db218c753a6f08e54"
+    },
+    "report_refs": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/Terminal1000_v1/report_refs.json",
+      "sha256": "09c00993c6a75a7424e5be51a330fde5f527fbd02873cbfab4b37edf1aca2973"
+    },
+    "terminal_transfer": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Terminal1000_Closeout_v1/transfer.json",
+      "sha256": "1fbb8a983ad63d3b99b9cceea8859e8b680ffc5067d502c9195430c87ef65bc6"
+    },
+    "terminal_verification": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/terminal_verification.json",
+      "sha256": "a072a90907e072d8951987b617fb4c380f82d9d86c1afff52cbcd551ee38508e"
+    }
+  },
+  "future_question": "A separately specified native-field transfer remedy would need to reduce held-out CO/T member risk without losing PH utility, and distinguish ensemble-mean error from spread reduction. Another unchanged long fit is not justified by this evidence.",
+  "last": {
+    "arm": "Progressive100_MemberMSE03_BaseShape",
+    "checkpoint": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/endpoint_checkpoint.pt",
+      "sha256": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+    },
+    "epoch": 1000
+  },
+  "learning_queued": false,
+  "material_limits": [
+    "VALIDATION100 is a reused development/selection panel from one correlated trajectory, not independent confirmation. Temporal-block intervals do not represent independent training-seed uncertainty.",
+    "Neither last 1000 nor preferred 300 passes all five held-out field ratios at 1.03 or 1.05; preferred 300 CO/T are 1.053336 and 1.050666.",
+    "TRAIN still improves in late windows; no convergence claim is made. No extra TRAIN800 inference was performed for the earlier nomination.",
+    "No output sweep, TEST evaluation, new seed or work beyond 1000 was launched."
+  ],
+  "maximum_learning_epoch": 1000,
+  "operational_reference": "SOURCE/C8",
+  "preferred_assessed": {
+    "checkpoint": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch300_Parallel_MemberMSE03_InitialComparison_v1_VALIDATION100/endpoint_checkpoint.pt",
+      "sha256": "506052150ee2c4d20305b284ea4570ca87d19248a5b6439c2210850c6b356e63"
+    },
+    "epoch": 300,
+    "training_result": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/sequences/Parallel_MemberMSE03_InitialComparison_v1/Progressive100_MemberMSE03_BaseShape_Epoch300_Parallel_MemberMSE03_InitialComparison_v1_training.json",
+      "sha256": "d61cb247f9a6a9869d5f9b6edab14ab44602f6803ebce974a6c3a08283dd08ca"
+    }
+  },
+  "preferred_scope": "Round 11 research tradeoff among the matched assessed epochs 300, 500 and 1000; not an inferred unobserved best, formal retention success or SOURCE promotion.",
+  "publication_status": "Report assembly and portable publication checks pending; this receipt records completed scientific and cost evidence only.",
+  "reason": "The authorized continuation revealed late CO recovery from 500 to 1000 while sampled TRAIN objectives continued to improve. Held-out CO/T still fail both 1.03 and 1.05, PH does not improve over 300, and event/State/location costs remain. Last 1000 improves several other quantities, so preferred 300 is an explicit research tradeoff rather than an all-metric winner.",
+  "schema": "car_round11_final_scientific_disposition_v1",
+  "status": "completed",
+  "terminal_train_evidence": {
+    "condition_count": 800,
+    "ensemble_mean_mse_ratios": [
+      1.2134559113078096,
+      1.2074143318031942,
+      1.1424573818308588,
+      1.1853647888423564,
+      1.0686950048596773
+    ],
+    "epoch": 1000,
+    "family_fair_score_gains_percent": {
+      "Complete expanded Scale": 8.43073289104902,
+      "Half(PH + location / TRAIN unit)": 19.197697532193526,
+      "Location": 2.8536683000531027,
+      "Location / TRAIN unit": 2.853668300053047,
+      "Native-to-raster location": 2.77941966437244,
+      "Native-to-raster location / TRAIN unit": 2.7794196643725066,
+      "PH Shape": 28.115977140691008,
+      "State": 20.86322176986144
+    },
+    "field_ratios": [
+      0.9914412228635825,
+      0.9947958635421362,
+      1.0212633469181474,
+      1.0327371831863108,
+      1.0286232627834828
+    ],
+    "interpretation": "Full matched TRAIN800/J4 belongs only to the last state at epoch 1000. Better member risk can reflect less spread while the ensemble mean worsens; this is not general physical-field retention or held-out recovery.",
+    "members": 4,
+    "point_decisions": {
+      "1.03": {
+        "all_fields_pass": false,
+        "field_pass": [
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "point_limit": 1.03,
+        "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+      },
+      "1.05": {
+        "all_fields_pass": true,
+        "field_pass": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "point_limit": 1.05,
+        "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+      },
+      "declared": {
+        "all_fields_pass": false,
+        "field_pass": [
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "point_limit": 1.03,
+        "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+      }
+    }
+  },
+  "test_locked": true,
+  "unchanged_recipe_recommendation": "recommend_no_further_run"
+}

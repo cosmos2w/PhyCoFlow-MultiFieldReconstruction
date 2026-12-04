@@ -17,19 +17,21 @@ from phycoflow_reconstruction.evaluation.frozen_coherence import FrozenCoherence
 from phycoflow_reconstruction.training.scalable_fitting import fit_scalable_artifacts
 
 
-def make_observer(mode):
-    fields = ("CO", "T")
-    normalizer = FieldNormalizer.identity(2)
-    spec = DataSpec(fields, ("1", "1"), 2, (16,))
+def make_observer(mode, *, field_count=2, occupation_weights=None, coordinates=None):
+    fields = ("CO", "T") if field_count == 2 else tuple(f"field_{i}" for i in range(field_count))
+    normalizer = FieldNormalizer.identity(field_count)
+    spec = DataSpec(fields, ("1",) * field_count, 2, (16,))
     g = torch.Generator().manual_seed(56)
-    states = torch.randn(8, 16, 2, generator=g, dtype=torch.double)
-    points = coords(8).double()
+    states = torch.randn(8, 16, field_count, generator=g, dtype=torch.double)
+    points = (coords(8).double() if coordinates is None
+              else coordinates.double().unsqueeze(0).expand(8, -1, -1))
     sc = scale_config(fields)
     sc["geometry"] = {"operator": "fem_p1", "coordinate_scaling": "none"}
     sc["bands"] = {"count": 1}
     scale = MultiscaleRelationFamily(sc, spec, normalizer)
     scale.fit_reference_tensors(points[0], states, sample_ids=[str(i) for i in range(8)])
     shape_settings = shape_config()
+    shape_settings["fields"] = fields
     shape_settings["persistence"] = {"definition": "scalable_pooled_v1", "projections": 4}
     shape_settings["components"]["mutual"] = {"enabled": True}
     shape = TopologyFamily(shape_settings, spec, normalizer)
@@ -65,8 +67,8 @@ def make_observer(mode):
         "definition_version": "v1",
     }
     target = states[:2]
-    source = states[2:6].reshape(2, 2, 16, 2)
-    mass = torch.ones(2, 16, dtype=torch.double)
+    source = states[2:6].reshape(2, 2, 16, field_count)
+    mass = torch.ones(2, 16, dtype=torch.double) if occupation_weights is None else occupation_weights
     artifact = fit_scalable_artifacts(
         families=families,
         source=source,

@@ -1,8 +1,12 @@
 # Scalable Anchored Coherence
 
-Use this profile to refine your trained SOURCE with three complementary views of a multi-field state. **State** measures physical occupation of field values, **Scale** measures signed organization across spatial bands, and **Shape** measures excursion-set topology. The profile shares sampled field/pair work, fits representations on TRAIN, and freezes internal gradient calibration after the first 10 epochs. Your case supplies the scientific settings; the shared package owns the computation and lifecycle.
+The recommended constrained profile uses a **3% member-MSE TRAIN feedback target with epoch-calibrated PI feedback** and a separate **5% pooled-member RMSE held-out allowance**. PI is selected by the profile; progressive allowance release remains optional and is disabled by default. A deterministic model uses one genuine prediction with separation R=0 and score S=A. A generative model uses its declared independent conditional members. SSS geometry stays fixed while fidelity feedback can include a declared rotating complement. Fit reference risks and training calibration for each source model; compare source and child through the same frozen assessment observer.
 
-The recommended fragment is [`scalable_anchored_coherence.yaml`](../configs/defaults/scalable_anchored_coherence.yaml). It selects the C8-derived scalable recipe. Existing configurations continue to select their original objectives. The mathematical definitions and legacy formulas are in [`ModelExplain.md`](../ModelExplain.md#7-data-driven-coherence-model).
+Use this profile to refine a pretrained source with three complementary views of a multi-field state. **State** measures physical occupation of field values, **Scale** measures signed organization across spatial bands, and **Shape** measures excursion-set topology. The profile shares sampled field/pair work, fits representations on TRAIN, and supports either recorded online first-ten-epoch calibration or a prefit frozen coefficient artifact. Your case supplies the physical settings; the shared package owns the computation and lifecycle.
+
+For new constrained work use [`field_constrained_sss.yaml`](../configs/defaults/field_constrained_sss.yaml), which composes [`scalable_anchored_coherence.yaml`](../configs/defaults/scalable_anchored_coherence.yaml) with the 3% member-MSE target, PI settings and portable factored executor. The underlying older fragment retains its 10% default. Existing configurations continue to select their original objectives. The mathematical definitions and explicitly labeled legacy formulas are in [`ModelExplain.md`](../ModelExplain.md#7-data-driven-coherence-model).
+
+Assess raw post-trained outputs by default. Optional output blending is a separate policy with its own fitting, fidelity and execution-cost implications; it is not required to launch or evaluate constrained post-training.
 
 ## What to supply for a new case
 
@@ -16,7 +20,7 @@ The recommended fragment is [`scalable_anchored_coherence.yaml`](../configs/defa
 | Positive task-unit floors and priorities | Weak-field behavior and relative scientific priorities |
 | Fidelity allowance and selection rule | Acceptable per-field reconstruction change and checkpoint choice |
 | Training horizon and draw budget | Optimizer exposure and number of independent conditional reconstructions |
-| Anchoring qualification | Fixed SOURCE/child output coefficient and measured inference cost |
+| Output policy | Raw child by default; qualify a blend separately when that is the intended output policy |
 
 Use approximately 10% of samples for matched evaluation by default; keep sample IDs and reconstruction draws identical across the compared models. Training horizons are stated in epochs. A short startup check verifies execution; it does not qualify a learned improvement.
 
@@ -27,13 +31,13 @@ From `cases/<case>/configs/posttrain/`, compose your ordinary case profile and t
 ```yaml
 defaults:
   - _common.yaml
-  - ../../../../configs/defaults/scalable_anchored_coherence.yaml
+  - ../../../../configs/defaults/field_constrained_sss.yaml
 source_run: null
 # For a full nonperiodic rectilinear snapshot grid:
 dataset: {physical_measure: native_rectilinear_area}
 ```
 
-Supply the completed SOURCE at launch using the standard [post-training commands](../README.md#63-validate-launch-and-resume-on-your-data). A new profile inherits the SOURCE model and dataset contract; choose its physical coordinate scaling, spectral bands, Shape raster and fidelity allowance in the case file. The shared settings use 32 State candidates, two Scale bands, joint weight 0.25, unit self/rho priorities, a `1e-4` model-unit Scale floor, and a `32 × 32` Shape raster with 32 diagram projections. These are exposed starting settings; fit/qualify the case's units and resolution before a substantive run. The anchoring coefficient is deliberately absent from this fragment.
+Supply the completed SOURCE at launch using the standard [post-training commands](../README.md#4-field-constrained-sss-post-training). A new profile inherits the SOURCE model and dataset contract; choose its physical coordinate scaling, spectral bands, Shape raster and fidelity allowance in the case file. The shared settings use 32 State candidates, two Scale bands, joint weight 0.25, unit self/rho priorities, a `1e-4` model-unit Scale floor, and a `32 × 32` Shape raster with 32 diagram projections. These are exposed starting settings; fit/qualify the case's units and resolution before a substantive run. The anchoring coefficient is deliberately absent from this fragment.
 
 ## The recommended computation
 
@@ -42,7 +46,7 @@ Supply the completed SOURCE at launch using the standard [post-training commands
 | State | Fixed larger mixed-direction bank and every field marginal | Freeze up to eight hard/diverse directions from TRAIN/SOURCE; retain every marginal |
 | Scale | Complete additive field/pair population | Importance-correct sampled signed and rho leaves; retain complete joint, piece means and log-power-self anchors |
 | Shape | Complete fixed-transform query observer | Shared sampled field/pair IDs, selected signs/lines only, separately versioned pooled TRAIN calibration |
-| Internal coefficients | Unit coefficients | Parameter-gradient probes at epochs 1, 3, 6, 8 and 10; freeze after epoch 10 |
+| Internal coefficients | Explicit fixed coefficients | Online first-ten-epoch fitting or a saved prefit artifact; preserve the chosen lifecycle |
 
 The full reference is useful for qualification. Changing from per-query to pooled Shape scales changes the finite observer, so its raw score is not numerically interchangeable with the earlier complete observer. Assess both models through the same frozen observer when comparing outcomes.
 
@@ -72,15 +76,17 @@ Occupation distances normalize their endpoint masses into probability measures. 
 
 ## Fitting, updates and resume
 
-The current ready-to-run profile uses fixed, valid snapshot queries from SOURCE models that accept selected query sets. Its prefit rejects structured-grid SOURCE models and invalid selected nodes. Grouped and native-topology evaluation use their existing separate workflows; the new profile's common assessment is the frozen observer described below. The numerical measure and scoring primitives can also be used through explicit case-owned support contracts.
+The generic prefit handles structured-grid sources by reconstructing the full native field in bounded microbatches and then gathering score nodes; point-query sources follow their own path. The actual source still needs native-law adapter/capacity qualification; a generic fragment does not certify its learning or affordability. See [support and downsampling](Posttraining_Data_and_Artifacts.md).
 
 Fit geometry, field units, direction selection and pooled Shape scales only from the declared TRAIN data and completed SOURCE. Artifacts bind sample IDs, field order, normalizer, physical/query support, SOURCE checkpoint, configuration and definition versions. Loading a stale artifact fails before training. Fitting uses isolated random streams and does not advance the ordinary training batches or optimizer.
 
-Each update shares observation-conditioned reconstructions across all three families. Generative models supply independent latent/prior realizations; deterministic models use one real prediction and an explicitly paired score. Dense targets enter the objective after reconstruction. The starting profile sets a 10% SOURCE-relative allowance for each field's TRAIN physical-measure MSE; choose the allowance deliberately for your task. All accepted updates pass through the existing shared optimizer lifecycle.
+Each update shares observation-conditioned reconstructions across all three families. Generative models supply independent latent/prior realizations; deterministic models use one real prediction and an explicitly paired score. Dense targets enter the objective after reconstruction. The new field-constrained fragment sets a 3% SOURCE-relative allowance for each field's TRAIN physical-measure MSE; choose the allowance deliberately for your task. All accepted updates pass through the existing shared optimizer lifecycle.
 
 The Lagrangian policy applies online TRAIN fidelity feedback. Per-field risk can exceed the allowance on individual updates or held-out panels; adoption therefore uses a separate matched evaluation guard for the raw or TRAIN-qualified anchored output.
 
-During the first 10 epochs, parameter-gradient probes use the already computed reconstruction graph of the first ordinary training batch at epochs 1, 3, 6, 8 and 10. The journal records its sample IDs and query identity. This keeps the ordinary training stream intact; the fixed campaign calibration batch stays in the research record. The semantic blocks are State marginal/mixed, Scale signed/joint/log-power-self/rho, and Shape self/mutual. Each fair block keeps attraction and member separation together. Within a family, EMA-smoothed norms produce median-relative positive coefficients clipped to `[0.5, 2]`; unresolved near-zero blocks remain at one. State coefficients belong inside its common square root for every pair. These are internal coefficients; whole-family weights do not have the same effect under ConFIG.
+Set that allowance with `optimization.multitask.fidelity_budget.relative_increase: 0.03` and `absolute_allowance: 0.0`; the shared profile selects `metric: physical_member_mse_model_units`. This gives a final TRAIN bound of 1.03 times each field's frozen matching TRAIN SOURCE member-MSE. It is not a ConFIG hyperparameter. ConFIG combines State/Scale/Shape gradients; the external controller supplies the field-risk contribution. PI parameters set feedback gains and smoothing, while an explicitly configured `external_policy.lagrangian.control_schedule: epoch_smoothstep` and `control_release_epochs` set the allowance-release duration. The new fragment supplies transferred PI gain/filter/response settings and derives an omitted update clock from the reporting epoch. It does not automatically enable progressive release. The PI response horizon is independent of the total training horizon. Read the [complete parameter and population distinctions](Fidelity_Budget_Posttraining.md#allowance-pi-response-and-config-have-different-roles); legacy endpoint-MSE/5% examples use a different declared route.
+
+In the optional online calibration mode, during the first 10 epochs parameter-gradient probes use the already computed reconstruction graph of the first ordinary training batch at epochs 1, 3, 6, 8 and 10. The journal records its sample IDs and query identity. This keeps the ordinary training stream intact; the fixed campaign calibration batch stays in the research record. The semantic blocks are State marginal/mixed, Scale signed/joint/log-power-self/rho, and Shape self/mutual. Each fair block keeps attraction and member separation together. Within a family, EMA-smoothed norms produce median-relative positive coefficients clipped to `[0.5, 2]`; unresolved near-zero blocks remain at one. State coefficients belong inside its common square root for every pair. These are internal coefficients; whole-family weights do not have the same effect under ConFIG.
 
 Sampler observations, controller state and calibration advance only with successful optimizer updates. A checkpoint saves their cursor and random states with model/optimizer/EMA state. An unchanged resume recovers those values; a changed definition or fitted identity starts a new child run.
 
@@ -88,7 +94,17 @@ Run-owned `logs/` contains complete histories and curve PNG/PDF files. Curves re
 
 History figures give each family and raw component its own scale. Recorded values remain visible beneath an explicitly labeled centered-median trend; modest changes use padded linear axes, while genuinely wide positive ranges use logarithmic axes. The epoch-10 calibration freeze is marked where applicable. These views describe the recorded training batches; they do not replace a fixed held-out comparison.
 
-## SOURCE-output anchoring
+### Reading loss_history.png
+
+For the external-policy physical member-MSE route, the left panel titled **Sampled TRAIN paired-endpoint data diagnostic** plots the saved `data_loss`: the arithmetic mean of the per-field physical member-MSE risks, followed by the mean across accepted updates in each reporting epoch. These are endpoint reconstruction errors in normalized model-field units squared, evaluated before the optimizer action on changing sampled TRAIN conditions, observations and independent members. They are not the model's native bridge/velocity training objective, a SOURCE-normalized ratio, an ensemble-mean reconstruction MSE, or a VALIDATION metric. Other training routes can assign different meanings to `data_loss`; consult the run's saved recording definitions and configuration.
+
+The light line contains recorded epoch values; a darker smoothed line uses the window stated in the legend. For example, 19 observations means 19 recorded epoch values, not 19 model evaluations. Calibration-freeze and progressive-budget markers belong to different schedules and must be read from the run's recording definitions.
+
+The 3% TRAIN MSE guard applies to each field's risk divided by its matching source risk. The left-panel scalar is neither that ratio nor the per-field maximum, and its first epoch is not a substitute for the frozen source reference. A moderate rise can accompany improved coherence because the method permits some fidelity cost, but a cross-field average cannot establish that every field stays inside its allowance. Inspect fieldwise sampled TRAIN risks/violations and multipliers for control behavior, and matched held-out field/coherence results for checkpoint quality. Their populations and source denominators remain distinct. Historical configurations can carry a different allowance; read the saved value rather than applying a new profile retroactively.
+
+The right panel, **Coherence reporting sum**, is the logged family-weighted coherence diagnostic. Under three-family ConFIG it is not a single scalar objective whose gradient equals the optimizer direction. The two panels have independent y axes; their heights cannot be added or interpreted as relative gradient influence. Curves summarize already recorded training and add no inference.
+
+## Optional SOURCE-output anchoring
 
 [`coherence/physical_risk.py`](../src/phycoflow_reconstruction/coherence/physical_risk.py) supplies linear physical-field MSE and the exact blend-risk quadratic on a declared matched support. It separates full quadrature, without-replacement inclusion correction and with-replacement proposal correction.
 
@@ -104,24 +120,9 @@ A convex blend preserves hard sensor values when both endpoints obey the same ha
 
 ## Matched evaluation
 
-Use `FrozenCoherenceObserver` from `phycoflow_reconstruction.evaluation.frozen_coherence` for a common comparison on saved outputs. Its constructor fixes the TRAIN artifact identity, fitted families, reference tensor, ordered sample IDs, coordinates, endpoint masses and a uniform shared query pack. Use one common positive coefficient set across every compared model; the default is unit coefficients. `.score(members)` accepts `[J, B, N, C]` tensors, with one deterministic member or two independent conditional members, and returns per-sample scores plus definition and observer-receipt identities. It performs no inference, fitting or training-state updates. This Python interface lets a case own its evaluation coverage and coupling.
+Use `FrozenCoherenceObserver` from `phycoflow_reconstruction.evaluation.frozen_coherence` for a common comparison on saved outputs. Its constructor fixes the TRAIN artifact identity, fitted families, reference tensor, ordered sample IDs, coordinates, endpoint masses and a uniform shared query pack. Use one common positive coefficient set across every compared model; the default is unit coefficients. `.score(members)` accepts `[J, B, N, C]` tensors, with one deterministic member or the declared independent conditional members, and returns per-sample scores plus definition and observer-receipt identities. It performs no inference, fitting or training-state updates. This Python interface lets a case own its evaluation coverage and coupling.
 
 For the independent scalable scores, `evaluation.batch_size` limits inference and scoring memory without reducing the selected sample panel. Keep its value and sample order identical across compared models: the receipt records each batch's draw seed and the fixed common observer-query seed. Scores and per-condition errors are pooled by sample count; observed/unobserved entry errors use their actual entry counts, including a shorter final batch. This setting is separate from `evaluation.group_size`, which defines ensembles for the existing covariance workflows.
-
-## Measured research example
-
-The frozen research tag `coherence-research-20261112` retains the complete Round 8 campaign. Two matched 1,000-epoch arms compared the full computation with the scalable candidate on one turbulent-combustion dataset. Each used two independent draws and shared a counted 10-epoch warmup. The complete campaign used 23.51 occupied GPU-hours.
-
-The scalable candidate used 3.49% less amortized GPU time than the full arm. Both TRAIN and assessment quality-preservation checks passed; the predeclared assessment requirement for a material additional raw quality gain did not pass. This supports adopting the computation as the preferred scalable recipe while keeping the original scientific decision in the research record.
-
-For the TRAIN-qualified `alpha=0.5` blend, the measured assessment changes relative to SOURCE were:
-
-| Arm | State improvement | Scale improvement | Shape improvement | Largest field-MSE increase |
-|---|---:|---:|---:|---:|
-| Full computation | 1.24% | 1.01% | 6.95% | 0.89% |
-| Scalable computation | 1.78% | 1.27% | 7.23% | 0.79% |
-
-The assessment used matched approximately 10% condition samples and a fixed common observer; Shape used a physical-overlap `32 × 128` raster. The comparison is one seed on one dataset. The example's coefficient, grid and tolerances remain case choices. Measured two-model blend latency was about 0.30 seconds per matched request versus 0.15 seconds for SOURCE alone; use measured costs on your own model and hardware.
 
 ## Implementation map
 

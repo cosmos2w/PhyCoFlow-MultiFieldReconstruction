@@ -277,6 +277,19 @@ class OuterAggregator:
 
     def __init__(self, settings: Mapping[str, Any] | None = None) -> None:
         self.method, options = _setting(settings, default="sum", supported=self._METHODS)
+        self.family_vjp = str((settings or {}).get("family_vjp", "separate"))
+        if self.family_vjp not in {"separate", "batched", "factored", "joint_selected_family_field"}:
+            raise ValueError(
+                "family_vjp must be 'separate', 'batched', 'factored' or 'joint_selected_family_field'"
+            )
+        default_chunk = 2 if self.family_vjp == "joint_selected_family_field" else 1
+        self.vjp_chunk_size = int((settings or {}).get("vjp_chunk_size", default_chunk))
+        if self.vjp_chunk_size not in (1, 2, 3):
+            raise ValueError("vjp_chunk_size must be 1, 2 or 3")
+        if self.family_vjp in {"batched", "factored", "joint_selected_family_field"} and self.method != "torchjd_config":
+            raise ValueError("batched and factored family VJPs require torchjd_config")
+        if self.family_vjp == "joint_selected_family_field" and self.vjp_chunk_size != 2:
+            raise ValueError("joint_selected_family_field requires vjp_chunk_size=2")
         self._c = 0.5
         if self.method == "cagrad":
             self._c = _finite_number(options.get("c", 0.5), name="cagrad.c")
@@ -336,6 +349,139 @@ class OuterAggregator:
         return direction, _gradient_diagnostics(
             gradients, direction, method=self.method, row_norms=row_norms, row_gram=row_gram
         )
+
+
+class EndpointBoundary:
+    """Separate descriptor derivatives from model VJPs at live reconstruction endpoints."""
+
+    def __init__(self) -> None:
+        self.selected: list[tuple[Tensor, Tensor]] = []
+        self.complement: list[tuple[Tensor, Tensor]] = []
+
+    def leaf(self, value: Tensor, *, complement: bool = False) -> Tensor:
+        if not value.requires_grad:
+            raise ValueError("factored endpoint must retain its model graph")
+        leaf = value.detach().requires_grad_(True)
+        (self.complement if complement else self.selected).append((value, leaf))
+        return leaf
+
+    def rows(self, losses: list[Tensor], parameters: list[nn.Parameter], *,
+             chunk_size: int, include_complement: bool = False) -> Tensor:
+        """Reference schedule: reverse family rows, then the complete field row separately."""
+        pairs = self.selected + (self.complement if include_complement else [])
+        cotangents = self.cotangents(losses, include_complement=include_complement)
+        scope = "round7_field_model_reverse" if include_complement else "round7_selected_model_reverse"
+        return torch.cat([
+            self._model_rows(cotangents[start:start + chunk_size], parameters, pairs=pairs, scope=scope)
+            for start in range(0, len(losses), chunk_size)
+        ], dim=0)
+
+    def cotangents(self, losses: list[Tensor], *,
+                   include_complement: bool = False) -> list[tuple[Tensor | None, ...]]:
+        """Construct descriptor cotangents without traversing any live model graph."""
+        pairs = self.selected + (self.complement if include_complement else [])
+        if not pairs or not losses:
+            raise ValueError("factored VJP requires endpoints and losses")
+        leaves = [leaf for _, leaf in pairs]
+        with torch.autograd.profiler.record_function("round7_descriptor_reverse"):
+            return [torch.autograd.grad(loss, leaves, retain_graph=True, allow_unused=True)
+                    for loss in losses]
+
+    def joint_selected_family_field_rows(
+        self, family_losses: list[Tensor], parameters: list[nn.Parameter], *,
+        field_loss: Tensor | None = None,
+    ) -> tuple[Tensor, Tensor | None]:
+        """Reverse [State, Scale], then [Shape, field] on selected endpoints only.
+
+        The field cotangent uses the existing detached-multiplier scalar. Its
+        complement contribution is reversed once and added to its selected row.
+        All endpoint cotangents exist before the first model reversal; ConFIG
+        still receives the three complete, fresh parameter-space family rows.
+        """
+        if len(family_losses) != 3:
+            raise ValueError("joint selected VJP requires three ordered family losses")
+        family_cotangents = self.cotangents(family_losses)
+        field_cotangent = None
+        if field_loss is not None:
+            field_cotangent, = self.cotangents([field_loss], include_complement=True)
+            if not any(value is not None for value in field_cotangent):
+                raise ValueError("objective does not depend on any registered endpoint")
+
+        first_rows = self._model_rows(
+            family_cotangents[:2], parameters, pairs=self.selected,
+            scope="round11_selected_model_reverse",
+        )
+        second_cotangents = [family_cotangents[2]]
+        if field_cotangent is not None:
+            second_cotangents.append(field_cotangent[:len(self.selected)])
+        second_rows = self._model_rows(
+            second_cotangents, parameters, pairs=self.selected,
+            scope="round11_selected_model_reverse",
+        )
+        family_rows = torch.cat((first_rows, second_rows[:1]), dim=0)
+        if field_cotangent is None:
+            return family_rows, None
+
+        field_row = second_rows[1]
+        complement_cotangent = field_cotangent[len(self.selected):]
+        if any(value is not None for value in complement_cotangent):
+            complement_row = self._model_rows(
+                [complement_cotangent], parameters, pairs=self.complement,
+                scope="round11_complement_model_reverse",
+            )[0]
+            field_row = field_row + complement_row
+        return family_rows, field_row
+
+    @staticmethod
+    def _model_rows(
+        cotangents: list[tuple[Tensor | None, ...]], parameters: list[nn.Parameter], *,
+        pairs: list[tuple[Tensor, Tensor]], scope: str,
+    ) -> Tensor:
+        # Structural zeros stay out of model reversal: in particular, a Shape
+        # row never causes complement reconstruction to enter a batched VJP.
+        active = [i for i in range(len(pairs)) if any(row[i] is not None for row in cotangents)]
+        if not active:
+            raise ValueError("objective does not depend on any registered endpoint")
+        outputs = [pairs[i][0] for i in active]
+        seeds = [torch.stack([row[i] if row[i] is not None else torch.zeros_like(pairs[i][1])
+                              for row in cotangents]) for i in active]
+        with torch.autograd.profiler.record_function(scope):
+            if len(cotangents) == 1:
+                grads = torch.autograd.grad(outputs, parameters, grad_outputs=[value[0] for value in seeds],
+                                            retain_graph=True, allow_unused=True)
+                grads = [None if value is None else value.unsqueeze(0) for value in grads]
+            else:
+                grads = torch.autograd.grad(outputs, parameters, grad_outputs=seeds,
+                                            is_grads_batched=True, retain_graph=True, allow_unused=True)
+        parts = []
+        for parameter, gradient in zip(parameters, grads):
+            if gradient is None:
+                gradient = torch.zeros((len(cotangents), *parameter.shape), device=parameter.device,
+                                       dtype=parameter.dtype)
+            if torch.is_complex(gradient):
+                # A complement-only VJP can return a lazy conjugate even
+                # when the combined reference VJP has already resolved it.
+                gradient = torch.view_as_real(gradient.resolve_conj())
+            parts.append(gradient.reshape(len(cotangents), -1))
+        return torch.cat(parts, dim=1)
+
+
+def batched_family_gradients(losses: list[Tensor], parameters: list[nn.Parameter]) -> Tensor:
+    """Compute fresh family parameter rows with one batched autograd call."""
+    values = torch.stack([loss.reshape(()) for loss in losses])
+    count = len(losses)
+    rows = torch.autograd.grad(
+        values, parameters, grad_outputs=torch.eye(count, device=values.device, dtype=values.dtype),
+        is_grads_batched=True, retain_graph=True, allow_unused=True,
+    )
+    parts = []
+    for parameter, gradient in zip(parameters, rows):
+        if gradient is None:
+            gradient = torch.zeros((count, *parameter.shape), device=parameter.device, dtype=parameter.dtype)
+        if torch.is_complex(gradient):
+            gradient = torch.view_as_real(gradient)
+        parts.append(gradient.reshape(count, -1))
+    return torch.cat(parts, dim=1)
 
 
 def _gradient_diagnostics(

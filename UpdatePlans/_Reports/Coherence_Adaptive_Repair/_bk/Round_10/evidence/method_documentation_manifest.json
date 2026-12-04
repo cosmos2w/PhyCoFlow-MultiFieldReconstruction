@@ -1,0 +1,73 @@
+{
+  "schema": "car_round10_method_documentation_patch_v1",
+  "status": "completed",
+  "created_utc": "2026-11-29T06:32:02.482018+00:00",
+  "scope": "Exactly the six maintained method documents from the accepted 2026-11-28 documentation receipt; no source documents were modified when building this patch.",
+  "collection_alias": "UpdatePlans/Coherence_Manuscript_Foundation",
+  "collection_resolved_data2_root": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/_bk/research_collections/Coherence_Manuscript_Foundation",
+  "archive_alias": "UpdatePlans/Coherence_Manuscript_Foundation/_archive/20261128_round10_method_status/originals",
+  "source_receipt": {
+    "campaign_relative_path": "operations/Documentation_Method_Status_20261128.md",
+    "sha256": "634fe77e190ecec70e1ca422581f381110b951f500765fe51a8f470ac94e4a87"
+  },
+  "patch": {
+    "path": "method_documentation_changes.patch",
+    "sha256": "b6132ac03aff6c0a6364d0b3d3271432c36c1995e1e29008e3ebc4e545e2ec05",
+    "bytes": 68521,
+    "apply_working_directory": "collection root",
+    "strip_components": 1
+  },
+  "files": [
+    {
+      "path": "00_Overall/MANUSCRIPT_GUIDE.md",
+      "original_sha256": "83af3229362f18ff66e3d0f7c46612f6e971b98cf2900e8e104415046a02696a",
+      "updated_sha256": "7436175848b5993ad92bf5dbcf2260a58210c900a43b6ed4c4275cc5ba4175c4",
+      "original_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/_archive/20261128_round10_method_status/originals/00_Overall/MANUSCRIPT_GUIDE.md",
+      "updated_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/MANUSCRIPT_GUIDE.md"
+    },
+    {
+      "path": "00_Overall/MANUSCRIPT_EVIDENCE.md",
+      "original_sha256": "d9a4e7d638bc0fc069ee8224120e9ef03a8cf74f2169ce91c307c9d915697e86",
+      "updated_sha256": "a34ae3213e8fdc4bdc1bb22472c7b568ce6bc51a6a6a857bad42565c2e1e1c41",
+      "original_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/_archive/20261128_round10_method_status/originals/00_Overall/MANUSCRIPT_EVIDENCE.md",
+      "updated_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/MANUSCRIPT_EVIDENCE.md"
+    },
+    {
+      "path": "02_Computation/SSS_COMPUTATION.md",
+      "original_sha256": "cdcf649624d158e19bcf4915d2d1aaa2896617d8a1631379f421c1a314f2d26e",
+      "updated_sha256": "1eadc7f0e61d8a469d131051900a4eb696662ac557cf92d46b09bb154bd3d9d6",
+      "original_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/_archive/20261128_round10_method_status/originals/02_Computation/SSS_COMPUTATION.md",
+      "updated_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/02_Computation/SSS_COMPUTATION.md"
+    },
+    {
+      "path": "02_Computation/SSS_EVIDENCE.md",
+      "original_sha256": "d68f45df507b8dabe8df755d9997a45ec6e3cd69752547d03dd2bd78cf488863",
+      "updated_sha256": "d61aebdf799ee5d3545620e0d14041faf3bf87a4b9c36418e2b08cca3a04da6e",
+      "original_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/_archive/20261128_round10_method_status/originals/02_Computation/SSS_EVIDENCE.md",
+      "updated_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/02_Computation/SSS_EVIDENCE.md"
+    },
+    {
+      "path": "03_Posttraining/POSTTRAINING_STRATEGY.md",
+      "original_sha256": "f7c81455e71a777b719a2295a6188f90174a1e994a645b9ce5d6865f852d3093",
+      "updated_sha256": "f5bb127b3fe9954fb89384216422580a188da5f0e1f6ef873ec983da4bcb82f7",
+      "original_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/_archive/20261128_round10_method_status/originals/03_Posttraining/POSTTRAINING_STRATEGY.md",
+      "updated_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/03_Posttraining/POSTTRAINING_STRATEGY.md"
+    },
+    {
+      "path": "03_Posttraining/POSTTRAINING_EVIDENCE.md",
+      "original_sha256": "d000ef93f60de81a14c0f627eef59e05817206d973e72cd9cc51d1c422566b61",
+      "updated_sha256": "6efd5d424fe5699480d17cfcbf631641613f1fcf5fe4cd2a210fb9e7982c9642",
+      "original_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/_archive/20261128_round10_method_status/originals/03_Posttraining/POSTTRAINING_EVIDENCE.md",
+      "updated_collection_path": "UpdatePlans/Coherence_Manuscript_Foundation/03_Posttraining/POSTTRAINING_EVIDENCE.md"
+    }
+  ],
+  "verification": {
+    "source_and_target_hashes_match_receipt": true,
+    "files": 6,
+    "git_apply_check_forward": true,
+    "forward_result_matches_all_six_target_hashes": true,
+    "git_apply_check_reverse": true,
+    "reverse_result_matches_all_six_source_hashes": true
+  },
+  "distribution": "Patch and manifest may be copied as ordinary files into a publication evidence directory; the DATA2-backed ignored collection and its symlink are not migrated or tracked."
+}

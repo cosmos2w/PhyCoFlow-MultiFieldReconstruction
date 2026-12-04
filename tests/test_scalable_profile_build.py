@@ -89,3 +89,24 @@ def test_project_config_preserves_physical_cell_overlap(tmp_path):
     invalid["coherence"]["families"]["topology"]["geometry"]["raster_mapping"] = "unknown"
     with pytest.raises(ValueError, match="raster_mapping"):
         validate_config(invalid)
+
+
+@pytest.mark.parametrize("reference_seed", [0, 47, 1729, True, False, -1, 1.5, "47", None])
+def test_reference_seed_requires_a_nonnegative_integer(tmp_path, reference_seed):
+    from helpers.coherence import _post_config
+
+    from phycoflow_reconstruction.config.load import deep_merge
+    from phycoflow_reconstruction.config.validate import validate_config
+
+    config = deep_merge(_post_config(tmp_path / "fixture.h5", tmp_path / "source"),
+                        load_config(ROOT / "configs/defaults/scalable_anchored_coherence.yaml"))
+    config["coherence"]["families"].pop("cross_spectrum", None)
+    config["checkpointing"] = {"selection_metric": "reconstruction_mse"}
+    config["evaluation"]["preview"] = {"enabled": False}
+    config["evaluation"]["query_points"] = config["coherence"]["compute_budget"]["point_count"]
+    config["coherence"]["scalable_anchored_coherence"]["reference_seed"] = reference_seed
+    if type(reference_seed) is int and reference_seed >= 0:
+        validate_config(config)
+    else:
+        with pytest.raises(ValueError, match="reference_seed must be a nonnegative integer"):
+            validate_config(config)

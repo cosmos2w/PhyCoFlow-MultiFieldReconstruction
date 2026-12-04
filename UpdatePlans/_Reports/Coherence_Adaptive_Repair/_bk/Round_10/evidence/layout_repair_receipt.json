@@ -1,0 +1,312 @@
+{
+  "schema": "car_round10_final1000_layout_repair_v1",
+  "status": "completed",
+  "scope": "Layout only; closed readout, unchanged exporter, no inference, scoring or training.",
+  "readout": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/assessment/Review1000_v1/readout.json",
+    "sha256": "fe7aa979f54d02d69a5063ea5d852cc55608a32c8e1bdae80c21503687597535",
+    "bytes": 45215371
+  },
+  "exporter": {
+    "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/scripts/analysis/report_car_round10.py",
+    "sha256": "45aaba4acd58e94054800fe3411da0bf2888af82a458d8e33fc7f8e9406d9326",
+    "bytes": 45799
+  },
+  "predecessor_exporter": {
+    "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/scripts/analysis/report_car_round9.py",
+    "sha256": "0c9d22f114d2cdce71fbab728be478edde7f1f6a66ea5ac0f9b83a65086ff4b2",
+    "bytes": 50919
+  },
+  "script": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/repair_layout.py",
+    "sha256": "14a7bb83ec360dd40b02ccfb439e2f3b1bd2cdfe39cca26804f2fc7e3ec18801",
+    "bytes": 12985
+  },
+  "render_receipt": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/render_receipt.json",
+    "sha256": "2cfa3ca72e9426df99cd14cc1b6fcb3b36e3a80163115050e309d08f035f0952",
+    "bytes": 11839
+  },
+  "original_pairs": [
+    {
+      "original": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Main_v1/figures/training_02.pdf",
+        "sha256": "859adf0ed084766b589d11e383daaf50dc0f2da0279135928e95d0ebf8979b05",
+        "bytes": 85669
+      },
+      "preserved": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/original/training_02.pdf",
+        "sha256": "859adf0ed084766b589d11e383daaf50dc0f2da0279135928e95d0ebf8979b05",
+        "bytes": 85669
+      }
+    },
+    {
+      "original": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Main_v1/figures/training_02.png",
+        "sha256": "a9281caf7097dcb99ef00a087f19b136959476b293d11232944a1925231334b3",
+        "bytes": 186224
+      },
+      "preserved": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/original/training_02.png",
+        "sha256": "a9281caf7097dcb99ef00a087f19b136959476b293d11232944a1925231334b3",
+        "bytes": 186224
+      }
+    },
+    {
+      "original": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Main_v1/figures/training_04.pdf",
+        "sha256": "30fd795a00a3b9933094ac91572be69ada3015e4e0ebbfe77086ce5276175ef8",
+        "bytes": 169276
+      },
+      "preserved": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/original/training_04.pdf",
+        "sha256": "30fd795a00a3b9933094ac91572be69ada3015e4e0ebbfe77086ce5276175ef8",
+        "bytes": 169276
+      }
+    },
+    {
+      "original": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Main_v1/figures/training_04.png",
+        "sha256": "8957169bb40cc04d789014aed99607fcc2924906d299cc9783605e0c4d4151a7",
+        "bytes": 296228
+      },
+      "preserved": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/original/training_04.png",
+        "sha256": "8957169bb40cc04d789014aed99607fcc2924906d299cc9783605e0c4d4151a7",
+        "bytes": 296228
+      }
+    },
+    {
+      "original": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Main_v1/figures/mean_spread_01.pdf",
+        "sha256": "9d4c8ce069be1206edb074e266d83424d1264242148b7c6c1920da92450386e5",
+        "bytes": 22786
+      },
+      "preserved": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/original/mean_spread_01.pdf",
+        "sha256": "9d4c8ce069be1206edb074e266d83424d1264242148b7c6c1920da92450386e5",
+        "bytes": 22786
+      }
+    },
+    {
+      "original": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Main_v1/figures/mean_spread_01.png",
+        "sha256": "621672fa13c865a8282b312ac0a0e2422257baf2fc3c39c1c497d5a7cbceb743",
+        "bytes": 76893
+      },
+      "preserved": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/original/mean_spread_01.png",
+        "sha256": "621672fa13c865a8282b312ac0a0e2422257baf2fc3c39c1c497d5a7cbceb743",
+        "bytes": 76893
+      }
+    }
+  ],
+  "preserved_original_index": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/original/index.json",
+    "sha256": "300169d5eec53cf5a19015b5549279be30ba2102272d5380aac687cf07d4b206",
+    "bytes": 7030
+  },
+  "repaired_index": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Main_v1/evidence/index.json",
+    "sha256": "2dc9bd3545034eb163e5649714ee83b4adeded5ac93b9b11199e914038ae8e82",
+    "bytes": 7030
+  },
+  "changed_figures": [
+    {
+      "path": "figures/training_02.pdf",
+      "original_sha256": "859adf0ed084766b589d11e383daaf50dc0f2da0279135928e95d0ebf8979b05",
+      "repaired_sha256": "924a6c2d1d83bbbb4883a1d43b3c0b2a17171294cf22e249000a19b819ec3a90"
+    },
+    {
+      "path": "figures/training_02.png",
+      "original_sha256": "a9281caf7097dcb99ef00a087f19b136959476b293d11232944a1925231334b3",
+      "repaired_sha256": "048b82a88f0bc10a6a71fa7ae9c706be316fb2b58e7750baaeecf0d7553636a5"
+    },
+    {
+      "path": "figures/training_04.pdf",
+      "original_sha256": "30fd795a00a3b9933094ac91572be69ada3015e4e0ebbfe77086ce5276175ef8",
+      "repaired_sha256": "d02ea71a9d6a7ae28b563650b72366e07325633c176fc11653b7a49fff5a4aa8"
+    },
+    {
+      "path": "figures/training_04.png",
+      "original_sha256": "8957169bb40cc04d789014aed99607fcc2924906d299cc9783605e0c4d4151a7",
+      "repaired_sha256": "bab69c3637c76d4b1b92b7db3f884ebf3e3497e6acc29e0cbf6f679d394571a4"
+    },
+    {
+      "path": "figures/mean_spread_01.pdf",
+      "original_sha256": "9d4c8ce069be1206edb074e266d83424d1264242148b7c6c1920da92450386e5",
+      "repaired_sha256": "971c9bae66d3777a767db72e121627f1f2b9263d7cd653f3cc12d418f8458bca"
+    },
+    {
+      "path": "figures/mean_spread_01.png",
+      "original_sha256": "621672fa13c865a8282b312ac0a0e2422257baf2fc3c39c1c497d5a7cbceb743",
+      "repaired_sha256": "670b9d99a5ff5931090bd8aa6862a4cb20cdd685c2f456cd662706a09fde263b"
+    }
+  ],
+  "numerical_artist_data_invariance": [
+    {
+      "figure": "Progressive100_BaseShape",
+      "before": {
+        "sha256": "165e417acd378beccf620f37edbd1d0259aca734e3f30a103257f80c88b66a07",
+        "axes": 15,
+        "lines": 6,
+        "line_points": 6000,
+        "bar_rectangles": 0
+      },
+      "after": {
+        "sha256": "165e417acd378beccf620f37edbd1d0259aca734e3f30a103257f80c88b66a07",
+        "axes": 15,
+        "lines": 6,
+        "line_points": 6000,
+        "bar_rectangles": 0
+      },
+      "titles": [
+        {
+          "before": "TRAIN-unit-normalized location observer: attraction",
+          "after": "Location observer / TRAIN unit\nattraction"
+        },
+        {
+          "before": "TRAIN-unit-normalized location observer: separation",
+          "after": "Location observer / TRAIN unit\nseparation"
+        },
+        {
+          "before": "TRAIN-unit-normalized location observer: score",
+          "after": "Location observer / TRAIN unit\nscore"
+        }
+      ]
+    },
+    {
+      "figure": "Progressive100_PH_Preserving_SpatialShape",
+      "before": {
+        "sha256": "769acd8426ab19412fa3635648738c5a7cc5a09c1d49008ea9cbc50eb86795c3",
+        "axes": 15,
+        "lines": 15,
+        "line_points": 15000,
+        "bar_rectangles": 0
+      },
+      "after": {
+        "sha256": "769acd8426ab19412fa3635648738c5a7cc5a09c1d49008ea9cbc50eb86795c3",
+        "axes": 15,
+        "lines": 15,
+        "line_points": 15000,
+        "bar_rectangles": 0
+      },
+      "titles": [
+        {
+          "before": "TRAIN-unit-normalized location observer: attraction",
+          "after": "Location observer / TRAIN unit\nattraction"
+        },
+        {
+          "before": "TRAIN-unit-normalized location observer: separation",
+          "after": "Location observer / TRAIN unit\nseparation"
+        },
+        {
+          "before": "TRAIN-unit-normalized location observer: score",
+          "after": "Location observer / TRAIN unit\nscore"
+        }
+      ]
+    },
+    {
+      "figure": "mean_spread",
+      "before": {
+        "sha256": "76bf7c9268f151c3ca218d88495ba728898093072e46af39b8fd09bc927b08e4",
+        "axes": 5,
+        "lines": 5,
+        "line_points": 10,
+        "bar_rectangles": 70
+      },
+      "after": {
+        "sha256": "76bf7c9268f151c3ca218d88495ba728898093072e46af39b8fd09bc927b08e4",
+        "axes": 5,
+        "lines": 5,
+        "line_points": 10,
+        "bar_rectangles": 70
+      },
+      "axis_labels": [
+        {
+          "before": "CH4\n/ SOURCE member MSE",
+          "after": "CH4"
+        },
+        {
+          "before": "CO\n/ SOURCE member MSE",
+          "after": "CO"
+        },
+        {
+          "before": "T\n/ SOURCE member MSE",
+          "after": "T"
+        },
+        {
+          "before": "U_1\n/ SOURCE member MSE",
+          "after": "U_1"
+        },
+        {
+          "before": "p\n/ SOURCE member MSE",
+          "after": "p"
+        }
+      ],
+      "figure_label": "MSE / SOURCE member MSE"
+    }
+  ],
+  "visual_review": "Inspected all three PNG previews: fourth-row titles and field labels are legible and separated; all three PDF text bounding boxes lie inside their page bounds. Original and repaired line and bar coordinate signatures match.",
+  "render_wall_seconds": 6.479534132871777,
+  "render_cpu_seconds": 4.801767745,
+  "install_wall_seconds": 0.039568580221384764,
+  "install_cpu_seconds": 0.039568912,
+  "cpu_inside_gpu_lease": false,
+  "additional_inference": false,
+  "test_locked": true,
+  "render_attempts": [
+    {
+      "attempt": "attempt_01",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/attempt_01/render_receipt.json",
+        "sha256": "b8549c58a94276b6aff4e8827fd59b9467c2231adc82d41e1b766cc22b92ba45"
+      },
+      "script": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/attempt_01/repair_layout.py",
+        "sha256": "573dfa1de4420211659094a5572a76eccc836dcf367dd59a26b4db20ac413868"
+      },
+      "wall_seconds": 7.810970412101597,
+      "wrapper_process_cpu_seconds": 6.031796715,
+      "selected_for_installation": false
+    },
+    {
+      "attempt": "attempt_02",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/attempt_02/render_receipt.json",
+        "sha256": "ce74f61f974df70b481fbb7b2356f8942b6fa3b151ef9769e07d7d1a259afa2e"
+      },
+      "script": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/attempt_02/repair_layout.py",
+        "sha256": "8bdec164d7f470e1d89bfbbcb0dd56240080fe1912f5fffb349220de42dfa3bd"
+      },
+      "wall_seconds": 6.58515340834856,
+      "wrapper_process_cpu_seconds": 4.824395491,
+      "selected_for_installation": false
+    },
+    {
+      "attempt": "accepted",
+      "receipt": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/render_receipt.json",
+        "sha256": "2cfa3ca72e9426df99cd14cc1b6fcb3b36e3a80163115050e309d08f035f0952"
+      },
+      "script": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Render_Scratch_v1/Layout_Repair_v1/repair_layout.py",
+        "sha256": "14a7bb83ec360dd40b02ccfb439e2f3b1bd2cdfe39cca26804f2fc7e3ec18801"
+      },
+      "wall_seconds": 6.479534132871777,
+      "wrapper_process_cpu_seconds": 4.801767745,
+      "selected_for_installation": true
+    }
+  ],
+  "all_render_attempts_wall_seconds": 20.875657953321934,
+  "all_render_attempts_wrapper_cpu_seconds": 15.657959950999999,
+  "timing_scope": "Wrapper-process CPU excludes Poppler subprocess CPU; wall includes subprocess time. The short visual and text-boundary checks are untimed. Earlier draft attempts are preserved, were not installed, and their elapsed values are included above.",
+  "post_install_verification": {
+    "indexed_figure_pairs_checked": 23,
+    "all_indexed_figure_hashes_match": true,
+    "only_six_selected_hash_fields_changed": true,
+    "selected_png_decoded": true,
+    "pdf_text_words_outside_page": 0
+  }
+}

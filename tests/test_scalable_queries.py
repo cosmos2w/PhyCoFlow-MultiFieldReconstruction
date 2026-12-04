@@ -12,6 +12,7 @@ from phycoflow_reconstruction.coherence.query_sampling import (
     Draw,
     QueryBatch,
     SharedQuerySampler,
+    full_target_query_batch,
     index_pair,
     pair_count,
     pair_index,
@@ -27,6 +28,16 @@ def full_batch(n):
         tuple(Draw(i, 1, 1 / p, p, p) for i in range(p)),
         1,
     )
+
+
+def test_full_target_plan_matches_exhaustive_reference_outer_weights():
+    for fields in (2, 5):
+        actual = full_target_query_batch(fields)
+        expected = full_batch(fields)
+        assert actual.self_queries == expected.self_queries
+        assert actual.pair_queries == expected.pair_queries
+        assert sum(draw.weight for draw in actual.self_queries) == pytest.approx(1)
+        assert sum(draw.weight for draw in actual.pair_queries) == pytest.approx(1)
 
 
 def test_bijection_resume_and_positive_probabilities():
@@ -118,6 +129,44 @@ def test_sampled_scale_exhaustive_value_and_gradient():
     )
     assert torch.allclose(result["log_power_self"], vector_energy_score(desc, td)[0])
     assert result["rho"].shape == result["joint"].shape == (batch_size,)
+
+
+@pytest.mark.parametrize('mode', ['paired', 'conditional'])
+def test_default_scale_values_and_gradients_match_pinned_round4(mode):
+    import subprocess
+    import types
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    source = subprocess.check_output(['git', 'show',
+        'de86b1f:src/phycoflow_reconstruction/coherence/scale_compute.py'], cwd=root)
+    old = types.ModuleType('phycoflow_reconstruction.coherence._round4_scale')
+    old.__package__ = 'phycoflow_reconstruction.coherence'
+    exec(compile(source, '<round4 scale>', 'exec'), old.__dict__)  # noqa: S102 - execute pinned historical source for parity
+    torch.manual_seed(203)
+    members, count, k, fields, bands = (1 if mode == 'paired' else 2), 3, 4, 3, 2
+    draws = torch.randn(members, count, k, fields, dtype=torch.double, requires_grad=True)
+    target = torch.randn(count, k, fields, dtype=torch.double)
+    kwargs = {"filters": torch.rand(bands, k, dtype=torch.double),
+        "scales": torch.ones(bands, fields, dtype=torch.double), "mass": torch.ones(k, dtype=torch.double),
+        "power_floor": torch.ones(bands, fields, dtype=torch.double),
+        "band_weights": torch.ones(bands, dtype=torch.double) / bands,
+        "self_descriptors": torch.randn(members, count, bands*fields, dtype=torch.double),
+        "target_self_descriptor": torch.randn(count, bands*fields, dtype=torch.double),
+        "mean_kwargs": {'draw_piece_means':torch.randn(members, count, 1, fields, dtype=torch.double),
+            'target_piece_means':torch.randn(count, 1, fields, dtype=torch.double),
+            'piece_weights':torch.ones(1, dtype=torch.double),
+            'mean_scales':torch.ones(1, fields, dtype=torch.double), 'mean_weight':1.0}, "mode": mode}
+    query = SharedQuerySampler(['a', 'b', 'c'], seed=91).draw()
+    previous = old.sampled_scale(draws, target, query, **kwargs)
+    current = sampled_scale(draws, target, query, **kwargs)
+    for key in ('signed', 'rho', 'joint', 'log_power_self'):
+        torch.testing.assert_close(previous[key], current[key], rtol=0, atol=0)
+        previous_grad = torch.autograd.grad(previous[key].sum(), draws, retain_graph=True, allow_unused=True)[0] if previous[key].requires_grad else None
+        current_grad = torch.autograd.grad(current[key].sum(), draws, retain_graph=True, allow_unused=True)[0] if current[key].requires_grad else None
+        assert (previous_grad is None) == (current_grad is None)
+        if previous_grad is not None:
+            torch.testing.assert_close(previous_grad, current_grad, rtol=0, atol=0)
 
 
 def test_lazy_shape_calibration_roundtrip_and_gradients():
@@ -212,6 +261,70 @@ def test_fitted_relation_adapter_complete_anchor_and_gradients():
     )
     for i, value in original["self"].items():
         torch.testing.assert_close(priority["self"][i], value / 4)
+
+
+def test_condition_groups_scale_and_shape_match_per_condition(monkeypatch):
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from scalable_test_helpers import _fitted, _states, config
+
+    from phycoflow_reconstruction.coherence import query_runtime
+    from phycoflow_reconstruction.coherence.query_runtime import score
+    from phycoflow_reconstruction.coherence.query_sampling import ConditionQueryGroups
+
+    torch.manual_seed(83)
+    states = _states()
+    scale, coords, _ = _fitted(config(), states)
+    n = 10
+    x, y = (states[i:i+1].repeat(n, 1, 1).clone().requires_grad_() for i in (0, 3))
+    target = states[1:2].repeat(n, 1, 1)
+    queries = tuple(SharedQuerySampler(scale.field_names, seed=i, epsilon=1).draw() for i in range(8))
+    # Exercise a nonuniform outer proposal and its inverse weight in both families.
+    queries = tuple(replace(q, self_queries=tuple(replace(d, probability=.2 if d.index == 0 else .8)
+                                                 for d in q.self_queries)) for q in queries)
+    grouped = ConditionQueryGroups(queries)
+    assert [sl.stop-sl.start for sl, _ in grouped.slices(3)] == [1, 1, 1]
+    assert [sl.stop-sl.start for sl, _ in grouped.slices(n)] == [2, 2, 1, 1, 1, 1, 1, 1]
+    condition_queries = [q for sl, q in grouped.slices(n) for _ in range(sl.start, sl.stop)]
+    xy = {"conditional_draws": (y,)}
+    coordinates = coords[None].expand(len(x), -1, -1)
+    calls = []
+    original_scale = query_runtime.sampled_scale
+    def counted_scale(*args, **kwargs):
+        calls.append((kwargs.get("_anchors_only", False), kwargs.get("_skip_anchors", False)))
+        return original_scale(*args, **kwargs)
+    monkeypatch.setattr(query_runtime, "sampled_scale", counted_scale)
+    actual, _, _ = score("scale", scale, x, target, coordinates, xy, grouped, {})
+    assert calls.count((True, False)) == 1
+    assert calls.count((False, True)) == 8
+    per = [score("scale", scale, x[i:i+1], target[i:i+1], coordinates[i:i+1],
+                 {"conditional_draws": (y[i:i+1],)}, condition_queries[i], {})[0] for i in range(n)]
+    expected = torch.cat([item.per_sample_cost for item in per])
+    torch.testing.assert_close(actual.per_sample_cost, expected)
+    for left, right in zip(torch.autograd.grad(actual.scalar_loss, (x, y), retain_graph=True),
+                           torch.autograd.grad(expected.mean(), (x, y))):
+        torch.testing.assert_close(left, right)
+
+    a = torch.randn(n, 2, 4, 4, requires_grad=True)
+    b = torch.randn_like(a, requires_grad=True)
+    ref = torch.randn_like(a)
+    shape = LazyPooledShape([0, 0], [1, 1], dimensions=(0,), projections=4)
+    shape.accumulate(a.detach(), ref, full_batch(2))
+    shape.freeze(provenance={"split": "train", "sample_ids": [str(i) for i in range(n)], "source_checkpoint_sha256": "a" * 64})
+    family = SimpleNamespace(field_names=tuple(scale.field_names), _raster_map=lambda coordinates: None,
+        native_masked=False, spatial_objective=SimpleNamespace(weights={"self.persistence": 1., "mutual.persistence": 1.}))
+    monkeypatch.setattr(query_runtime, "_shape_grid", lambda family, values, reference: values)
+    context = {"conditional_draws": (b,), "field_order": tuple(scale.field_names)}
+    grouped_score = score("shape", family, a, ref, None, context, grouped, {"shape_object": shape})[0]
+    per = [score("shape", family, a[i:i+1], ref[i:i+1], None,
+                 {"conditional_draws": (b[i:i+1],), "field_order": tuple(scale.field_names)},
+                 condition_queries[i], {"shape_object": shape})[0] for i in range(n)]
+    expected = torch.cat([item.per_sample_cost for item in per])
+    torch.testing.assert_close(grouped_score.per_sample_cost, expected)
+    for left, right in zip(torch.autograd.grad(grouped_score.scalar_loss, (a, b), retain_graph=True),
+                           torch.autograd.grad(expected.mean(), (a, b))):
+        torch.testing.assert_close(left, right)
 
 
 def test_real_sampled_scale_and_shape_importance_value_gradient_and_variance():
@@ -331,6 +444,51 @@ def test_real_sampled_scale_and_shape_importance_value_gradient_and_variance():
         atol=1e-12,
         rtol=1e-10,
     )
+
+
+def test_actual_scale_shape_ht_gradient_mse_cancels_only_complete_anchors():
+    from phycoflow_reconstruction.coherence.adaptive_profile import isolate_query_stratum
+
+    torch.manual_seed(19)
+    c, count = 3, pair_count(3)
+    fields = torch.randn(2, 1, c, 4, 4, dtype=torch.double, requires_grad=True)
+    truth = torch.randn(1, c, 4, 4, dtype=torch.double)
+    spectral = torch.randn(2, 1, 4, c, dtype=torch.double, requires_grad=True)
+    target = torch.randn(1, 4, c, dtype=torch.double)
+    shape = LazyPooledShape([0] * c, [1] * c, dimensions=(0,), projections=4)
+    shape.accumulate(fields[0].detach(), truth, full_batch(c))
+    shape.freeze(provenance={"split": "train", "sample_ids": ["case"], "source_checkpoint_sha256": "a" * 64})
+    desc = torch.randn(2, 1, 2 * c, dtype=torch.double, requires_grad=True)
+    td = torch.randn(1, 2 * c, dtype=torch.double)
+    kw = {"draw_piece_means": torch.zeros(2, 1, 1, c, dtype=torch.double),
+          "target_piece_means": torch.zeros(1, 1, c, dtype=torch.double),
+          "piece_weights": torch.ones(1, dtype=torch.double),
+          "mean_scales": torch.ones(1, c, dtype=torch.double)}
+    def runtime(q):
+        scale = sampled_scale(spectral, target, q, filters=torch.ones(2, 4, dtype=torch.double),
+            scales=torch.ones(2, c, dtype=torch.double), mass=torch.ones(4, dtype=torch.double),
+            power_floor=torch.ones(2, c, dtype=torch.double), band_weights=torch.tensor([.5,.5], dtype=torch.double),
+            self_descriptors=desc, target_self_descriptor=td, mean_kwargs=kw)
+        topology = shape.score(fields[0], fields[1], truth, q, exhaustive=True)
+        return (1.7 * scale["signed"] + .4 * scale["rho"] + .9 * scale["joint"]
+                + .8 * scale["log_power_self"] + .6 * topology["self"] + 1.2 * topology["mutual"]).sum()
+    unary = (Draw(0, 1, 1/c, c, 1),)
+    exact = QueryBatch(unary, tuple(Draw(i, 1, 1/count, count, count) for i in range(count)), 0)
+    tensors = (spectral, fields, desc)
+    exact_gradient = torch.autograd.grad(runtime(exact), tensors, retain_graph=True)
+    leaf_gradients = []
+    for i in range(count):
+        query = QueryBatch(unary, (Draw(i, 1, 1/count, count, 1),), 0)
+        leaf = isolate_query_stratum(runtime, query, "pair")
+        leaf_gradients.append(torch.autograd.grad(leaf, tensors, retain_graph=True, allow_unused=True))
+    probs = (.2, .3, .5)
+    for i, probability in enumerate(probs):
+        actual = QueryBatch(unary, (Draw(i, 1, probability, count, 1),), 0)
+        observed = torch.autograd.grad(runtime(actual), tensors, retain_graph=True)
+        for j, (sample, target_grad) in enumerate(zip(observed, exact_gradient)):
+            leaves = [torch.zeros_like(sample) if leaf[j] is None else leaf[j] for leaf in leaf_gradients]
+            expected_error = leaves[i] / (count * probability) - sum(leaves) / count
+            torch.testing.assert_close(sample - target_grad, expected_error, atol=1e-9, rtol=1e-8)
 
 
 def test_batched_shape_matches_original_loop_values_gradients_and_duplicate_weights(monkeypatch):
@@ -636,3 +794,76 @@ def test_paired_scale_matches_conditional_degenerate_point_values_and_gradients(
                 assert y is None
             else:
                 torch.testing.assert_close(x, y, rtol=1e-9, atol=1e-10)
+
+
+@pytest.mark.parametrize('dtype', [torch.float64, torch.float32])
+@pytest.mark.parametrize('tied_grid', [False, True])
+@pytest.mark.parametrize('anchor_coefficient', [.31, 10000.])
+def test_sampled_inner_matches_exhaustive_shared_head_gradients(dtype, tied_grid, anchor_coefficient):
+    """Compare real Scale/Shape cell gradients with the exhaustive fixed target."""
+    import time
+
+    from phycoflow_reconstruction.coherence.adaptive_profile import isolate_query_stratum
+    from phycoflow_reconstruction.coherence.query_sampling import LINE_WEIGHTS, PAIR_SIGNS
+
+    started = time.perf_counter()
+    torch.manual_seed(610)
+    c, k = 3, pair_count(3)
+    head = torch.nn.Parameter(torch.randn(c, 4, 4, dtype=dtype) * .2)
+    base = torch.randn(1, c, 4, 4, dtype=dtype)
+    truth = torch.randn_like(base)
+    prediction = base + head.unsqueeze(0)
+    if tied_grid:
+        # Explicit tie with shared gradient ancestry, present in every query set.
+        index = torch.tensor([0, 0, 2, 3], dtype=torch.long)
+        prediction = prediction.index_select(-1, index)
+    shape = LazyPooledShape([0] * c, [1] * c, dimensions=(0,), projections=3)
+    shape.accumulate(prediction.detach(), truth, full_batch(c))
+    shape.freeze(provenance={'split': 'train', 'sample_ids': ['synthetic'], 'source_checkpoint_sha256': 'a' * 64})
+    spectral = prediction.flatten(2)[..., :4].transpose(1, 2).unsqueeze(0)
+    target = truth.flatten(2)[..., :4].transpose(1, 2)
+    desc = prediction.flatten(2)[..., :2].reshape(1, 1, 2*c)
+    target_desc = truth.flatten(2)[..., :2].reshape(1, 2*c)
+    mean_kw = {'draw_piece_means': prediction.mean((-1, -2)).unsqueeze(0).unsqueeze(2),
+               'target_piece_means': truth.mean((-1, -2)).unsqueeze(1),
+               'piece_weights': torch.ones(1, dtype=dtype), 'mean_scales': torch.ones(1, c, dtype=dtype)}
+    unary = (Draw(0, 1, 1/c, c, 1, (1,), None, .5),)
+    full = full_target_query_batch(c)
+    expanded_fixed_anchor = prediction.square().mean() * anchor_coefficient
+
+    def score(family, query, exhaustive):
+        if family == 'scale':
+            blocks = sampled_scale(spectral, target, query, filters=torch.ones(2, 4, dtype=dtype),
+                scales=torch.ones(2, c, dtype=dtype), mass=torch.ones(4, dtype=dtype),
+                power_floor=torch.ones(2, c, dtype=dtype), band_weights=torch.tensor([.5, .5], dtype=dtype),
+                self_descriptors=desc, target_self_descriptor=target_desc, mean_kwargs=mean_kw, mode='paired')
+            result = 1.7 * blocks['signed'] + .4 * blocks['rho'] + .9 * blocks['joint'] + .8 * blocks['log_power_self']
+        else:
+            blocks = shape.score(prediction, None, truth, query, exhaustive=exhaustive, mode='paired')
+            result = .6 * blocks['self'] + 1.2 * blocks['mutual']
+        return result.mean() + expanded_fixed_anchor
+
+    report, comparisons = {}, []
+    for family in ('scale', 'shape'):
+        exact_loss = isolate_query_stratum(lambda q, family=family: score(family, q, True), full, 'pair')
+        exact = torch.autograd.grad(exact_loss, head, retain_graph=True)[0].detach().double()
+        weighted = torch.zeros_like(exact)
+        weighted_value = 0.
+        for pair in range(k):
+            for signs in PAIR_SIGNS:
+                for line, line_weight in enumerate(LINE_WEIGHTS):
+                    q = QueryBatch(unary, (Draw(pair, 1, 1/k, k, 1, signs, line, line_weight/4),), 1)
+                    loss = isolate_query_stratum(lambda batch, family=family: score(family, batch, False), q, 'pair')
+                    grad = torch.autograd.grad(loss, head, retain_graph=True)[0].detach().double()
+                    weight = line_weight/(4*k)
+                    weighted += weight * grad
+                    weighted_value += weight * float(loss.detach())
+        delta = weighted - exact
+        report[family] = {'gradient_norm': float(exact.norm()), 'difference_norm': float(delta.norm()),
+            'max_abs': float(delta.abs().max()), 'relative_norm': float(delta.norm()/exact.norm().clamp_min(1e-30)),
+            'value_difference': weighted_value - float(exact_loss.detach()),
+            'elements_outside_original_tolerance': int((delta.abs() > 1e-7 + 1e-5 * exact.abs()).sum())}
+        comparisons.append((weighted, exact))
+    print(json.dumps({'dtype': str(dtype), 'tied_grid': tied_grid, 'anchor_coefficient': anchor_coefficient, 'seconds': time.perf_counter()-started, 'families': report}, sort_keys=True))
+    for weighted, exact in comparisons:
+        torch.testing.assert_close(weighted, exact, rtol=1e-5, atol=1e-7)

@@ -1,0 +1,59 @@
+{
+  "schema": "car_round10_1000_plan_source_preservation_v1",
+  "files": [
+    {
+      "relative_path": "CONTINUATION_AUTHORIZATION_1000.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/CONTINUATION_AUTHORIZATION_1000.md",
+      "sha256": "06f65c360729015c43a70bd423d29f3e2c5467bb3dcd2e0faf5908f856dda53b",
+      "bytes": 3276
+    },
+    {
+      "relative_path": "EXECUTION_PROMPT.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/EXECUTION_PROMPT.md",
+      "sha256": "a9eba197f55664cc1795828c45c28df7e5d7920a1acf40c4b1955f5ace19385f",
+      "bytes": 1056
+    },
+    {
+      "relative_path": "README.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/README.md",
+      "sha256": "10ae251712564922323c2cff75d531a60beb33d8f3a48fea6096158f25e7880c",
+      "bytes": 3056
+    },
+    {
+      "relative_path": "REVIEW_AND_DECISIONS.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/REVIEW_AND_DECISIONS.md",
+      "sha256": "01b7e6b18d5b6e6de9c53194ce4ff5b08a13e77656d3b5ce83c370569f9510de",
+      "bytes": 16865
+    },
+    {
+      "relative_path": "WORKPLAN.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/WORKPLAN.md",
+      "sha256": "554481164ba3042dac6217d9396f2fad6ccec9299d5f47f635ee86b9801ca412",
+      "bytes": 30705
+    },
+    {
+      "relative_path": "evidence/CONTROL_AND_FIDELITY_AUDIT.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/evidence/CONTROL_AND_FIDELITY_AUDIT.md",
+      "sha256": "a8aa3f7946a66d6e03deee4f44bba3124885e0e70f1d5181d08bc4d9bace1219",
+      "bytes": 20150
+    },
+    {
+      "relative_path": "evidence/EVIDENCE_COST_AND_DESIGN_AUDIT.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/evidence/EVIDENCE_COST_AND_DESIGN_AUDIT.md",
+      "sha256": "7a873d8f673b6932b62c4ad0c699750082edccf6dfaafe510c5b4aaba55d051f",
+      "bytes": 35225
+    },
+    {
+      "relative_path": "evidence/PLANNING_CHECKS.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/evidence/PLANNING_CHECKS.md",
+      "sha256": "6affed33b22eba6402350700dbedb528aea807c6e63c9849d4b155a26f2407f6",
+      "bytes": 3859
+    },
+    {
+      "relative_path": "evidence/SPATIAL_AND_SCALE_AUDIT.md",
+      "original_path": "UpdatePlans/_Plans/Coherence_Adaptive_Repair/Round_10/evidence/SPATIAL_AND_SCALE_AUDIT.md",
+      "sha256": "de57e5fb0f4db7cf09d3fe1df75d9c688c5c98c5ee5fcfb0a16adda6f28a452f",
+      "bytes": 27547
+    }
+  ]
+}

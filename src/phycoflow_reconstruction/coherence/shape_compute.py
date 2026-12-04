@@ -4,21 +4,112 @@ from __future__ import annotations
 
 import hashlib
 import math
+from collections.abc import Mapping
+from copy import deepcopy
 
 import torch
 
+from .member_pairs import member_pair_denominator, member_pair_indices
 from .families.topology.persistence import cubical_diagrams, sliced_diagram_distances
 from .query_sampling import LINE_WEIGHTS, PAIR_SIGNS, index_pair, pair_index
 
 VERSION = "round8_lazy_pooled_fair_shape_v1"
 PAIRED_VERSION = "scalable_lazy_pooled_paired_shape_v1"
-_SIGNS = ((1, 1), (-1, -1), (1, -1), (-1, 1))
+MIXTURE_VERSION = "ph_location_epoch_smoothstep_v1"
 _DIRECTIONS = (
     (1 / math.sqrt(2), 1 / math.sqrt(2)),
     (2 / math.sqrt(5), 1 / math.sqrt(5)),
     (1 / math.sqrt(5), 2 / math.sqrt(5)),
 )
 _OFFSETS = ((0.0, 0.0), (0.5, -0.5), (-0.5, 0.5))
+
+
+def resolve_shape_mixture(declaration, *, step, steps_per_epoch):
+    """Resolve the fixed Shape declaration at the pre-action accepted cursor.
+
+    The returned coefficients contain no query, physical, or prefit weights.
+    Recording this declaration and the accepted-action cursor is sufficient to
+    reproduce the schedule across resume; this function consumes no RNG.
+    """
+    keys = {"version", "ph_coefficient", "location_coefficient", "ramp_epochs"}
+    if not isinstance(declaration, Mapping) or set(declaration) != keys:
+        raise ValueError("Shape mixture requires exactly version, coefficients and ramp_epochs")
+    if declaration["version"] != MIXTURE_VERSION:
+        raise ValueError("unknown Shape mixture version")
+    values = []
+    for name in ("ph_coefficient", "location_coefficient", "ramp_epochs"):
+        value = declaration[name]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError(f"Shape mixture {name} must be finite")
+        value = float(value)
+        if value < 0 or (name == "ramp_epochs" and value == 0):
+            raise ValueError(f"invalid Shape mixture {name}")
+        values.append(value)
+    if type(step) is not int or step < 0 or type(steps_per_epoch) is not int or steps_per_epoch <= 0:
+        raise ValueError("Shape mixture requires a nonnegative accepted step and positive epoch clock")
+    ph, location, ramp_epochs = values
+    epoch = step / steps_per_epoch
+    progress = min(1.0, epoch / ramp_epochs)
+    fraction = progress * progress * (3.0 - 2.0 * progress)
+    return {
+        "version": MIXTURE_VERSION,
+        "ph_coefficient": ph,
+        "location_coefficient": location,
+        "effective_location_coefficient": location * fraction,
+        "reporting_epoch": epoch,
+        "ramp_fraction": fraction,
+    }
+
+
+def _mixture_coefficients(position, ph_coefficient, location_coefficient):
+    """Return effective component weights, preserving absent-option behavior."""
+    if ph_coefficient is None and location_coefficient is None:
+        return (0.5, 0.5) if position is not None else (1.0, 0.0)
+    if ph_coefficient is None or location_coefficient is None:
+        raise ValueError("both explicit Shape coefficients are required")
+    for name, value in (("ph", ph_coefficient), ("location", location_coefficient)):
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value) or value < 0):
+            raise ValueError(f"Shape {name} coefficient must be nonnegative and finite")
+    if position is None and location_coefficient != 0:
+        raise ValueError("a location coefficient requires a fitted positional observer")
+    return float(ph_coefficient), float(location_coefficient)
+
+
+def _endpoint_score(endpoints, reference, distance, *, empirical=False):
+    """Common A-minus-R reduction; the direct historical J2 branch stays local."""
+    count = len(endpoints)
+    attraction = sum(distance(value, reference) for value in endpoints) / count
+    separation = torch.zeros_like(attraction)
+    if count > 1:
+        separation = sum(
+            distance(endpoints[left], endpoints[right])
+            for left, right in member_pair_indices(count)
+        ) / member_pair_denominator(count, empirical=empirical)
+        return attraction - separation, attraction, separation
+    return attraction, attraction, separation
+
+
+def _ph_component_sums(normalized, queries, weights, coefficient, *, include_raw=False):
+    """Keep finite/essential factors and ordered query accumulation identical.
+
+    Callers own their historical key names and whether components remain live.
+    """
+    for kind in ("self", "mutual"):
+        for index, category, factor in ((0, "finite", 0.9), (1, "essential", 0.1)):
+            weighted = sum(
+                (coefficient * factor * normalized[i, ..., index].mean(-1) * weights[i]
+                 for i, query in enumerate(queries) if query[0][0] == kind),
+                start=normalized.new_zeros(normalized.shape[1]),
+            )
+            raw = None
+            if include_raw:
+                raw = sum(
+                    (factor * normalized[i, ..., index].mean(-1) * weights[i]
+                     for i, query in enumerate(queries) if query[0][0] == kind),
+                    start=normalized.new_zeros(normalized.shape[1]),
+                )
+            yield kind, category, weighted, raw
 
 
 class LazyPooledShape:
@@ -71,6 +162,41 @@ class LazyPooledShape:
         self.domain = None
         self.line_weights = list(LINE_WEIGHTS)
         self.provenance = None
+        self.position = None
+        self._position_geometry = None
+
+    def set_position(self, state):
+        """Opt into a separately TRAIN-fitted, fixed positional observation."""
+        from .positional_shape import PositionalShape, _key
+
+        position = PositionalShape(deepcopy(state))
+        if self.domain is None or tuple(position.grid_shape) != tuple(self.domain[0]):
+            raise ValueError("positional and pooled Shape domains differ")
+        if self.domain[1] is None and not position.mask.all():
+            raise ValueError("positional and pooled Shape masks differ")
+        required = {_key(key) for key in self.scales}
+        if not required.issubset(position.thresholds):
+            raise ValueError("positional calibration lacks a Shape category")
+        mask_digest = (None if self.domain[1] is None else hashlib.sha256(
+            position.mask.numpy().tobytes()).hexdigest())
+        if mask_digest != self.domain[1]:
+            raise ValueError("positional and pooled Shape masks differ")
+        self.position = position
+        self._position_geometry = None
+
+    def bind_position_geometry(self, family):
+        """Check the fitted position map against the actual fixed family raster."""
+        if self.position is None:
+            return
+        identity = family.geometry_sha256
+        if not identity:
+            raise ValueError("fitted Shape family geometry required")
+        if self._position_geometry != identity:
+            actual = family.grid_coordinates.detach().cpu().double()
+            expected = torch.as_tensor(self.position.state["coordinates"]).double()
+            if actual.shape != expected.shape or not torch.equal(actual, expected):
+                raise ValueError("positional Shape and family raster coordinates differ")
+            self._position_geometry = identity
 
     def _domain(self, x, mask):
         mask_digest = (
@@ -94,7 +220,7 @@ class LazyPooledShape:
                 yield ("self", sign, None), (d.index,), (sign,), None, d.weight / 2
         for d in batch.pair_queries:
             a, b = index_pair(n, d.index)
-            for signs in _SIGNS:
+            for signs in PAIR_SIGNS:
                 for line, weight in enumerate(self.line_weights):
                     yield ("mutual", signs, line), (a, b), signs, line, d.weight * weight / 4
 
@@ -142,8 +268,8 @@ class LazyPooledShape:
         off = x.new_tensor(_OFFSETS[line])[None, :, None, None]
         return ((y * s - off) / v).amax(1)
 
-    def _diagram_bank(self, x, queries, mask):
-        """Construct only selected filtrations in query-major, then batch order."""
+    def _filtration_bank(self, x, queries):
+        """Construct selected scalar filtrations once, in batch/query order."""
         if not queries:
             raise ValueError("at least one selected Shape query is required")
         left = torch.tensor([q[1][0] for q in queries], device=x.device, dtype=torch.long)
@@ -171,10 +297,27 @@ class LazyPooledShape:
             [q[3] is not None for q in queries], device=x.device, dtype=torch.bool
         )[None, :, None, None]
         filtrations = torch.where(mutual, torch.maximum(lhs, rhs), a * signs_left)
+        return filtrations
+
+    def _diagram_bank(self, x, queries, mask, *, return_filtrations=False):
+        """Construct selected diagrams, optionally sharing their filtration."""
+        filtrations = self._filtration_bank(x, queries)
         flat = filtrations.permute(1, 0, 2, 3).reshape(-1, *x.shape[-2:])
-        return cubical_diagrams(
+        diagrams = cubical_diagrams(
             flat, periodic=self.periodic, dimensions=self.dimensions, valid_mask=mask
         )
+        return (diagrams, filtrations) if return_filtrations else diagrams
+
+    def _endpoint(self, x, queries, mask, *, include_position=True, position_grad=True):
+        if self.position is None or not include_position:
+            return self._diagram_bank(x, queries, mask), None
+        diagrams, filtrations = self._diagram_bank(x, queries, mask, return_filtrations=True)
+        if position_grad:
+            features = self.position.features(filtrations, queries)
+        else:
+            with torch.no_grad():
+                features = self.position.features(filtrations.detach(), queries)
+        return diagrams, features
 
     def _distance(self, a, b, norm):
         left = [item[d] for item in a for d in self.dimensions]
@@ -244,7 +387,7 @@ class LazyPooledShape:
             raise ValueError("unique TRAIN IDs and SOURCE sha256 required")
         required = {("self", s, None) for s in (1, -1)}
         if self.mean.numel() > 1:
-            required |= {("mutual", s, line) for s in _SIGNS for line in range(3)}
+            required |= {("mutual", s, line) for s in PAIR_SIGNS for line in range(3)}
         if set(self.sums) != required:
             raise ValueError("all pooled sign/line categories require calibration")
         self.scales = {
@@ -258,6 +401,124 @@ class LazyPooledShape:
         if x.ndim != 4 or x.shape != y.shape or x.shape[1] != self.mean.numel():
             raise ValueError("Shape fields must align as [B,C,H,W]")
 
+    def compile_queries(self, batches, *, exhaustive=False):
+        """Merge a fixed pack, preserving its average and every multiplicity."""
+        batches = tuple(batches)
+        if not batches:
+            raise ValueError("a nonempty fixed Shape query pack is required")
+        merged = {}
+        for batch in batches:
+            queries = self._queries(batch) if exhaustive else self._sampled_queries(batch)
+            for key, ids, signs, line, weight in queries:
+                identity = (key, ids, signs, line)
+                merged[identity] = merged.get(identity, 0.0) + weight / len(batches)
+        return tuple((*identity, weight) for identity, weight in merged.items())
+
+    def compile_reference(self, reference, queries, *, valid_mask=None):
+        """Own detached immutable diagrams; the caller binds and checks identity."""
+        if self.scales is None:
+            raise ValueError("pooled TRAIN calibration must be frozen")
+        self._validate(reference, reference)
+        norm = self._domain(reference, valid_mask)
+        with torch.no_grad():
+            diagrams, features = self._endpoint(reference.detach(), queries, valid_mask)
+        result = (diagrams, norm, tuple(reference.shape))
+        return result if features is None else (*result, features)
+
+    def _normalized_ph(self, raw, queries, batch_size):
+        raw = raw.reshape(len(queries), batch_size, len(self.dimensions), 2)
+        scales = torch.stack([self.scales[query[0]] for query in queries]).to(raw)
+        leaf = raw / scales[:, None]
+        values = (0.9 * leaf[..., 0] + 0.1 * leaf[..., 1]).mean(-1)
+        return raw, scales, leaf, values
+
+    def score_compiled(self, members, queries, compiled_reference, *, valid_mask=None,
+                       include_components=False, ph_coefficient=None, location_coefficient=None):
+        """All-member fair score with one diagram construction per endpoint.
+
+        No live feature is retained after this call. Only reference diagrams are
+        reusable across optimizer updates. This kernel is differentiable in every
+        supplied member and supports deterministic J1 and conditional J>=2.
+        """
+        target, norm, reference_shape, *position_target = compiled_reference
+        if bool(position_target) != (self.position is not None):
+            raise ValueError("compiled positional Shape target does not match observer")
+        if members.ndim != 5 or tuple(members.shape[1:]) != reference_shape or not len(members):
+            raise ValueError("Shape members must match compiled reference [J,B,C,H,W]")
+        if self._domain(members[0], valid_mask) != norm:
+            raise ValueError("compiled Shape domain changed")
+        explicit = ph_coefficient is not None or location_coefficient is not None
+        ph_weight, location_weight = _mixture_coefficients(
+            self.position, ph_coefficient, location_coefficient
+        )
+        observe_position = self.position is not None and (location_weight != 0 or include_components)
+        endpoints = [self._endpoint(x, queries, valid_mask, include_position=observe_position,
+                                    position_grad=location_weight != 0)
+                     for x in members]
+        banks = [item[0] for item in endpoints]
+        raw, attraction, separation = _endpoint_score(
+            banks, target, lambda left, right: self._distance(left, right, norm)
+        )
+        raw, scales, leaf, values = self._normalized_ph(raw, queries, len(members[0]))
+        position_attraction = position_separation = None
+        if observe_position:
+            features = [item[1] for item in endpoints]
+            location, position_attraction, position_separation = _endpoint_score(
+                features, position_target[0], self.position.distance
+            )
+        if not explicit and self.position is not None:
+            # Retain the historical compiled arithmetic when no declaration exists.
+            values = 0.5 * (values + location / self.position.unit)
+        else:
+            if ph_weight != 1:
+                values = ph_weight * values
+            if location_weight != 0:
+                values = values + location_weight * location / self.position.unit
+        weights = values.new_tensor([q[4] for q in queries])
+        result = {
+            kind: sum(
+                (values[i] * weights[i] for i, q in enumerate(queries) if q[0][0] == kind),
+                start=values.new_zeros(len(members[0])),
+            )
+            for kind in ("self", "mutual")
+        }
+        if include_components:
+            for label, part in (("attraction", attraction), ("separation", separation)):
+                normalized = part.reshape(len(queries), len(members[0]), len(self.dimensions), 2) / scales[:, None]
+                for kind, category, value, unweighted in _ph_component_sums(
+                    normalized, queries, weights, ph_weight, include_raw=explicit
+                ):
+                    result[f"{kind}.{category}.{label}"] = value
+                    if explicit:
+                        result[f"{kind}.raw.ph.{category}.{label}"] = unweighted.detach()
+            if observe_position:
+                for label, part in (("attraction", position_attraction), ("separation", position_separation)):
+                    for kind in ("self", "mutual"):
+                        result[f"{kind}.position.{label}"] = sum(
+                            (location_weight * part[i] / self.position.unit * weights[i]
+                             for i, q in enumerate(queries) if q[0][0] == kind),
+                            start=values.new_zeros(len(members[0])),
+                        )
+                        if explicit:
+                            result[f"{kind}.raw.position.{label}"] = sum(
+                                (part[i] * weights[i] for i, q in enumerate(queries)
+                                 if q[0][0] == kind),
+                                start=values.new_zeros(len(members[0])),
+                            ).detach()
+            if explicit:
+                # The primary result stays differentiable; these records are telemetry.
+                categories = ("finite", "essential", "position") if observe_position else ("finite", "essential")
+                for kind in ("self", "mutual"):
+                    for category in categories:
+                        prefix = f"{kind}.{category}"
+                        result[f"{prefix}.attraction"] = result[f"{prefix}.attraction"].detach()
+                        result[f"{prefix}.separation"] = result[f"{prefix}.separation"].detach()
+                        result[f"{prefix}.score"] = result[f"{prefix}.attraction"] - result[f"{prefix}.separation"]
+                        raw_category = "position" if category == "position" else f"ph.{category}"
+                        raw_prefix = f"{kind}.raw.{raw_category}"
+                        result[f"{raw_prefix}.score"] = result[f"{raw_prefix}.attraction"] - result[f"{raw_prefix}.separation"]
+        return result
+
     def score(
         self,
         first,
@@ -269,6 +530,13 @@ class LazyPooledShape:
         return_leaves=False,
         exhaustive=False,
         mode="conditional",
+        additional_members=(),
+        empirical=False,
+        return_components=False,
+        capture_score_components=False,
+        capture_unweighted_components=False,
+        ph_coefficient=None,
+        location_coefficient=None,
     ):
         if mode not in {"paired", "conditional"} or (mode == "paired") != (second is None):
             raise ValueError(
@@ -281,18 +549,66 @@ class LazyPooledShape:
             self._validate(second, reference)
         norm = self._domain(first, valid_mask)
         queries = tuple(self._queries(batch) if exhaustive else self._sampled_queries(batch))
-        a = self._diagram_bank(first, queries, valid_mask)
-        b = None if second is None else self._diagram_bank(second, queries, valid_mask)
+        if additional_members and mode != "conditional":
+            raise ValueError("additional Shape atoms require conditional mode")
+        for member in additional_members:
+            self._validate(member, reference)
+        explicit = ph_coefficient is not None or location_coefficient is not None
+        ph_weight, location_weight = _mixture_coefficients(
+            self.position, ph_coefficient, location_coefficient
+        )
+        if capture_unweighted_components and self.position is None:
+            raise ValueError("unweighted location capture requires a fitted positional observer")
+        observe_position = self.position is not None and (
+            location_weight != 0 or capture_score_components or capture_unweighted_components
+            or return_components
+        )
+        atoms = (first,) if second is None else (first, second, *additional_members)
+        endpoints = [self._endpoint(atom, queries, valid_mask, include_position=observe_position,
+                                    position_grad=location_weight != 0 or capture_unweighted_components)
+                     for atom in atoms]
+        banks = [item[0] for item in endpoints]
         with torch.no_grad():
-            t = self._diagram_bank(reference.detach(), queries, valid_mask)
+            t, target_features = self._endpoint(
+                reference.detach(), queries, valid_mask, include_position=observe_position
+            )
         shape = (len(queries), len(first), len(self.dimensions), 2)
-        raw = self._distance(a, t, norm)
-        if mode == "conditional":
-            raw = (raw + self._distance(b, t, norm) - self._distance(a, b, norm)) / 2
-        raw = raw.reshape(shape)
-        scales = torch.stack([self.scales[q[0]] for q in queries]).to(raw)
-        leaf = raw / scales[:, None]
-        values = (0.9 * leaf[..., 0] + 0.1 * leaf[..., 1]).mean(-1)
+        if mode == "conditional" and len(banks) == 2 and not empirical:
+            # Retain the historical arithmetic order and its tie gradients.
+            first_distance = self._distance(banks[0], t, norm)
+            second_distance = self._distance(banks[1], t, norm)
+            pair_distance = self._distance(banks[0], banks[1], norm)
+            raw = (first_distance + second_distance - pair_distance) / 2
+            if capture_score_components:
+                attraction = (first_distance.detach() + second_distance.detach()) / 2
+                separation = pair_distance.detach() / 2
+        else:
+            raw, attraction, separation = _endpoint_score(
+                banks, t, lambda left, right: self._distance(left, right, norm),
+                empirical=empirical,
+            )
+            if capture_score_components:
+                attraction, separation = attraction.detach(), separation.detach()
+        raw, scales, leaf, values = self._normalized_ph(raw, queries, len(first))
+        ph_values = values
+        location = None
+        if observe_position:
+            features = [item[1] for item in endpoints]
+            location, position_attraction, position_separation = _endpoint_score(
+                features, target_features, self.position.distance, empirical=empirical
+            )
+            if capture_score_components:
+                position_attraction, position_separation = position_attraction.detach(), position_separation.detach()
+        component_values = {"ph": ph_values if ph_weight == 1 else ph_weight * ph_values}
+        if observe_position:
+            component_values["position"] = location_weight * location / self.position.unit
+        if not explicit and self.position is not None:
+            # Keep the historical operation order and tie gradients unchanged.
+            values = component_values["ph"] + component_values["position"]
+        else:
+            values = component_values["ph"]
+            if location_weight != 0:
+                values = values + component_values["position"]
         weights = values.new_tensor([q[4] for q in queries])
         totals = {}
         for kind in ("self", "mutual"):
@@ -304,8 +620,54 @@ class LazyPooledShape:
                 ).sum(0)
             else:
                 totals[kind] = first.new_zeros(len(first))
-        if not return_leaves:
+        return_components = return_components or capture_score_components or capture_unweighted_components
+        if not return_leaves and not return_components:
             return totals
+        components = None
+        if return_components:
+            components = {
+                f"{kind}.{label}": sum(
+                    (part[i] * weights[i] for i, q in enumerate(queries) if q[0][0] == kind),
+                    start=values.new_zeros(len(first)),
+                )
+                for label, part in component_values.items() for kind in ("self", "mutual")
+            }
+            if capture_score_components:
+                for label, part in (("attraction", attraction), ("separation", separation),
+                                    ("score", raw.detach())):
+                    normalized = part.reshape(shape) / scales[:, None]
+                    for kind, category, value, unweighted in _ph_component_sums(
+                        normalized, queries, weights, ph_weight, include_raw=explicit
+                    ):
+                        components[f"{kind}.ph.{category}.{label}"] = value.detach()
+                        if explicit:
+                            components[f"{kind}.raw.ph.{category}.{label}"] = unweighted.detach()
+                if observe_position:
+                    for label, part in (("attraction", position_attraction),
+                                        ("separation", position_separation),
+                                        ("score", location.detach())):
+                        for kind in ("self", "mutual"):
+                            components[f"{kind}.position.{label}"] = sum(
+                                (location_weight * part[i] / self.position.unit * weights[i]
+                                 for i, query in enumerate(queries) if query[0][0] == kind),
+                                start=values.new_zeros(len(first)),
+                            ).detach()
+                            if explicit:
+                                components[f"{kind}.raw.position.{label}"] = sum(
+                                    (part[i] * weights[i]
+                                     for i, query in enumerate(queries) if query[0][0] == kind),
+                                    start=values.new_zeros(len(first)),
+                                ).detach()
+            if capture_unweighted_components:
+                for kind in ("self", "mutual"):
+                    for label, part in (("ph", ph_values), ("position", location / self.position.unit)):
+                        components[f"{kind}.unweighted.{label}"] = sum(
+                            (part[i] * weights[i] for i, query in enumerate(queries)
+                             if query[0][0] == kind),
+                            start=values.new_zeros(len(first)),
+                        )
+        if not return_leaves:
+            return totals, components
         leaves = {"self": {}, "pair": {}}
         for kind, draws in (("self", batch.self_queries), ("pair", batch.pair_queries)):
             for draw in draws:
@@ -321,12 +683,12 @@ class LazyPooledShape:
                     values.index_select(0, selection)
                     * (weights.index_select(0, selection) / draw.weight)[:, None]
                 ).sum(0)
-        return totals, leaves
+        return (totals, leaves, components) if return_components else (totals, leaves)
 
     def state_dict(self):
         if self.scales is None:
             raise ValueError("calibration must be frozen")
-        return {
+        state = {
             "version": VERSION,
             "field_mean": self.mean.tolist(),
             "field_scale": self.scale.tolist(),
@@ -338,6 +700,9 @@ class LazyPooledShape:
             "provenance": self.provenance,
             "scales": [(k, v.tolist(), self.counts[k]) for k, v in self.scales.items()],
         }
+        if self.position is not None:
+            state["position"] = deepcopy(self.position.state)
+        return state
 
     @classmethod
     def from_state_dict(cls, state):
@@ -353,7 +718,8 @@ class LazyPooledShape:
             "provenance",
             "scales",
         }
-        if not isinstance(state, dict) or set(state) != required or state["version"] != VERSION:
+        if (not isinstance(state, dict) or set(state) not in (required, required | {"position"})
+                or state["version"] != VERSION):
             raise ValueError("incompatible Shape artifact")
         obj = cls(
             state["field_mean"],
@@ -405,7 +771,7 @@ class LazyPooledShape:
             raise ValueError("invalid Shape TRAIN provenance")
         keys = {("self", sign, None) for sign in (1, -1)}
         if obj.mean.numel() > 1:
-            keys |= {("mutual", signs, line) for signs in _SIGNS for line in range(3)}
+            keys |= {("mutual", signs, line) for signs in PAIR_SIGNS for line in range(3)}
         scales, counts = {}, {}
         try:
             for key, value, count in state["scales"]:
@@ -433,4 +799,6 @@ class LazyPooledShape:
             scales,
             counts,
         )
+        if "position" in state:
+            obj.set_position(state["position"])
         return obj

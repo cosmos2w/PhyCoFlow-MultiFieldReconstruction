@@ -1,0 +1,939 @@
+{
+  "assessed_terminal": {
+    "arm": "Progressive100_MemberMSE03_BaseShape",
+    "checkpoint": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/runs/formal/Progressive100_MemberMSE03_BaseShape/20261130T043329Z_d121ec0e/checkpoints/round11_epoch_1500_rolling.pt",
+      "sha256": "f62502d67ab28c2c8ffea12cf8530956dbe82dcff26bec2e59c82e4d5dc125f8"
+    },
+    "epoch": 1500
+  },
+  "coherence_authorization": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/CoherencePriority_TEST100_v1/authorization.json",
+    "sha256": "427ed31be9d4ade6a9e2391fa46f89d4c8ea3b32c3ccfee09c363bbde2d7f167"
+  },
+  "cost": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/CoherencePriority_TEST100_v1/Cost_Closure_v1/cost.json",
+    "sha256": "d8c406c7ffe91bd01586188a7a6e321d2ece098ac96e770d695ef4d1ec53456f"
+  },
+  "engineering": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Engineering_Preparation_v1/readout.json",
+    "sha256": "cb1514f66d03473716c555c217c452c46baccd4f1420a8728d2e1c7270ed669c"
+  },
+  "figures": [
+    {
+      "caption": "Fixed last at 1500 State/complete Scale/PH signed fair-score gains and native member versus ensemble-mean pooled RMSE costs. Each split uses matched SOURCE. Dashed 5% guard applies to member RMSE only; no cross-split paired inference.",
+      "group": "split_coherence",
+      "page": 1,
+      "pdf": "figures/split_coherence_01.pdf",
+      "pdf_sha256": "7cfee5d83faf1c911608d37084451d8fc783621ce0c11dbe53e41deb927b190d",
+      "png": "figures/split_coherence_01.png",
+      "png_sha256": "f64af00ffb19c25edfb4b7d4267b58c2dacaa6b85a144f8bb6d151ad2d506332"
+    },
+    {
+      "caption": "Complete assessed Selected03 VALIDATION trajectory: attraction A, positive separation R and fair S=A\u2212R, with matched SOURCE. Lower S is better. The late extension is shaded; no scalar aggregate or checkpoint preference is inferred.",
+      "group": "coherence_trajectory",
+      "page": 1,
+      "pdf": "figures/coherence_trajectory_01.pdf",
+      "pdf_sha256": "31082426c7d73fdb2c8ec03978ff806704592d57044caa3910163f06dc19e1af",
+      "png": "figures/coherence_trajectory_01.png",
+      "png_sha256": "f2af26f03903e7984f3dbe3d53898719c6cff9e8522bf72c9aa303eee0e0b31f"
+    },
+    {
+      "caption": "Later-minus-earlier State/complete Scale/PH fair scores over epochs 1000 \u2192 1250 \u2192 1500, with distinct paired 100-condition and original ten-block 95% intervals. Negative changes favor the later checkpoint.",
+      "group": "late_coherence",
+      "page": 1,
+      "pdf": "figures/late_coherence_01.pdf",
+      "pdf_sha256": "0e033b8b48073651fae3fe94e4f4fac7f64a4bc52591a5e9b9fdccb811df5ca2",
+      "png": "figures/late_coherence_01.png",
+      "png_sha256": "f36679151d324c6e378138c9468874f6d0b57ab57b6ece094b7cceed6a4f10ad"
+    },
+    {
+      "caption": "Fieldwise member and ensemble-mean errors as MSE and pooled-RMSE changes against SOURCE. Accepted 5% member RMSE equals 10.25% member MSE; the ensemble-mean costs remain separate.",
+      "group": "rmse_cost",
+      "page": 1,
+      "pdf": "figures/rmse_cost_01.pdf",
+      "pdf_sha256": "b3d47885574c7a1dc7d041a4891166d65778f20b41d276c101ab0ecdf0806b68",
+      "png": "figures/rmse_cost_01.png",
+      "png_sha256": "51d7b3cd384d949cf89e30d00942b4785ae14eae980bdbac18144fa5913dcf08"
+    },
+    {
+      "caption": "Matched VALIDATION100/J4 native pooled-member-RMSE ratios with paired 95% intervals. The current user guard is 1.05 RMSE (1.1025 MSE); original 3%/5% MSE flags are historical diagnostics, not rejection gates.",
+      "group": "fidelity",
+      "page": 1,
+      "pdf": "figures/fidelity_01.pdf",
+      "pdf_sha256": "f28eec5fc957b4d90f72c05580d51648a816386fcac5d5f000c7d91066e0e39d",
+      "png": "figures/fidelity_01.png",
+      "png_sha256": "74b563280c7b921ace76c61f63064d3444e26a95f6ff2e3caf94752ad01de922"
+    },
+    {
+      "caption": "Matched VALIDATION100/J4 native pooled-member-RMSE ratios with paired 95% intervals. The current user guard is 1.05 RMSE (1.1025 MSE); original 3%/5% MSE flags are historical diagnostics, not rejection gates.",
+      "group": "fidelity",
+      "page": 2,
+      "pdf": "figures/fidelity_02.pdf",
+      "pdf_sha256": "1d6c91eeabb6d7b45151490349429ab9d129d9a6fe469c86d48852b7fc527483",
+      "png": "figures/fidelity_02.png",
+      "png_sha256": "e7fe07f2c9d6932529b363f33075820824a207588f124c20ea1d6c01854e3060"
+    },
+    {
+      "caption": "Matched VALIDATION100/J4 native pooled-member-RMSE ratios with paired 95% intervals. The current user guard is 1.05 RMSE (1.1025 MSE); original 3%/5% MSE flags are historical diagnostics, not rejection gates.",
+      "group": "fidelity",
+      "page": 3,
+      "pdf": "figures/fidelity_03.pdf",
+      "pdf_sha256": "d13cfa7e45eb8e9f2e2192dee9569cfcae6c817571e1c46f0a30105c7859fe9f",
+      "png": "figures/fidelity_03.png",
+      "png_sha256": "dab83d33f91e389c74d7a57040b58f7f5771f6f8c9b360ab9b11866eceb5e5b5"
+    },
+    {
+      "caption": "Held-out PH fair-score gain versus worst field pooled-member-RMSE ratio at actual assessed ages. Dashed1.05 is the accepted member-RMSE guard. Historical references retain their different learning histories.",
+      "group": "tradeoff",
+      "page": 1,
+      "pdf": "figures/tradeoff_01.pdf",
+      "pdf_sha256": "908112a3d47103831715697ee0cd4d031026eba7b7f8a63276c16d5537dd5e3a",
+      "png": "figures/tradeoff_01.png",
+      "png_sha256": "992eede6df0b71a1386678fbce0f2401da47857c41ead531030ca1c70309c543"
+    },
+    {
+      "caption": "Fixed PH and location attraction, positive separation and fair score, candidate minus SOURCE. PH finite/essential and self/mutual components retain their frozen definitions.",
+      "group": "morphology",
+      "page": 1,
+      "pdf": "figures/morphology_01.pdf",
+      "pdf_sha256": "d6ef5bbbfdcddba40948f713a11278c0f0fa158baf8331ba330afd38bea224c4",
+      "png": "figures/morphology_01.png",
+      "png_sha256": "524a6b817255178c5c4a6e48d86690869e75c6e9923ce6f1cd0d159a0922344a"
+    },
+    {
+      "caption": "Fixed PH and location attraction, positive separation and fair score, candidate minus SOURCE. PH finite/essential and self/mutual components retain their frozen definitions.",
+      "group": "morphology",
+      "page": 2,
+      "pdf": "figures/morphology_02.pdf",
+      "pdf_sha256": "9d74e73b79195eb8c3c1706b9867cfe33be7b80d39605d8e5f993b90cf47bdff",
+      "png": "figures/morphology_02.png",
+      "png_sha256": "ac911bcd85b379e5503e133e2685511b261eaa3b5d536315438baa9c8ed3ef5a"
+    },
+    {
+      "caption": "Fixed PH and location attraction, positive separation and fair score, candidate minus SOURCE. PH finite/essential and self/mutual components retain their frozen definitions.",
+      "group": "morphology",
+      "page": 3,
+      "pdf": "figures/morphology_03.pdf",
+      "pdf_sha256": "43238e54ba3c7fd83050232266ccf443732b3aa3b278f3efd7db8065e566d04e",
+      "png": "figures/morphology_03.png",
+      "png_sha256": "9910aa584de98dddd23c6c08313a2be031152acf6a88dd10be9d0992f572b3a7"
+    },
+    {
+      "caption": "Fixed PH and location attraction, positive separation and fair score, candidate minus SOURCE. PH finite/essential and self/mutual components retain their frozen definitions.",
+      "group": "morphology",
+      "page": 4,
+      "pdf": "figures/morphology_04.pdf",
+      "pdf_sha256": "1dc1722606ed2b62eb872180e55ee638610b3107c40c2f714a443d1bbbc5a92f",
+      "png": "figures/morphology_04.png",
+      "png_sha256": "15b763990b02733f816b3a82ba7627bdb598dd8b805127a18f677b2dce9a4f76"
+    },
+    {
+      "caption": "State groups and complete Scale blocks retain their original A/R/S arithmetic and fixed aggregation factors. Complete Scale and raw joint Scale remain visible.",
+      "group": "state_scale",
+      "page": 1,
+      "pdf": "figures/state_scale_01.pdf",
+      "pdf_sha256": "d0c470181b66c6304e4270dd7f70064a00d6b390b3de1c3fbe62aab1f20d1381",
+      "png": "figures/state_scale_01.png",
+      "png_sha256": "99e412d9fae8aea8c52949406d850112555906d04b9bffc8cd82de67a3c1950a"
+    },
+    {
+      "caption": "State groups and complete Scale blocks retain their original A/R/S arithmetic and fixed aggregation factors. Complete Scale and raw joint Scale remain visible.",
+      "group": "state_scale",
+      "page": 2,
+      "pdf": "figures/state_scale_02.pdf",
+      "pdf_sha256": "4901227df5bc47d0b732babb7a14ebb244a6be4dc13f7177e41f6e956b90031c",
+      "png": "figures/state_scale_02.png",
+      "png_sha256": "cc01267d70c495a12ecf1f4d466a9bed5a479541fd042f7eeb963bd9ba95f41b"
+    },
+    {
+      "caption": "State groups and complete Scale blocks retain their original A/R/S arithmetic and fixed aggregation factors. Complete Scale and raw joint Scale remain visible.",
+      "group": "state_scale",
+      "page": 3,
+      "pdf": "figures/state_scale_03.pdf",
+      "pdf_sha256": "a1822b0034f71aa98d19451c7310e486ab6143587037a837f0b8d5b2c229fec6",
+      "png": "figures/state_scale_03.png",
+      "png_sha256": "9341ad6d558adaf1fa5670265cdec5c65512f5d28c4c6fe18e31e3e4c91a02c1"
+    },
+    {
+      "caption": "State groups and complete Scale blocks retain their original A/R/S arithmetic and fixed aggregation factors. Complete Scale and raw joint Scale remain visible.",
+      "group": "state_scale",
+      "page": 4,
+      "pdf": "figures/state_scale_04.pdf",
+      "pdf_sha256": "908d0eb74f87a929352b1baf2a275628f1a060a69953e6815a42a2fd9f062bcc",
+      "png": "figures/state_scale_04.png",
+      "png_sha256": "efd66c06a84c10ecd63a881b0221d91ffdd99111925422fce36b22d86402d5f3"
+    },
+    {
+      "caption": "State groups and complete Scale blocks retain their original A/R/S arithmetic and fixed aggregation factors. Complete Scale and raw joint Scale remain visible.",
+      "group": "state_scale",
+      "page": 5,
+      "pdf": "figures/state_scale_05.pdf",
+      "pdf_sha256": "305c7ecbf49e5701df263110a2be94dba6431e9ba468c9c41f62bbc652710388",
+      "png": "figures/state_scale_05.png",
+      "png_sha256": "80b10e1a0100051e67521ba4aa1f9e6c12111e97b63887ddf65139fc0dc785ed"
+    },
+    {
+      "caption": "Complete saved changing-draw TRAIN histories, PI field feedback, LR and sampled family A/R/S. These histories do not define a scalar ConFIG objective.",
+      "group": "training",
+      "page": 1,
+      "pdf": "figures/training_01.pdf",
+      "pdf_sha256": "0e5c5a1423b65af7d8abea3768cf0ee0a111de0548e1a9d0d652ff3be5a40ce7",
+      "png": "figures/training_01.png",
+      "png_sha256": "a01e5085e2a2bf487150bee04acc4673d3731b451600dfb1c15fa9297d38961d"
+    },
+    {
+      "caption": "Complete saved changing-draw TRAIN histories, PI field feedback, LR and sampled family A/R/S. These histories do not define a scalar ConFIG objective.",
+      "group": "training",
+      "page": 2,
+      "pdf": "figures/training_02.pdf",
+      "pdf_sha256": "58a39b2099a32dbbcc8486df604f9e6400a2b6b0062de707adf6b1dd27caef4e",
+      "png": "figures/training_02.png",
+      "png_sha256": "ea2cf263510ac3c56b5af5da602e396731205c9d04ed4225fcbf2743df644113"
+    },
+    {
+      "caption": "Complete saved changing-draw TRAIN histories, PI field feedback, LR and sampled family A/R/S. These histories do not define a scalar ConFIG objective.",
+      "group": "training",
+      "page": 3,
+      "pdf": "figures/training_03.pdf",
+      "pdf_sha256": "d5effc5b2cd9039ace8c433b9a96bed70f253b6466ef51fadf8c3bf01622a26e",
+      "png": "figures/training_03.png",
+      "png_sha256": "e923e43bfe269f147338dda3b5ff195697cc8a1962e939bb84e1d2da7ee2018b"
+    },
+    {
+      "caption": "Complete saved changing-draw TRAIN histories, PI field feedback, LR and sampled family A/R/S. These histories do not define a scalar ConFIG objective.",
+      "group": "training",
+      "page": 4,
+      "pdf": "figures/training_04.pdf",
+      "pdf_sha256": "fcd32a2e02b1fc82e869dbac262e9850c665169a21ba81dd4fcda95fdac999fa",
+      "png": "figures/training_04.png",
+      "png_sha256": "0a14f7c0939d6ecaf6b1162ce3361571c697085d714ab7d6681f3362a2ba38a5"
+    },
+    {
+      "caption": "Fixed TRAIN800/J2 field-only startup banks at 50 and 100 under the original padded random-T192\u2013384 law. Lines connect observations and do not replace the complete online history. Original 3%/5% member-MSE lines are historical training diagnostics, not the current 5% member-RMSE decision guard.",
+      "group": "startup",
+      "page": 1,
+      "pdf": "figures/startup_01.pdf",
+      "pdf_sha256": "2a26a5388fbff0d714287bcbdd8a29aefe57f2d02609b4af357766a0690d3c6b",
+      "png": "figures/startup_01.png",
+      "png_sha256": "6aee3016e5eda814fc3216413b65c2772b345f1f08ea6ea5fd30fdbff38df7f5"
+    },
+    {
+      "caption": "Fixed TRAIN800/J2 field-only startup banks at 50 and 100 under the original padded random-T192\u2013384 law. Lines connect observations and do not replace the complete online history. Original 3%/5% member-MSE lines are historical training diagnostics, not the current 5% member-RMSE decision guard.",
+      "group": "startup",
+      "page": 2,
+      "pdf": "figures/startup_02.pdf",
+      "pdf_sha256": "71e9203039bfd742e7f8f7ac09fb8ffacf4a74031d91718204c30addd149055c",
+      "png": "figures/startup_02.png",
+      "png_sha256": "459538a711c4b6c96a59258af549108fafc402354cc78d2e93f15ef65673ce15"
+    },
+    {
+      "caption": "Fixed TRAIN800/J2 field-only startup banks at 50 and 100 under the original padded random-T192\u2013384 law. Lines connect observations and do not replace the complete online history. Original 3%/5% member-MSE lines are historical training diagnostics, not the current 5% member-RMSE decision guard.",
+      "group": "startup",
+      "page": 3,
+      "pdf": "figures/startup_03.pdf",
+      "pdf_sha256": "b796753eaa79c6672e00326629be5df2089c04b98621c206b6cb2cb85a9f36e2",
+      "png": "figures/startup_03.png",
+      "png_sha256": "75b7542719ee562a36f4b765913e9ebd96ad20eba6aad4c7b2001bcc5f2bd82f"
+    },
+    {
+      "caption": "Native J4 member MSE equals ensemble-mean MSE plus three quarters of unbiased member variance on the same physical mask. Each side uses its matched SOURCE denominator. Dashed 1.1025 MSE corresponds to the accepted 5% pooled-member-RMSE guard.",
+      "group": "mean_spread",
+      "page": 1,
+      "pdf": "figures/mean_spread_01.pdf",
+      "pdf_sha256": "912c302a08d0069655136e115d0d00fce95a09f70975e52f7c8517c7bea3010b",
+      "png": "figures/mean_spread_01.png",
+      "png_sha256": "1abf8100cc17aed8afe118dbcb348b98056fb1089b9ebfb2f109f3b76633fef7"
+    },
+    {
+      "caption": "Native J4 member MSE equals ensemble-mean MSE plus three quarters of unbiased member variance on the same physical mask. Each side uses its matched SOURCE denominator. Dashed 1.1025 MSE corresponds to the accepted 5% pooled-member-RMSE guard.",
+      "group": "mean_spread",
+      "page": 2,
+      "pdf": "figures/mean_spread_02.pdf",
+      "pdf_sha256": "3176e25e166d7b9713c64a13e5c50c7bf08ad3318d7f403baec520b808da4392",
+      "png": "figures/mean_spread_02.png",
+      "png_sha256": "abb35eaebc5f11872f7a599bc244c3427b72edd2972e25ae5aa0dbe37f905429"
+    },
+    {
+      "caption": "Native J4 member MSE equals ensemble-mean MSE plus three quarters of unbiased member variance on the same physical mask. Each side uses its matched SOURCE denominator. Dashed 1.1025 MSE corresponds to the accepted 5% pooled-member-RMSE guard.",
+      "group": "mean_spread",
+      "page": 3,
+      "pdf": "figures/mean_spread_03.pdf",
+      "pdf_sha256": "24860e77d460ab52c8e0a59868036c9b4bc3cb53c47e0db059c49c75d0869df2",
+      "png": "figures/mean_spread_03.png",
+      "png_sha256": "b6a9d3b931650b2dfea720a6f20af16077bc60cb75af3faf13ce2b21ffe17601"
+    },
+    {
+      "caption": "Balanced independently restored complete epochs and measured allocated/reserved peak memory on the recorded device. Instrumented action times are excluded from the speed comparison.",
+      "group": "engineering",
+      "page": 1,
+      "pdf": "figures/engineering_01.pdf",
+      "pdf_sha256": "1d3e4a714a6985a8eb11d6721b4ffb5a8dbe00631d2998b21db6490469573b31",
+      "png": "figures/engineering_01.png",
+      "png_sha256": "2f9ffac67cee60f370e3300c3648de327e894d0a4e5ade94119ee449f0e1417b"
+    },
+    {
+      "caption": "TRAIN800 independently restored one-action clones at SOURCE and mature Base300. Ordinary-minus-disabled finite physical-risk changes are shown for the action and independent latent/complement draws; this is not a learning trajectory or a VALIDATION retention test.",
+      "group": "mechanism",
+      "page": 1,
+      "pdf": "figures/mechanism_01.pdf",
+      "pdf_sha256": "c4f6ee5c2d04abbb5b88039b0652c227495724d9d5686287fb3ef04dbbecf9be",
+      "png": "figures/mechanism_01.png",
+      "png_sha256": "d2f1b82572ed065b5af5d2bcfa4f10001af7e67084f32c1f2512252f0349fc2c"
+    },
+    {
+      "caption": "SOURCE-selected conditions and the assessed terminal checkpoint's actual age. Plotted predictions are ensemble means; their physical-mask weighted RMSE is distinct from member-MSE risk. Every field panel displays that computed RMSE in decoded dataset units; unknown physical units are labeled explicitly.",
+      "group": "physical_examples",
+      "page": 1,
+      "pdf": "figures/physical_examples_01.pdf",
+      "pdf_sha256": "be44a685a5900818cf564610cb7d7bcbd6aae399edfebc7713618397281159f2",
+      "png": "figures/physical_examples_01.png",
+      "png_sha256": "7a7c77db58e50cab5956820c2a9c123f5007a2b2511142ea6709054445b70642"
+    },
+    {
+      "caption": "SOURCE-selected conditions and the assessed terminal checkpoint's actual age. Plotted predictions are ensemble means; their physical-mask weighted RMSE is distinct from member-MSE risk. Every field panel displays that computed RMSE in decoded dataset units; unknown physical units are labeled explicitly.",
+      "group": "physical_examples",
+      "page": 2,
+      "pdf": "figures/physical_examples_02.pdf",
+      "pdf_sha256": "07b3d0766f0fb975a07a1ccba5895c082240c491eac6b2d47a280120f30b8849",
+      "png": "figures/physical_examples_02.png",
+      "png_sha256": "820e7defe15cb00bae3f0766f4c6f724890b96362c32bc15c235b8fe492b48a5"
+    },
+    {
+      "caption": "SOURCE-selected conditions and the assessed terminal checkpoint's actual age. Plotted predictions are ensemble means; their physical-mask weighted RMSE is distinct from member-MSE risk. Every field panel displays that computed RMSE in decoded dataset units; unknown physical units are labeled explicitly.",
+      "group": "physical_examples",
+      "page": 3,
+      "pdf": "figures/physical_examples_03.pdf",
+      "pdf_sha256": "75f030e36c7c070f141cbb152fb87837483d16c453492ef446d0f1bd2f707821",
+      "png": "figures/physical_examples_03.png",
+      "png_sha256": "a1633db6797a209e4d74ed71648ce6656e2a3b357272519a553c207b7b7669ca"
+    },
+    {
+      "caption": "SOURCE-selected conditions and the assessed terminal checkpoint's actual age. Plotted predictions are ensemble means; their physical-mask weighted RMSE is distinct from member-MSE risk. Every field panel displays that computed RMSE in decoded dataset units; unknown physical units are labeled explicitly.",
+      "group": "physical_examples",
+      "page": 4,
+      "pdf": "figures/physical_examples_04.pdf",
+      "pdf_sha256": "fae7226da36ab395d4209e8791aef4d8a179e159689fd6c18f5d2ce36092e842",
+      "png": "figures/physical_examples_04.png",
+      "png_sha256": "a21d71c1f07e9630917b84353bc3a3226cdf2cb3e8fb4bf270833765f60d182e"
+    },
+    {
+      "caption": "SOURCE-selected conditions and the assessed terminal checkpoint's actual age. Plotted predictions are ensemble means; their physical-mask weighted RMSE is distinct from member-MSE risk. Every field panel displays that computed RMSE in decoded dataset units; unknown physical units are labeled explicitly.",
+      "group": "physical_examples",
+      "page": 5,
+      "pdf": "figures/physical_examples_05.pdf",
+      "pdf_sha256": "f76e5cc90869bf97417a1d210377b86c7cb4fe3fb34817aa30fab1c53e3e5117",
+      "png": "figures/physical_examples_05.png",
+      "png_sha256": "d274c91273c4d5eff711185f34a97214058c34149fbb1066ecb83e04464deaa5"
+    },
+    {
+      "caption": "SOURCE-selected conditions and the assessed terminal checkpoint's actual age. Plotted predictions are ensemble means; their physical-mask weighted RMSE is distinct from member-MSE risk. Every field panel displays that computed RMSE in decoded dataset units; unknown physical units are labeled explicitly.",
+      "group": "physical_examples",
+      "page": 6,
+      "pdf": "figures/physical_examples_06.pdf",
+      "pdf_sha256": "23f58d122d2a7117f45fcbf1e3b0203a1622ec6f5a6ec987a2c936636904d1c1",
+      "png": "figures/physical_examples_06.png",
+      "png_sha256": "9d048c548c1d6e5c649f0e7a14b3e28d32ecb92db98f64cb34a1289df28da9b3"
+    },
+    {
+      "caption": "The same saved J4 members, physical mask and conditions: regional exceedance residuals at physical-mass-weighted reference medians. This diagnostic is distinct from the frozen smooth Shape observer.",
+      "group": "regional_excursion",
+      "page": 1,
+      "pdf": "figures/regional_excursion_01.pdf",
+      "pdf_sha256": "26c5bb1252ad829cffa057a968d359269a3582beec3192c47f465a2a40af8b31",
+      "png": "figures/regional_excursion_01.png",
+      "png_sha256": "e9a87b5fc3d586c25a9302670fdcde809923862a38d7ad661f22767a20c439f0"
+    },
+    {
+      "caption": "The same saved J4 members, physical mask and conditions: regional exceedance residuals at physical-mass-weighted reference medians. This diagnostic is distinct from the frozen smooth Shape observer.",
+      "group": "regional_excursion",
+      "page": 2,
+      "pdf": "figures/regional_excursion_02.pdf",
+      "pdf_sha256": "4c6ea6cdd0df74526ddfcb828dede108bd9c8367ab580653b2a63eb30db6ebf4",
+      "png": "figures/regional_excursion_02.png",
+      "png_sha256": "03380d86d53849a312a13d95278f1558bba2fe196872b0bf6c68baaadde35d60"
+    },
+    {
+      "caption": "Saved same-condition PH and complete Scale attraction, positive separation and fair scores for the members behind the reconstruction plots; these are condition diagnostics.",
+      "group": "example_ph_scale",
+      "page": 1,
+      "pdf": "figures/example_ph_scale_01.pdf",
+      "pdf_sha256": "802923b599201ecdc750e9d809261e848dac89299852d41f7169609378f65b35",
+      "png": "figures/example_ph_scale_01.png",
+      "png_sha256": "d41f13070567c0baa8c3c8cd0c76b564a6567c6e5ba9392af00d23dbd02f096e"
+    },
+    {
+      "caption": "Saved same-condition PH and complete Scale attraction, positive separation and fair scores for the members behind the reconstruction plots; these are condition diagnostics.",
+      "group": "example_ph_scale",
+      "page": 2,
+      "pdf": "figures/example_ph_scale_02.pdf",
+      "pdf_sha256": "30caeaf7289066e423b9615d61cc78e99cc3131c32adc3ed0757da696be456cc",
+      "png": "figures/example_ph_scale_02.png",
+      "png_sha256": "b8007f4a1e53c1db62c74ad13b07d19b5c92a897d87f389f44c15297337f23bf"
+    }
+  ],
+  "historical_validation_test_locked": true,
+  "inputs": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/REPORT_INPUTS_COHERENCE_FINAL_v2.json",
+    "sha256": "939fe39f902e6ae764240a061c6c81c9e6eefce36a67679f0d1354398c99180f"
+  },
+  "main_pdf": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/Report_v2_Corrected_v1/report.pdf",
+    "sha256": "af0abe961d4e744fe82bcf0eec688399c8895ed3a3516a80e05390ad49c549a8"
+  },
+  "main_pdf_pages": [
+    {
+      "page": 1,
+      "png": "figures/report_pages/report_page_01.png",
+      "png_sha256": "8af1ca07e06207162959ca19bafec80e8cdca36d0cbffb299beafbcbdf9d8bd7"
+    },
+    {
+      "page": 2,
+      "png": "figures/report_pages/report_page_02.png",
+      "png_sha256": "3ffa63fe7ff282e4d00280f0ea515b2f41178b2a88f19d5cdc20b2c210bb2543"
+    },
+    {
+      "page": 3,
+      "png": "figures/report_pages/report_page_03.png",
+      "png_sha256": "3b60218ee2f856aa4301634314fa1535fc20f6b4b17535925fe12ac465793adc"
+    },
+    {
+      "page": 4,
+      "png": "figures/report_pages/report_page_04.png",
+      "png_sha256": "356900f7afd1bc3a3c81c41dc590bea94f4599e41c4cbcff8cc1c3662e271cec"
+    },
+    {
+      "page": 5,
+      "png": "figures/report_pages/report_page_05.png",
+      "png_sha256": "4b210b992ee3c45896fcdce76f34fec559d83979df04520c620afe64e936f2b8"
+    },
+    {
+      "page": 6,
+      "png": "figures/report_pages/report_page_06.png",
+      "png_sha256": "cb9d12169056b40b0bb91ca67353970e5d0c42d8cf0dfb6de008b376f1fe458f"
+    },
+    {
+      "page": 7,
+      "png": "figures/report_pages/report_page_07.png",
+      "png_sha256": "0b0b8993c8f056a1c41e5daed116fe32500c19230f9907d52dbc1b0760322214"
+    },
+    {
+      "page": 8,
+      "png": "figures/report_pages/report_page_08.png",
+      "png_sha256": "18fb0dd1334aebd64fdd36d8af4113b97a75f635f45f327a2f3980a7c475889e"
+    },
+    {
+      "page": 9,
+      "png": "figures/report_pages/report_page_09.png",
+      "png_sha256": "2af56027827e510a18eb71f7d0e78db57dca0119d3990ae4c7b99610a75ea587"
+    },
+    {
+      "page": 10,
+      "png": "figures/report_pages/report_page_10.png",
+      "png_sha256": "890907c82431b4ae5251636d6224595da40ad7c752e8ebc6c4aecfbe5f73d3e6"
+    },
+    {
+      "page": 11,
+      "png": "figures/report_pages/report_page_11.png",
+      "png_sha256": "27e8c05e98e7778a4e8a1f4b3f24bbdcc6250cd466e7ef7b38b31fd2a768c1e3"
+    },
+    {
+      "page": 12,
+      "png": "figures/report_pages/report_page_12.png",
+      "png_sha256": "c931f4e7683769e693d7fee21df14d99832258331e6a715e763a2dccaac40e45"
+    },
+    {
+      "page": 13,
+      "png": "figures/report_pages/report_page_13.png",
+      "png_sha256": "c7f7b0afdf78a5c1e3742f4e7586b24abbbc3ce64cc7192bc7f4d459afe198e2"
+    },
+    {
+      "page": 14,
+      "png": "figures/report_pages/report_page_14.png",
+      "png_sha256": "6e2de616d88880d631b5570b390c8ab8a1676344a8c0173ef03b8e2765719b67"
+    },
+    {
+      "page": 15,
+      "png": "figures/report_pages/report_page_15.png",
+      "png_sha256": "492bf6f8502af07c291b7d1a958c3114f6b60af6db5d2225bc6c0ba31ace4aa7"
+    },
+    {
+      "page": 16,
+      "png": "figures/report_pages/report_page_16.png",
+      "png_sha256": "6db59f6f611a7f22456415de0445471dc3af159297f6be79a484686786652c31"
+    },
+    {
+      "page": 17,
+      "png": "figures/report_pages/report_page_17.png",
+      "png_sha256": "e101d09a39138947f3d660f18e7baece0bbd5759459daf1831f3acddee61791b"
+    },
+    {
+      "page": 18,
+      "png": "figures/report_pages/report_page_18.png",
+      "png_sha256": "3f5dca20891087650af0f2ad57b6090e88e60f560ec040be68ceeafc48367f83"
+    },
+    {
+      "page": 19,
+      "png": "figures/report_pages/report_page_19.png",
+      "png_sha256": "cee1a7c447fbd9840c1b7217e4170449619c816f46e327d2e718befdf4bedbf0"
+    },
+    {
+      "page": 20,
+      "png": "figures/report_pages/report_page_20.png",
+      "png_sha256": "c681810aa1fb0469f010f58e68a3efc08e7254f1e844a966e1bc4b376aae5b5e"
+    },
+    {
+      "page": 21,
+      "png": "figures/report_pages/report_page_21.png",
+      "png_sha256": "bb9634075942f358d04c79c059985c69a3d2f47f7fa3844ce94b1966b2040498"
+    },
+    {
+      "page": 22,
+      "png": "figures/report_pages/report_page_22.png",
+      "png_sha256": "ec470dd894ff8379b648a171749e1065f37fb15e7edaa8d757ff8b00e6ceb905"
+    },
+    {
+      "page": 23,
+      "png": "figures/report_pages/report_page_23.png",
+      "png_sha256": "b2b85270852807d19ab9b4a6e6ad7b4a62fc1982473955d06590f3e20bcce0c1"
+    },
+    {
+      "page": 24,
+      "png": "figures/report_pages/report_page_24.png",
+      "png_sha256": "670b3006c51ea066bed877e203994ffbf03c0c58e8accfa8d6ae9033c6abd80c"
+    },
+    {
+      "page": 25,
+      "png": "figures/report_pages/report_page_25.png",
+      "png_sha256": "1e165865125aaa0a8ae034dbfa6d719dcb7dc2026a80fb3e3c516d925d7dd9cc"
+    },
+    {
+      "page": 26,
+      "png": "figures/report_pages/report_page_26.png",
+      "png_sha256": "7e291db5a73a4119a3c7998faddc63cb0d983dcaa9962392d522085c927b3623"
+    },
+    {
+      "page": 27,
+      "png": "figures/report_pages/report_page_27.png",
+      "png_sha256": "f64337b857b083eb25f9cfeb9ec82b3b61828c5ef4cf23086f7a5c7a2d1a7787"
+    },
+    {
+      "page": 28,
+      "png": "figures/report_pages/report_page_28.png",
+      "png_sha256": "6ac64d0cf75435e44821d243fde2e2e5e4cb6f738399877a9c166de7245fdcea"
+    },
+    {
+      "page": 29,
+      "png": "figures/report_pages/report_page_29.png",
+      "png_sha256": "c9face2d214539d12befb937f463815667fbe5cfaae70f084a855ada5d6d550f"
+    },
+    {
+      "page": 30,
+      "png": "figures/report_pages/report_page_30.png",
+      "png_sha256": "c1a7a8c5ff85701fd44b3c462d36115719dfe41ac9e59c13923d549cf9da166d"
+    },
+    {
+      "page": 31,
+      "png": "figures/report_pages/report_page_31.png",
+      "png_sha256": "c457e5f59e227aaef710de37eb9675ab9d4bf43a02b076c3e4565376c5a5253a"
+    },
+    {
+      "page": 32,
+      "png": "figures/report_pages/report_page_32.png",
+      "png_sha256": "047e473ac61f178da83a4031ae3408ff6c5989ff1eeec6beb8670dcc23c6cb04"
+    },
+    {
+      "page": 33,
+      "png": "figures/report_pages/report_page_33.png",
+      "png_sha256": "e88c531cac73e4d2c8b73ca79622f6c5ac69aa360ca59d45d20e60b39bb28690"
+    },
+    {
+      "page": 34,
+      "png": "figures/report_pages/report_page_34.png",
+      "png_sha256": "5f23be5220f3e71574bde0c54913155bbb59f33af604cc27904c75a7549684de"
+    },
+    {
+      "page": 35,
+      "png": "figures/report_pages/report_page_35.png",
+      "png_sha256": "62c7ef7c4c968ac497a898aee2e7403f729c46a951859a186f5fac65a3e6ef12"
+    },
+    {
+      "page": 36,
+      "png": "figures/report_pages/report_page_36.png",
+      "png_sha256": "f29d646137a661be1738a0d8b716a0ad87533855815147659491927b7335030c"
+    },
+    {
+      "page": 37,
+      "png": "figures/report_pages/report_page_37.png",
+      "png_sha256": "a524f6031f0385df7e42ed6e6d07efbcd8e7052798ffa6e59553bd270365d9d4"
+    },
+    {
+      "page": 38,
+      "png": "figures/report_pages/report_page_38.png",
+      "png_sha256": "1e88d142d8b9e5da54027afc2f9a59abd8cc918adad69600d1b327683cf1b2b9"
+    },
+    {
+      "page": 39,
+      "png": "figures/report_pages/report_page_39.png",
+      "png_sha256": "ed962137e29d95ae3bf226b2a12cdb038601caa0692f10554718b35c7bf07003"
+    },
+    {
+      "page": 40,
+      "png": "figures/report_pages/report_page_40.png",
+      "png_sha256": "c46b6b9c2983a6c0706680486bc6cff16c22c342355d129f25208aea4e4339c5"
+    },
+    {
+      "page": 41,
+      "png": "figures/report_pages/report_page_41.png",
+      "png_sha256": "ad4fe86a77924f6f53dc5cadce245eb80b7e789073e6f19e905e8997ceb8e6a7"
+    },
+    {
+      "page": 42,
+      "png": "figures/report_pages/report_page_42.png",
+      "png_sha256": "641fb5a702f645066f1185f58a93f6ec13d31408a2d15a3c728b5cccbf3c661d"
+    },
+    {
+      "page": 43,
+      "png": "figures/report_pages/report_page_43.png",
+      "png_sha256": "effcb915cfc38ca3a47793f3ce10bc6c339c72976a0d9d776294bc397ec9a800"
+    },
+    {
+      "page": 44,
+      "png": "figures/report_pages/report_page_44.png",
+      "png_sha256": "c351c5074081c6c8bfeee45f1b717040c797aa18f9a3438390ba8d05478184eb"
+    },
+    {
+      "page": 45,
+      "png": "figures/report_pages/report_page_45.png",
+      "png_sha256": "5a85aa685ce1f229d33324ce579d0e65204102e5597faee31802fcf6b29ad274"
+    },
+    {
+      "page": 46,
+      "png": "figures/report_pages/report_page_46.png",
+      "png_sha256": "f8740da1dc5dc26d14b734318d84ce078e5fd16393b01a157823d8e98d9d4aec"
+    },
+    {
+      "page": 47,
+      "png": "figures/report_pages/report_page_47.png",
+      "png_sha256": "78d8a8dd991902eb21d534580cd64e097adfa4cc37658dbfa5e86e6c74691f3a"
+    },
+    {
+      "page": 48,
+      "png": "figures/report_pages/report_page_48.png",
+      "png_sha256": "b9aa9d486487c504aa38710a3b7be23d9e062860c8d25acd7e43e36b8ae1804d"
+    },
+    {
+      "page": 49,
+      "png": "figures/report_pages/report_page_49.png",
+      "png_sha256": "f0b319fd25c3d50f6d1c04464534805f80b4f330ef19862ed0a9c579d10dd318"
+    },
+    {
+      "page": 50,
+      "png": "figures/report_pages/report_page_50.png",
+      "png_sha256": "45459a284d154e251730902eb405ac7d90d160f7ece9518fb71f4de937611491"
+    },
+    {
+      "page": 51,
+      "png": "figures/report_pages/report_page_51.png",
+      "png_sha256": "f1d62febc29663ab7f3dd0d13daceb9fe12ca92f4ba0fa0aa3f498515bd6db09"
+    },
+    {
+      "page": 52,
+      "png": "figures/report_pages/report_page_52.png",
+      "png_sha256": "a4ca9894a5a01407c07ce3e33a384d2ff7b77b6d9eba826ad772a6f4ced48b32"
+    },
+    {
+      "page": 53,
+      "png": "figures/report_pages/report_page_53.png",
+      "png_sha256": "c15138d17db382936bf9b78c3580af6cb14cb27b47321e68be0e915a97cff744"
+    },
+    {
+      "page": 54,
+      "png": "figures/report_pages/report_page_54.png",
+      "png_sha256": "34e4fb27f9a0afc60b206e648e3c853f1eb5e3dee91b65e16867acd45413c087"
+    },
+    {
+      "page": 55,
+      "png": "figures/report_pages/report_page_55.png",
+      "png_sha256": "e700281992735f620266736621dc4b33cfcb30c5d6db777bcb3e238f42050f5f"
+    },
+    {
+      "page": 56,
+      "png": "figures/report_pages/report_page_56.png",
+      "png_sha256": "5a09f04e5e4083e10a90f7a292d91c17934bbe485164ba0324ce13989ed2c345"
+    },
+    {
+      "page": 57,
+      "png": "figures/report_pages/report_page_57.png",
+      "png_sha256": "098d1c0001958677dfc6bd211fdf81e2266ba6d64fd2969c0a1bb1e1e3b16936"
+    }
+  ],
+  "readout": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Extension1500_LastPreferred_Readout_v1/readout.json",
+    "sha256": "41f4148dd667a42fd05aebd839a32b6dc705f681a20d59b5b4dc35eedbe46905"
+  },
+  "renderer": {
+    "path": "/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction/scripts/analysis/report_car_round11.py",
+    "sha256": "bd0bcee4bb2a089b244c9da50f34d72ea609fb59dc91550b79b6bc91e92bfbc0"
+  },
+  "schema": "car_round11_report_evidence_index_v1",
+  "supporting_evidence": [
+    {
+      "path": "evidence/fieldwise_absolute_and_ratios.csv",
+      "sha256": "5b03ca83ced2b3f2a8450a8a55998ba11b71ed733f18129ab9b4b6abd863c878",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/tables/fieldwise_absolute_and_ratios.csv",
+        "sha256": "5b03ca83ced2b3f2a8450a8a55998ba11b71ed733f18129ab9b4b6abd863c878"
+      },
+      "title": "fieldwise absolute and ratios"
+    },
+    {
+      "path": "evidence/family_ARS.csv",
+      "sha256": "d94d15685994b18b2d0c5c05a6b3595199132d4f36862e98775408ea56c3252e",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/tables/family_ARS.csv",
+        "sha256": "d94d15685994b18b2d0c5c05a6b3595199132d4f36862e98775408ea56c3252e"
+      },
+      "title": "family ARS"
+    },
+    {
+      "path": "evidence/state_scale_ph_components_ARS.csv",
+      "sha256": "56eefe74b09285dafe4aec7e4287eda9918210ce90f5fc1fe12de2819c8a63e1",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/tables/state_scale_ph_components_ARS.csv",
+        "sha256": "56eefe74b09285dafe4aec7e4287eda9918210ce90f5fc1fe12de2819c8a63e1"
+      },
+      "title": "state scale ph components ARS"
+    },
+    {
+      "path": "evidence/task_scores.csv",
+      "sha256": "88fc77c88fccfd38caaeca3468b68e1a04e3b8bf1bcc6588c55b5dfce8e1d4c4",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/tables/task_scores.csv",
+        "sha256": "88fc77c88fccfd38caaeca3468b68e1a04e3b8bf1bcc6588c55b5dfce8e1d4c4"
+      },
+      "title": "task scores"
+    },
+    {
+      "path": "evidence/terminal_train_fieldwise_absolute.csv",
+      "sha256": "473753f27d792b51dceaea734aa6ba74c018ac2ff8b2d42db285ae3d54e1e212",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/tables/terminal_train_fieldwise_absolute.csv",
+        "sha256": "473753f27d792b51dceaea734aa6ba74c018ac2ff8b2d42db285ae3d54e1e212"
+      },
+      "title": "terminal train fieldwise absolute"
+    },
+    {
+      "path": "evidence/mathematical_review.json",
+      "sha256": "5f9845974c019ac0fc5c8af935eca77d63af0e96ee14dd9ad27eabbfec3455d8",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/mathematical_review.json",
+        "sha256": "5f9845974c019ac0fc5c8af935eca77d63af0e96ee14dd9ad27eabbfec3455d8"
+      },
+      "title": "Final cached mathematical review"
+    },
+    {
+      "path": "evidence/history_review.json",
+      "sha256": "d30c76dd9187f88ca46c79d6f225420b9189464ffa32c3c12f46aeab59ed5403",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/history_review.json",
+        "sha256": "d30c76dd9187f88ca46c79d6f225420b9189464ffa32c3c12f46aeab59ed5403"
+      },
+      "title": "Complete histories and continuing TRAIN progress"
+    },
+    {
+      "path": "evidence/terminal_math_review.json",
+      "sha256": "b1e6b438c48ae52df97e7b6a9846d0b33a97dd8afbaec74bad60e8206b1d772d",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/terminal_math_review.json",
+        "sha256": "b1e6b438c48ae52df97e7b6a9846d0b33a97dd8afbaec74bad60e8206b1d772d"
+      },
+      "title": "Terminal fitting, split-gap and cost arithmetic"
+    },
+    {
+      "path": "evidence/Scientific_Disposition_v1.json",
+      "sha256": "93c16d5a251ef407f56869187c48442b356de54932501469fdd2c906be598cc6",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/Scientific_Disposition_v1.json",
+        "sha256": "93c16d5a251ef407f56869187c48442b356de54932501469fdd2c906be598cc6"
+      },
+      "title": "Historical Report_v1 disposition, superseded by the user\u2019s coherence-first clarification"
+    },
+    {
+      "path": "evidence/Terminal_Preservation_v1.json",
+      "sha256": "08ce9e7bcf3c2154f66d5599884c0a5e693a7591d0b2efdada8a0c988b8a45d6",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/Terminal_Preservation_v1.json",
+        "sha256": "08ce9e7bcf3c2154f66d5599884c0a5e693a7591d0b2efdada8a0c988b8a45d6"
+      },
+      "title": "Exact saved definitions, prefixes, checkpoints and curve preservation"
+    },
+    {
+      "path": "evidence/final_cpu_tail.json",
+      "sha256": "d2a30328ff1d81df1de1be0078a650215690373cdc6c3751010dbfec1fcbd956",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/CPU_Closeout_v1/final_cpu_tail.json",
+        "sha256": "d2a30328ff1d81df1de1be0078a650215690373cdc6c3751010dbfec1fcbd956"
+      },
+      "title": "Explicit terminal1500 CPU tail"
+    },
+    {
+      "path": "evidence/authorization.json",
+      "sha256": "1b22b2fc879120d4decbae8f89275b9b5a45ee7183152b2ae017fd275fcb608a",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_v1/authorization.json",
+        "sha256": "1b22b2fc879120d4decbae8f89275b9b5a45ee7183152b2ae017fd275fcb608a"
+      },
+      "title": "Bounded extension authorization"
+    },
+    {
+      "path": "evidence/Launch_Qualification_v1.json",
+      "sha256": "45a4f41beed790b1ee2997263469fad67a98e6250f2f4685be84354c287e1713",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_Preparation_v1/Launch_Qualification_v1.json",
+        "sha256": "45a4f41beed790b1ee2997263469fad67a98e6250f2f4685be84354c287e1713"
+      },
+      "title": "Affected horizon and fresh-process qualification"
+    },
+    {
+      "path": "evidence/ReadoutSupport_Qualification_v1.json",
+      "sha256": "12f356be85cfac01f7b520642c9400bef6c257c8a048d91a674f991b849415ab",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Extension1500_Preparation_v1/ReadoutSupport_Qualification_v1.json",
+        "sha256": "12f356be85cfac01f7b520642c9400bef6c257c8a048d91a674f991b849415ab"
+      },
+      "title": "Cached readout and separate report horizon qualification"
+    },
+    {
+      "path": "evidence/failed_launch_record.json",
+      "sha256": "0da666a1fc9e6a7db84bd70bef8f1facf82aeb3efa6e579d07474d362a6b974c",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review500_Reconsideration_v1/failed_launch_record.json",
+        "sha256": "0da666a1fc9e6a7db84bd70bef8f1facf82aeb3efa6e579d07474d362a6b974c"
+      },
+      "title": "Original pre-lease failure with unknown CPU cost"
+    },
+    {
+      "path": "evidence/failed_math_attempt_v1.json",
+      "sha256": "9591ef974f7612613cdec6262553cf6e2db67f45572d97a01b2b90ad0e3f6cdd",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/failed_math_attempt_v1.json",
+        "sha256": "9591ef974f7612613cdec6262553cf6e2db67f45572d97a01b2b90ad0e3f6cdd"
+      },
+      "title": "Preserved CPU analysis-helper error"
+    },
+    {
+      "path": "evidence/review.json",
+      "sha256": "53171b683edb2e6f85cb4a822f081d0250f7051fdd2082bc49ab2025830a672d",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/CoherencePriority_Revision_v1/review.json",
+        "sha256": "53171b683edb2e6f85cb4a822f081d0250f7051fdd2082bc49ab2025830a672d"
+      },
+      "title": "Cached coherence-first trajectory and direct contrasts"
+    },
+    {
+      "path": "evidence/family_trajectory_ARS.csv",
+      "sha256": "9dd5be93df8dda2e908e5dd95ef71481bc807da56948678c6dde56b268dffb26",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/CoherencePriority_Revision_v1/family_trajectory_ARS.csv",
+        "sha256": "9dd5be93df8dda2e908e5dd95ef71481bc807da56948678c6dde56b268dffb26"
+      },
+      "title": "Full selected trajectory: State/Scale/PH/location A/R/S"
+    },
+    {
+      "path": "evidence/field_trajectory_MSE_RMSE.csv",
+      "sha256": "a61246f231b377119bd2c5225e76e3877392ad849a419674468ac135a35192eb",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/CoherencePriority_Revision_v1/field_trajectory_MSE_RMSE.csv",
+        "sha256": "a61246f231b377119bd2c5225e76e3877392ad849a419674468ac135a35192eb"
+      },
+      "title": "Full selected trajectory: member/mean/spread MSE and pooled roots"
+    },
+    {
+      "path": "evidence/renderer_qualification.json",
+      "sha256": "86375eea76809b90ceede8ef19b57bdb5730fefd2c91e4de0ea95fd4ae4adbae",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/CoherencePriority_Revision_v1/renderer_qualification.json",
+        "sha256": "86375eea76809b90ceede8ef19b57bdb5730fefd2c91e4de0ea95fd4ae4adbae"
+      },
+      "title": "Affected explicit TEST report scope and RMSE guard CPU qualification"
+    },
+    {
+      "path": "evidence/last1500_three_split_fields_MSE_RMSE.csv",
+      "sha256": "155a159b0a0d9a1a39e21aa1e6a62bcf3ab1ab292ebde87f605222d972024dd7",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/tables_v2/last1500_three_split_fields_MSE_RMSE.csv",
+        "sha256": "155a159b0a0d9a1a39e21aa1e6a62bcf3ab1ab292ebde87f605222d972024dd7"
+      },
+      "title": "Last1500 complete TRAIN/VALIDATION/TEST field MSE, pooled RMSE and spread"
+    },
+    {
+      "path": "evidence/last1500_three_split_families_ARS.csv",
+      "sha256": "c364f8b683917db838f653341aa34ca4dc26aea1c0e40569360cc14ebb5dfbbe",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/tables_v2/last1500_three_split_families_ARS.csv",
+        "sha256": "c364f8b683917db838f653341aa34ca4dc26aea1c0e40569360cc14ebb5dfbbe"
+      },
+      "title": "Last1500 complete TRAIN/VALIDATION/TEST family A/R/S and signed gains"
+    },
+    {
+      "path": "evidence/TEST100_complete_components_ARS.csv",
+      "sha256": "394b4f88282cc4119ec3ad37120742520990827d855b39e3412c41b5ddd131b5",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/tables_v2/TEST100_complete_components_ARS.csv",
+        "sha256": "394b4f88282cc4119ec3ad37120742520990827d855b39e3412c41b5ddd131b5"
+      },
+      "title": "TEST100 complete State groups, Scale blocks and PH components with paired/block intervals"
+    },
+    {
+      "path": "evidence/Scientific_Disposition_v2.json",
+      "sha256": "3675b8bb81e2d75bb04865344d54ffbad2ed26522a38f98eb34cab5185d17ce7",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/CoherencePriority_TEST100_v1/Scientific_Disposition_v2.json",
+        "sha256": "3675b8bb81e2d75bb04865344d54ffbad2ed26522a38f98eb34cab5185d17ce7"
+      },
+      "title": "Main revised coherence-first scientific disposition"
+    },
+    {
+      "path": "evidence/review.json",
+      "sha256": "429360922efd7ce18e6ec09d00c43ad8e8a858575fa79b3b170cf7dbc0019821",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/reports/Final_Extension1500_v1/CoherencePriority_TESTReview_v1/review.json",
+        "sha256": "429360922efd7ce18e6ec09d00c43ad8e8a858575fa79b3b170cf7dbc0019821"
+      },
+      "title": "Independent fixed TEST identity and arithmetic review:986 checks"
+    },
+    {
+      "path": "evidence/test_scoring_tail.json",
+      "sha256": "b3eead385936b4d8719dfe15b2dece8895c73dfa8facbdd11018d6f2d4613519",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/CoherencePriority_TEST100_v1/Cost_Closure_v1/test_scoring_tail.json",
+        "sha256": "b3eead385936b4d8719dfe15b2dece8895c73dfa8facbdd11018d6f2d4613519"
+      },
+      "title": "Separate fixed TEST scoring tail"
+    },
+    {
+      "path": "evidence/receipt.json",
+      "sha256": "ce49583f5871f1bca058372146c32c1b64615c579a22cc0f21341b3e9de7dccd",
+      "source": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/CoherencePriority_TEST100_v1/Cost_Closure_v1/receipt.json",
+        "sha256": "ce49583f5871f1bca058372146c32c1b64615c579a22cc0f21341b3e9de7dccd"
+      },
+      "title": "Closed cost delta and preservation receipt"
+    }
+  ],
+  "terminal": {
+    "arm": "Progressive100_MemberMSE03_BaseShape",
+    "epoch": 1500
+  },
+  "test": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Last1500_TEST100_v1/readout.json",
+    "sha256": "59a4088e38f84a7b4c7f0aa34d04b25ec677499a9d04c1510fe2550fa2537d4f"
+  },
+  "test_locked": false,
+  "transfer": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Extension1500_LastPreferred_v1/transfer.json",
+    "sha256": "b598c30c965532444141ccb177903d90bb6fc869cdc30fc129a455d50a948675"
+  },
+  "visual_acceptance": "Coordinator must inspect the actual rendered final pages; automatic file checks are not visual acceptance."
+}

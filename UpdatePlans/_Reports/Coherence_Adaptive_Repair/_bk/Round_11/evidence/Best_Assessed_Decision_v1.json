@@ -1,0 +1,210 @@
+{
+  "best_assessed": {
+    "checkpoint": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch300_Parallel_MemberMSE03_InitialComparison_v1_VALIDATION100/endpoint_checkpoint.pt",
+      "sha256": "506052150ee2c4d20305b284ea4570ca87d19248a5b6439c2210850c6b356e63"
+    },
+    "epoch": 300,
+    "training_result": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/sequences/Parallel_MemberMSE03_InitialComparison_v1/Progressive100_MemberMSE03_BaseShape_Epoch300_Parallel_MemberMSE03_InitialComparison_v1_training.json",
+      "sha256": "d61cb247f9a6a9869d5f9b6edab14ab44602f6803ebce974a6c3a08283dd08ca"
+    }
+  },
+  "created_utc": "2026-12-01T14:25:42.864435+00:00",
+  "endpoint_summary": {
+    "1000": {
+      "checkpoint": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Selected_Review500_Through1000_v1_VALIDATION100/endpoint_checkpoint.pt",
+        "sha256": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+      },
+      "fields": {
+        "CH4": 1.0219356629075516,
+        "CO": 1.0611677342699466,
+        "T": 1.061384003357325,
+        "U_1": 1.0063900865005007,
+        "p": 1.0037756415111563
+      },
+      "point_decisions": {
+        "1.03": {
+          "all_fields_pass": false,
+          "field_pass": [
+            true,
+            false,
+            false,
+            true,
+            true
+          ],
+          "point_limit": 1.03,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        },
+        "1.05": {
+          "all_fields_pass": false,
+          "field_pass": [
+            true,
+            false,
+            false,
+            true,
+            true
+          ],
+          "point_limit": 1.05,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        },
+        "declared": {
+          "all_fields_pass": false,
+          "field_pass": [
+            true,
+            false,
+            false,
+            true,
+            true
+          ],
+          "point_limit": 1.03,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        }
+      }
+    },
+    "300": {
+      "checkpoint": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch300_Parallel_MemberMSE03_InitialComparison_v1_VALIDATION100/endpoint_checkpoint.pt",
+        "sha256": "506052150ee2c4d20305b284ea4570ca87d19248a5b6439c2210850c6b356e63"
+      },
+      "fields": {
+        "CH4": 1.0115709927531542,
+        "CO": 1.0533362493237985,
+        "T": 1.050665919274328,
+        "U_1": 1.01439808201139,
+        "p": 1.0085106915746591
+      },
+      "point_decisions": {
+        "1.03": {
+          "all_fields_pass": false,
+          "field_pass": [
+            true,
+            false,
+            false,
+            true,
+            true
+          ],
+          "point_limit": 1.03,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        },
+        "1.05": {
+          "all_fields_pass": false,
+          "field_pass": [
+            true,
+            false,
+            false,
+            true,
+            true
+          ],
+          "point_limit": 1.05,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        },
+        "declared": {
+          "all_fields_pass": false,
+          "field_pass": [
+            true,
+            false,
+            false,
+            true,
+            true
+          ],
+          "point_limit": 1.03,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        }
+      }
+    },
+    "500": {
+      "checkpoint": {
+        "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch500_Selected_Review300_Through500_v1_VALIDATION100/endpoint_checkpoint.pt",
+        "sha256": "7320fd49e188d4a8dfd4f0934005de5367d5a5440aece64c6d9707bdba709975"
+      },
+      "fields": {
+        "CH4": 1.0381135966929371,
+        "CO": 1.0866002337830187,
+        "T": 1.075083363190091,
+        "U_1": 1.0176358317737462,
+        "p": 0.9986239342552713
+      },
+      "point_decisions": {
+        "1.03": {
+          "all_fields_pass": false,
+          "field_pass": [
+            false,
+            false,
+            false,
+            true,
+            true
+          ],
+          "point_limit": 1.03,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        },
+        "1.05": {
+          "all_fields_pass": false,
+          "field_pass": [
+            true,
+            false,
+            false,
+            true,
+            true
+          ],
+          "point_limit": 1.05,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        },
+        "declared": {
+          "all_fields_pass": false,
+          "field_pass": [
+            false,
+            false,
+            false,
+            true,
+            true
+          ],
+          "point_limit": 1.03,
+          "rule": "Inclusive pooled member-MSE ratio point rule; interval endpoints are not gates."
+        }
+      }
+    }
+  },
+  "evidence": [
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Review1000_LastBest_v1/readout.json",
+      "sha256": "2f416a24241b9d8eccbc427a07085143b541700ba55ec4595332dc4f6f59cddd"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/analysis/Review1000_LastVs300_v1/readout.json",
+      "sha256": "2cdcf43420babc8920b91d82d2016980c9693aa6976f229ae4753756c784141c"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review1000_Completion_v1/history_verification.json",
+      "sha256": "029cdfc63fb997828d5a6be7da7bfb983b2f188f078ea28207b7bdccdff4e98d"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/Review500_Reconsideration_v1/last_best_assessed_policy.json",
+      "sha256": "7962da7ad95b2c7294ac96879e2530bf1711e73de493be92db7aa2953f56af86"
+    }
+  ],
+  "formal_all_field_3percent_claim": false,
+  "formal_all_field_5percent_claim": false,
+  "last": {
+    "checkpoint": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Selected_Review500_Through1000_v1_VALIDATION100/endpoint_checkpoint.pt",
+      "sha256": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+    },
+    "epoch": 1000,
+    "training_result": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_11/operations/RuntimePolicy_GPU1_20261130_v1/Selected_Review500_Through1000_v1/Progressive100_MemberMSE03_BaseShape_Epoch1000_Selected_Review500_Through1000_v1_training.json",
+      "sha256": "e013ce7bc1c99bb83004b3e93c0665dc6e10fb627bd7b73b09ee2668236ac220"
+    }
+  },
+  "learning_after1000_authorized": false,
+  "reason": "Retain the actual epoch300 checkpoint as best_assessed research candidate under the declared field-retention-first policy. Epoch1000 recovers CO risk relative to500 and improves velocity, pressure, complete Scale and regional point values relative to300, but does not establish a better chemistry-field/PH tradeoff than300; chemistry/PH block contrasts remain unresolved and event error is worse at1000. Neither300 nor500 nor1000 passes all-field1.03 or1.05. Preserve the full tradeoff, last1000 and the genuine late recovery. Recommend no further run of the unchanged recipe: useful held-out PH progress is absent across assessed300/500/1000, and field/State/location/event costs persist. This does not claim TRAIN convergence; late sampled training curves continue improving. Retain SOURCE/C8 operationally and keepTESTlocked.",
+  "recommendation": "recommend_no_further_run_of_unchanged_recipe",
+  "required_terminal_transfer_at_decision": "Actual1000 TRAIN800/J4 transfer is pending and will be reported separately; it cannot be assigned to the epoch300 nominee",
+  "schema": "car_round11_best_assessed_decision_v1",
+  "selected_arm": "Progressive100_MemberMSE03_BaseShape",
+  "selection_scope": "Predeclared matched VALIDATION100/J4/T256 assessed ages300/500/1000 only; development selection, not independent confirmation; no scalar composite and no unassessed best epoch",
+  "source_c8_retained": true,
+  "status": "research_nomination_recorded",
+  "test_locked": true
+}

@@ -2,6 +2,8 @@
 
 This document describes the mathematical contract implemented by `phycoflow_reconstruction`: how sparse measurements become a full-field reconstruction, how each registered model is trained and sampled, and how data-driven or equation-based physical constraints modify a trained model. The limitations listed here describe the current implementation and are intended to guide later model updates.
 
+For the current field-constrained State–Scale–Shape method, use [ModelExplain](../ModelExplain.md#7-data-driven-coherence-model) and the [portable SSS guide](Scalable_Anchored_Coherence.md). The detailed additive coherence formulas below document retained **legacy profiles**; they do not define the current ConFIG/member-MSE route. The current route has no native backbone-loss replay, uses genuine deterministic J1 or independent generative JN endpoints, and keeps the 3% TRAIN member-MSE target separate from the 5% held-out pooled-member RMSE allowance.
+
 ## Registry and capabilities at a glance
 
 | Registry name | Family | Native objective | Reconstruction/stage notes |
@@ -568,9 +570,11 @@ $$
 \end{cases}
 $$
 
-Thus “data loss” in later coherence post-training means the source adapter's native loss. For a flow or diffusion model it is not endpoint reconstruction MSE. Each optimizer step uses AdamW, optional gradient clipping, deterministic sample indexing, and a step-dependent sensor seed. Checkpoints serialize model, optimizer, normalization, data specification, resolved-config hash, and random state required for supported resume paths.
+On a legacy native-retention route, “data loss” means the source adapter's native loss; for a flow or diffusion model that differs from endpoint reconstruction MSE. On the current field-constrained route, recorded `data_loss` is a sampled endpoint member-MSE diagnostic and the native objective is not replayed. Each optimizer step uses AdamW, optional gradient clipping, deterministic sample indexing, and a step-dependent sensor seed. Checkpoints serialize model, optimizer, normalization, data specification, resolved-config hash, and random state required for supported resume paths.
 
 ## 7. Data-driven coherence model
+
+This section retains the additive native-retention definitions for interpreting their saved configurations. Current State, Scale and Shape instead use their frozen conditional distances/fair scores and fresh parameter-space family gradients, with a separate multiplier-weighted member-risk row. In particular, the current rooted State distance is not the componentwise additive formula below, and its Scale family is `multiscale_spectrum`, not legacy `cross_spectrum`. See [the current computation definitions](../UpdatePlans/Coherence_Manuscript_Foundation/02_Computation/SSS_COMPUTATION.md) and [update rule](../ModelExplain.md#7-data-driven-coherence-model).
 
 ### 7.1 Unified objective
 

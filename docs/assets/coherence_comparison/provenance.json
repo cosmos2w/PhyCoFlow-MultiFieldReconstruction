@@ -1,0 +1,50 @@
+{
+  "schema": "documentation_example_assets_v1",
+  "new_inference": false,
+  "new_scoring": false,
+  "note": "Existing cached examples, not population evidence. Conditional field map was rendered again solely to remove an internal round label from its title; all numeric fields/errors/scores are unchanged. Other copies are byte-identical. Deterministic descriptors use a different model/condition.",
+  "files": [
+    {
+      "file": "conditional_fields.png",
+      "sha256": "e5067c2eedc912df1b274cf192ff160a0c0b209051585273ba8c2acb6ca1c187",
+      "description": "FFM conditional J4 temperature; trajectory_000000:8034; source and post-trained epoch2000",
+      "existing_source": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_13/figures/comparison_r12_ffm_fields.png",
+      "publication_change": "Removed internal round label from view.description and rendered again from identical cached arrays; errors and saved scores exactly unchanged.",
+      "payload_sha256": "b602cbd53ca88f2d62979a64fc05df247761bba2208634c2b67a18a3be9fe288",
+      "render_receipt": "reports/Readme_CI_Followup/conditional_public/comparison.json"
+    },
+    {
+      "file": "conditional_fields.pdf",
+      "sha256": "1289eb36f6056c2d8250bd8a445cfc78687c00dbd76afe383265471319836aca",
+      "description": "FFM conditional J4 temperature; trajectory_000000:8034; source and post-trained epoch2000",
+      "existing_source": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_13/figures/comparison_r12_ffm_fields.pdf",
+      "publication_change": "Removed internal round label from view.description and rendered again from identical cached arrays; errors and saved scores exactly unchanged.",
+      "payload_sha256": "b602cbd53ca88f2d62979a64fc05df247761bba2208634c2b67a18a3be9fe288",
+      "render_receipt": "reports/Readme_CI_Followup/conditional_public/comparison.json"
+    },
+    {
+      "file": "conditional_scores.png",
+      "sha256": "9e6694cb3dd7e9d5c63ea9bee870d2fee7d04d0522d1b1d7ee2d757b5b254043",
+      "description": "Complete saved conditional State/Scale/Shape attraction,separation,fair score for the same FFM condition",
+      "existing_source": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_13/figures/comparison_r12_ffm_ars.png"
+    },
+    {
+      "file": "conditional_scores.pdf",
+      "sha256": "0811029ab9501ef1d299e10ef51ca87aa64dc89189da8cfce4a4248839501d28",
+      "description": "Complete saved conditional State/Scale/Shape attraction,separation,fair score for the same FFM condition",
+      "existing_source": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_13/figures/comparison_r12_ffm_ars.pdf"
+    },
+    {
+      "file": "deterministic_descriptors.png",
+      "sha256": "7788512e8424e553518643907e5067be9238649d666e0423b394da6385d75f5f",
+      "description": "Senseiver deterministic J1; trajectory_000000:8024; saved weighted temperature CDF, three self log-power coordinates and finite H0",
+      "existing_source": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_13/figures/comparison_r12_senseiver_actual_descriptors.png"
+    },
+    {
+      "file": "deterministic_descriptors.pdf",
+      "sha256": "f3746168467901fcfc613adba1fa0cc18eaac10b561c1f2ab6507d4167d4a389",
+      "description": "Senseiver deterministic J1; trajectory_000000:8024; saved weighted temperature CDF, three self log-power coordinates and finite H0",
+      "existing_source": "UpdatePlans/_Reports/Coherence_Adaptive_Repair/Round_13/figures/comparison_r12_senseiver_actual_descriptors.pdf"
+    }
+  ]
+}

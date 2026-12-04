@@ -1,0 +1,23 @@
+# Round 11: coherence-first assessment and authorized TEST panel
+
+On 2 December 2026 the user clarified the objective: coherence improvement is primary, while field accuracy must avoid large deterioration. The user specified **5% RMSE** as the acceptable per-field degradation and explicitly requested both TRAIN and TEST assessment. This supersedes the earlier field-first checkpoint recommendation and authorizes the bounded TEST evaluation below. Training remains stopped at epoch 1500; no further learning is authorized.
+
+## Decision and fixed endpoint
+
+Evaluate the completed `Progressive100_MemberMSE03_BaseShape` last@1500, checkpoint SHA256 `f62502d67ab28c2c8ffea12cf8530956dbe82dcff26bec2e59c82e4d5dc125f8`, against unchanged SOURCE. Report coherence as separate State, complete Scale and PH attraction/separation/fair scores, with location and event/regional costs retained. Use the complete TRAIN curves and cached VALIDATION ages 300/500/1000/1250/1500 to describe learning. Do not impose a new scalar objective or make the old epoch-300 nomination the conclusion.
+
+The clarified guard uses the existing pooled member-risk observable: for each field, `sqrt(mean(candidate member MSE) / mean(SOURCE member MSE)) <= 1.05`, equivalent to an MSE ratio of at most `1.1025`. Report absolute physical RMSE, source-relative MSE and RMSE changes, uncertainty and ensemble-mean RMSE separately. A member-RMSE pass does not imply an ensemble-mean-RMSE pass. The original 3%/5% member-MSE targets remain historical diagnostics and training constraints; they no longer determine rejection under the clarified reporting priority. The scientific training configuration is unchanged.
+
+## Required assessment
+
+Reuse the completed terminal TRAIN800/J4/T256 assessment and all VALIDATION caches. Select the first 10% of the actual TEST split (100 of 1000 frames, verified from dataset identities before launch), with matched IDs for SOURCE and last@1500. Generate each model's native and selected-support prediction bank once, using the unchanged Q4096 observer support, T256 observations, J4 independent member streams, physical masks/units and TRAIN-fitted normalization/reference/observer state. Do not fit or tune anything on TEST. This is one fixed-endpoint assessment, not checkpoint selection on TEST.
+
+Use a separate explicit TEST operational adapter because historical wrappers intentionally reject TEST and route non-TRAIN generation to VALIDATION. Preserve the qualified capsule, prior lock-bearing artifacts and all old reports byte-for-byte. The new adapter must use actual `split='test'` data and truthful authorization metadata; never relabel TEST as VALIDATION. Reuse unchanged numerical generation/scoring functions. Test affected split admission, panel/coupling and receipt semantics; no repeated training qualification is needed.
+
+Reuse the saved banks for field decomposition, complete State/Scale/PH, location and existing frozen event/regional tasks. Preserve paired-condition uncertainty and report a ten-block sensitivity for the first 100 temporally ordered TEST frames. TEST results describe this declared panel and fixed endpoint, not a new training-seed study. Retain the historical draft report/disposition; publish a revised coherence-first report only after TEST scoring completes.
+
+## Budget, ownership and delivery
+
+Use `phycoflow_env` and physical GPU1 only, through the existing runtime guard. If unavailable, preserve state and report; no retry or other-device fallback. The completed ledger contains **42.732298 GPU-hours**, leaving **5.267702** within the same inclusive 48-hour cap. Forecast approximately 90 seconds of additional GPU generation and reserve two 300-second leases; prior cost plus reservations is **42.898965 GPU-hours**. Forecast 5–10 minutes of CPU baseline/scoring/location/tasks with one scorer and two library threads. Record actual device costs and CPU time separately, including any failed attempt. No outer GPU lease encloses CPU scoring.
+
+Sol max implements the adapter, main reviews the split/scientific correspondence and launch, and `Round11_Luna_RunMonitor` watches generation/scoring process exit with immediate Sol action-owner activation under the [monitoring policy](../../../../../AGENTS.md#mandatory-run-monitoring-policy). Use process-exit events and one fallback observation 15 minutes after launch; do not poll progress. Complete matched TRAIN/VALIDATION/TEST results, a coherence-first adoption/continuation judgment under the clarified guard, updated cost ledger, inspected portable publication and verified commit/push. SOURCE/C8 remains protected; only the stated TEST assessment is opened by the new authorization.
