@@ -78,6 +78,16 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install report rendering dependencies
+        if: steps.changes.outputs.run_full == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            poppler-utils pandoc libreoffice-writer fonts-dejavu-core fonts-liberation \
+            texlive-latex-extra texlive-fonts-recommended lmodern
+          for executable in pdfinfo pdftoppm pdftotext pdfimages pandoc libreoffice pdflatex; do
+            command -v "$executable"
+          done
       - name: Cache CPU dependency downloads
         if: steps.changes.outputs.run_full == 'true'
         uses: actions/cache@v4

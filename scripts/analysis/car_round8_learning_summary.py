@@ -776,7 +776,7 @@ def example_figures(data, base, spatial, final, folder):
                 grid = np.ma.array(arr[order].reshape(shape), mask=(~mask[order]).reshape(shape))
                 im = ax.imshow(grid, origin="lower", extent=extent, aspect="auto", cmap="viridis", vmin=lo, vmax=hi)
                 heading = label.replace("_", "_\n", 1).replace(" epoch ", "\nepoch ")
-                suffix = "" if label == "Reference" else f"\nphysical RMSE {physical_rmse(arr, reference, mass):.4g}"
+                suffix = "" if label == "Reference" else f"\nphysical RMSE\n{physical_rmse(arr, reference, mass):.4g}"
                 ax.set_title(heading + suffix, fontsize=12); ax.set_xlabel("coordinate 1 (dataset units)", fontsize=12)
                 if ax is axes[line, 0]: ax.set_ylabel(field + "\ncoordinate 2 (dataset units)", fontsize=13)
                 ax.tick_params(labelsize=10); fig.colorbar(im, ax=ax, fraction=.045, pad=.02).ax.tick_params(labelsize=10)

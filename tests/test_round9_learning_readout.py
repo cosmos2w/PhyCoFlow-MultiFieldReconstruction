@@ -13,8 +13,10 @@ def test_trailing_window_is_causal_and_keeps_available_prefix():
     assert readout._trailing([1., 2., 3., 4.], window=2) == [1., 1.5, 2.5, 3.5]
 
 
-def test_fixed_probe_contrast_uses_only_common_ages_and_keeps_observed_peaks(tmp_path):
+def test_fixed_probe_contrast_uses_only_common_ages_and_keeps_observed_peaks(tmp_path, monkeypatch):
     import json
+    if hasattr(np, "trapezoid"):
+        monkeypatch.delattr(np, "trapz", raising=False)
     fields = ["one", "two"]
     binding = {"sample_ids": [f"condition_{i}" for i in range(64)], "field_order": fields}
     paths = []
@@ -46,7 +48,9 @@ def test_fixed_probe_contrast_uses_only_common_ages_and_keeps_observed_peaks(tmp
     assert "does not establish transient peaks" in comparison["scope"]
 
 
-def test_online_area_uses_saved_changing_draw_epochs():
+def test_online_area_uses_saved_changing_draw_epochs(monkeypatch):
+    if hasattr(np, "trapezoid"):
+        monkeypatch.delattr(np, "trapz", raising=False)
     history = {"raw_epochs": [{"epoch": age, "online_source_ratio": [ratio]}
                               for age, ratio in ((1, 1.3), (2, 1.1), (3, 0.9))]}
     result = readout.online_early_area({"ProgressiveBudget_BaseShape": history})["ProgressiveBudget_BaseShape"]

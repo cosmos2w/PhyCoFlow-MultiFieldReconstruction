@@ -1,10 +1,10 @@
 # Multitask optimization: collaborator quick start
 
-For current route choices and the Run 11f-style SOURCE-relative workflow, see [Posttraining strategies](Posttraining_Strategies.md); the completed four-run assessment is in [Posttraining results](Posttraining_Results.md). The maintained policy equations and selector constraints are in [Fidelity-budget post-training](Fidelity_Budget_Posttraining.md), and the gradient-aggregation interface described below remains available.
+For new constrained SSS work, use [field_constrained_sss.yaml](../configs/defaults/field_constrained_sss.yaml) and the [current profile guide](Scalable_Anchored_Coherence.md): 3% per-field TRAIN member-MSE allowance, epoch-calibrated PI feedback and internal family ConFIG, with no native-loss replay. Progressive allowance release remains optional. The interface and examples below describe the retained native-retention multitask route. [Posttraining strategies](Posttraining_Strategies.md) distinguishes these routes and the legacy endpoint-MSE workflow; the completed four-run assessment is in [Posttraining results](Posttraining_Results.md). Policy equations and selector constraints are in [Fidelity-budget post-training](Fidelity_Budget_Posttraining.md).
 
 ## What changed
 
-Coherence post-training has two choices under `optimization.multitask`: how to group coherence families, and how to aggregate the active task gradients. The existing rectified-flow loss, descriptors, SOURCE calibration, AdamW, evaluation, checkpointing, and SOURCE protection remain in the shared training pipeline.
+The retained native-retention route has two choices under `optimization.multitask`: how to group coherence families, and how to aggregate the active task gradients. This route keeps its rectified-flow loss, descriptors, SOURCE calibration, AdamW, evaluation, checkpointing and SOURCE protection in the shared training pipeline.
 
 The coherence families are A (global distribution), B (cross-spectrum), and T (topology). `fixed_sum`, STCH, and DWA combine their calibrated losses into one coherence task; `none` keeps the ordered calibrated A/B/T losses as separate tasks. The outer aggregator combines the active tasks, so `none` can pass RF, A, B, and T together to ConFIG, UPGrad, CAGrad, or Sum. Continue reporting raw A/B/T and reconstruction fidelity separately because scalarized surrogate values differ across methods.
 
@@ -100,7 +100,7 @@ To resume, reuse the same source, config, and method parameters and add `--resum
 
 ## Completed comparison status
 
-As of 21 October 2026, Runs 00, 06, 11 and 11f completed their 1,000-epoch / 38,000-update campaigns and were assessed on the matched broader validation panel. Run 11f is the maintained example recipe; the recorded comparison is mixed and does not establish method superiority. See [Posttraining results](Posttraining_Results.md) for selected-versus-final checkpoint outcomes and limits. Earlier launch notes are historical preparation guidance, not pending launch requests.
+As of 21 October 2026, Runs 00, 06, 11 and 11f completed their 1,000-epoch / 38,000-update campaigns and were assessed on the matched broader validation panel. Run 11f remains a legacy endpoint-MSE example; the recorded comparison is mixed and does not establish method superiority. See [Posttraining results](Posttraining_Results.md) for selected-versus-final checkpoint outcomes and limits. Earlier launch notes are historical preparation guidance, not pending launch requests.
 
 For any new campaign, select on validation and check total/per-field endpoint fidelity against SOURCE. Report raw A/B/T, native loss, gradient/weight diagnostics, and runtime alongside candidate results. Keep TEST untouched until candidate selection and criteria are fixed; then evaluate it under the separately approved protocol. Do not compare topology scores across different rasters, projections, filtrations, or mutual components.
 

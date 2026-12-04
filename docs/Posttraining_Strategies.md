@@ -1,13 +1,14 @@
 # Post-training strategies
 
-The framework supports several opt-in ways to combine reconstruction fidelity and coherence objectives. This guide identifies the route boundaries and the portable Run 11f-style recipe; it makes no method-superiority or universal-fidelity claim. For measured outcomes, see [Posttraining results and protocol](Posttraining_Results.md), and for the detailed SOURCE-relative policy mathematics, see [Fidelity-budget post-training](Fidelity_Budget_Posttraining.md).
+The framework supports several ways to combine reconstruction fidelity and coherence objectives. This guide distinguishes the recommended field-constrained SSS profile from retained alternative and legacy recipes. For measured outcomes, see [Posttraining results and protocol](Posttraining_Results.md), and for the detailed SOURCE-relative policy mathematics, see [Fidelity-budget post-training](Fidelity_Budget_Posttraining.md).
 
-For the recommended Scalable Anchored Coherence route, start with the [current profile guide](Scalable_Anchored_Coherence.md). Its `optimization.multitask.fidelity_budget.relative_increase: 0.10` sets the per-field TRAIN member-MSE allowance relative to SOURCE. This is separate from ConFIG's gradient aggregation. An optional PI controller determines how feedback responds, and an explicitly selected allowance schedule determines how the final tolerance is introduced; neither is enabled just by choosing 10%. See the [parameter roles and PI equations](Fidelity_Budget_Posttraining.md#allowance-pi-response-and-config-have-different-roles). The older Run 11f/endpoint-MSE examples in this guide retain their original 5% allowances and plain-dual settings. Do not mix their risk/reference definitions or gain settings with a current member-MSE/PI run. Online TRAIN feedback does not certify the separately evaluated VALIDATION limit.
+For new constrained work, compose [field_constrained_sss.yaml](../configs/defaults/field_constrained_sss.yaml) using the [current profile guide](Scalable_Anchored_Coherence.md) and [README launch example](../README.md#4-field-constrained-sss-post-training). It selects **3% per-field TRAIN member-MSE allowance**, **epoch-calibrated PI feedback** and three-family ConFIG. PI is part of this profile; progressive allowance release remains optional and is disabled by default. The separate held-out point allowance is **5% pooled-member RMSE**, equivalent to a member-MSE ratio of 1.1025 on the same support. See the [parameter roles and PI equations](Fidelity_Budget_Posttraining.md#allowance-pi-response-and-config-have-different-roles). The underlying older scalable fragment retains its 10% MSE setting, and the endpoint-MSE examples below retain their legacy 5% allowances and plain-dual settings. Preserve their original definitions when reproducing them. Online TRAIN feedback does not certify the separately evaluated VALIDATION limit.
 
 ## Choose a route
 
 | Route | Main selectors | What is combined |
 | --- | --- | --- |
+| Recommended field-constrained SSS | Compose `field_constrained_sss.yaml`: physical member-MSE target 0.03, Lagrangian/PI, factored family ConFIG. | State, signed multiscale Scale and Shape gradients plus per-field physical-member risk feedback; no native backbone-loss replay. |
 | Legacy | Omit `optimization.multitask`; preserve the historical profile and its `optimization.gradient_balance` setting. | Existing objective and gradient-balancing behavior. |
 | Scalarized or hierarchical multitask | `family_scalarization` is `fixed_sum`, `stch`, or `dwa`; `outer_aggregation` is `sum`, `torchjd_config`, `upgrad`, or `cagrad`. | Scalarize A/B/T first, then combine that coherence task with the other active task gradients such as native reconstruction retention. |
 | Joint multitask | `family_scalarization: {method: none}` plus an `outer_aggregation` selector. | Keep calibrated A/B/T separate so the outer aggregator can combine RF, A, B, and T as distinct active tasks. |
@@ -20,24 +21,24 @@ The separate component-constrained and topology-regularized modes use the legacy
 
 The validator rejects a non-null `outer_aggregation` together with `external_policy`; external policies require `vector_reduction: sum` and `objective_scale: source_mean`. They cannot be combined with a non-default legacy gradient balancer, native data retention, endpoint or source-anchor objectives, component constraints, non-full-model trainable scope, coherence warm-up or interval rescaling, recurring family-gradient diagnostics, or a checkpoint selector other than `reconstruction_mse` or `topology_with_fidelity`.
 
-Internal `coherence_aggregation` is limited to TorchJD ConFIG, requires explicit `family_scalarization.method: none`, requires an external policy, and requires all of global-distribution, cross-spectrum, and topology families to be enabled. Keep the family and objective definitions in the case configuration; the selector does not make arbitrary subsets or a hidden scalarization.
+Internal `coherence_aggregation` is limited to TorchJD ConFIG, requires explicit `family_scalarization.method: none`, requires an external policy, and requires global distribution, topology and exactly one Scale family. Current SSS uses `multiscale_spectrum`; legacy profiles can use `cross_spectrum`. Keep the family and objective definitions in the case configuration; the selector does not make arbitrary subsets or a hidden scalarization.
 
 Existing `optimization.multitask` configurations without an external policy retain the hierarchical and joint aggregation routes. Invalid multi-task directions stop with an error instead of falling back to a weighted sum. The internal TorchJD route uses full-width FP64 aggregation and may fail explicitly if a valid direction cannot be constructed.
 
 ## Install the primary route dependencies
 
-From the repository root, install the optional extras required by the Lagrangian, internal ConFIG, topology and KeOps example:
+From the repository root, install the extras for Lagrangian feedback, internal ConFIG, topology and saved figures. Add `keops` when the source's neighbor backend requires it:
 
 ```bash
-python -m pip install -e '.[posttrain_constraints,topology,keops,multitask]'
+python -m pip install -e '.[posttrain_constraints,topology,multitask,plot]'
 python -m pip check
 ```
 
-`posttrain_constraints` supplies Cooper for the Lagrangian controller; `multitask` supplies TorchJD; `topology` and `keops` support the configured persistence and operator path. The `posttrain` extra is only needed for the older legacy ConflictFree path. Add `plot` if you want to render figures with Matplotlib; it is not needed for training or the CPU-only history summarizer.
+`posttrain_constraints` supplies Cooper for the Lagrangian controller; `multitask` supplies TorchJD; `topology` supplies persistence calculations; `plot` supplies the required training curves and saved figures. The `posttrain` extra is only needed for the older legacy ConflictFree path.
 
 ## Select an alternative external policy
 
-External-policy selectors compose with either a scalarized coherence loss or the internal A/B/T ConFIG direction. The first block below is a complete scalar external-policy selector map with fixed-sum families. Use a separate base profile whose resolved map omits `coherence_aggregation`, or replace the entire `optimization.multitask` map with this map using a CLI override. YAML defaults merge recursively: omitting the selector from a leaf profile does not remove an inherited selector, and setting it to null is invalid. This block is therefore not a leaf patch to the primary internal-ConFIG profile:
+The alternatives in this section use the retained endpoint-MSE examples. Selecting one defines a different optimization method from the recommended SSS/PI profile. External-policy selectors compose with either a scalarized coherence loss or the internal family ConFIG direction. The first block below is a complete scalar external-policy selector map with fixed-sum families. Use a separate base profile whose resolved map omits `coherence_aggregation`, or replace the entire `optimization.multitask` map with this map using a CLI override. YAML defaults merge recursively: omitting the selector from a leaf profile does not remove an inherited selector, and setting it to null is invalid. This block is therefore not a leaf patch to an internal-ConFIG profile:
 
 ```yaml
 optimization:
@@ -50,9 +51,9 @@ optimization:
       objective_scale: source_mean
 ```
 
-Use one selected method's parameters only. For `lagrangian`, the method-specific map is `lagrangian: {dual_lr: 0.01, penalty_interval_updates: 1}`. For `extended_log_barrier`, use `extended_log_barrier: {t_initial: 1.0, growth_factor: 1.1, update_interval: 100, t_max: 100.0}`. `rectify` has no method-specific parameter map. The validator rejects unknown/inactive nested keys, so changing a Lagrangian config to another policy requires replacing the whole `external_policy` map; overriding only `method=rectify` leaves the inherited `lagrangian` map and fails validation.
+Use one selected method's parameters only. For the legacy plain-dual Lagrangian example, the method-specific map is `lagrangian: {dual_lr: 0.01, penalty_interval_updates: 1}`. The current SSS profile instead supplies `epoch_calibrated_pi`. For `extended_log_barrier`, use `extended_log_barrier: {t_initial: 1.0, growth_factor: 1.1, update_interval: 100, t_max: 100.0}`. `rectify` has no method-specific parameter map. The validator rejects unknown/inactive nested keys, so changing a Lagrangian config to another policy requires replacing the whole `external_policy` map; overriding only `method=rectify` leaves the inherited `lagrangian` map and fails validation.
 
-When replacing the entire `optimization.multitask` map, retain the original `fidelity_budget` settings as well as the desired selectors if the allowance and SOURCE calibration must remain matched. Omitting that budget map selects its defaults, including four calibration batches rather than the primary recipe's eight.
+When replacing the entire `optimization.multitask` map, retain the original `fidelity_budget` settings as well as the desired selectors if the allowance and SOURCE calibration must remain matched. Omitting that budget map selects its generic defaults, including four calibration batches rather than the legacy warm-up recipe's eight.
 
 Here is the complete selector block for the internal A/B/T ConFIG route with the extended log barrier:
 
@@ -69,7 +70,7 @@ optimization:
       extended_log_barrier: {t_initial: 1.0, growth_factor: 1.1, update_interval: 100, t_max: 100.0}
 ```
 
-For example, replace the full policy map when changing the primary internal-ConFIG profile from Lagrangian to rectify, preserve the internal ConFIG selector, and choose a separate output family for the new child:
+For example, replace the full policy map when changing the legacy warm-up profile from Lagrangian to rectify, preserve the internal ConFIG selector, and choose a separate output family for the new child:
 
 ```bash
 python cases/turbulent_combustion/run.py validate \
@@ -78,13 +79,13 @@ python cases/turbulent_combustion/run.py validate \
   --override 'optimization.multitask.external_policy={method: rectify, vector_reduction: sum, objective_scale: source_mean}'
 ```
 
-For a new full run with that alternative, also pass a fresh `output.experiment_name`; the primary recipe's default output family identifies the Lagrangian method. The internal-aggregation route still requires A, B and T all enabled. Scalar external policies may instead use the family subset supported by the selected case profile.
+For a new full run with that alternative, also pass a fresh `output.experiment_name`; the warm-up example's default output family identifies the Lagrangian method. Its internal-aggregation route still requires A, B and T all enabled. Scalar external policies may instead use the family subset supported by the selected case profile.
 
-## Run 11f-style primary example
+## Legacy endpoint-MSE warm-up example
 
-The maintained [Lagrangian, internal-ConFIG, warm-up profile](../cases/turbulent_combustion/configs/posttrain/fidelity_budget/lagrangian_config_warmup.yaml) is a portable 1,000-epoch recipe. It declares `source_run: null` so each invocation supplies a concrete SOURCE run, uses `source_checkpoint: last.pt`, and writes children under the `posttrain_lagrangian_config_warmup` output family. Its selectors are `family_scalarization: none`, `coherence_aggregation: torchjd_config`, `outer_aggregation: null`, and dense Lagrangian feedback with `penalty_interval_updates: 1`. Model LR rises linearly from `5e-6` to `5e-5` across the first 76 global successful updates and then stays at `5e-5`.
+The retained [Lagrangian, internal-ConFIG, warm-up profile](../cases/turbulent_combustion/configs/posttrain/fidelity_budget/lagrangian_config_warmup.yaml) is a portable legacy 1,000-epoch recipe using endpoint MSE, a 5% allowance and plain-dual feedback. It declares `source_run: null` so each invocation supplies a concrete SOURCE run, uses `source_checkpoint: last.pt`, and writes children under the `posttrain_lagrangian_config_warmup` output family. Its selectors are `family_scalarization: none`, `coherence_aggregation: torchjd_config`, `outer_aggregation: null`, and dense Lagrangian feedback with `penalty_interval_updates: 1`. Model LR rises linearly from `5e-6` to `5e-5` across the first 76 global successful updates and then stays at `5e-5`.
 
-Existing `run11*` YAML profiles are retained as historical regression and reproduction profiles; use the maintained warm-up profile above as the portable primary recipe. Historical profiles may contain a bound SOURCE, so inspect their resolved provenance before reuse.
+Existing `run11*` YAML profiles are retained as historical regression and reproduction profiles. Use the warm-up profile above when this legacy recipe is intentionally required; for new constrained SSS work use `field_constrained_sss.yaml`. Historical profiles may contain a bound SOURCE, so inspect their resolved provenance before reuse.
 
 Choose a completed SOURCE run that contains the architecture, normalization, dataset and checkpoint intended for the experiment. Set `SOURCE_RUN` to that run directory; `validate` checks the composed config, SOURCE configuration inheritance and dataset without starting training. The bounded smoke loads the checkpoint and checks the native SOURCE status, model identity, field order and normalization.
 
@@ -109,7 +110,7 @@ python cases/turbulent_combustion/run.py post-train \
   --max-steps 1
 ```
 
-For the full campaign, use the recipe's default output family and retain its 1,000-epoch horizon. A new invocation creates a distinct child under that family; save the run directory printed by the command as the absolute `CHILD_RUN` path.
+When reproducing this legacy recipe, its full run uses the default output family and 1,000-epoch horizon. That horizon is not the recommended starting horizon for a new SSS repair study. A new invocation creates a distinct child under that family; save the run directory printed by the command as the absolute `CHILD_RUN` path.
 
 ```bash
 python cases/turbulent_combustion/run.py post-train \
@@ -164,7 +165,7 @@ For a new policy, budget, source checkpoint or scientific definition, create a f
 
 ## Read the fidelity metrics correctly
 
-The training constraint measures pooled, masked endpoint MSE separately for each normalized model output field in model units. Its reference is calibrated from fixed TRAIN SOURCE batches; fixed validation SOURCE metrics form a separate reference for checkpoint selection and assessment. The TRAIN controller can influence validation behavior, but it does not enforce every validation field or guarantee unseen-population fidelity.
+Current SSS feedback measures physical member-MSE per field, using one genuine deterministic prediction or the declared independent conditional members, with the 3% TRAIN target and PI response described above. The legacy warm-up example measures pooled, masked endpoint MSE separately for each normalized output field. Each route needs its own matching TRAIN SOURCE reference. Fixed validation SOURCE metrics form a separate reference for checkpoint selection and assessment. The TRAIN controller can influence validation behavior, but it does not enforce every validation field or guarantee unseen-population fidelity.
 
 Per-field MSE changes are not physical relative-L2 errors. Report per-field and total endpoint MSE alongside the physical relative-L2 metric when that metric is evaluated, and keep raw A/B/T coherence values separate from a scalar diagnostic sum. Under internal ConFIG, the reported A+B+T sum is not the optimized scalar objective.
 

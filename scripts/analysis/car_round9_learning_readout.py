@@ -16,6 +16,7 @@ import itertools
 
 import numpy as np
 import yaml
+from scipy.integrate import trapezoid
 
 from scripts.analysis.car_round8_cached_summary import checked_ref, paired_interval, ref
 from scripts.analysis.car_round8_learning_summary import (
@@ -380,7 +381,6 @@ def probe_summary(items, fields, histories=None):
             raise ValueError("duplicate TRAIN64 probe age")
         _x = np.asarray([0] + [item["epoch"] for item in points], dtype=float)
         ratios = np.asarray([[1.0] * len(fields)] + [item["ratio"] for item in points])
-        integrate = getattr(np, "trapezoid", np.trapz)
         result[arm] = {"points": points, "peak_ratio": ratios.max(0).tolist(),
             "peak_scope": "Maximum at this arm's observed fixed-panel ages only, including SOURCE at age zero."}
     comparisons = []
@@ -402,8 +402,8 @@ def probe_summary(items, fields, histories=None):
                     child = sample_risks[(arm, age)]
                     ratios.append((child if subset is None else child[subset]).mean(axis=-2) / denominator)
                 values = np.asarray(ratios)
-                return {"positive_drift": integrate(np.maximum(values - 1.0, 0), common_ages, axis=0),
-                        "final_budget_violation": integrate(np.maximum(values - 1.1, 0), common_ages, axis=0)}
+                return {"positive_drift": trapezoid(np.maximum(values - 1.0, 0), common_ages, axis=0),
+                        "final_budget_violation": trapezoid(np.maximum(values - 1.1, 0), common_ages, axis=0)}
             left_area, right_area = areas(left), areas(right)
             left_boot, right_boot = areas(left, indices), areas(right, indices)
             comparisons.append({"left": left, "right": right, "common_ages": common_ages,
@@ -418,7 +418,6 @@ def probe_summary(items, fields, histories=None):
 def online_early_area(histories):
     """Summarize changing-draw action-journal evidence separately from TRAIN64."""
     result = {}
-    integrate = getattr(np, "trapezoid", np.trapz)
     for arm, history in histories.items():
         rows = [row for row in history["raw_epochs"] if row["epoch"] <= 100]
         if len(rows) < 2:
@@ -426,8 +425,8 @@ def online_early_area(histories):
         ages = [row["epoch"] for row in rows]
         ratios = np.asarray([row["online_source_ratio"] for row in rows])
         result[arm] = {"epochs": [ages[0], ages[-1]],
-            "positive_drift_auc": integrate(np.maximum(ratios - 1, 0), ages, axis=0).tolist(),
-            "final_budget_violation_auc": integrate(np.maximum(ratios - 1.1, 0), ages, axis=0).tolist(),
+            "positive_drift_auc": trapezoid(np.maximum(ratios - 1, 0), ages, axis=0).tolist(),
+            "final_budget_violation_auc": trapezoid(np.maximum(ratios - 1.1, 0), ages, axis=0).tolist(),
             "scope": "Changing sampled online batches, epoch-mean action risks, trapezoids between recorded epochs; not a fixed or paired panel."}
     return result
 

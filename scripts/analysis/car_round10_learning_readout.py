@@ -16,6 +16,7 @@ CODE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(CODE / "src"), str(CODE)]
 import numpy as np
 import yaml
+from scipy.integrate import trapezoid
 
 from phycoflow_reconstruction.evaluation.adaptive_campaign import atomic_json
 from scripts.analysis import car_round9_learning_readout as engine
@@ -704,7 +705,7 @@ def fixed_startup(paths, fields):
         if set(ages) != {50,100}:
             continue
         values = np.stack([np.ones(len(fields)), ages[50][1], ages[100][1]])
-        areas[label] = np.trapz(np.maximum(values-1.,0.), [0,50,100], axis=0).tolist()
+        areas[label] = trapezoid(np.maximum(values-1.,0.), [0,50,100], axis=0).tolist()
     return {"panels": panels, "coarse_positive_drift_ratio_epoch_area": areas,
                 "interpretation": "Fixed TRAIN800 at ages0/50/100; piecewise trapezoidal area, distinct from every-action changing-draw online area."}
 

@@ -11,17 +11,18 @@ This note is for collaborators changing shared post-training code. Start with [P
 | Family scalarization and external task aggregation | `src/phycoflow_reconstruction/training/multitask.py` |
 | SOURCE-relative risk math and Lagrangian / rectify / barrier controllers | `src/phycoflow_reconstruction/training/fidelity_budget.py` |
 | Fixed-panel checkpoint eligibility and aggregate MSE tracking | `src/phycoflow_reconstruction/training/checkpointing.py` |
-| Research profile | `cases/turbulent_combustion/configs/posttrain/fidelity_budget/lagrangian_config_warmup.yaml` |
+| Current field-constrained SSS composition | `configs/defaults/field_constrained_sss.yaml` |
+| Retained legacy endpoint-MSE example | `cases/turbulent_combustion/configs/posttrain/fidelity_budget/lagrangian_config_warmup.yaml` |
 
 Keep model behavior behind the existing differentiable-reconstruction contract. A new policy should compose with the shared trainer and its model, data, observation, optimizer, EMA and checkpoint boundaries; do not add a second trainer, model-specific adapter, teacher copy or implicit launch manager.
 
 ## Preserve the update contract
 
-The external-policy path computes one observation-consistent differentiable reconstruction for coherence and paired-target endpoint risks. It does not replay `model.training_loss()` or construct a teacher model. Scalar policies build one objective direction; internal A/B/T ConFIG obtains three ordered family-gradient rows and combines the selected external-policy contribution. Family gradients and the constraint direction are distinct from the reported scientific A+B+T sum.
+The external-policy path computes the declared observation-consistent J1 or independent conditional JN endpoints and reuses them for coherence and paired-target field risk. It does not replay `model.training_loss()` or construct a teacher model. Scalar policies build one objective direction; internal family ConFIG obtains three ordered family-gradient rows and combines the selected external-policy contribution. Family gradients and the constraint direction are distinct from the reported family sum.
 
 One ordinary update performs its configured gradient traversals, checks the resulting direction, clips the combined model gradient once, and takes one existing AdamW step. A stateful external controller updates only after the successful model step using the detached pre-update violations. Preserve this ordering and fail on invalid/nonfinite directions without silently switching to weighted-sum behavior.
 
-SOURCE-relative budgets use pooled masked endpoint MSE per normalized output field. Calibration is anchored to the original SOURCE on TRAIN batches; fixed validation SOURCE metrics remain an independent checkpoint-selection reference. The denominator floor scales violations and never enlarges the acceptance bound. Keep TRAIN feedback, validation eligibility, physical relative-L2, and held-out claims distinct.
+The current SSS composition uses physical member-MSE per field, a 3% TRAIN allowance and epoch-calibrated PI feedback. It keeps genuine deterministic J1 separate from independent conditional JN and does not replay the backbone's native loss. Its held-out point allowance is 5% pooled-member RMSE, equivalent to a member-MSE ratio of 1.1025 on matching support. Legacy endpoint-MSE profiles retain their own pooled masked risks and controller settings. Calibration is anchored to the matching original SOURCE/TRAIN law; fixed validation SOURCE metrics form a separate checkpoint-selection reference. The denominator floor scales violations without enlarging a bound. Keep TRAIN feedback, validation eligibility, physical relative-L2 and held-out claims distinct.
 
 The global model LR warm-up reads the restored successful-update cursor, so resume must continue the schedule without resetting it. Ordinary resume must keep the resolved config contract; changing the epoch horizon is a separate, explicit `RunStore.extend_epochs` operation with its preserved-snapshot safeguards.
 

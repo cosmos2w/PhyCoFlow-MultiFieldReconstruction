@@ -8,6 +8,35 @@ import pytest
 from scripts.analysis import car_round10_learning_readout as readout
 
 
+def test_fixed_startup_area_uses_saved_ages_without_legacy_numpy_api(tmp_path, monkeypatch):
+    if hasattr(np, "trapezoid"):
+        monkeypatch.delattr(np, "trapz", raising=False)
+    monkeypatch.setattr(readout.engine, "REPLICATES", 8)
+    fields = ["first", "second"]
+    binding = {"sample_ids": [f"condition_{i}" for i in range(800)], "field_order": fields}
+
+    def risks(ratios):
+        member = np.broadcast_to(ratios, (800, 2))
+        return {"member_mse_model_units": member.tolist(),
+                "mean_output_mse_model_units": (member - .1).tolist(),
+                "unbiased_member_variance_model_units": np.full_like(member, .2).tolist()}
+
+    paths = []
+    for age, ratios in ((50, [1.2, .9]), (100, [1.4, 1.1])):
+        path = tmp_path / f"startup_{age}.json"
+        path.write_text(json.dumps({"schema": "car_round10_train800_field_probe_v1",
+            "status": "completed", "test_locked": True, "members": 2,
+            "binding": binding, "reporting_epoch": age,
+            "SOURCE": risks([1., 1.]), "child": risks(ratios)}))
+        paths.append(("Qualified_Startup", path))
+
+    result = readout.fixed_startup(paths, fields)
+
+    assert result["coarse_positive_drift_ratio_epoch_area"]["Qualified_Startup"] == pytest.approx(
+        [20., 2.5]
+    )
+
+
 def sample_endpoint(count=3):
     ids = [f"train:{i}" for i in range(count)]
     scores, fields = {side: [] for side in ("SOURCE", "candidate")}, {side: [] for side in ("SOURCE", "candidate")}

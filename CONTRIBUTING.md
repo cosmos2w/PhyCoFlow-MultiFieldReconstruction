@@ -33,6 +33,17 @@ External code requires a pinned upstream revision, license note, and attribution
 
 ## Required checks
 
+The complete CPU suite includes report generation and rendered-PDF checks. In addition to the Python extras in CI, Ubuntu/Debian environments need these system tools and fonts:
+
+```bash
+sudo apt-get update
+sudo apt-get install --yes --no-install-recommends \
+  poppler-utils pandoc libreoffice-writer fonts-dejavu-core fonts-liberation \
+  texlive-latex-extra texlive-fonts-recommended lmodern
+```
+
+Poppler supplies `pdfinfo`, `pdftoppm`, `pdftotext` and `pdfimages`; Pandoc uses the TeX packages for its `pdflatex` path, while other report exporters use LibreOffice Writer. CI installs these explicitly rather than relying on the runner image. History-dependent compatibility fixtures also require a Git checkout with the historical commits, as provided by CI's full-depth checkout.
+
 Run these from the repository root before opening a PR:
 
 ```bash
