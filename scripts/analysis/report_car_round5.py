@@ -23,6 +23,7 @@ No training, prediction generation, model evaluation, or TEST access occurs.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import html
 import json
@@ -32,6 +33,7 @@ import re
 import subprocess
 import tempfile
 import time
+from io import BytesIO
 from pathlib import Path
 
 ARMS = ('Native_GT_Continuation', 'Native_GT_SSS_Safeguarded_Continuation')
@@ -529,9 +531,15 @@ def render(output,captions):
         if not found:raise ValueError('rendered figure has no source')
         src=html.unescape(found.group(1));path=(output/src).resolve(strict=True)
         if output not in path.parents:raise ValueError('figure path escapes report')
-        with Image.open(path) as im:width,height=im.size
+        image_bytes=path.read_bytes()
+        with Image.open(BytesIO(image_bytes)) as im:
+            width,height=im.size
+            if im.format!='PNG':raise ValueError('report preview must be a PNG')
+            im.verify()
         scale=min(1.,650/width,590/height)
-        tag=re.sub(r'src="[^"]+"','src="'+path.as_uri()+'"',tag)
+        # Headless Writer may block linked files; embed the verified preview in
+        # this temporary rendering source while keeping report.html portable.
+        tag=re.sub(r'src="[^"]+"','src="data:image/png;base64,'+base64.b64encode(image_bytes).decode('ascii')+'"',tag)
         return re.sub(r'\s*/?>$',f' width="{max(1,round(width*scale))}" height="{max(1,round(height*scale))}">',tag)
     absolute=re.sub(r'<img\b[^>]*>',size_image,html_text)
     absolute=re.sub(r'href="((?:figures/|\.\./)[^\"]+)"',lambda m:'href="'+(output/m.group(1)).resolve(strict=True).as_uri()+'"',absolute)

@@ -1,5 +1,9 @@
+import base64
 import json
+import re
+import subprocess
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 import pytest
 
@@ -38,17 +42,48 @@ def test_native_only_learning_has_no_invented_sss(tmp_path):
     assert (tmp_path/'learning.pdf').exists() and (tmp_path/'learning.png').exists()
 
 
-def test_figure_preview_master_and_pdf_render(tmp_path):
+def test_figure_preview_master_and_pdf_render(tmp_path, monkeypatch):
     figures=tmp_path/'figures';figures.mkdir()
     rows={report.ARMS[0]:[{'epoch':i,'native_data_loss':1/i,'optimizer_lr':1e-5} for i in range(1,13)]}
     report.learning(rows,figures)
     (tmp_path/'report.md').write_text('# Coherence Adaptive Repair: Round 5\n\n## Figure index\n\n- [Learning](#figure-learning)\n\n## Figure learning\n\n![Training history](figures/learning.png)\n\nTraining history. [PDF master](figures/learning.pdf)\n')
+    original_run=subprocess.run
+    render_sources=[]
+    def block_linked_images(command,*args,**kwargs):
+        if command[0]=='libreoffice':
+            profile_uri=next(arg.split('=',1)[1] for arg in command if arg.startswith('-env:UserInstallation='))
+            profile=Path(unquote(urlparse(profile_uri).path))/'user';profile.mkdir(parents=True)
+            (profile/'registrymodifications.xcu').write_text(
+                '<oor:items xmlns:oor="http://openoffice.org/2001/registry">'
+                '<item oor:path="/org.openoffice.Office.Common/Security/Scripting">'
+                '<prop oor:name="BlockUntrustedRefererLinks" oor:op="fuse"><value>true</value></prop>'
+                '</item></oor:items>')
+            render_sources.append(Path(command[-1]).read_text())
+        return original_run(command,*args,**kwargs)
+    monkeypatch.setattr(report.subprocess,'run',block_linked_images)
     assert report.render(tmp_path,{'learning':'Training history.'}) >= 1
-    import subprocess
+    embedded=re.search(r'src="data:image/png;base64,([^"]+)"',render_sources[0])
+    assert embedded and base64.b64decode(embedded.group(1))==(figures/'learning.png').read_bytes()
+    html=(tmp_path/'report.html').read_text()
+    assert 'src="figures/learning.png"' in html and 'data:image/png' not in html
     text=subprocess.run(['pdftotext','-layout',str(tmp_path/'report.pdf'),'-'],check=True,capture_output=True,text=True).stdout
     pages=text.split('\f')
     assert 'Coherence Adaptive Repair: Round 5' in pages[0]
     assert any('Figure learning' in page and 'Training history.' in page for page in pages)
+
+
+@pytest.mark.parametrize('invalid_preview',['missing','corrupt'])
+def test_render_rejects_missing_or_corrupt_preview(tmp_path,monkeypatch,invalid_preview):
+    from PIL import UnidentifiedImageError
+    figures=tmp_path/'figures';figures.mkdir()
+    image=figures/'learning.png'
+    if invalid_preview=='corrupt':image.write_bytes(b'not a PNG')
+    (tmp_path/'report.md').write_text('# Coherence Adaptive Repair: Round 5\n')
+    def no_conversion(*args,**kwargs):
+        pytest.fail('invalid preview must be rejected before PDF conversion')
+    monkeypatch.setattr(report.subprocess,'run',no_conversion)
+    with pytest.raises(FileNotFoundError if invalid_preview=='missing' else UnidentifiedImageError):
+        report.render(tmp_path,{'learning':'Training history.'})
 
 
 def test_recorded_action_summary_counts_and_rejects_incomplete():
