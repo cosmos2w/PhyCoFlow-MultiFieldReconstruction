@@ -13,13 +13,25 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Check the tracked UpdatePlans publication scope
+        run: |
+          foundation=UpdatePlans/Coherence_Manuscript_Foundation
+          outside=$(git ls-files -- UpdatePlans \
+            ":(exclude)$foundation/00_Overall/**" \
+            ":(exclude)$foundation/01_Theory/**" \
+            ":(exclude)$foundation/02_Computation/**" \
+            ":(exclude)$foundation/03_Posttraining/**")
+          if [[ -n "$outside" ]]; then
+            printf 'Tracked paths outside the four manuscript chapters:\n%s\n' "$outside"
+            exit 1
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Install the Markdown parser
         run: python -m pip install 'mistune>=3.3,<4'
-      - name: Check portable report links and previews
-        run: python tools/docs/check_markdown_links.py UpdatePlans/_Reports --portable
+      - name: Check manuscript chapters, links and previews
+        run: python tools/docs/check_markdown_links.py UpdatePlans/Coherence_Manuscript_Foundation/{00_Overall,01_Theory,02_Computation,03_Posttraining} --portable
       - name: Check current workspace navigation
         run: python tools/docs/check_workspace_layout.py
   cpu-contracts:
@@ -60,7 +72,7 @@ jobs:
             case "$path" in
               *.md|*.rst|*.adoc|LICENSE|LICENSE.*|NOTICE|NOTICE.*|COPYING|COPYING.*) ;;
               docs/*.png|docs/*.jpg|docs/*.jpeg|docs/*.gif|docs/*.svg|docs/*.webp|docs/*.pdf) ;;
-              UpdatePlans/_Reports/*.png|UpdatePlans/_Reports/*.pdf) ;;
+              UpdatePlans/Coherence_Manuscript_Foundation/*.png|UpdatePlans/Coherence_Manuscript_Foundation/*.pdf) ;;
               *) run_full=true; break ;;
             esac
           done < "$RUNNER_TEMP/changed-files"

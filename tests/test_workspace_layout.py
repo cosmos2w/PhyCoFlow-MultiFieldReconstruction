@@ -1,6 +1,14 @@
 from tools.docs.check_workspace_layout import check_layout
 
 
+def test_clean_checkout_can_omit_local_libraries(tmp_path):
+    root = tmp_path / "UpdatePlans"
+    root.mkdir()
+    assert not check_layout(tmp_path)
+    (root / "_Plans").symlink_to(tmp_path / "missing", target_is_directory=True)
+    assert len(check_layout(tmp_path)) == 1
+
+
 def test_retired_review_alias_is_rejected_without_touching_its_target(tmp_path):
     for name in ("_Plans", "_Reports"):
         (tmp_path / "UpdatePlans" / name).mkdir(parents=True)

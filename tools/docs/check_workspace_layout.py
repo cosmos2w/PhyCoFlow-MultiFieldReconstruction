@@ -23,8 +23,10 @@ def check_layout(root):
             issues.append(f"{path.name}: retired/generated entrance belongs in its archive or campaign")
     for name in ("_Plans", "_Reports"):
         library = root / "UpdatePlans" / name
-        if not library.is_dir():
-            issues.append(f"UpdatePlans/{name}: reading library is missing")
+        if not library.exists() and not library.is_symlink():
+            continue  # Local research libraries are optional in a clean checkout.
+        if not library.is_dir() or library.is_symlink():
+            issues.append(f"UpdatePlans/{name}: use an ordinary local reading library")
             continue
         for path in sorted(library.iterdir()):
             if path.name == "README.md" and path.is_file() and not path.is_symlink():

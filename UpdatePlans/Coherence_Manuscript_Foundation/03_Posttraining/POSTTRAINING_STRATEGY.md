@@ -1,155 +1,70 @@
-# Coherence-guided post-training
+# Repairing the physical relationships of a pretrained multi-field reconstructor
 
-## Current release and evidence boundary: Round 13
+For a system with $C$ physical fields, the intervention starts from a pretrained backbone and updates its parameters so that jointly reconstructed fields better answer physically meaningful queries. The same backbone architecture and post-training rule can be used by collaborators on different systems. Each system supplies the field meanings, sensor law, geometry, physical integration measure, paired reference data and its own trained starting checkpoint. The acronym SOURCE identifies this baseline for a before/after comparison. Any claimed improvement is a property of the resulting reconstructions on that system.
 
-The completed [Round 12 report](../../_Reports/Coherence_Adaptive_Repair/_bk/Round_12/report.md) supports **scoped PH/event enhancement**, with both epoch 2000 outputs inside the five-field 5% pooled-member RMSE point allowance. FFM improves PH11.97% versus SOURCE and event 36.97% versus its 1500 parent; its complete Scale worsens 7.58% and ensemble-mean costs remain. Genuine-J1 Senseiver improves PH6.05%, Scale 11.10% and event 35.20% versus its own SOURCE, while regional error worsens 10.76%. State's small Senseiver gain and FFM's population-sensitive behavior do not establish broad relational repair. This is a common-observer matched development comparison on one physical trajectory, not an architecture ranking. No new TEST was used in R12; the fixed FFM1500 TEST evidence remains separately scoped.
+## 1. What a paired snapshot can teach
 
-Retain LPC as an assumption-qualified organizing framework and SSS as finite, complementary physical queries. Retain fresh parameter-space family ConFIG plus member-MSE Lagrangian/PI feedback, with the original backbone loss absent. The current training target is 3% SOURCE-relative member MSE; the evaluation allowance is 5% pooled-member RMSE (MSE ratio 1.1025). These are different populations and thresholds, not competing names for one quantity. PI supplies feedback rather than hard validation feasibility. SOURCE/C8, accepted FFM1500 and the original Senseiver 500 decision remain preserved.
+A sparse observation $Y=y$ can be consistent with several dense states. Let $P_y=\mathcal L(Z\mid Y=y)$ and let $X=\widehat Z_\theta(y,\xi)$ be the endpoint of a pretrained reconstruction model, with law $q_{\theta,y}$. Here $P_y$ denotes the conditional law also written $\mu_y$. The additional supervision comes from dense reference snapshots. The model receives only its observations and query geometry during reconstruction. After reconstruction, the observer measures the same State, Scale and Shape properties in each predicted member and its paired reference. This interface works with a stochastic flow, a native-grid denoising sampler or a deterministic query model. Each retains its own observation operator, solver, normalization and member law. [Source and reconstruction interfaces](../../../ModelExplain.md).
 
-R13 qualifies the shared interface and documentation; passing code tests is not new learning evidence. It retains exact kernels and the factored reference executor. FFM's qualified joint executor did not pass the actual Senseiver Shape/action check; Senseiver uses factored execution. R12 rejected optional Scale invariant reuse at 0.3176% matched epoch improvement. CPU persistence pairing and other setup boundaries remain explicit. A new generative adapter needs its own SOURCE law, calibration and capacity evidence; matching an API is not scientific success.
+Equations (3)–(4) in the [original three-page collaborator draft](../00_Overall/method.pdf) explain why one reference per observation can contribute to training. For a fixed feature map with Euclidean distance, the score rewards closeness to the reference and credits the expected separation of two independent predictions at the same observation. Its population excess identifies the distribution of that feature under the moment and sampling assumptions in the [theory chapter](../01_Theory/LPC_THEORY.md). Each observation supplies one noisy contribution to the integrated risk. Multiple masks of a single state share a reference. Where the data consist of trajectories, nearby times also share physical history. The uncertainty calculation should respect the independent realization or trajectory units available on each dataset.
 
-The protected field risk averages member squared errors on the declared physical measure and then pools conditions. Each source supplies its own matched TRAIN reference and source-dependent calibration. Selected SSS support and fresh fidelity complement are separate; support weighting, member law, masks and decoded units are scientific definitions. A fixed observer permits comparison without candidate-specific refitting. Genuine J1 uses the same descriptor distance with separation zero, not duplicated stochastic members.
-
-Progressive allowance release remains optional startup protection; it is not universally best. BaseShape is the R12 selected package. Positional Shape remains an explicit research option inside the Shape row, with its original query/raster semantics and mixed utility evidence. No fourth family or new native loss is added.
-
-**Purpose.** Refine a pretrained multi-field reconstruction model so that its outputs better reproduce scientifically meaningful relationships while retaining a declared level of fieldwise accuracy. This chapter formulates the scientific problem and the implemented optimization interface. The [evidence companion](POSTTRAINING_EVIDENCE.md) records implementation boundaries, completed results, the planned evaluation, and open questions. It should be read together with the [LPC theory](../01_Theory/LPC_THEORY.md) and [SSS computation](../02_Computation/SSS_COMPUTATION.md).
-
-## 1. From a joint-state question to a refinement problem
-
-Sparse observations rarely determine every feature of a coupled physical state. A reconstruction may have useful pointwise accuracy yet miss the combinations, spatial scales, or structures by which fields organize together. The Local–Pair–Collective (LPC) framework motivates examining the joint state at several levels; State, Scale and Shape (SSS) provide finite, computable views of that information. These views overlap and leave information out: they are useful scientific queries, not an exact implementation of the LPC cumulant sectors or a complete description of a conditional field law.
-
-A pretrained model supplies a capable starting point. Post-training asks whether it can improve selected SSS queries without an unacceptable loss of reconstruction fidelity in any field. This produces an interpretable trade-off: scientists specify what they want to improve and how much fieldwise error they will tolerate; the optimization method supplies adaptive feedback. Pretraining reuse is a practical hypothesis, not a proof that post-training is better than training from scratch or that a satisfactory solution lies near the starting model.
-
-The interface is **data-derived and does not require explicit PDE residuals**. The choice of states, scales, geometry and structures is still physically motivated. Agreement with finite descriptors does not establish a governing equation, causality, temporal validity or correct behavior outside the reference regime. The proposed contribution is the coupled-field query and fidelity interface, not Lagrangian optimization by itself.
-
-![A pretrained reconstruction endpoint supplies SSS descriptors and per-field risks, which provide feedback to the child while SOURCE remains fixed.](../assets/03_Posttraining/01_feedback_interface.png)
-
-*Figure 1. Observations feed a common reconstruction endpoint; paired targets enter only the subsequent feedback. The trainer uses sampled model-unit risk violations, while separate native assessment checks the scientific per-field risk bounds. Adaptive feedback does not enforce those bounds at every optimizer update.* [PDF master](../assets/03_Posttraining/01_feedback_interface.pdf).
-
-## 2. Reconstruction, observables and the reason for a separate constraint
-
-Use the shared [theory notation](../01_Theory/LPC_THEORY.md): $U=(U_a)_{a=1}^{C}$ is the coupled field on $\Omega$; $Z=\mathcal{P} U$ is its finite-grid representation; and $Y=\mathcal{M}(U)+\varepsilon$ is the partial observation. At an observed value $Y=y$, the target conditional law is $\mu_y=\mathcal{L}(Z\mid Y=y)$. A differentiable model produces $\widehat{Z}_\theta(y,\xi)$ with conditional law $q_{\theta,y}$; deterministic models ignore $\xi$. The immutable starting parameters are $\theta_0$. Here $C$ is the number of fields, $B$ the number of conditions in a minibatch, $J$ the number of conditional draws and $M$ the number of retained spectral modes. Bold $\mathbf{M}$ denotes a mass matrix and $Q=\operatorname{diag}(w_i)$ a normalized quadrature matrix; neither is a draw or mode count.
-
-A conditional-mean example explains why a separate relationship query can matter. For $m_y=\mathbb{E}[Z\mid Y=y]$ and a deterministic estimator $v(y)$ with finite second moment,
+For a declared family distance $d_k$, the practical quantities for a paired condition are
 
 $$
-\mathbb{E}[\|Z-v(y)\|^2\mid Y=y]
-=\mathbb{E}[\|Z-m_y\|^2\mid Y=y]+\|m_y-v(y)\|^2.
+A_k=\frac1J\sum_{j=1}^{J}d_k(X_j,Z),\qquad
+R_k=\frac1{J(J-1)}\sum_{j<\ell}d_k(X_j,X_\ell),\qquad
+\widehat S_k=A_k-R_k.
 $$
 
-Thus the best squared-error point estimate is the conditional mean. But a nonlinear descriptor generally satisfies $\Psi_k(m_y)\ne\mathbb{E}[\Psi_k(Z)\mid Y=y]$. For example, if equally likely states are $(S,S^2)$ with $S=\pm1$, their mean $(0,1)$ violates the relation $Z_2=Z_1^2$ followed by each realization. A signed Jensen inequality needs a convex scalar function; arbitrary nonlinear or vector-valued descriptors have no universal sign. The example motivates measuring relationships separately; it neither proves every mean reconstruction is incoherent nor guarantees a refinement will repair it.
+For stochastic $J\ge2$, fresh latents are conditionally independent given the shared observation. The coefficient on the unordered pairs estimates one half of the independent-draw separation. For genuine deterministic $J=1$, the point-mass model has zero population separation and its score is its observed distance to the target. With Euclidean feature distance and an unrestricted single prediction in feature space, minimizing this expected distance targets a geometric median. A better J1 score thus supports a more useful point prediction even when the observed feature varies at fixed $y$. Duplicating one stochastic draw would bias the separation estimate. The computation chapter identifies the implemented distances, including within-family mixtures, and the law or component each one can distinguish. Attraction alone can improve as members become more alike, so the assessment retains all three terms. [Observable definitions](../02_Computation/SSS_COMPUTATION.md).
 
-For a generative reconstruction $X\sim q_{\theta,y}$ independently paired with $Z\sim\mu_y$ conditional on $y$,
+## 2. Why the method needs a separate field-risk signal
 
-$$
-\mathbb{E}[\|X-Z\|^2\mid y]
-=\|\mathbb{E}[X\mid y]-m_y\|^2
-+\operatorname{tr}\operatorname{Cov}(X\mid y)
-+\operatorname{tr}\operatorname{Cov}(Z\mid y).
-$$
-
-Independent-sample paired MSE therefore penalizes predictive variance, even if the conditional law is correct. The consequence can be exact. Define the weighted conditional variance of field $a$ as $V_a(y)=\mathbb{E}[\|Z_a-m_{a,y}\|_w^2\mid y]$. For a hypothetical deterministic SOURCE equal to the true conditional mean, its field risk is $V_a(y)$. An independent calibrated draw $X\sim\mu_y$ instead has paired risk $2V_a(y)$. If $V_a(y)>0$, a bound $(1+\epsilon)V_a(y)$ with $\epsilon<1$—including 10%—excludes that correct conditional law. The same result holds after averaging over conditions whenever $\mathbb{E}_Y V_a(Y)>0$ and SOURCE is the conditional mean on the evaluated population. This is a consequence of the identity above, not a claim that the actual SOURCE is the true mean.
-
-A fidelity constraint based on paired MSE protects a useful reconstruction-error contract but can oppose conditional diversity. A proper represented-Scale score cannot resolve that logical conflict on its own: this program seeks scientific-query repair subject to paired fidelity, not guaranteed conditional calibration or full posterior recovery. Diversity, calibration and relational recovery require their own evaluation; more draws do not by themselves remove the paired-MSE incentive. The identity assumes conditional independence and needs a covariance term for another coupling.
-
-## 3. Three finite physical queries
-
-Let $\Psi_k$ denote a chosen State, Scale or Shape observable and $\mathcal{D}_k$ a corresponding discrepancy. Their exact definitions, calibration and geometry are part of the scientific question; the separate [computation chapter](../02_Computation/SSS_COMPUTATION.md) specifies their measurable versions.
-
-**State — which values occur together?** For nonnegative spatial weights $w_i$ summing to one, the occupation measure of a realization is $\eta_Z=\sum_i w_i\delta_{Z_{\cdot i}}$. Marginal and mixed projections compare single-field values and joint combinations. Occupation loses spatial location: a common permutation can preserve State while moving structures. Equal sampled-node weights and physical-area weights represent different measures on a nonuniform mesh.
-
-**Scale — how do fields align across represented scales?** A common geometry-dependent basis produces a finite embedding $\Psi_{\mathrm{scale}}(Z)$ of retained spatial coefficients and, in the newer signed definition, piece means. Signed bands can retain alignment and amplitude that magnitude-squared coherence alone can miss. The basis, spatial measure, boundaries, mode cutoff, calibration and physical units must be declared. Truncation and removed support remain unobserved; a graph spectrum is not automatically a physical wavelength or an energy-transfer law.
-
-For $J\ge2$ independent draws within the same condition, one represented-Scale component can use the fair, lower-is-better energy-score estimate
+A finite feature can discard coordinates. A measure of which field values occur together can be stable after structures move, and persistent homology (PH) can be stable when a connected event changes location. A child with lower feature scores may therefore have a larger physical error. The scientific objective is to improve the reconstructed relationships measured through the three families, subject to a separate error allowance for **each field**. A dataset-specific scientific quantity outside the objective tests whether an observed change matters on that system. For physical site weights $w_i\ge0$ normalized over valid native support, define the matched member risk for field $a$ on population $D$ by
 
 $$
-\widehat{S}_J=\frac{1}{J}\sum_{j=1}^{J}d(\Psi_{\mathrm{scale}}(X_j),\Psi_{\mathrm{scale}}(Z))
--\frac{1}{J(J-1)}\sum_{j<\ell}d(\Psi_{\mathrm{scale}}(X_j),\Psi_{\mathrm{scale}}(X_\ell)).
+\mathcal R_a^D(\theta)=\mathbb E_{(Y,Z)\sim D,\,X\sim q_{\theta,Y}}\!\left[\sum_i w_i\lvert X_{ai}-Z_{ai}\rvert^2\right].
 $$
 
-The first term rewards agreement with the reference; the second accounts for predictive spread. For an appropriate norm and fixed embedding, its expected score is proper for the represented conditional law, with strict identification in the represented joint coordinates under the usual moment conditions. It does **not** identify what the finite map discards. The completed stochastic Adaptive Repair paths also use finite conditional State and Shape fair scores; their deterministic J1 paths use paired distances. The ConFIG route below need not minimize a scalar score, so it is not asserted to be a proper score for the complete conditional field law. See [Gneiting and Raftery](https://sites.stat.washington.edu/people/raftery/Research/PDF/Gneiting2007jasa.pdf).
-
-**Shape — which structures and joint events exist?** Thresholded unary and multi-field excursions expose structures such as connected regions and holes. Persistence-based discrepancies compare finite summaries across thresholds and chosen sign/line banks. The filtration, domain, mask, raster and normalization change the query; persistence agreement does not establish that an event is in the correct location. Differentiable persistence constructions have established mathematical precedents under specific assumptions, not an automatic convergence guarantee for the complete sampled trainer. [Carrière et al.](https://proceedings.mlr.press/v139/carriere21a.html)
-
-## 4. The scientific fidelity contract
-
-Let $w_i$ describe the intended native physical measure on the valid domain and let the reconstructed and target values below be in the same decoded dataset units. For a declared population $\mathbb{P}$ over paired conditions and targets,
+A second reason to measure both quantities is that paired error can reward contraction. Conditional on $y$, let $m_y=\mathbb E[Z\mid y]$. For independently paired $X,Z\mid y$ with finite second moments, the expected squared distance of one field equals
 
 $$
-\mathcal{R}_a(\theta;\mathbb{P})
-=\mathbb{E}_{(Y,Z)\sim\mathbb{P},\xi}
- \left[\sum_i w_i\left|\widehat{Z}^{\mathrm{phys}}_{\theta,ai}(Y,\xi)
- -Z^{\mathrm{phys}}_{ai}\right|^2\right],
-\qquad
-\mathcal{R}_a^0=\mathcal{R}_a(\theta_0;\mathbb{P}).
+\|\mathbb E[X\mid y]-m_y\|_w^2
++\mathbb E[\|X-\mathbb E[X\mid y]\|_w^2\mid y]
++\mathbb E[\|Z-m_y\|_w^2\mid y].
 $$
 
-When units are unavailable they must be identified as unknown rather than invented. For allowed relative and absolute changes $\epsilon_a,\delta_a\ge0$, define
+Here all terms refer to the same field and physical measure. A deterministic conditional-mean SOURCE incurs only the last term. An independent draw from the true conditional law incurs twice that term. A tight paired-MSE allowance around such a mean can therefore exclude a calibrated generative solution whenever the conditional variance is positive. This counterexample explains why average member fidelity and the represented-law score have separate roles. On cached finite ensembles one can also decompose observed member MSE exactly into ensemble-mean MSE plus the mean squared member deviation from that ensemble mean.
+
+## 3. The update used by the reported experiments
+
+The earlier collaborator draft captures the central intervention. Full references supervise physically interpretable measurements of reconstructions conditioned on sparse sensors. Its Eq. (5) illustrates a scalar combination of three feature scores. Positive weights preserve their individual optimality if all minima are simultaneously attainable. The current algorithm acts on the same endpoint and the same three physical questions. It uses separate family gradients and explicit per-field feedback because improvements can conflict and each field has its own units and acceptable cost.
+
+Let $L_k$ be the sampled score with the case's fixed within-family calibration, and $C_0>0$ the SOURCE objective scale. Let $r_{a,t}$ denote the sampled TRAIN member MSE in model units, $r_a^0$ its fixed own-SOURCE reference and $b_{a,t}$ its budget. With a positive numerical floor $\varepsilon_R$, the implemented direction is
 
 $$
-b_a=(1+\epsilon_a)\mathcal{R}_a^0+\delta_a,
-\qquad
-\text{improve }(\mathcal{D}_{\mathrm{state}},\mathcal{D}_{\mathrm{scale}},\mathcal{D}_{\mathrm{shape}})
-\quad\text{subject to}\quad \mathcal{R}_a(\theta;\mathbb{P})\le b_a\quad\forall a.
+g_{a,t}=\frac{r_{a,t}-b_{a,t}}{\max(r_a^0,\varepsilon_R)},\qquad
+v_t=\frac{\operatorname{ConFIG}(\nabla_\theta L_{\mathrm{State}},\nabla_\theta L_{\mathrm{Scale}},\nabla_\theta L_{\mathrm{Shape}})}{C_0}
++\sum_a \lambda_{a,t}\nabla_\theta g_{a,t}.
 $$
 
-This is a vector scientific problem: an implementation must state how it balances the families. Every field retains its own bound, preventing an average gain from concealing a large regression in a less-dominant field. SOURCE satisfies its own matching reference contract, but that fact neither establishes a strictly improved feasible child nor guarantees feasibility on new observations. The current TRAIN +3% MSE target corresponds to about +1.49% pooledRMSE under an identical measure. The distinct evaluation +5% pooledRMSE allowance corresponds to +10.25% MSE. Historical +10% MSE is about +4.88% RMSE. None of these conversions equates different support, weighting or population contracts.
+The three fresh parameter-gradient rows enter ConFIG in full-width FP64 arithmetic. Current nonnegative field multipliers weight the fidelity gradient. The trainer clips the resulting direction as configured and passes it to AdamW. After an accepted action, the projected proportional–integral (PI) controller uses detached pre-action feedback to set the next multipliers. The integral term responds to accumulated violation. The proportional term responds to the change in filtered feedback. The reporting epoch defines the control clock. The portable profile targets $b_a=1.03r_a^0$ with zero absolute allowance. The optional startup schedule gradually releases that allowance and filters measured drift. The measured field error comes from a separate native assessment. [Portable profile](../../../configs/defaults/field_constrained_sss.yaml) · [implemented action and feedback](../../../src/phycoflow_reconstruction/training/fidelity_budget.py).
 
-The controller estimates rather than directly evaluates this native physical population risk. The current member-MSE path computes differentiable member MSE on sampled TRAIN conditions and the physically weighted selected-plus-complement support, comparing it with the fixed same-law SOURCE TRAIN reference. Its sampled conditions, members and support differ from the native VALIDATION assessment. The selected/complement inclusion weights preserve the declared physical quadrature; this is not an equal-node approximation. A fieldwise ratio can cancel fixed affine unit rescaling under matching definitions, but does not make sampled TRAIN risk identical to full-native risk on each selected VALIDATION condition.
+The action uses dense targets for its descriptors and active field penalties. A native velocity, denoising or regression loss is absent in this profile. The collaborator draft's optional velocity term following Eq. (5) describes another possible procedure. The logged sum of family scores summarizes sampled training. ConFIG's nonlinear combination, field feedback and adaptive optimizer preclude interpreting that sum as the scalar whose gradient generated the action. Consequently the empirical-minimization bound in that draft does not establish convergence of the reported optimizer. [ConFIG](https://arxiv.org/abs/2408.11104) · [PI multiplier updates](https://proceedings.mlr.press/v235/sohrabi24a.html).
 
-## 5. Scalar and ConFIG implementations
+![An observation-only reconstruction supplies the three family scores and sampled fieldwise risks, while a separate native assessment measures the retained fidelity.](assets/01_feedback_interface.png)
 
-For a scalar route, let $\mathcal{C}(\theta)=\sum_k \alpha_k\mathcal{D}_k(\theta)$ be the declared family-scaled scientific combination, with fixed preferences $\alpha_k$ and SOURCE scale $C_0>0$. On a TRAIN batch define
+Figure 1. SOURCE supplies a fixed calibration for the TRAIN feedback. The scalar and ConFIG boxes show two supported routes. The reported constrained experiments use ConFIG and assess every field on the native validation panel. [PDF master](assets/01_feedback_interface.pdf).
 
-$$
-\widehat{b}_a=(1+\widehat{\epsilon})r_a^0+\widehat{\delta},\qquad
-g_{a,t}=\frac{r_{a,t}-\widehat{b}_a}{\max(r_a^0,\varepsilon_R)},
-\qquad
-\mathcal{L}_t=\frac{\mathcal{C}_t}{C_0}+\sum_a\lambda_{a,t}g_{a,t}.
-$$
+## 4. Which simplifications preserve the scientific question
 
-Here $\widehat{\epsilon},\widehat{\delta}\ge0$ are explicitly chosen proxy allowances: the absolute proxy allowance has model-unit MSE units and is not automatically the physical $\delta_a$. At the audited implementation these two settings are shared scalars across fields; field-indexed scientific allowances above describe the more general mathematical problem. With both absolute allowances zero, no conversion is needed for those terms, but the TRAIN and assessment risks still differ. The positive denominator floor scales feedback; it does not enlarge the bound. The scalar route sends $\nabla_\theta\mathcal{L}_t$ to the model optimizer. One historical SGD-dual alternative updates nonnegative multipliers after a successful model action from the detached **pre-update** batch violation:
+- **Reuse generated endpoints across families.** State, Scale and Shape see the same observation and members. Shared generation preserves their coupling. For a query model the selected sites can be generated directly. A native-grid model still executes its native reconstruction before gathering selected sites.
+- **Sample the complementary sites only for field fidelity.** On the combustion application, SSS uses a fixed selected support. The linear field integral includes this support and a fresh uniform sample from its complement, using inverse inclusion probabilities and the known total native mass. This avoids evaluating every site for a query model while retaining the intended field integral in expectation for fixed field values. Applying those linear weights after an arbitrary nonlinear SSS transform would define a different observable. [Quadrature implementation](../../../src/phycoflow_reconstruction/training/fidelity_quadrature.py).
+- **Factor the derivative, preserve its location.** Writing $x=F_\theta(y,\xi)$, a family contributes $\nabla_\theta L_k=(D_\theta F)^\top\nabla_x L_k$, summed over all members and dependencies. One may build endpoint cotangents once and batch their reverse products. Parameter-space ConFIG still needs the three complete rows. Applying ConFIG before the pullback would change the row norms and angles and generally the update. The FFM and Senseiver studies illustrate how different executors can implement the same mathematical update with backbone-specific numerical qualification. [Execution evidence](POSTTRAINING_EVIDENCE.md).
+- **Assess the learned change against the same backbone before repair.** Field errors use decoded units, declared native support and the physical mass. The local protocol sets a 1.05 ratio of pooled member RMSE for each field, equivalent to a 1.1025 ratio of member MSE on that panel. The shared TRAIN profile uses a 3% member-MSE target on a different population and support estimate. Observer calibration, member counts, sensor inputs and split are fixed for each comparison. Mean-field errors, spread, individual SSS scores and unoptimized task results answer different questions. [Matched outcomes and training cost](POSTTRAINING_EVIDENCE.md).
 
-$$
-\lambda_{a,t+1}=\max\{0,\lambda_{a,t}+\eta_\lambda g_{a,t}\}.
-$$
+## 5. The comparison to repeat on a new system
 
-The current path instead uses the declared epoch-calibrated projected PI recursion. For its progressive option, the filter tracks measured SOURCE-relative drift while the integral uses drift minus the moving allowance; current multipliers affect the action and feedback commits after success. The supplied optimizer uses AdamW and optional gradient clipping, so the supplied gradient is not an exact plain-gradient parameter step. Stochastic dual feedback is neither a hard feasibility projection at every step nor a validation guarantee. Constrained statistical learning has extensive precedent, for example [Chamon et al.](https://arxiv.org/abs/2103.05134); those results do not by themselves establish convergence for this nonconvex sampled implementation.
+For each collaborator dataset, pair the pretrained and post-trained versions of the same backbone on the same held-out conditions, masks, query geometry, member law and output policy. Fit observer transforms and SOURCE scales on that system's TRAIN data and freeze them before comparing endpoints. Choose a physically interpretable external task before inspecting the child. Its definition can change with the system. An area occupied by simultaneous excursions and a region-integrated transport quantity test different relationships and require different field metadata. Record the units, support, coupling and reason for the chosen task.
 
-The recommended internal ConFIG option keeps the three family gradients separate. On a dense update, with $G_t$ formed from the family-scaled State, Scale and Shape gradients, it supplies
-
-$$
-v_t=\frac{\operatorname{ConFIG}(G_t)}{C_0}
-+\sum_a\lambda_{a,t}\nabla_\theta g_{a,t}
-$$
-
-to the model optimizer before clipping. ConFIG was developed for multi-objective gradient conflict; see [Liu, Chu and Thuerey](https://arxiv.org/abs/2408.11104). Its aggregate is generally **not** the gradient of the reported $\mathcal{C}$, and the added fidelity direction, clipping, AdamW preconditioning and finite steps mean no general simultaneous-descent or hard-feasibility claim follows. The scientific sum is a diagnostic; it must not be plotted or described as the scalar ConFIG objective.
-
-The broader framework also supports scalarization, other outer multitask aggregators and alternative external fidelity policies. Their supported combinations have explicit configuration limits; they are solver options, not demonstrated superiority claims. The recommended case profile uses the existing internal ConFIG plus dense Lagrangian route, choosing State, one Scale implementation, and Shape. The [evidence companion](POSTTRAINING_EVIDENCE.md) gives the exact code/version boundaries and distinguishes the legacy and newer Scale definitions.
-
-### Epoch-calibrated PI and execution contract
-
-Let $u_{a,t}=(r_{a,t}-r_a^0)/\max(r_a^0,\varepsilon_R)$ and $a_a(e)=(\widehat\epsilon(e)r_a^0+\widehat\delta)/\max(r_a^0,\varepsilon_R)$. For $K$ accepted updates per reporting epoch, set $\Delta e=1/K$, $\nu=\exp(-\Delta e/\tau)$ and $k_I=0.0012\gamma$. The implemented projected update is
-
-$$
-z^+=\nu z+(1-\nu)f_t,\qquad
-\lambda_a^+=\max\{0,\lambda_a+k_I\Delta e[u_{a,t}-a_a(e)]+h k_I[z_a^+-z_a]\}.
-$$
-
-With an active control schedule $f_t=u_t$: the filter follows measured drift and allowance motion enters integral error, not a fictitious proportional event. The static unscheduled PI path instead uses $f_t=u_t-a(e)$, its normalized violation. Both integrate violation; the new fragment leaves progressive release disabled by default. The current multipliers supply the primal direction, then pre-action detached feedback commits after success. The portable fragment transfers $\gamma=11.621005062848388$, $\tau=1$epoch and $h=10$epochs from the studied FFM/Senseiver setting. These are starting settings, not universally optimal gains. The update clock is derived only when absent; explicit clocks retain strict validation. Total learning horizon, response horizon, LR warmup and progressive release remain independent. [νPI](https://proceedings.mlr.press/v235/sohrabi24a.html) is the optimization antecedent; neither it nor ConFIG proves convergence for this complete nonconvex stochastic composition.
-
-Factor descriptor cotangents and model VJPs only when all branches/dependencies are preserved. Exact static geometry/features may be reused within an update. Batched VJPs still propagate distinct rows and can trade more memory for modest time savings. The joint FFM executor is an actually qualified option, not the portable default for every model. Keep factored execution for a new source until parameter gradients, actual optimizer actions and fresh-process recovery support another route.
-
-### Fixed family preference and actual-step diagnostics
-
-An opt-in ConFIG preference acts on the ordered State, Scale and Shape direction rows with vector (1, 1.2, 1) and norm matching; it changes the combined direction and does not create a scalar objective or change the fidelity bounds or frozen SOURCE C0. Actual optimizer-step diagnostics use the realized AdamW parameter displacement, including its optimizer state and regularization, rather than equating that displacement with the supplied ConFIG direction. A matched one-step Scale-only shadow from the same pre-step state is a local counterfactual with additional cost; it does not establish sustained improvement, independently trained performance or causal attribution.
-
-The separate earlier CoherenceComputeEnhancement Round 7 fixed 500-epoch decision (historical local locator: `../../../cases/turbulent_combustion/runs/coherence_compute_round7/comparison/decision_500.json`) retained SOURCE after the efficacy, fidelity and research-trend gates; no 1000-epoch continuation or extension followed. The preference, fixed-transform fair Shape and actual-step/shadow diagnostics remain qualified opt-in research tools, not an automatic deployment or default change. This bounded outcome does not establish that complete Scale is invalid. Its final report (historical local locator: `../../../cases/turbulent_combustion/runs/coherence_compute_round7/comparison/postprocess/REPORT.md`) records the completed SOURCE-only TEST100 on Q4096 and full native spatial support; no candidate TEST was performed. Its evidence audit (historical local locator: `../../../cases/turbulent_combustion/runs/coherence_compute_round7/artifacts/final_evidence_audit.json`) records 13.84 occupied GPU hours and 19,549 attempts. These are not Adaptive Repair Round 7 results.
-
-## 6. What the model sees and what a useful result means
-
-The external-policy route does not replay the native flow, diffusion or regression training objective. It does use paired dense targets after reconstruction to score coherence and endpoint fidelity; active fidelity multipliers supply gradients derived from paired MSE. It is therefore supervised, data-dependent refinement—not data-free post-training. Before differentiable reconstruction, the trainer removes dense targets from the model's inference batch. Observation consistency uses the supplied measurements, while the paired target is reserved for subsequent feedback.
-
-A meaningful child must be identified under a fixed endpoint contract: SOURCE/checkpoint and normalization, observed sensors, geometry, model weights, solver, generative draws, family definitions and evaluation reference. Report fieldwise fidelity and each family separately, as well as the selected and final checkpoints. The selection panel is validation, not TEST; a disjoint validation audit strengthens the within-case assessment without becoming an independent system or an untouched TEST result. Full-field evaluation preserves the physical support even when training uses sparse queries; retained spectral modes and raster definitions are still finite approximations.
-
-A concrete study fixes its fieldwise allowances, native assessment panels, training horizon and stability/selection rule before interpreting its results. Those execution details and completed-versus-planned evidence belong in the [evidence companion](POSTTRAINING_EVIDENCE.md). A successful selected child and a stable final training trajectory are separate scientific outcomes.
+Report the changes in every field error, each full State/Scale/Shape score and the external task, together with the training cost. For a stochastic backbone include attraction, separation, sample spread and ensemble-mean accuracy. For a deterministic backbone use its single output. Reading these within-dataset changes across systems with the backbone held fixed tests whether the repair transfers and where its benefit depends on the physics or sampling law. The [development evidence](POSTTRAINING_EVIDENCE.md) shows how the same readout detects an unresolved failure on a native diffusion sampler.

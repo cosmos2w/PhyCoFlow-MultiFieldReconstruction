@@ -1,6 +1,6 @@
 # Explicit endpoint, fidelity and spatial contracts
 
-Round 8 specifies the output contract for the existing SSS-only repair route. Historical runs retain their original risk definitions, allowances and verdicts. The execution scope is in the [archived Round 8 workplan](../UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_8/WORKPLAN.md); completed measurements and decisions are in the [Round 8 report](../UpdatePlans/_Reports/Coherence_Adaptive_Repair/_bk/Round_8/report.md).
+Round 8 specifies the output contract for the existing SSS-only repair route. Historical runs retain their original risk definitions, allowances and verdicts. The local archive records the execution scope in `UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_8/WORKPLAN.md` and the completed measurements in `UpdatePlans/_Reports/Coherence_Adaptive_Repair/_bk/Round_8/report.md`.
 
 ## Current contract amendment: 2 December 2026
 
@@ -14,7 +14,7 @@ Genuine deterministic J1 supplies one prediction and uses the same represented d
 
 Nonlinear SSS stays on frozen selected geometry. Selected-plus-rotating-complement fidelity uses its declared physical masses and inclusion weights, and does not make sampled SSS an unbiased native-grid score. Senseiver fits its own TRAIN800/J1 source-dependent coefficients, risks and C0. Primary cross-architecture assessment reuses the frozen FFM-derived observer and compares each child with its own SOURCE, without ranking architectures by raw scores or percentage gains.
 
-The later Round 11 v2 disposition accepts progressive epoch 1500 as a **PH-focused research candidate**, with visible State/Scale, position and event-task costs. It supersedes the older field-first preference, while preserving SOURCE/C8 and all historical evidence. The completed Round 12 study selects FFM and Senseiver epoch 2000 for scoped PH/event research, with visible Scale, location, regional and ensemble-mean costs. Its VALIDATION100 panel is development evidence; no additional TEST inference or scoring was authorized or performed. The [Round 12 workplan](../UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_12/WORKPLAN.md) owns horizons, budget and scoped adoption rules.
+The later Round 11 v2 disposition accepts progressive epoch 1500 as a **PH-focused research candidate**, with visible State/Scale, position and event-task costs. It supersedes the older field-first preference, while preserving SOURCE/C8 and all historical evidence. The completed Round 12 study selects FFM and Senseiver epoch 2000 for scoped PH/event research, with visible Scale, location, regional and ensemble-mean costs. Its VALIDATION100 panel is development evidence; no additional TEST inference or scoring was authorized or performed. The horizons, budget and adoption rules are recorded locally in `UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Round_12/WORKPLAN.md`. The [post-training evidence](../UpdatePlans/Coherence_Manuscript_Foundation/03_Posttraining/POSTTRAINING_EVIDENCE.md) summarizes the matched measurements.
 
 ## Endpoint and risk
 

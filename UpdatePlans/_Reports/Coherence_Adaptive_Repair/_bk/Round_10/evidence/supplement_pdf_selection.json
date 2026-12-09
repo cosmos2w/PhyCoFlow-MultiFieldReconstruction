@@ -1,8 +1,0 @@
-{
-  "schema": "car_round10_supplement_pdf_selection_v1",
-  "status": "selected_original_v2",
-  "selected_pdf_sha256": "106333ec3b57fa93d1dea16509f0da7e830f4841e6c5eff96e2ff0b190a4d6b2",
-  "unselected_draft": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/_payloads/round_10/reports/Final1000_Supplement_PDF_v3/report.pdf",
-  "reason": "The suggested page12 clipping defect was a multi-image tool-display truncation, not a PDF defect. Individual page inspection and Poppler image geometry confirm all original content lies within page bounds. Preserve v3 render as unselected reporting work, restore the already reviewed original v2 PDF, and avoid unnecessary additional rendering.",
-  "test_locked": true
-}

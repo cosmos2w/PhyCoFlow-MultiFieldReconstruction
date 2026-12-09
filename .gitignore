@@ -45,8 +45,7 @@ benchmarks/**/baseline/*.json
 benchmarks/**/baseline/*.csv
 benchmarks/**/runs_summary
 
-# Raw historical exports and machine-local aliases. Reviewed publications live
-# as ordinary files in UpdatePlans/_Reports and are deliberately trackable.
+# Raw historical exports and machine-local aliases.
 /figures/
 /reports/
 /artifacts/
@@ -87,33 +86,16 @@ local-experiments
 LegacyCoherence/
 /LegacyCoherence
 
-# Publish reviewed plans/reports, not entire historical research collections.
-# A slash-only directory rule does not ignore a directory symlink: retain the
-# exact-path rules below when a local collection is moved to DATA2.
+# Publish only the four manuscript chapters and their in-chapter assets.
+# All other UpdatePlans collections and working copies stay local.
 !/UpdatePlans/
 /UpdatePlans/*
-!/UpdatePlans/README.md
-!/UpdatePlans/_Plans/
-!/UpdatePlans/_Reports/
 !/UpdatePlans/Coherence_Manuscript_Foundation/
-/UpdatePlans/_Plans/_bk/Legacy_Local_Plans
-/UpdatePlans/_Reports/_bk/Legacy_Local_Reports
-/UpdatePlans/_Plans/_bk/Legacy_Aliases
-/UpdatePlans/_Reports/_bk/Legacy_Aliases
-/UpdatePlans/_Reports/_bk/Retired_Local_Aliases
-/UpdatePlans/_Plans/*.md
-/UpdatePlans/_Plans/*.pdf
-/UpdatePlans/_Plans/*.html
-/UpdatePlans/_Reports/*.md
-!/UpdatePlans/_Reports/README.md
-/UpdatePlans/_Reports/Posttraining_Theory_Review_20261105
-/UpdatePlans/_Reports/figures
-/UpdatePlans/_Reports/reports
-/UpdatePlans/_Plans/CoherenceComputeEnhancement_Audit
-/UpdatePlans/_Plans/CoherenceCompute_Round9_Review_20261112
-/UpdatePlans/_Plans/CoherenceRepair_Branch_Review_20261113
-/UpdatePlans/_Plans/Research_Branch_Archive_89a5a84_before_main_f311845
-!/UpdatePlans/_Plans/README.md
+/UpdatePlans/Coherence_Manuscript_Foundation/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/
+!/UpdatePlans/Coherence_Manuscript_Foundation/01_Theory/
+!/UpdatePlans/Coherence_Manuscript_Foundation/02_Computation/
+!/UpdatePlans/Coherence_Manuscript_Foundation/03_Posttraining/
 UpdatePlans/**/.render/
 UpdatePlans/**/*.preview.html
 UpdatePlans/**/__pycache__/
