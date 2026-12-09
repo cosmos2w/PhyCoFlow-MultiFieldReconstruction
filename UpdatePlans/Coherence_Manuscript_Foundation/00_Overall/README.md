@@ -1,0 +1,21 @@
+# Physical consistency repair for multi-field reconstruction
+
+This collection develops a general post-training method for systems with a variable number of coupled physical fields. It asks whether reconstructions from a given backbone can better preserve relationships among its output fields under explicit fieldwise error allowances. Collaborators can test that question by applying the same backbone architecture and repair procedure on different physical systems. Each system supplies its sensors, field meanings, geometry, training references and scientific validation task.
+
+## Two versions of the method
+
+| Document | Purpose |
+| --- | --- |
+| [Current English method manuscript (4 pages)](method_main.pdf) | Start here for the current paper design. It connects finite field-error ambiguity to physical observers, field-constrained post-training and a same-backbone comparison across physical systems. The [manuscript guide](MANUSCRIPT_GUIDE.md) gives the editable account. |
+| [Collaborators’ original method draft (3 pages)](method.pdf) | The original account from an earlier code version introduces the central idea of measuring a physical relationship on complete states and supervising that measurement on the reconstructed endpoint. The [conceptual comparison with main](MANUSCRIPT_EVIDENCE.md#method-pdf-against-main) relates this draft to the current method. |
+
+## Chapters and evidence
+
+| Chapter | Main question | Evidence |
+| --- | --- | --- |
+| [Manuscript guide](MANUSCRIPT_GUIDE.md) | What is shared across systems, and what does same-backbone transfer mean? | [Conceptual correspondence, branch history and cross-dataset study design](MANUSCRIPT_EVIDENCE.md) |
+| [Mathematical model](../01_Theory/LPC_THEORY.md) | Why can fieldwise accuracy leave a relationship unresolved, and which law can a finite measurement identify? | [Proof scope, analytical witnesses and local observations](../01_Theory/LPC_EVIDENCE.md) |
+| [Physical observers](../02_Computation/SSS_COMPUTATION.md) | How do State, Scale and Shape use co-located values, physical mass and connectivity on a new system? | [Code paths, geometry support and observer evidence](../02_Computation/SSS_EVIDENCE.md) |
+| [Post-training strategy](../03_Posttraining/POSTTRAINING_STRATEGY.md) | How do relation scores and per-field feedback update the existing backbone? | [Matched outcomes and the unresolved DiffusionPDE improvement question](../03_Posttraining/POSTTRAINING_EVIDENCE.md#3-why-native-diffusionpde-still-needs-improvement) |
+
+**For a collaborator on remote main**, start from the shared field-constrained profile and the new-case guide. Compare the dataset's own pretrained model with its post-trained descendant on matched observations. Report the native field errors, complete relation scores, an unoptimized physical task and training cost per system. The five-field combustion series is the local development example. It exposes both measurable gains and a stochastic failure worth testing elsewhere. [Shared field-constrained profile](../../../configs/defaults/field_constrained_sss.yaml) · [Case integration](../../../docs/Scalable_Anchored_Coherence.md) · [Multi-system comparison design](MANUSCRIPT_EVIDENCE.md#how-collaborators-can-establish-cross-system-validity)

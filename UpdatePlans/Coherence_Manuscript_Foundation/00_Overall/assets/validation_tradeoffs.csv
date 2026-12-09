@@ -1,0 +1,21 @@
+checkpoint,measure,estimate,ten_block_low,ten_block_high
+FFM_Progressive100_MemberMSE03_BaseShape_Continue1500to2000_R12,CH4,1.0265,1.0147,1.0371
+FFM_Progressive100_MemberMSE03_BaseShape_Continue1500to2000_R12,CO,1.0376,1.0295,1.0463
+FFM_Progressive100_MemberMSE03_BaseShape_Continue1500to2000_R12,T,1.0471,1.0337,1.0602
+FFM_Progressive100_MemberMSE03_BaseShape_Continue1500to2000_R12,U_1,1.0078,1.0016,1.0158
+FFM_Progressive100_MemberMSE03_BaseShape_Continue1500to2000_R12,p,0.98319,0.9601,1.0086
+FFM_Progressive100_MemberMSE03_BaseShape_Continue1500to2000_R12,State,-0.048704,-0.52441,0.29935
+FFM_Progressive100_MemberMSE03_BaseShape_Continue1500to2000_R12,Complete expanded Scale,0.6422,0.48311,0.77544
+FFM_Progressive100_MemberMSE03_BaseShape_Continue1500to2000_R12,PH,-0.24069,-0.32435,-0.16667
+FFM_Progressive100_MemberMSE03_BaseShape_Continue1500to2000_R12,Event task,-0.63022,-0.99604,-0.27511
+FFM_Progressive100_MemberMSE03_BaseShape_Continue1500to2000_R12,Regional task,-0.0071697,-0.045884,0.033577
+Senseiver_Progressive100_MemberMSE03_BaseShape_R12,CH4,1.0069,0.99443,1.0193
+Senseiver_Progressive100_MemberMSE03_BaseShape_R12,CO,1.0378,1.0289,1.0452
+Senseiver_Progressive100_MemberMSE03_BaseShape_R12,T,1.0481,1.0308,1.0664
+Senseiver_Progressive100_MemberMSE03_BaseShape_R12,U_1,1.0343,1.0106,1.0591
+Senseiver_Progressive100_MemberMSE03_BaseShape_R12,p,1.044,0.99728,1.0941
+Senseiver_Progressive100_MemberMSE03_BaseShape_R12,State,-0.075906,-0.46721,0.39374
+Senseiver_Progressive100_MemberMSE03_BaseShape_R12,Complete expanded Scale,-1.3076,-1.496,-1.1068
+Senseiver_Progressive100_MemberMSE03_BaseShape_R12,PH,-0.1859,-0.24338,-0.12644
+Senseiver_Progressive100_MemberMSE03_BaseShape_R12,Event task,-1.3916,-1.8706,-0.93784
+Senseiver_Progressive100_MemberMSE03_BaseShape_R12,Regional task,0.024368,0.0052837,0.050827

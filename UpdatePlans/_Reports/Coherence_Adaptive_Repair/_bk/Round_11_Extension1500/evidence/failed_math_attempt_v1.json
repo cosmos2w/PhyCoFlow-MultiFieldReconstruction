@@ -1,8 +1,0 @@
-{
-  "status": "failed",
-  "scope": "CPU-only analysis helper before any result write",
-  "error": "TypeError in local tolerance dictionary construction; duplicate rtol keyword",
-  "scientific_artifacts_changed": false,
-  "gpu_work": false,
-  "additional_inference": false
-}

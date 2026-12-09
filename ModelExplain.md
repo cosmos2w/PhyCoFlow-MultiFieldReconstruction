@@ -111,7 +111,7 @@ Use [field_constrained_sss.yaml](configs/defaults/field_constrained_sss.yaml) fo
 
 The profile uses epoch-calibrated PI with transferred gain 11.621005062848388, one-epoch filter timescale and ten-epoch response horizon. These are FFM/Senseiver starting settings, not universal constants. An omitted update clock is derived from the resolved reporting epoch; an explicitly supplied clock must agree. The controller response horizon is not `optimization.epochs`. Optional progressive release over 100 epochs remains a distinct policy.
 
-R12 continued the selected FFM from 1500 to 2000 and a genuine-J1 Senseiver to 2000. Both were selected for scoped PH/event research. FFM's held-out Scale and ensemble-mean costs and Senseiver's regional-error cost remain material. [R12 report](UpdatePlans/_Reports/Coherence_Adaptive_Repair/_bk/Round_12/report.md) preserves the literal models, populations, coupling, native support and decisions. Old native-loss A+B+C profiles remain historical alternatives, not the current constrained method.
+R12 continued the selected FFM from 1500 to 2000 and a genuine-J1 Senseiver to 2000. Both were selected for scoped PH/event research. FFM's held-out Scale and ensemble-mean costs and Senseiver's regional-error cost remain material. The [post-training evidence](UpdatePlans/Coherence_Manuscript_Foundation/03_Posttraining/POSTTRAINING_EVIDENCE.md) gives the matched comparisons and their interpretation. Old native-loss A+B+C profiles remain historical alternatives, not the current constrained method.
 
 ### 0.4 End-to-end code path
 

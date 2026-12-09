@@ -1,8 +1,8 @@
 # Project storage map
 
-This map describes the organization established on 23 November 2026. [Experiment artifacts](Experiment_Artifacts.md) defines the ongoing rules; the [organization report](../UpdatePlans/_Reports/Project_Organization/report.md) records measurements, verification and retained cleanup candidates.
+The local storage layout dates from 23 November 2026. Measurements and cleanup decisions are recorded locally in `UpdatePlans/_Reports/Project_Organization/report.md`. The current storage rules are in the [artifact guide](Experiment_Artifacts.md).
 
-The HOME checkout is `/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction`. The physical bulk-storage owner is `/data2/wanglz/PhyCoFlow-MultiFieldReconstruction`. Git contains reusable source, configurations, contracts, catalog documentation, reviewed plans and compact publication bundles; it does not distribute the local storage aliases.
+The HOME checkout is `/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction`. The physical bulk-storage owner is `/data2/wanglz/PhyCoFlow-MultiFieldReconstruction`. Git distributes reusable source, configurations, contracts, catalog documentation and the four manuscript chapters. All other material under `UpdatePlans/` stays in the local checkout.
 
 | HOME path | Ownership and actual location |
 | --- | --- |
@@ -15,7 +15,7 @@ The HOME checkout is `/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstr
 | `docs/` and `ModelExplain.md` | Maintained engineering and method reference documentation |
 | `UpdatePlans/Coherence_Adaptive_Repair/` | Small retained original scientific contracts and local campaign aliases; reading copies live in the plan library |
 | `UpdatePlans/CoherenceComputeEnhancement_20261106` | Ignored alias to DATA2 `_bk/research_collections/CoherenceComputeEnhancement_20261106` |
-| `UpdatePlans/Coherence_Manuscript_Foundation` | Ignored alias to DATA2 `_bk/research_collections/Coherence_Manuscript_Foundation` |
+| `UpdatePlans/Coherence_Manuscript_Foundation` | Ordinary directory with four public chapters, their assets and the [manuscript index](../UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/README.md) |
 | `_bk/legacy_sources/LegacyCoherence` | Archived local alias to DATA2 `_bk/research_collections/Legacy_LegacyCoherence`; the old root entrance is retired |
 | `_bk/legacy_exports/reports`, `_bk/legacy_exports/figures` | Archived local aliases to the DATA2 historical exports; the old root entrances are retired |
 | `cases/turbulent_combustion/diagnostics/ExampleVisual/.work` | Ignored alias to DATA2 `_bk/diagnostics/ExampleVisual_Work` |
@@ -57,4 +57,4 @@ Dataset ownership is separate from the run migration:
 
 The old flat plan and report collections are grouped under their library `_bk/Legacy_Local_*` directories. Exact original snapshots on DATA2 preserve original source bytes before presentation-link rebasing. They are local historical context, not new public or scientific authority.
 
-The navigation follow-up archived 31 duplicate symlink entries without changing any DATA2 target inode or original regular file. Historical path strings in immutable source documents remain source records; archived alias mappings identify their former targets. Current reading links were rebased. `build/`, `dist/` and the four original source/research collections directly under `UpdatePlans/` remain protected, explicitly listed migration exceptions pending approval of their path changes. They are not destinations for new reports or scratch. See [the follow-up and pending moves](../UpdatePlans/_Reports/Project_Organization/NAVIGATION_FOLLOWUP.md).
+The navigation follow-up archived 31 duplicate symlink entries without changing any DATA2 target inode or original regular file. Historical path strings in immutable source documents remain source records; archived alias mappings identify their former targets. Current reading links were rebased. `build/`, `dist/` and the four original source/research collections directly under `UpdatePlans/` remain protected, explicitly listed migration exceptions pending approval of their path changes. They are not destinations for new reports or scratch. The local follow-up is `UpdatePlans/_Reports/Project_Organization/NAVIGATION_FOLLOWUP.md`.

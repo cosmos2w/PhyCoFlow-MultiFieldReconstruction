@@ -16,6 +16,7 @@ Start with [installation](#1-install-and-run-a-first-case) for a new checkout, [
 
 | Guide | Contents |
 |---|---|
+| [Manuscript and methods index](UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/README.md) | Original collaborator PDF, revised four-page method, four chapters and their evidence |
 | [Mathematical and implementation reference](ModelExplain.md) | Model objectives, conditional scoring, field risks and code correspondence |
 | [Configuration](docs/configuration.md) and [model guide](docs/models.md) | Composition, registered architectures and compatibility |
 | [SSS profile guide](docs/Scalable_Anchored_Coherence.md) | Frozen representations, fitting, sampling and fidelity feedback |
