@@ -2,11 +2,11 @@
 
 ## 1. Scientific scope and central claim
 
-Consider a physical system with $C$ interacting fields, sparse sensors, and a pretrained model that reconstructs all fields together. A scientist may use this reconstruction to locate an interface, calculate a joint flux, or identify spatial scales on which two fields vary together. Equal fieldwise errors can give different answers to any query that is sensitive to residual alignment. For a weighted linear combination this dependence is exact (§7). The question for post-training is whether the same backbone can give a better account of specified physical relationships within an allowance for each field's error.
+Suppose a monitoring instrument measures temperature at scattered sites, while a downstream calculation needs the amount of a species in hot fluid or the material transported across a section. A reference simulation can supply such a quantity even when the instrument cannot observe it directly. The locations, units and fields in that calculation define the application. The scientific question is whether the same observations and training states can yield a more useful joint reconstruction at an acceptable error in each field.
 
-The construction applies to any finite field count. Local–Pair–Collective (LPC) classifies mixed statistics by where and between which fields dependence occurs. State, Scale and Shape (SSS) turn that classification into questions one can ask of a single realized state. A conditional score uses a paired dense reference to teach the model how those measurements vary across endpoints compatible with the sensors. Each system supplies the field identities, units, measure, geometry and scientific meaning of its queries. The common backbone and learning principle can therefore be evaluated on other physical systems with different fields and spatial structures.
+Sparse inversion and image super-resolution both leave ambiguity whenever different admissible states produce the same observation. In a multi-field application the physically defined readout can involve products of fields, simultaneous threshold crossings or a balance over a control volume. Known-equation methods can impose an available differential operator, its coefficients and boundary information directly. The present approach uses measurements of paired dense states to supervise relationships expressible on the recorded fields. A computable equation residual could also serve as an external test. The two approaches can be used in the same study. [Image reconstruction and distortion](https://arxiv.org/abs/1711.06077) · [Physics-informed solutions and discovery](https://maziarraissi.github.io/PINNs/)
 
-The earlier collaborator draft captured this central idea by moving from a conditional field law to a measurement law and then to a score that can be estimated with one reference. The fieldwise constraints address the complementary question raised by that reduction: a finite measurement leaves directions in which the reconstruction can change without penalty. Separate measurements of physical field error and scientific utility make those changes visible. [Collaborator method](../00_Overall/method.pdf) · [Field-constrained update](../03_Posttraining/POSTTRAINING_STRATEGY.md).
+For any finite number of fields, Local–Pair–Collective (LPC) organizes mixed statistics by where and between which fields dependence occurs. State, Scale and Shape (SSS) provide computable observations of a realized state. Following the collaborator's formulation, the target is the distribution of a specified observation of the reconstructed state given the sensors. Finite field errors leave several such distributions possible. A relation score supplies a preference among predictions within fieldwise risk allowances. Whether the backbone can realize an improvement, and whether that improvement helps an unoptimized physical readout, are measured questions. [Collaborator method](../00_Overall/method.pdf) · [Field-constrained update](../03_Posttraining/POSTTRAINING_STRATEGY.md)
 
 ## 2. Common notation
 
@@ -26,6 +26,18 @@ The earlier collaborator draft captured this central idea by moving from a condi
 ## 3. Conditional field and feature laws
 
 Fix the physical support shared by reference and prediction within one system, and take a standard Borel observation space, so $\mu_y$ is defined for almost every sensor observation. A full-grid law is determined by $\mathbb E_\nu e^{i\langle h,Z\rangle}$ over all probes $h$. For a measurable family map $\Psi_k$, the immediate scientific target is its **pushforward** $(\Psi_k)_\#\mu_y$, the law of a specified measurement across compatible snapshots. In the supplied formulation $P_y=\mu_y$ and $\Phi_k=\Psi_k$. The physical basis $\Phi$ in this chapter is a different object. [Collaborator method, pp. 1–2](../00_Overall/method.pdf).
+
+**Observation ambiguity and learning error.** Write the data supplied at inference as $Y=(M,H_M(Z)+\varepsilon)$, including the realized mask or sensor layout $M$. Under the intended deployment law let $m^\star(Y)=\mathbb E[Z\mid Y]$. For a fixed deterministic predictor $f$, assume a finite second moment and fixed positive field scales. Use $\|v\|^2=\sum_{a,i}w_i(v_{ai}/s_a)^2$. Conditional centering gives
+
+$$
+R(f)=\mathbb E\|f(Y)-Z\|^2
+=\underbrace{\mathbb E\|Z-m^\star(Y)\|^2}_{R^\star}
++\mathbb E\|f(Y)-m^\star(Y)\|^2 .
+$$
+
+The cross term vanishes upon conditioning on $Y$. The first term is positive precisely when the target varies at fixed sensor information on a set of positive probability and measured mass. A sparse observation can determine a state exactly on a sufficiently restricted data manifold. An application readout $H$ has its own irreducible squared error $\mathbb E\,\operatorname{Var}(H(Z)\mid Y)$ for scalar prediction. It can be small even when much of the full field is uncertain. For a fitted $f_{\mathcal D}$ in a backbone class $\mathcal F$, the excess above $R^\star$ splits into $\inf_{g\in\mathcal F}R(g)-R^\star$ and $R(f_{\mathcal D})-\inf_{g\in\mathcal F}R(g)$. The former concerns approximation capacity. Finite sampling, fitting choices and optimization enter the latter. Risk here evaluates the fitted rule on the deployment law. A dense-input autoencoder provides a comparison specific to its bottleneck and decoder. An ordering of optimal errors requires nested information and compatible predictor classes. One trained autoencoder's observed error gives no lower bound for another architecture. [Conditional expectation as orthogonal projection](https://link.springer.com/article/10.1186/s40323-016-0075-7)
+
+**What training coverage can determine.** Consider two possible data laws with identical sensor-input distributions and the same scalar target everywhere except in one identifiable regime of probability $p$. On that regime the target is identically $+a$ under one law and $-a$ under the other. Both laws have zero Bayes error. A training set of $n$ independent conditions misses the regime with probability $(1-p)^n$. Given that event the two sets of training observations have the same distribution. For any prediction $t$ at such a test input, the average of its two possible squared errors is $t^2+a^2$. Hence at least one law has expected prediction risk of at least $p(1-p)^n a^2$, averaging over both training and test draws. Coverage can therefore limit what is learnable without assumptions linking regimes. The bound belongs to this two-law example. Test error for an actual dataset depends on its distribution, observation process, model and assumptions tying regimes together. Consecutive frames or new masks on one state do not supply the independent regimes used in this calculation.
 
 If the sampled geometry varies between examples, include its description in the conditioning or project each pair to a declared common representation. State needs comparable physical mass and co-located field values. Scale needs a spatial operator and boundary convention. Shape needs a domain on which connectivity has the intended meaning. The current 2D cubical observer measures topology on its declared raster. An application requiring native 3D connectivity would need a different Shape observer with its own definition and validation. [Field count and domain support on main](../02_Computation/SSS_EVIDENCE.md#field-count-and-domain-support-on-main).
 
@@ -62,7 +74,7 @@ $$
 |\mathbb E_q\chi-\mathbb E_\mu\chi|\le L\,W_1(\Psi_\#q,\Psi_\#\mu)+2\epsilon .
 $$
 
-The remainder must be justified for that task. For a concrete example, the spatial mean of a normalized product of two fields depends on their joint occupation, while an oriented flux through a particular boundary depends also on boundary location and normal. A pooled State measurement can discard precisely that information. A collaborator with collocated density and velocity and a known boundary quadrature could use mass flux as an independent task. This example specifies what evidence the task needs. It supplies no universal value of $\epsilon$ for SSS. The sign, support, mask, means, windows and scales define which question each implementation answers. [Computation chapter](../02_Computation/SSS_COMPUTATION.md).
+Applying this inequality to a trained model requires a transport bound in the specified feature space and an approximation error for the chosen task. A measured decrease in one finite-sample SSS score alone supplies neither value. For a concrete example, the spatial mean of a normalized product of two fields depends on their joint occupation, while an oriented flux through a particular boundary depends also on boundary location and normal. A pooled State measurement can discard precisely that information. A collaborator with collocated density and velocity and a known boundary quadrature could use mass flux as an independent task. This example specifies what evidence the task needs. It supplies no universal value of $\epsilon$ for SSS. The sign, support, mask, means, windows and scales define which question each implementation answers. [Computation chapter](../02_Computation/SSS_COMPUTATION.md).
 
 ## 6. Which randomness is being measured?
 
@@ -82,6 +94,8 @@ $$
 
 The endpoints follow from aligned and opposing residuals. Let $S$ be independent of a centered symmetric perturbation $D$ of variance $\sigma^2>0$. For truth $(S,S)$ compare $(S+D,S+D)$ with $(S+D,S-D)$. Both have MSE $\sigma^2$ in each field and identical predicted one-field marginals. Their difference-query errors are zero and $4\sigma^2$. Even strict fieldwise dominance can reverse the relation ranking. Against truth $(1,1)$, residuals $(e,-e)$ are smaller in both fields than $(2e,2e)$ for $e\ne0$, but only the latter preserve equality.
 
+The Gram matrix above describes paired residuals for a given prediction and truth. The cumulants in §4 describe a field law. Equal Gram diagonals leave ambiguity in the linear query error even with exact arithmetic. To turn this into *reachable* room for improvement, take a feasible pretrained parameter $\theta_0$, a scalar relation risk $L(\theta)$, and field bounds $R_a(\theta)\le b_a$. For differentiable risks, one sufficient local condition is a parameter direction $v$ with $\nabla L(\theta_0)^\top v<0$ and $\nabla R_a(\theta_0)^\top v<0$ for each active field bound. Every sufficiently small positive step along $v$ then reduces $L$ and remains feasible, by differentiability for the active bounds and continuity for slack ones. A restricted backbone or a constrained optimum can exclude such improvement. The empirical test is the paired change in the chosen score together with all field errors. The Gram result alone supplies neither a parameter direction nor a guarantee for post-training.
+
 **Occupation consistency.** Pair each prediction site with the same reference site. This is a valid transport plan for the occupations, so $W_{2,d_s}^2(\eta_{\widehat z},\eta_z)\le\sum_a E_a/s_a^2$, where $d_s$ is Euclidean distance in fixed scaled coordinates. Projecting this plan onto a unit vector gives the same trace bound. Accurate fields therefore control the absolute size of these discrepancies even when the ranking at a finite error is ambiguous.
 
 **Threshold and support sensitivity.** Let a joint event be a conjunction of unary threshold tests $j$ on field $a_j$ with cut $\tau_j$, reference mass $p_\star>0$ and spatial measure $\omega$. For any margins $t_j>0$, define
@@ -91,6 +105,15 @@ $$
 $$
 
 A changed membership requires a value near a cut or a residual of magnitude at least $t_j$. The union bound and Markov's inequality give symmetric-difference mass at most $\delta$ and $\operatorname{IoU}\ge\max(0,1-\delta/p_\star)$. Small support and near-threshold mass can weaken this bound. Unary crossings can also explain a joint change. Report the reference support and unary controls when interpreting an event. For fixed-complex persistence, bottleneck stability instead uses a uniform filtration error. Translating that bound to a native field requires control of the intervening raster and normalization maps. [Persistence stability theorem](https://doi.org/10.1007/s00454-006-1276-5).
+
+For the actual CO monitor let $S$ denote the species mass fraction, $B=1[T>\tau]$, and $H=\sum_i w_i S_iB_i$. Let $\widehat B$ be the predicted hot mask, $\widehat p=\sum_iw_i\widehat B_i$, and $C_S=\|S\|_\infty$ for the reference snapshot. Expanding $\widehat S\widehat B-SB=(\widehat S-S)\widehat B+S(\widehat B-B)$ gives, for each $t>0$,
+
+$$
+|\widehat H-H|\le \sqrt{\widehat p E_S}
++C_S\left[\omega\{|T-\tau|\le t\}+E_T/t^2\right].
+$$
+
+A wrong alert at the separate condition-level cut $h$ requires $|\widehat H-H|\ge |H-h|$. The two margins have distinct meanings: one measures how much area can switch hot membership, the other how far a condition lies from an action threshold. For the second monitor $K=\sum_iw_i S_i(-U_i)_+$, the positive-part function is 1-Lipschitz. Expanding the product gives $|\widehat K-K|\le\sqrt{E_S}\,\|(-\widehat U)_+\|_w+\|S\|_w\sqrt{E_U}$. Both scalars integrate a function against the joint occupation, so a common mass-preserving permutation of the sites leaves them unchanged. They test physically specified co-location beyond the finite set of State projections. Their improvement alone cannot establish a contribution from Scale or Shape. Both bounds concern one paired endpoint and truth on the same physical grid. They explain how small field errors can help, while a finite field budget alone leaves the signs, cancellations and decision margins undetermined. The measured errors and alert counts in the [combustion application](../00_Overall/MANUSCRIPT_EVIDENCE.md#v6-application-first-validation) are direct evaluations of the readouts.
 
 ![Difference-query error at fixed individual error, and the effect of event size on its IoU bound.](assets/02_fidelity_query_bounds.png)
 
@@ -109,7 +132,16 @@ M_f=\mathbb E\|X_f-Z_f\|_w^2
 =\mathcal R_f^{\mathrm{mean}}+V_{\theta,f}.
 $$
 
-Independent paired MSE favors the conditional mean when unconstrained. For truth $(S,S^2)$ with equiprobable $S=\pm1$ unobserved, the mean $(0,1)$ violates the realization-level identity. Conversely, an independent draw of the true conditional law has twice the paired MSE of its exact conditional mean when the mean conditional variance is positive. This is an idealized distortion comparison. The actual SOURCE need not be a conditional mean. Member-MSE protection can penalize spread, so held-out mean error and spread have separate interpretations. [Field-risk implementation](../../../src/phycoflow_reconstruction/coherence/physical_risk.py).
+Applying the projection identity in §3 to $m_f$ separates the physical conditional variance, the error of the forecast mean relative to the conditional mean, and the forecast spread. Write $R_f^\star=\mathbb E\|Z_f-m_f^\star(Y)\|_w^2$ for the first term in physical field units squared. An independent draw of the true conditional law incurs $2R_f^\star$ in paired MSE. Preserving a member-MSE budget can therefore exert pressure on spread. Both mean error and spread should be reported.
+
+A further issue arises even for the exact conditional mean. For a co-located product readout $H(z)=\sum_i w_i z_{ai}z_{bi}$, conditional centering gives
+
+$$
+\mathbb E[H(Z)\mid Y]-H(m^\star(Y))
+=\sum_i w_i\operatorname{Cov}(Z_{ai},Z_{bi}\mid Y).
+$$
+
+Thus substitution of the MSE-optimal fields into an advective product can omit a covariance contribution. For linear $H$, the substitution is exact. A deterministic repair can assign priority to such a nonlinear readout within its field allowances, subject to feasibility in §7. A stochastic output can also express conditional dependence. A single stochastic draw still experiences the physical ambiguity at that sensor input. [Field-risk implementation](../../../src/phycoflow_reconstruction/coherence/physical_risk.py).
 
 ### 8.2 Why the separation term enters
 

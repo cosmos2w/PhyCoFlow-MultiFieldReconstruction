@@ -2,11 +2,12 @@
 
 This collection develops a general post-training method for systems with a variable number of coupled physical fields. It asks whether reconstructions from a given backbone can better preserve relationships among its output fields under explicit fieldwise error allowances. Collaborators can test that question by applying the same backbone architecture and repair procedure on different physical systems. Each system supplies its sensors, field meanings, geometry, training references and scientific validation task.
 
-## Two versions of the method
+## Method editions
 
 | Document | Purpose |
 | --- | --- |
-| [Current English method manuscript (4 pages)](method_main.pdf) | Start here for the current paper design. It connects finite field-error ambiguity to physical observers, field-constrained post-training and a same-backbone comparison across physical systems. The [manuscript guide](MANUSCRIPT_GUIDE.md) gives the editable account. |
+| [V6 application-first method (4 pages)](method_v6.pdf) | Start with a scientific readout, the finite-data and sparse-sensing risk decomposition, then test how matched post-training changes that readout. The [editable guide](MANUSCRIPT_GUIDE.md) and [measured combustion example](MANUSCRIPT_EVIDENCE.md#v6-application-first-validation) give the argument and its limits. |
+| [Previous main edition (4 pages)](method_main.pdf) | The earlier English manuscript connects finite-error ambiguity to the observer and training architecture. It is the edition published in main revision `2d1a489`. |
 | [Collaborators’ original method draft (3 pages)](method.pdf) | The original account from an earlier code version introduces the central idea of measuring a physical relationship on complete states and supervising that measurement on the reconstructed endpoint. The [conceptual comparison with main](MANUSCRIPT_EVIDENCE.md#method-pdf-against-main) relates this draft to the current method. |
 
 ## Chapters and evidence
