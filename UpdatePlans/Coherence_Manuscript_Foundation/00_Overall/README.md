@@ -2,7 +2,7 @@
 
 This collection develops a general post-training method for systems with a variable number of coupled physical fields. It asks whether reconstructions from a given backbone can better preserve relationships among its output fields under explicit fieldwise error allowances. Collaborators can test that question by applying the same backbone architecture and repair procedure on different physical systems. Each system supplies its sensors, field meanings, geometry, training references and scientific validation task.
 
-The [expanded application study](../Premise_Visualization_Study/README.md) follows six pretrained endpoints, native learning curves and repair on the combustion data. The [collaborator protocol](../Premise_Visualization_Study/COLLABORATOR_PROTOCOL.md) specifies the measurements needed to repeat the analysis on another system.
+The [expanded application study](../Premise_Visualization_Study/README.md) compares six fixed pretrained models on identical combustion conditions. For each physical readout it asks whether lower MSE in every constituent field also gives lower readout error. A second comparison measures repair of each tested backbone. The [collaborator protocol](../Premise_Visualization_Study/COLLABORATOR_PROTOCOL.md) specifies the measurements needed to repeat the analysis on another system.
 
 ## Method editions
 

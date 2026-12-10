@@ -1,27 +1,21 @@
-# V6 native pretraining, spatial prior and repair comparisons
+# Field and application accuracy of the pretrained Senseiver and its repair
 
-One chronological VALIDATION panel contains conditions 8000–8099 of the combustion trajectory, the first 10% of the stated split. The records preserve native area on 40,300 sites, identical target and 256 temperature sensor entries, field order CH4/CO/T/U1/p, and the published TRAIN normalization. All scored stochastic models use their recorded independent member law. No new model training or TEST read was needed.
+One chronological VALIDATION panel contains conditions 8000–8099 of the combustion trajectory, the first 10% of the split. Each row uses the same 256 measured temperatures, five output fields and native area weights on 40,300 sites. This panel asks how much application error remains in a trained predictor that already improves field accuracy over an explicit prior. To rank pretrained models against one another, the [six-endpoint TEST comparison](pretrained_model_results.csv) measures each model on the same separate TEST panel.
 
-## 1. Field accuracy from native pretraining and against a spatial prior
+## 1. Field and application accuracy against the spatial prior
 
-For comparative MSE, standardize each decoded field using its frozen TRAIN normalization, integrate squared errors on native area, then average the five dimensionless components equally. This avoids giving pressure a larger influence simply because of its units. Pooled field MSE ratios are the same in physical or normalized units for a fixed field. Results here are deterministic J1. The 100 matched errors were also computed with equal-node weights to reflect uniform query sampling in native pretraining.
+The primary reference is the temporal mean at each physical site of 800 TRAIN frames (0, 10, …, 7990). For each validation condition it receives the same measured temperatures as the mature deterministic Senseiver, clamped at the 256 sensor sites. The corresponding R12 pretrained endpoint is the selected native checkpoint at epoch 4930. Its checkpoint identity distinguishes it from the archived epoch-5000 Senseiver used in the six-model comparison.
 
-| Validation comparator → mature Senseiver, native epoch 4930 | Comparator equal-field MSE | Mature MSE | Change | Conditions with lower MSE | Paired delta, chronological ten-block 95% |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Native Senseiver epoch 100, earliest saved milestone of the same run | 0.41347 | 0.46035 | +11.34% | 27/100 | +0.04688 [0.01937, 0.07477] |
-| Per-site TRAIN temporal mean with observed T clamped, primary spatial prior | 0.62346 | 0.46035 | −26.16% | 89/100 | −0.16311 [−0.23954, −0.08917] |
-| Global mean per field with observed T clamped, secondary local reference | 1.09813 | 0.46035 | −58.08% | 100/100 | −0.63778 [−0.71738, −0.56126] |
+For the aggregate MSE, standardize each decoded field using its frozen TRAIN scale, integrate squared error using the native measure and weight the five field errors equally. A single field's MSE ratio is the same in normalized or physical units. Relative to the spatial prior, Senseiver reduces the pooled MSE of CH4 by 42.56%, CO by 7.59%, temperature by 57.73%, velocity by 11.54% and pressure by 35.72%. Aggregate standardized MSE falls from 0.62346 to 0.46035 (−26.16%). It improves on 89 of 100 frames. The interval for the paired absolute change from resampling ten chronological blocks is [−0.23954, −0.08917]. The secondary, spatially uniform TRAIN mean with sensor clamp gives aggregate MSE 1.09813.
 
-| Native-area MSE change at the mature checkpoint | CH4 | CO | Temperature | U1 | Pressure |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Relative to the native epoch-100 checkpoint | −0.11% | +19.75% | −6.79% | +0.67% | +29.14% |
-| Relative to the clamped TRAIN spatial prior | −42.56% | −7.59% | −57.73% | −11.54% | −35.72% |
+| Same 100 validation frames | Spatial prior | Pretrained Senseiver | Post-trained Senseiver |
+| --- | ---: | ---: | ---: |
+| Hot-zone CO burden MAE | 0.003063 | 0.001872 | 0.000885 |
+| Correctly flagged high frames, out of 47 | 0 | 1 | 23 |
+| Falsely flagged other frames, out of 53 | 0 | 0 | 1 |
+| Negative-component CO carriage MAE | 0.09499 | 0.02482 | 0.02616 |
 
-**Interpretation.** Native training logs record 0.34771→0.08659 for the epoch-100 and epoch-4930 checkpoints. Checkpoint selection used one fixed preview condition (frame 8000, seed 2027, 4,096 query sites) per the original run manifest and preview/checkpoint code; the broader configuration's max_samples=20 does not describe that selector. On the V6 panel the matched equal-node MSE also rises, 0.42898→0.47811 (+11.45%). Native pretraining has a clear aggregate fidelity gain relative to geometry-preserving climatology. It has a different, adverse sign when the comparator is the earlier trained checkpoint. Report both. Sensor histories, query support, weighting and selection matter, and this comparison alone cannot attribute the difference to any one of them.
-
-The spatial prior is the per-site float64 temporal mean of five decoded TRAIN fields, using only frame IDs 0, 10, …, 7990. Raw stored points were mapped one-to-one onto the saved model's coordinate rows, and decoded validation reference at 8000 was checked against raw HDF5 values. A spatially constant time-mean field is never substituted for this prior in the primary analysis. The 256 observed temperatures are overwritten identically in all three comparisons. Source metadata and early output replay are in `native_mse_summary.json` and the native-bank receipt. The first mature checkpoint prediction was replayed on CPU with the R12 public endpoint law; its maximum absolute difference from the saved GPU output was 3.35e−5 normalized, mean absolute difference 8.85e−7. Early inference and bank generation used four CPU threads for 32.15 s including the mature numerical check. The early normalized bank and the spatial prior are retained in this V6 campaign cache.
-
-**Application interpretation on these exact conditions.** The TRAIN800 sitewise prior never triggered the hot-zone burden alert on any of the 47 above-threshold reference conditions. Mature Senseiver's lower MSE came with a lower burden MAE (0.003063 → 0.001872), yet the alert still triggered in only 1 of 47 true high-burden cases with zero false positives. Its SSS-trained descendant at epoch 2000 reached 23/47, with one false positive. The learned native checkpoint also reduced reverse-flow CO carriage MAE versus the spatial prior (0.09499 → 0.02482); further repair raised that MAE to 0.02616. Outcomes depend on the user's physical readout. Over pure native MSE pretraining from epoch 100 to the mature checkpoint the matched aggregate MSE rose, while reverse carriage MAE fell 56.00% and hot-zone burden MAE fell 11.72%. These separate prediction, decision and training chronology statements are available from the V6 campaign's `assessment/native_application_endpoints.csv` and `native_application_pairs.csv`.
+All 47 high frames form one excursion. The improvement in field accuracy over the prior leaves 46 of those frames below the pretrained forecast's alert cut. The post-trained descendant covers 22 additional high frames at that same cut and incurs one false alarm. The adverse change in carriage MAE gives a second consequence of the same repair. [Per-frame monitoring values](../../00_Overall/assets/v6_senseiver_monitor.csv) · [Episode timing and rankings](alert_episode_summary.csv)
 
 ## 2. Trained repair endpoints compared to their own source
 
