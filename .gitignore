@@ -86,7 +86,7 @@ local-experiments
 LegacyCoherence/
 /LegacyCoherence
 
-# Publish only the four manuscript chapters and their in-chapter assets.
+# Publish the four manuscript chapters and the selected collaborator study.
 # All other UpdatePlans collections and working copies stay local.
 !/UpdatePlans/
 /UpdatePlans/*
@@ -96,6 +96,13 @@ LegacyCoherence/
 !/UpdatePlans/Coherence_Manuscript_Foundation/01_Theory/
 !/UpdatePlans/Coherence_Manuscript_Foundation/02_Computation/
 !/UpdatePlans/Coherence_Manuscript_Foundation/03_Posttraining/
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/
+# Older versions, extraction scripts and raw banks stay in the local study archive.
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/*.md
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/report.pdf
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/figures/
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/evidence/
 UpdatePlans/**/.render/
 UpdatePlans/**/*.preview.html
 UpdatePlans/**/__pycache__/

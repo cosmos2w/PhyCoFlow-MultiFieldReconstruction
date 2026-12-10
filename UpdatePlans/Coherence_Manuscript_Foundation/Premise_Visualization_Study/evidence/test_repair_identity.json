@@ -1,0 +1,20 @@
+{
+  "observation_input_sha256": "da385b1131968a00eaf98fd4b2c7dbd55157d88777b52e370abe8eef82dc696a",
+  "source_output_sha256": "566a94b645667c61299e0db38e1e7a94351e947b2260f6475192cddd8adbecb0",
+  "repair_output_sha256": "a9bf3511b1c7aa934ffbb203f2336890a7c809e12cefb5d2bdcce7f2a454ed41",
+  "validation_template_checks": {
+    "source": {
+      "max_abs_norm": 3.349781036376953e-05,
+      "mean_abs_norm": 8.854044608597178e-07
+    },
+    "epoch2000": {
+      "max_abs_norm": 6.097555160522461e-05,
+      "mean_abs_norm": 1.1215344102311064e-06
+    }
+  },
+  "device": "cpu",
+  "threads": 4,
+  "wall_seconds": 53.65539360998082,
+  "native_epoch_4930_weight_sha256": "d587a1a8d087fa0f45a09e0f6392520ffae8b5b12dacb19f7c2c3d747a3307da",
+  "repair_epoch_2000_weight_sha256": "08499524b4df7464bf3115045821ca253417f8cb95942775bd4d4dc6af146969"
+}

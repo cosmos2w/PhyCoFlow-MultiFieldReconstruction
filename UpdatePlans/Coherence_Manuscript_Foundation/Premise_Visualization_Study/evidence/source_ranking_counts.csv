@@ -1,0 +1,7 @@
+query,first,second,dominant_first,dominant_second,reversed_point,reversed_fair
+hot_zone_co_burden,FFM_SOURCE,Senseiver_SOURCE,60,9,9,9
+hot_zone_co_burden,FFM_SOURCE,DiffusionPDE_SOURCE,1,99,35,35
+hot_zone_co_burden,Senseiver_SOURCE,DiffusionPDE_SOURCE,1,99,1,1
+negative_u1_co_carriage,FFM_SOURCE,Senseiver_SOURCE,34,13,18,14
+negative_u1_co_carriage,FFM_SOURCE,DiffusionPDE_SOURCE,0,93,33,44
+negative_u1_co_carriage,Senseiver_SOURCE,DiffusionPDE_SOURCE,0,86,43,40

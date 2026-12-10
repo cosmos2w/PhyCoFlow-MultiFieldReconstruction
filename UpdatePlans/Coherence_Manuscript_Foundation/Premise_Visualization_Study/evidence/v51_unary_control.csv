@@ -1,0 +1,2 @@
+frame,event,model,offset,unary_a_iou,unary_b_iou,joint_iou,joint_equals_unary_b
+9544,lowCH4_hotT,gl_rbf_cq,0.0,0.9319628065278583,0.8218426944192484,0.8218426944192484,True

@@ -1,0 +1,12 @@
+pair,n,mae,baseline_mae,r2_vs_fold_train_mean,scope
+all,6000,0.2824282007519998,0.3180529944137832,0.16241716616118607,"5 contiguous frame holdouts, pooled fit; descriptive only"
+CH4-CO,600,0.1701774758899929,0.2545542877053204,0.5198648197942652,"5 contiguous frame holdouts, pooled fit; descriptive only"
+CH4-T,600,0.3597221714915308,0.31723410553077785,-0.2876255485952701,"5 contiguous frame holdouts, pooled fit; descriptive only"
+CH4-U_1,600,0.07701668919288544,0.22622100250653954,0.8033795883703443,"5 contiguous frame holdouts, pooled fit; descriptive only"
+CH4-p,600,0.42569920995823324,0.4430569229481666,0.12588267768359207,"5 contiguous frame holdouts, pooled fit; descriptive only"
+CO-T,600,0.3636623038589964,0.2558775702675036,-1.0021368709503622,"5 contiguous frame holdouts, pooled fit; descriptive only"
+CO-U_1,600,0.07748193205481094,0.19248789201650562,0.7609687901771442,"5 contiguous frame holdouts, pooled fit; descriptive only"
+CO-p,600,0.41490616632352273,0.4423321219461127,0.19755743722017327,"5 contiguous frame holdouts, pooled fit; descriptive only"
+T-U_1,600,0.10777731739990445,0.1816907406272299,0.4984453807238317,"5 contiguous frame holdouts, pooled fit; descriptive only"
+T-p,600,0.41016381528665286,0.43469913724166853,0.132642350329645,"5 contiguous frame holdouts, pooled fit; descriptive only"
+U_1-p,600,0.4176749260634687,0.43237616334800777,0.2526101209340731,"5 contiguous frame holdouts, pooled fit; descriptive only"
