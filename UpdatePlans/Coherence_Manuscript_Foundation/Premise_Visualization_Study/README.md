@@ -9,8 +9,11 @@ A scientific calculation uses whichever fields occur together at the same site. 
 | Read the figure | What to inspect |
 | --- | --- |
 | [Two shifts with identical field errors](report.md#2-what-changes-when-both-field-error-budgets-are-identical) | On the same truth frame, both methane and CO retain their marginal distributions. Reversing only the CO shift redistributes 0.110 of the joint-bin probability mass in total variation. |
+| [Five raw fields for every pretrained model](report.md#five-native-fields-on-the-same-reference-selected-frame) | Compare the same frame and native coordinates across all six rows, with per-map field error. The two sheets cover CH4, CO, temperature, velocity and pressure. |
 | [One reference and six pretrained hot-CO maps](report.md#4-how-do-six-pretrained-architectures-reconstruct-the-same-state) | The frame is chosen by reference burden alone. Compare where each model places CO in hot fluid. The FFM shown throughout the cohort is the retrained coverage EMA. |
-| [CO carriage on all 100 TEST frames](report.md#6-can-smaller-errors-in-both-fields-give-a-worse-co-carriage-estimate) | Two deterministic models reverse order. Inspect their mean spatial residuals, the per-frame calculation and the field-error comparison on the same native area. |
+| [CO carriage on all 100 TEST frames](report.md#6-can-smaller-errors-in-both-fields-give-a-worse-co-carriage-estimate) | The all-model carriage atlas reports mean spatial contributions and signed errors for each of the six endpoints. The subsequent DeepONet–GeoFNO comparison explains one reversal. |
+
+The [six-query distributions](report.md#what-does-the-cohort-average-hide) show all 100 individual frame errors for every endpoint. The [fixed-threshold table](report.md#decisions-at-the-fixed-train-thresholds) reports hits and false alarms for all six. The [model-pair ledger](evidence/endpoint_all_pooled_pairs.csv) covers all 15 pairs for each of the six queries.
 
 ### Three results to read together
 
