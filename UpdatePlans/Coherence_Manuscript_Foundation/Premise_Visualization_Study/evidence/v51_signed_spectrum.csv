@@ -1,5 +1,0 @@
-frame,fields,window,model,bands,error
-9655,"CO,T",hann,new_FFM,kappa_0_4|kappa_4_8|kappa_8_16,0.0751525018763765
-9655,"CO,T",hann,DON,kappa_0_4|kappa_4_8|kappa_8_16,0.09252774383734982
-9655,"CO,T",rectangular,new_FFM,kappa_0_4|kappa_4_8|kappa_8_16,0.053249767536790844
-9655,"CO,T",rectangular,DON,kappa_0_4|kappa_4_8|kappa_8_16,0.10795400940279838

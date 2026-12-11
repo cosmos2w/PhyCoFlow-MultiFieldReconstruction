@@ -1,78 +1,32 @@
 # Repeating the study on another physical system
 
-Start with a decision a scientist would make from the reconstructed fields. Write its formula, evaluate it on one reference state and give its physical units before examining model results. An inspection flag needs a stated threshold and action. A transport or balance claim needs the measured terms, geometry and sign convention. A continuously valued scientific readout is sufficient when the application has no justified action threshold.
+Choose a calculation or monitoring decision that uses the reconstructed fields. Register it before scoring any model. Evaluate it on one reference state to check the geometry, signs and units. Give each reserved physical readout a role in the final decision. Keep it out of the repair objective and checkpoint selection.
 
-| Register on your dataset | Worked combustion example | Record for your system |
-| --- | --- | --- |
-| What is observed and what is predicted? | 256 temperatures per condition, five aligned output fields | Sensor operator, layout, noise or mask, forecast conditioning inputs, predicted variables and units |
-| What actual decision or calculation consumes the output? | Monitor CO loading in hot gas, then compare CO carried at negative recorded velocity | Primary application formula, spatial and temporal support, action cost or reference-relative cutoff |
-| Which ingredients depend on different fields? | Each prediction supplies both its CO mass fraction and hot mask | List every ingredient and any clipping, interpolation, thresholding or alignment |
-| How could a unary change mimic a successful joint repair? | A larger hot region alone can increase its CO burden | Save the constituent errors and marginal contributions, plus a dependence or location control |
-| Which readout should challenge the interpretation? | Stoichiometric demand can be dominated by methane error | Include a physically relevant question expected to be sensitive to a different failure |
-| What establishes fidelity and acceptable cost? | Native-area member RMSE for all five fields, a frozen SSS observer and the measured training time | Fieldwise budgets and units, active observer components, recorded learning horizon and costs |
+| Item | What to register |
+| --- | --- |
+| Scientific question | The physical quantity or action, its formula, constituent fields, units, sign convention and spatial or temporal support. For a monitoring decision, give the threshold, what a flag would trigger and how missed events and false alerts will be counted. |
+| Observation law | The sensor operator, layout, selection or masking rule, noise law, observed variables and units. Save the realized locations, observed values and masks for each condition so all endpoints see identical inputs. |
+| Physical support | Coordinates, quadrature, valid mask, time window and any interpolation, clipping or calibration. For a ratio, declare how to identify a zero denominator and any minimum support required by the measurement. Flag undefined values, publish availability by endpoint and compare errors on the same defined cases. |
+| Sampling | Fix matched IDs from approximately 10% of each split needed for the question. Use independent trajectories or regimes when available. Fit normalizers, thresholds and observer settings using training data. Record any prior exposure of the held-out conditions and keep the final set reserved until the protocol is fixed. |
 
-**Two worked choices beyond combustion.** For a passive tracer, the signed advective transport through a specified surface is the surface integral of concentration times normal velocity if concentration is mass per volume. If the output is mass fraction, supply density as well. Total tracer transport may additionally require a diffusive flux. An unweighted area average over the full domain answers a different question. For an electromagnetic system with collocated current density and electric field, volume-integrated electromagnetic work on the current uses the dot product of the two vectors and the physical volume weights. Interpreting it as Joule heating requires the appropriate dissipative conduction current. Report signed power in the chosen control volume, verify component orientation, and use an independent boundary or subregion when the application depends on location. Choose the question your fields and geometry can support.
+## Two worked choices
 
-## Show why the application needs joint fields
+- **Passive tracer transport.** Integrate concentration times the normal velocity over a specified surface using physical area weights and an oriented normal. If concentration is mass per volume, the result is mass per time. If the reconstructed tracer is a mass fraction, include density. Add a diffusive term if the question is total tracer transport.
+- **Electromagnetic work.** Integrate the dot product of collocated current density and electric field over a declared volume using physical volume weights. With SI inputs the result is signed power in watts. Verify component orientations and use the dissipative conduction current if the goal is to measure Joule heating.
 
-1. **Isolate the information that the field errors omit.** Use a physically meaningful query whose field arguments can be perturbed separately. An area-preserving rearrangement or a synthetic common/opposed shift can serve as a control. Verify each field error, spatial measure, marginal and observed entry that you claim to hold fixed. Mark any periodic seams. If geometry or boundary conditions invalidate a proposed perturbation, use a constructed example with the invariance you can demonstrate.
-2. **Show the reference and every eligible pretrained model on the same geometry.** Select an illustrative frame from reference data only, for example the frame closest to the median reference readout with a deterministic tie break. Map the local quantity that the application integrates, using each forecast's own constituent fields and a shared physical color scale. Place a map error on each forecast. Supply the domain integral separately. An all-frame mean complements this view when signs or spatial weighting explain a pooled reversal.
-3. **Decide from the matched cohort.** Present every matched endpoint in the same field maps, query distributions and summary tables before interpreting individual examples. Give the number of conditions, treatment of stochastic members and any missing endpoint or readout. Report the constituent field MSEs and independent readout error at each fixed endpoint. Retain the cases where their order agrees. Repeat at each model's paired repair endpoint with the same monitoring rule. A change in concentration, spatial extent, covariance or ensemble spread can affect an application in different ways: fix one factor in a diagnostic when the query permits it. [Worked controls, maps and archive identities](evidence/atlas_sources.md)
+## Compare predictions and track the repair
 
-## Matched comparison
-
-1. **Declare the three sample lists.** Fix about 10% of each relevant split, shared across endpoints. Use independent runs or regimes for splitting when the dataset permits. Store the selected IDs and sensor masks. Record whether held-out conditions have already influenced the model or study design. TRAIN quantiles, normalizers and fitted SSS observers must not be refitted separately on the descendants or on TEST.
-2. **Compare fixed pretrained endpoints.** Register one weight set and native inference rule per model. Use identical conditions, observed entries, target coordinates, masks and weights for every model. Declare the constituent fields of each physical query before comparing errors. First tabulate the pooled MSE of *each* constituent beside the pooled readout error for every endpoint. Scalar queries use the mean of the per-condition absolute errors in this example. The demand map uses the square root of the pooled, native-area mean squared map error. Next repeat the ordering separately within each matched condition using those same fixed models. Differences across the endpoints can reflect architecture, training and inference conventions together.
-3. **Measure the repair within a lineage.** Start the child at the exact pretrained checkpoint and keep preprocessing, observation handling, solver and member law fixed. Compare State, complete Scale and Shape with the same observer, report all field errors, then apply the original application query and fixed decision rule. For ensembles apply the query to each independently generated member before aggregation. Specify whether the reported quantity is a mean forecast error, paired member error or fair distributional score. Use a same-start native-objective continuation when attributing a benefit to the choice of training objective.
-4. **Report what changes a decision.** Include quantities in physical units, matched signed differences and uncertainty that respects repeated times or trajectories. For alarms show misses, false positives, distinct reference excursions and delay where consecutive time coverage permits. Systematically sampled frames can measure frame classification but cannot locate the true onset between samples. A new dataset with another physics task contributes its own result, including when coherence improves and the downstream task worsens.
-
-**Minimum return package.** Supply one row per model, checkpoint, sampled condition and query with its reference value, predicted member values or reproducible score, fieldwise errors and observation identity. Include the pooled endpoint table for each readout, the number of eligible endpoint pairs and reversals at both aggregation levels, and one paired pretrained/repair visualization with a reserved physical query. On reconstruction maps annotate native-mask RMSE or relative L2 against the reference. Those items allow collaborators to check which scientific gains recur across systems and what they cost. [Combustion study and data tables](README.md)
-
+1. **Carry over one matched-error control.** Perturb the relevant constituents separately and calibrate the resulting field errors on a declared mask and measure. For example, compare common and opposed shifts on a periodic fixture where the field marginals are conserved, or compare signed residual maps for a smooth displacement and correlated noise. Verify every stated invariance, including measured entries, and mark any seam. For paired inputs to a query, a fixed-ingredient replay can show how much changing one field or mask alone affects the result.
+2. **Score every eligible fixed pretrained endpoint.** Register the exact weights, preprocessing, native inference rule, observation handling and member count for each model. Apply its own decoded outputs to the same physical query with matched conditions, coordinates and masks. Tabulate pooled native-area MSE for every constituent and the readout error separately. Use the same declared error definition within each condition. For stochastic predictions, evaluate each query on each member before aggregating. State whether the result is the error of the mean scalar forecast or a distributional score. Show one reference-selected frame, all fixed endpoints and the same scale per field, with native-mask RMSE or relative L2 on every reconstruction map.
+3. **Track repair from the exact parent.** Compare the paired parent and child on sampled TRAIN and held-out conditions with fixed preprocessing, solver and member sampling within each lineage. Freeze the observer settings for State (joint value distributions), Scale (alignment at spatial scales) and Shape (joint structures). Report those measurements, all native field errors and the independent physical readout. Quote paired differences and uncertainty from resampling independent trajectories or chronological blocks with every endpoint kept together. On sparse time panels, report classification on observed frames and reserve onset-delay estimates for a grid that resolves them.
+4. **Decide on physical benefit, retained accuracy and cost.** Set meaningful improvements and field-retention budgets before comparison. Report favorable, adverse and neutral outcomes, and give both missed events and false alerts when the decision uses a threshold. Measure completed training epochs, seconds per epoch, occupied device time and assessment costs. Use the same hardware for cost comparisons or identify the hardware difference. To attribute gains to the repair objective, compare against a same-start continuation using the native objective and a matched training budget.
 
 ## Reproduce the two endpoint comparisons
 
-On the matched combustion panel, pair the six endpoint summaries in all 15 possible ways for each readout. A model dominates a pair when its MSE is strictly smaller for **every** constituent field. If its physical readout error is larger, count a reversal. If the constituent MSEs favor different models, or any constituent MSE is tied, exclude the pair from the strict comparison and report the counts. Keep a tie in the physical readout error among eligible pairs and report it separately. For a noisy external measurement, choose and report any practical tie tolerance before comparing models. This example uses exact comparisons on the recorded values.
+For each readout, form all model pairs using pooled errors on the same valid conditions. One endpoint qualifies as strictly better in the fields when its MSE is smaller in **every** constituent. Count a reversal if its physical readout error is then larger. Apply the rule again separately within every matched condition. Report mixed or tied constituent comparisons, readout ties and undefined readouts alongside the reversal counts. Register any measurement-based tolerance in advance.
 
-Repeat the calculation separately on each of the 100 frames to obtain 1,500 candidate pair–frame comparisons per readout. This asks whether the field ranking holds on each individual condition. The pooled calculation asks whether the ranking holds for selecting an endpoint by its average performance. For example, pooled hot CO burden agrees with strict constituent-field dominance in all 11 eligible pairs. Within frames its ordering reverses in 306 of 1,163 eligible comparisons. Pairs share endpoints and adjacent frames can share flow structures. The counts describe this panel. For uncertainty across a target population, resample independent simulations or defensible temporal blocks while keeping all endpoints paired.
+For the need to distinguish pooled from per-condition results, take hot-zone CO burden. The archived data have 11 pooled pairs with a strict constituent ordering and zero reversals. On individual frames, 306 of 1,163 comparable pair–frame cases reverse. For a pooled worked example on hot backflow area, DeepONet has smaller temperature and velocity MSE than MIMONet, while its area-fraction MAE is 0.04894 versus 0.04567. Read the two constituent MSE columns and two MAE columns from the `hot_reverse_area` DeepONet–MIMONet row to repeat the comparison. [Pair rows](evidence/engineering_response_pretrained_pairs.csv) · [Order counts](evidence/engineering_response_pretrained_order_counts.csv)
 
-Run the following code from the study directory with Python and pandas. Use the native MSE columns for the physical fields named in each query. For oxygen demand, taking the square root of the mean squared map error preserves its ordering.
+A matched-error example uses the archived correlated-noise control with shared parameters. Take 3.01973 and 3.10707 in units of $10^{-3}$ mass fraction from the perturbed and reference hot-zone CO burdens. The area-weighted burden change is $100(3.01973/3.10707-1)$, or −2.81%. CO relative L2 is 1.80% on equal nodes, as in the seven other perturbations. In the separately held-out paired Senseiver comparison, hot-zone CO burden MAE fell 59.42% and thermal–velocity covariance MAE rose 9.05%. Both enter the repair decision. [Matched perturbations](evidence/matched_perturbation_gallery.csv) · [Paired readout effects](evidence/engineering_response_effects.csv)
 
-```python
-from itertools import combinations
-import pandas as pd
-
-frames = pd.read_csv("evidence/pretrained_condition_metrics.csv")
-assert not frames.duplicated(["frame", "model"]).any()
-assert frames.groupby("model").size().eq(100).all() and frames["model"].nunique() == 6
-assert frames.groupby("frame").size().eq(6).all()
-pooled = frames.groupby("model", as_index=False).mean(numeric_only=True)
-queries = [
-    ("Hot CO", ["native_mse_CO", "native_mse_T"], "hot_co_abs_error"),
-    ("CO carriage", ["native_mse_CO", "native_mse_U1"], "co_carriage_abs_error"),
-    ("Oxygen demand", ["native_mse_CH4", "native_mse_CO"], "oxygen_demand_mse"),
-]
-
-def compare(groups, fields, error):
-    eligible = reversed_order = mixed = field_tie = readout_tie = 0
-    for group in groups:
-        for left, right in combinations(group.itertuples(), 2):
-            field_diffs = [getattr(left, f) - getattr(right, f) for f in fields]
-            if 0 in field_diffs:
-                field_tie += 1
-                continue
-            if min(field_diffs) < 0 < max(field_diffs):
-                mixed += 1
-                continue
-            eligible += 1
-            dominant, other = (left, right) if max(field_diffs) < 0 else (right, left)
-            query_diff = getattr(dominant, error) - getattr(other, error)
-            reversed_order += int(query_diff > 0)
-            readout_tie += int(query_diff == 0)
-    return reversed_order, eligible, mixed, field_tie, readout_tie
-
-for label, fields, error in queries:
-    print(label, "pooled", compare([pooled], fields, error))
-    print(label, "within frame", compare((g for _, g in frames.groupby("frame")), fields, error))
-```
-
-The first two outputs for each level give reversals and eligible comparisons. For hot CO they are 0/11 and 306/1,163, for CO carriage 3/13 and 393/975, and for oxygen demand 0/13 and 14/1,193. The remaining outputs give mixed field orderings, field ties and readout ties. The same rule applies to a three-field query by supplying all three constituent columns. [Pooled endpoint values](evidence/endpoint_query_comparison.csv) · [Counts for all six physical readouts](evidence/endpoint_order_summary.csv)
+**Return package.** Supply the protocol, matched condition and observation manifests, checkpoint identities, per-condition constituent and readout records, pair and repair summaries, one matched visualization and a cost record. State which results justify adoption on the declared task and which limits matter for use on other systems. [Illustrated study](report.md)

@@ -1,0 +1,11 @@
+metric,pool,n,strict_ordered,strict_reversal,readout_tie,field_order_ineligible,undefined_readout
+hot_zone_co,pooled_model_pair,15,11,0,0,4,0
+hot_zone_co,paired_frames,1500,857,306,0,337,0
+forward_flow_temperature,pooled_model_pair,15,9,0,0,6,0
+forward_flow_temperature,paired_frames,1500,510,370,0,581,39
+thermal_velocity_covariance,pooled_model_pair,15,9,0,0,6,0
+thermal_velocity_covariance,paired_frames,1500,543,351,0,606,0
+pressure_velocity_covariance,pooled_model_pair,15,11,0,0,4,0
+pressure_velocity_covariance,paired_frames,1500,579,351,0,570,0
+hot_reverse_area,pooled_model_pair,15,8,1,0,6,0
+hot_reverse_area,paired_frames,1500,538,356,0,606,0

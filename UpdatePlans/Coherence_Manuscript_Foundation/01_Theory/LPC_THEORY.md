@@ -115,7 +115,18 @@ $$
 +C_S\left[\omega\{|T-\tau|\le t\}+E_T/t^2\right].
 $$
 
-A wrong alert at the separate condition-level cut $h$ requires $|\widehat H-H|\ge |H-h|$. The two margins have distinct meanings: one measures how much area can switch hot membership, the other how far a condition lies from an action threshold. For the second monitor $K=\sum_iw_i S_i(-U_i)_+$, the positive-part function is 1-Lipschitz. Expanding the product gives $|\widehat K-K|\le\sqrt{E_S}\,\|(-\widehat U)_+\|_w+\|S\|_w\sqrt{E_U}$. Both scalars integrate a function against the joint occupation, so a common mass-preserving permutation of the sites leaves them unchanged. They test physically specified co-location beyond the finite set of State projections. Their improvement alone cannot establish a contribution from Scale or Shape. Both bounds concern one paired endpoint and truth on the same physical grid. They explain how small field errors can help, while a finite field budget alone leaves the signs, cancellations and decision margins undetermined. The measured errors and alert counts in the [combustion application](../00_Overall/MANUSCRIPT_EVIDENCE.md#v6-application-first-validation) are direct evaluations of the readouts.
+A wrong alert at the condition-level cut $h$ requires $|\widehat H-H|\ge |H-h|$. Two margins enter this calculation. The temperature margin measures the area that can change hot membership. The burden margin measures how far the reference lies from a decision boundary.
+
+For hot backflow let $J=\{T>\tau,\, U_1<0\}$ and $A=\omega(J)$. Apply the joint-event bound above with cuts $\tau$ and zero. Then $|\widehat A-A|\le\omega(\widehat J\mathbin{\triangle}J)\le\delta$. More precisely, the signed area error equals false area minus missed area. Their sum is the mass of the symmetric difference. For nonempty union it equals $(1-\operatorname{IoU})\,\omega(\widehat J\cup J)$. A small net area error can therefore coexist with poor localization. On TEST frame 9433 the repaired Senseiver misses less hot backflow and declares more false area. Both changes are visible on the same map. [Measured areas and mask errors](../Premise_Visualization_Study/evidence/test_hot_backflow_repair.csv)
+
+A downstream temperature imposes an additional support condition. Write $u=\max(U_1,0)$, $T_f=\langle uT\rangle_y/\langle u\rangle_y$, with transverse quadrature on the fixed section. When both forward weights have positive means, the exact identity
+$$
+\widehat T_f-T_f =
+\frac{\langle \widehat u(\widehat T-T)\rangle_y
++\langle(\widehat u-u)(T-T_f)\rangle_y}
+{\langle\widehat u\rangle_y}
+$$
+separates the local temperature error from misplacing the forward-flow weights. A small predicted denominator makes this ratio sensitive, and plane-averaged MSE can conceal errors concentrated on the downstream line. With zero denominator the temperature is undefined. The six-model comparison scores this query on 95 common TEST frames. [Physical definitions and support counts](../Premise_Visualization_Study/evidence/engineering_response_protocol.md)
 
 ![Difference-query error at fixed individual error, and the effect of event size on its IoU bound.](assets/02_fidelity_query_bounds.png)
 

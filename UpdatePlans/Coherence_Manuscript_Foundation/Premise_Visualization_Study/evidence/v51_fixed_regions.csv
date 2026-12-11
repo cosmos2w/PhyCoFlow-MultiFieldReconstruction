@@ -1,5 +1,0 @@
-frame,event,model_a,model_b,central_gt_area,central_iou_gap,central_area_dominance,central_area_material_inversion,central_node_material_inversion,three_offset_area_material_inversion_robust,disposition,reason
-9544,highCO_hotT,gl_rbf_cq,diffusion_pde,0.03694556588863229,0.10588915314446459,1,True,True,False,qualified,material area-L2 inversion does not survive every fixed offset; inspect rows
-9111,lowCH4_highCO,diffusion_pde,geofno,0.08826013655135659,0.10226954100516622,1,True,False,False,qualified,material area-L2 inversion does not survive every fixed offset; inspect rows
-9544,lowCH4_hotT,gl_rbf_cq,diffusion_pde,0.2499923990938962,-0.008494446719007787,1,False,False,False,negative,unary inheritance control
-9544,transitionCH4_highCO,gl_rbf_cq,diffusion_pde,0.006924956407195495,-0.021979772154052807,1,False,False,False,negative,central comparison has no area-L2 material inversion and sparse support
