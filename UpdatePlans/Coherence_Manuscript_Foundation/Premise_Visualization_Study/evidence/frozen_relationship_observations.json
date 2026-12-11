@@ -1,0 +1,103 @@
+{
+  "frame": 8024,
+  "selected_sites": 4096,
+  "observer_sha256": "6b87cbf36ce77c8f87315e9216e8c5273b03ca9fadc785d23b7745cc3754c819",
+  "source_only_selection": {
+    "sample_id": "trajectory_000000:8024",
+    "ordinal": 24,
+    "value": 0.9956209976109474
+  },
+  "field_order": [
+    "CH4",
+    "CO",
+    "T",
+    "U_1",
+    "p"
+  ],
+  "state_direction": [
+    -0.2805320918560028,
+    -0.06713908910751343,
+    -0.8644665479660034,
+    0.3935915231704712,
+    0.12073677778244019
+  ],
+  "state_units": "model_units",
+  "projected_state_exact_w2": {
+    "pretrained": 0.18780520691352304,
+    "repaired": 0.16095463093384316
+  },
+  "scale_wavelengths": [
+    1.5,
+    0.45,
+    0.15
+  ],
+  "scale_band_mean_absolute_error": {
+    "pretrained": 0.1943299639097621,
+    "repaired": 0.16118364771335497
+  },
+  "shape_query": [
+    [
+      "mutual",
+      [
+        1,
+        1
+      ],
+      0
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      1,
+      1
+    ],
+    0,
+    0.041666666666666664
+  ],
+  "shape_direction": [
+    0.7071067811865475,
+    0.7071067811865475
+  ],
+  "shape_offset": [
+    0.0,
+    0.0
+  ],
+  "raster_shape": [
+    32,
+    128
+  ],
+  "shape_finite_essential_counts": {
+    "reference": [
+      110,
+      1
+    ],
+    "pretrained": [
+      86,
+      1
+    ],
+    "repaired": [
+      113,
+      1
+    ]
+  },
+  "score_changes": {
+    "State": [
+      0.40458735823631287,
+      0.39464038610458374
+    ],
+    "Scale": [
+      3.302515050463274,
+      2.778522403672988
+    ],
+    "Shape": [
+      4.889139175415039,
+      4.5894856452941895
+    ]
+  },
+  "units_and_construction": {
+    "projected_state_quantile": "Quantile in the first frozen mixed direction on TRAIN-standardized model fields. Rows give percentiles 1 through 99. Projected W2 integrates squared quantile differences over every empirical breakpoint and takes the square root.",
+    "temperature_velocity_band_alignment": "Signed filtered coefficient cross-product divided by the geometric mean of the respective band powers plus their frozen power floors. Coordinate is band wavelength in mesh length units. Mean absolute error here averages over the three bands.",
+    "joint_excursion_components": "H0 components at the saved filtration breakpoints. For this frozen pair, the filtration is sqrt(2) times max(z_T,z_U1). The chart divides the filtration coordinate in the CSV by sqrt(2) to show the common TRAIN-standardized threshold. Every finite interval is counted from birth up to but excluding death. An essential component remains active from its birth."
+  }
+}

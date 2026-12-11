@@ -1,0 +1,7 @@
+split,model,frames,both_improve,only_burden,only_area,neither,any_tie,all_three_field_mse_rise,both_improve_and_all_three_field_mse_rise
+train,FFM,800,315,207,97,181,0,257,115
+train,Senseiver,800,777,21,0,2,0,9,6
+validation,DiffusionPDE,100,36,20,17,27,0,22,8
+validation,FFM,100,40,23,11,26,0,51,15
+validation,Senseiver,100,91,9,0,0,0,54,50
+test,Senseiver,100,87,12,1,0,0,46,40

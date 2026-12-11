@@ -9,9 +9,14 @@ Choose a calculation or monitoring decision that uses the reconstructed fields. 
 | Physical support | Coordinates, quadrature, valid mask, time window and any interpolation, clipping or calibration. For a ratio, declare how to identify a zero denominator and any minimum support required by the measurement. Flag undefined values, publish availability by endpoint and compare errors on the same defined cases. |
 | Sampling | Fix matched IDs from approximately 10% of each split needed for the question. Use independent trajectories or regimes when available. Fit normalizers, thresholds and observer settings using training data. Record any prior exposure of the held-out conditions and keep the final set reserved until the protocol is fixed. |
 
-## Two worked choices
+## Choosing a relationship monitor
+
+Describe two states with the same field marginals that give different answers to your proposed calculation. For combustion, moving high CO into hot gas changes burden, and moving backflow into that gas changes joint area. Use the physical calculation on its natural spatial support. Separate location from total extent when misses and false detections can cancel. If a high-value flag would prompt inspection, set its threshold on reference TRAIN conditions or use a justified operating limit, and report both missed and false alarms. A secondary transport diagnostic may remain valuable even when its support or units answer a different question.
+
+## Worked choices on other systems
 
 - **Passive tracer transport.** Integrate concentration times the normal velocity over a specified surface using physical area weights and an oriented normal. If concentration is mass per volume, the result is mass per time. If the reconstructed tracer is a mass fraction, include density. Add a diffusive term if the question is total tracer transport.
+- **Periodic reaction–diffusion.** The Brusselator uses the cross-species reaction term $u^2v$. Measure error in this local term on decoded fields. With known parameters, full-grid queries and the paired time derivative, its two equation residuals provide additional independent checks for a model repaired using only SSS. [Case implementation](../../../cases/brusselator/physics.py)
 - **Electromagnetic work.** Integrate the dot product of collocated current density and electric field over a declared volume using physical volume weights. With SI inputs the result is signed power in watts. Verify component orientations and use the dissipative conduction current if the goal is to measure Joule heating.
 
 ## Compare predictions and track the repair
