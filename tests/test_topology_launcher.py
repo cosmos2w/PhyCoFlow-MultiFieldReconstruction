@@ -100,7 +100,8 @@ def test_metric_recovery_does_not_hide_corruption_in_committed_history(tmp_path)
         RunStore(tmp_path, {}).recover_metric_histories(9)
 
 
-def test_segmented_launcher_forwards_case_overrides_and_resume(tmp_path, monkeypatch):
+@pytest.mark.parametrize("experiment", ["test", "02_Posttrained/_Campaigns/Repair/Round_01/Senseiver"])
+def test_segmented_launcher_forwards_case_overrides_and_resume(tmp_path, monkeypatch, experiment):
     case = tmp_path / "custom_case"
     case.mkdir()
     (case / "run.py").write_text("# Synthetic entrypoint; subprocess is replaced below.\n")
@@ -109,7 +110,7 @@ def test_segmented_launcher_forwards_case_overrides_and_resume(tmp_path, monkeyp
     overrides = ["source_run=/synthetic/source", "runtime.device=cpu"]
     config = {
         "stage": "post_training",
-        "output": {"experiment_name": "test"},
+        "output": {"experiment_name": experiment},
         "optimization": {"epochs": 2},
     }
 
@@ -119,7 +120,7 @@ def test_segmented_launcher_forwards_case_overrides_and_resume(tmp_path, monkeyp
 
     monkeypatch.setattr(launcher, "_load_case_config", load_config)
     monkeypatch.setattr(launcher, "configured_epoch_steps", lambda config: 2)
-    run = case / "runs/test/child"
+    run = case / "runs" / experiment / "child"
     (run / "metrics").mkdir(parents=True)
     (run / "status.json").write_text(
         json.dumps(
@@ -159,3 +160,6 @@ def test_segmented_launcher_forwards_case_overrides_and_resume(tmp_path, monkeyp
         assert command[8:12] == ["--override", overrides[0], "--override", overrides[1]]
     assert "--resume" not in commands[0]
     assert commands[1][-2:] == ["--resume", str(run)]
+    job_root = case / "runs/long_jobs"
+    assert (job_root / f"{experiment}.lock").is_file()
+    assert json.loads((job_root / f"{experiment}.json").read_text())["completed"]

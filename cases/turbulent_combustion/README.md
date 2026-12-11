@@ -6,6 +6,8 @@ The [diagnostic figure gallery](diagnostics/README.md) defines the roles,
 comparison rules, and reviewable examples for training, reconstruction,
 distribution, spectral, and topology figures.
 
+The [combustion run catalog](Run_Catalog.md) explains the three local run directories, the exact pretrained and repaired endpoints, and how to register a new campaign.
+
 The legacy clock resets at frame 4000; sample identity and splitting therefore use saved frame indices while retaining the raw clock as provenance.
 
 New PointCloudFFM runs use `GL_rbf_ENH/topk_rbf`; Demo 50 uses the isolated legacy compatibility path with explicit `CO,T,U_0,U_1,p` field mapping. Run `python import_demo50.py` here to perform the strict non-destructive import and write its local compatibility manifest.
@@ -35,6 +37,7 @@ python cases/turbulent_combustion/run.py validate \
   --config configs/base/mimonet_5000ep.yaml
 python cases/turbulent_combustion/run.py train-base \
   --config configs/base/mimonet_5000ep.yaml \
+  --override output.experiment_name=01_Pretrained/_Campaigns/MIMONet/PointIndex256T \
   --override runtime.device=cuda:0
 ```
 
