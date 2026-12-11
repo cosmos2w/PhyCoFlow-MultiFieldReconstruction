@@ -17,6 +17,96 @@ from .query_sampling import index_pair
 
 VERSION = "round8_all_pairs_scale_v1"
 PAIRED_VERSION = "paired_sampled_scale_v1"
+EXHAUSTIVE_ADDITIVE_VERSION = "exhaustive_additive_scale_v1"
+
+
+def _scale_inputs(
+    draws,
+    target,
+    *,
+    filters,
+    scales,
+    mass,
+    power_floor,
+    band_weights,
+    self_descriptors,
+    target_self_descriptor,
+    mode,
+):
+    if draws.ndim != 4 or draws.shape[1:] != target.shape or draws.shape[0] < 1:
+        raise ValueError("draws [J,B,K,C] and target [B,K,C] with J>=1 required")
+    c = draws.shape[-1]
+    if (
+        filters.shape[1] != draws.shape[2]
+        or scales.shape != (filters.shape[0], c)
+        or power_floor.shape != scales.shape
+    ):
+        raise ValueError("spectral shapes do not match")
+    if (
+        not torch.isfinite(scales).all()
+        or not (scales > 0).all()
+        or not torch.isfinite(power_floor).all()
+        or not (power_floor > 0).all()
+    ):
+        raise ValueError("positive finite frozen scales and power floors required")
+    if (
+        self_descriptors.shape[:2] != draws.shape[:2]
+        or self_descriptors.shape[2:] != target_self_descriptor.shape[1:]
+        or self_descriptors.shape[1:] != target_self_descriptor.shape
+    ):
+        raise ValueError("self anchor descriptor shapes mismatch")
+    if target_self_descriptor.ndim != 2 or target_self_descriptor.shape[-1] != filters.shape[0] * c:
+        raise ValueError("complete band/field log-power descriptor required")
+    bw = band_weights.to(draws)
+    if (
+        bw.shape != (filters.shape[0],)
+        or not torch.isfinite(bw).all()
+        or (bw < 0).any()
+        or not torch.isclose(bw.sum(), bw.new_tensor(1.0))
+    ):
+        raise ValueError("band weights must be nonnegative and sum to one")
+    if (
+        mode not in ("paired", "conditional", "empirical")
+        or (mode == "paired" and len(draws) != 1)
+        or (mode in ("conditional", "empirical") and len(draws) < 2)
+    ):
+        raise ValueError(
+            "paired mode needs one prediction; conditional mode needs at least two draws"
+        )
+    return filters.to(draws), scales.to(draws), bw, mass.to(draws).sum().sqrt()
+
+
+def _scale_anchors(
+    draws, target, *, filters, scales, mass, self_descriptors,
+    target_self_descriptor, mean_kwargs, mode, capture_score_components,
+):
+    score_breakdown = {}
+    if mode == "paired":
+        kwargs = dict(mean_kwargs)
+        kwargs["prediction_piece_means"] = kwargs.pop("draw_piece_means")[0]
+        joint = paired_joint_spectral_mean_distance(
+            draws[0], target, filters=filters, scales=scales, mass=mass, **kwargs
+        )
+        self_anchor = torch.linalg.vector_norm(self_descriptors[0] - target_self_descriptor, dim=-1)
+        if capture_score_components:
+            for key, value in (("joint", joint), ("log_power_self", self_anchor)):
+                score_breakdown[key] = {"attraction": value.detach(),
+                                        "separation": torch.zeros_like(value),
+                                        "score": value.detach()}
+    else:
+        joint_values = joint_spectral_energy_score(
+            draws, target, filters=filters, scales=scales, mass=mass,
+            empirical=mode == "empirical", **mean_kwargs
+        )
+        self_values = vector_energy_score(self_descriptors, target_self_descriptor, empirical=mode == "empirical")
+        joint, self_anchor = joint_values[0], self_values[0]
+        if capture_score_components:
+            for key, values in (("joint", joint_values), ("log_power_self", self_values)):
+                score_breakdown[key] = dict(zip(
+                    ("score", "attraction", "separation"),
+                    (value.detach() for value in values),
+                ))
+    return joint, self_anchor, score_breakdown
 
 
 def sampled_scale(
@@ -44,55 +134,18 @@ def sampled_scale(
     ``mean_kwargs`` supplies all frozen arguments to the joint mean anchor.
     The returned blocks are unweighted; caller applies fixed physical weights.
     """
-    if draws.ndim != 4 or draws.shape[1:] != target.shape or draws.shape[0] < 1:
-        raise ValueError("draws [J,B,K,C] and target [B,K,C] with J>=1 required")
+    f, s, bw, norm = _scale_inputs(
+        draws, target, filters=filters, scales=scales, mass=mass, power_floor=power_floor,
+        band_weights=band_weights, self_descriptors=self_descriptors,
+        target_self_descriptor=target_self_descriptor, mode=mode,
+    )
     c = draws.shape[-1]
-    if (
-        filters.shape[1] != draws.shape[2]
-        or scales.shape != (filters.shape[0], c)
-        or power_floor.shape != scales.shape
-    ):
-        raise ValueError("spectral shapes do not match")
-    if (
-        not torch.isfinite(scales).all()
-        or not (scales > 0).all()
-        or not torch.isfinite(power_floor).all()
-        or not (power_floor > 0).all()
-    ):
-        raise ValueError("positive finite frozen scales and power floors required")
     if (
         len(batch.self_queries) == 0
         or (c > 1 and not batch.pair_queries)
         or (c == 1 and batch.pair_queries)
     ):
         raise ValueError("query batch does not match population")
-    if (
-        self_descriptors.shape[:2] != draws.shape[:2]
-        or self_descriptors.shape[2:] != target_self_descriptor.shape[1:]
-        or self_descriptors.shape[1:] != target_self_descriptor.shape
-    ):
-        raise ValueError("self anchor descriptor shapes mismatch")
-    if target_self_descriptor.ndim != 2 or target_self_descriptor.shape[-1] != filters.shape[0] * c:
-        raise ValueError("complete band/field log-power descriptor required")
-    bw = band_weights.to(draws)
-    if (
-        bw.shape != (filters.shape[0],)
-        or not torch.isfinite(bw).all()
-        or (bw < 0).any()
-        or not torch.isclose(bw.sum(), bw.new_tensor(1.0))
-    ):
-        raise ValueError("band weights must be nonnegative and sum to one")
-    f = filters.to(draws)
-    s = scales.to(draws)
-    norm = mass.to(draws).sum().sqrt()
-    if (
-        mode not in ("paired", "conditional", "empirical")
-        or (mode == "paired" and len(draws) != 1)
-        or (mode in ("conditional", "empirical") and len(draws) < 2)
-    ):
-        raise ValueError(
-            "paired mode needs one prediction; conditional mode needs at least two draws"
-        )
     paired = mode == "paired"
 
     def vector_score(x, y):
@@ -186,30 +239,13 @@ def sampled_scale(
         }
     if _skip_anchors:
         joint = self_anchor = None
-    elif paired:
-        kwargs = dict(mean_kwargs)
-        kwargs["prediction_piece_means"] = kwargs.pop("draw_piece_means")[0]
-        joint = paired_joint_spectral_mean_distance(
-            draws[0], target, filters=f, scales=s, mass=mass, **kwargs
-        )
-        self_anchor = torch.linalg.vector_norm(self_descriptors[0] - target_self_descriptor, dim=-1)
-        if capture_score_components:
-            for key, value in (("joint", joint), ("log_power_self", self_anchor)):
-                score_breakdown[key] = {"attraction": value.detach(),
-                                        "separation": torch.zeros_like(value),
-                                        "score": value.detach()}
     else:
-        joint_values = joint_spectral_energy_score(
-            draws, target, filters=f, scales=s, mass=mass, empirical=mode == "empirical", **mean_kwargs
+        joint, self_anchor, anchor_breakdown = _scale_anchors(
+            draws, target, filters=f, scales=s, mass=mass, self_descriptors=self_descriptors,
+            target_self_descriptor=target_self_descriptor, mean_kwargs=mean_kwargs, mode=mode,
+            capture_score_components=capture_score_components,
         )
-        self_values = vector_energy_score(self_descriptors, target_self_descriptor, empirical=mode == "empirical")
-        joint, self_anchor = joint_values[0], self_values[0]
-        if capture_score_components:
-            for key, values in (("joint", joint_values), ("log_power_self", self_values)):
-                score_breakdown[key] = dict(zip(
-                    ("score", "attraction", "separation"),
-                    (value.detach() for value in values),
-                ))
+        score_breakdown.update(anchor_breakdown)
     result = {
         "version": "round4_empirical_v_scale_v1" if mode == "empirical" else (PAIRED_VERSION if paired else VERSION),
         "signed": signed,
@@ -220,6 +256,114 @@ def sampled_scale(
     }
     if capture_score_components:
         result["score_breakdown"] = score_breakdown
+    return result
+
+
+def exhaustive_additive_scale(
+    draws,
+    target,
+    *,
+    filters,
+    scales,
+    mass,
+    power_floor,
+    band_weights,
+    self_descriptors,
+    target_self_descriptor,
+    mean_kwargs,
+    mode="conditional",
+    capture_score_components=False,
+    band_power=None,
+):
+    """Uniformly reduce unary and unordered-pair scores from full spectral endpoints."""
+    f, s, bw, norm = _scale_inputs(
+        draws, target, filters=filters, scales=scales, mass=mass, power_floor=power_floor,
+        band_weights=band_weights, self_descriptors=self_descriptors,
+        target_self_descriptor=target_self_descriptor, mode=mode,
+    )
+    c = draws.shape[-1]
+    paired = mode == "paired"
+    empirical = mode == "empirical"
+
+    def score_components(x, y):
+        if paired:
+            value = torch.linalg.vector_norm(x[0] - y, dim=-1)
+            return value, value.detach(), torch.zeros_like(value)
+        values = vector_energy_score(x, y, empirical=empirical)
+        return (values[0], values[1].detach(), values[2].detach())
+
+    # [J,B,S,C,K] and [B,S,C,K]. Each norm retains its own field or pair axis.
+    x = draws.transpose(-2, -1).unsqueeze(-3) / s[..., None]
+    y = target.transpose(-2, -1).unsqueeze(-3) / s[..., None]
+    filter_by_band = f[:, None, :]
+    unary = tuple((value * bw[:, None]).sum(-2) for value in score_components(
+        x * filter_by_band / norm, y * filter_by_band / norm
+    ))
+    pair_signed, pair_rho = (None,) * 3, (None,) * 3
+    if c > 1:
+        left, right = torch.triu_indices(c, c, offset=1, device=draws.device)
+        xa, xb = x.index_select(-2, left), x.index_select(-2, right)
+        ya, yb = y.index_select(-2, left), y.index_select(-2, right)
+        pair_norm = math.sqrt(2) * norm
+        plus = score_components(
+            (xa + xb) * filter_by_band / pair_norm, (ya + yb) * filter_by_band / pair_norm
+        )
+        minus = score_components(
+            (xa - xb) * filter_by_band / pair_norm, (ya - yb) * filter_by_band / pair_norm
+        )
+        pair_signed = tuple((0.5 * (a + b) * bw[:, None]).sum(-2) for a, b in zip(plus, minus))
+
+        filters_squared = f.square()
+
+        def rho(coef, power):
+            if power is None:
+                power = torch.einsum("sk,...kc->...sc", filters_squared, coef.square())
+            power = power + power_floor.to(coef)
+            products = coef.index_select(-1, left) * coef.index_select(-1, right)
+            cross = torch.einsum("sk,...kp->...sp", filters_squared, products)
+            return cross / (power.index_select(-1, left) * power.index_select(-1, right)).sqrt()
+
+        draw_power, target_power = (None, None) if band_power is None else band_power
+        member_rho, target_rho = rho(draws, draw_power), rho(target, target_power)
+        pair_rho = tuple(value.mean(-2) for value in score_components(
+            member_rho[..., None], target_rho[..., None]
+        ))
+
+    def signed_mean(self_values, pair_values):
+        self_mean = self_values.mean(-1) / c
+        return self_mean if pair_values is None else self_mean + (1 - 1 / c) * pair_values.mean(-1)
+
+    signed = signed_mean(unary[0], pair_signed[0])
+    rho_score = None if c == 1 else pair_rho[0].mean(-1)
+    joint, self_anchor, breakdown = _scale_anchors(
+        draws, target, filters=f, scales=s, mass=mass, self_descriptors=self_descriptors,
+        target_self_descriptor=target_self_descriptor, mean_kwargs=mean_kwargs, mode=mode,
+        capture_score_components=capture_score_components,
+    )
+    result = {
+        "version": EXHAUSTIVE_ADDITIVE_VERSION,
+        "signed": signed,
+        "rho": rho_score,
+        "joint": joint,
+        "log_power_self": self_anchor,
+        "leaves": {
+            key: dict(enumerate(value.unbind(-1))) if value is not None else {}
+            for key, value in (("self", unary[0]), ("pair_signed", pair_signed[0]), ("pair_rho", pair_rho[0]))
+        },
+    }
+    if capture_score_components:
+        breakdown["signed"] = {
+            "attraction": signed_mean(unary[1], pair_signed[1]),
+            "separation": signed_mean(unary[2], pair_signed[2]),
+            "score": signed.detach(),
+        }
+        if rho_score is not None:
+            breakdown["rho"] = {
+                "attraction": pair_rho[1].mean(-1),
+                "separation": pair_rho[2].mean(-1),
+                "score": rho_score.detach(),
+            }
+        result["score_breakdown"] = breakdown
     return result
 
 

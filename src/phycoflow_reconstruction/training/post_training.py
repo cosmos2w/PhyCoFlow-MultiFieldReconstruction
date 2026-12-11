@@ -82,7 +82,7 @@ from .model_lifecycle import (
     evaluation_weight_context,
     load_training_aux_state,
 )
-from .monitoring import TrainingMonitor
+from .monitoring import EXHAUSTIVE_SCALE_RECORDING_COLUMNS, TrainingMonitor
 from .multitask import FamilyScalarizer, OuterAggregator, modular_objective_update
 from .preview import TrainingReconstructionPreview
 from .retention import endpoint_retention, post_training_mode
@@ -2283,7 +2283,8 @@ def run_post_training(
         else None
     )
 
-    origin_step = 0
+    origin_step = journal_origin_step = 0
+    fork_origin = None
     if resume is None:
         store = RunStore.create(
             case_dir,
@@ -2297,15 +2298,21 @@ def run_post_training(
         store = RunStore.resume(resume, config)
         config = store.config
         fork_origin = json.loads((store.run_dir / "run_manifest.json").read_text()).get("fork_origin")
-        origin_step = int(fork_origin["absolute_step"]) if fork_origin else 0
+        from .fork_control import SCALE_FORK_TRANSITION
+
+        absolute_fork = bool(fork_origin and fork_origin.get("scientific_transition") == SCALE_FORK_TRANSITION)
+        journal_origin_step = int(fork_origin["absolute_step"]) if fork_origin else 0
+        origin_step = 0 if absolute_fork else journal_origin_step
         checkpoint = store.load_checkpoint("last")
         if fork_origin and (
-            origin_step < 0
-            or origin_step % post_training_steps_per_epoch(config, len(train_dataset)) != 0
-            or int(checkpoint["global_step"]) < origin_step
+            journal_origin_step < 0
+            or journal_origin_step % post_training_steps_per_epoch(config, len(train_dataset)) != 0
+            or int(checkpoint["global_step"]) < journal_origin_step
             or checkpoint.get("fork_origin") != fork_origin
         ):
             raise ValueError("fork parent binding or absolute origin differs from checkpoint")
+        if absolute_fork and checkpoint.get("source_hashes") != source_hashes_before:
+            raise ValueError("Scale fork SOURCE identity differs from the saved checkpoint")
         if (
             config["optimization"].get("fast_lagrangian") is not None
             and checkpoint.get("fast_lagrangian_implementation") != implementation_binding()
@@ -2336,21 +2343,21 @@ def run_post_training(
         if (external_settings or {}).get("lagrangian", {}).get("epoch_calibrated_pi") is not None:
             from .journals import recover_journal
             pi_journal = store.run_dir / "logs" / "epoch_calibrated_pi_updates.jsonl"
-            if start_step > origin_step and not pi_journal.is_file():
+            if start_step > journal_origin_step and not pi_journal.is_file():
                 raise FileNotFoundError("PI checkpoint is missing its action history")
             recover_journal(pi_journal, start_step)
             cursors = [json.loads(line)["step"] for line in pi_journal.read_text().splitlines() if line.strip()] if pi_journal.is_file() else []
-            if cursors != list(range(origin_step + 1, start_step + 1)):
+            if cursors != list(range(journal_origin_step + 1, start_step + 1)):
                 raise ValueError("PI action history is incomplete at checkpoint cursor")
         if direct_settings is not None:
             from .journals import recover_journal
             direct_journal = store.run_dir / "logs" / "direct_updates.jsonl"
-            if start_step > origin_step and not direct_journal.is_file():
+            if start_step > journal_origin_step and not direct_journal.is_file():
                 raise FileNotFoundError("direct checkpoint is missing its attempt history")
             recover_journal(direct_journal, start_step)
             cursors = ([json.loads(line)["step"] for line in direct_journal.read_text().splitlines() if line.strip()]
                        if direct_journal.is_file() else [])
-            if cursors != list(range(origin_step + 1, start_step + 1)):
+            if cursors != list(range(journal_origin_step + 1, start_step + 1)):
                 raise ValueError("direct attempt history is not contiguous through the checkpoint")
         torch.set_rng_state(checkpoint["rng_state"]["torch_cpu"])
         if device.type == "cuda" and checkpoint["rng_state"].get("torch_cuda"):
@@ -2514,6 +2521,7 @@ def run_post_training(
             uniform_epochs=int(scalable_settings.get("allocation", {}).get("uniform_epochs", 0)),
             condition_query_groups=int(scalable_settings.get("condition_query_groups", 1)),
             scale_objective=scalable_settings.get("scale_objective", "composite"),
+            scale_additive_mode=scalable_settings.get("scale_additive_mode", "sampled"),
             scale_joint_kappa=scalable_settings.get("scale_joint_kappa", 1.0),
             shape_mixture=scalable_settings.get("shape_mixture"),
         )
@@ -2543,7 +2551,7 @@ def run_post_training(
             from .journals import recover_journal
 
             journal_path = store.run_dir / "logs" / "scalable_updates.jsonl"
-            if start_step > origin_step and not journal_path.is_file():
+            if start_step > journal_origin_step and not journal_path.is_file():
                 raise FileNotFoundError("scalable checkpoint is missing its update history")
             recover_journal(journal_path, start_step)
             if journal_path.is_file():
@@ -2552,15 +2560,15 @@ def run_post_training(
                     for line in journal_path.read_text().splitlines()
                     if line.strip()
                 ]
-                if cursors != list(range(origin_step + 1, start_step + 1)):
+                if cursors != list(range(journal_origin_step + 1, start_step + 1)):
                     raise ValueError("scalable update history is incomplete at checkpoint cursor")
             coupling_path = store.run_dir / "metrics" / "training_coupling.jsonl"
-            if start_step > origin_step and not coupling_path.is_file():
+            if start_step > journal_origin_step and not coupling_path.is_file():
                 raise FileNotFoundError("scalable checkpoint is missing training coupling history")
             recover_journal(coupling_path, start_step)
             if coupling_path.is_file():
                 cursors = [json.loads(line)["step"] for line in coupling_path.read_text().splitlines() if line.strip()]
-                if cursors != list(range(origin_step + 1, start_step + 1)):
+                if cursors != list(range(journal_origin_step + 1, start_step + 1)):
                     raise ValueError("training coupling history is incomplete at checkpoint cursor")
         train_dataset.scalable_runtime = scalable_runtime
     elif checkpoint is not None and "scalable_runtime" in checkpoint:
@@ -3011,7 +3019,7 @@ def run_post_training(
         from .score_component_recording import ScoreComponentRecorder
         component_recorder = ScoreComponentRecorder(store.run_dir, start_step=start_step,
                                                     steps_per_epoch=steps_per_epoch)
-    if origin_step:
+    if fork_origin:
         train_dataset.fork_origin = fork_origin
     preview = TrainingReconstructionPreview(
         config,
@@ -3728,7 +3736,14 @@ def run_post_training(
                 raise FloatingPointError(
                     "scalable coherence cannot advance a rejected optimizer update"
                 )
-            row["scalable_coherence"] = scalable_row
+            if scalable_settings.get("scale_additive_mode") == "exhaustive":
+                counts = {name: scalable_row[name] for name in EXHAUSTIVE_SCALE_RECORDING_COLUMNS}
+                row.update(counts)
+                row["scalable_coherence"] = {
+                    key: value for key, value in scalable_row.items() if key not in counts
+                }
+            else:
+                row["scalable_coherence"] = scalable_row
             with (store.run_dir / "logs" / "scalable_updates.jsonl").open(
                 "a", encoding="utf-8"
             ) as stream:

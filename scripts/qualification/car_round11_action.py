@@ -160,7 +160,8 @@ def restore_objects(config, model, runtime, state, parameters):
     return optimizer, policy
 
 
-def make_action(config, model, dataset, runtime, batch, state, scales, method, *, disable_feedback=False):
+def make_action(config, model, dataset, runtime, batch, state, scales, method, *, disable_feedback=False,
+                capture_field_rows=False, capture_cotangents=True, restore_saved_rng=False):
     parameters = [p for p in model.parameters() if p.requires_grad]
     optimizer, policy = restore_objects(config, model, runtime, state, parameters)
     if disable_feedback:
@@ -168,8 +169,12 @@ def make_action(config, model, dataset, runtime, batch, state, scales, method, *
             policy._multiplier.weight.zero_()
     step = int(state["global_step"])
     seed = int(config["runtime"]["seed"]) + 1_000_003 + step
-    torch.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
+    if restore_saved_rng:
+        torch.set_rng_state(state["rng_state"]["torch_cpu"])
+        torch.cuda.set_rng_state_all(state["rng_state"]["torch_cuda"])
+    else:
+        torch.manual_seed(seed)
+        torch.cuda.manual_seed_all(seed)
     runtime.begin_step(step)
     boundary = CapturedBoundary()
     losses, endpoint = {}, {}
@@ -188,8 +193,9 @@ def make_action(config, model, dataset, runtime, batch, state, scales, method, *
     active = any(x != 0 for x in policy._multipliers())
     field_loss = policy._lagrangian_objective(risk.new_zeros(()), control) if active else None
     leaves = [leaf for _, leaf in boundary.selected + boundary.complement]
-    cotangents = [torch.autograd.grad(loss, leaves, retain_graph=True, allow_unused=True)
-                  for loss in [*family.values(), *([field_loss] if active else [])]]
+    cotangents = ([torch.autograd.grad(loss, leaves, retain_graph=True, allow_unused=True)
+                   for loss in [*family.values(), *([field_loss] if active else [])]]
+                  if capture_cotangents else [])
     payload = {"family_values": cpu_tree(torch.stack(list(family.values()))), "risk": cpu_tree(risk),
         "endpoint_cotangents": cpu_tree(cotangents),
         "selected_endpoints": cpu_tree([x for x in endpoint["members"]]),
@@ -201,6 +207,15 @@ def make_action(config, model, dataset, runtime, batch, state, scales, method, *
         "score_components": cpu_tree({name: {key: values[key] for key in
             ("score_breakdown", "raw_score_breakdown") if key in values}
             for name, values in result.diagnostics["families"].items()})}
+    if capture_field_rows:
+        active_fields = [name for name, multiplier in zip(policy.reference.field_names, policy._multipliers())
+                         if multiplier != 0]
+        payload["active_field_rows"] = {
+            name: cpu_tree(row) for name, row in zip(active_fields, boundary.rows(
+                [value for value, weight in zip(control.unbind(), policy._multipliers()) if weight != 0],
+                parameters, chunk_size=1, include_complement=True,
+            ))
+        } if active_fields else {}
     aggregator = CapturedAggregator({"method": "torchjd_config", "family_vjp": method, "vjp_chunk_size": 2})
     before = _flat_parameters(parameters).cpu()
     assigned = {}

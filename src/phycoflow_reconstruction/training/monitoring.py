@@ -64,6 +64,18 @@ _OPTIMIZATION_COLORS = {
     "gradient_cosine": "#3B6EA8",
     "gradient_conflict_fraction": "#D95F59",
 }
+EXHAUSTIVE_SCALE_RECORDING_COLUMNS = {
+    "scale_exhaustive_self_condition_leaves": {
+        "type": "integer",
+        "units": "condition-leaf evaluations",
+        "meaning": "Exhaustive Scale unary leaves evaluated across training conditions during the reporting epoch.",
+    },
+    "scale_exhaustive_pair_condition_leaves": {
+        "type": "integer",
+        "units": "condition-leaf evaluations",
+        "meaning": "Exhaustive Scale unordered pair leaves evaluated across training conditions during the reporting epoch.",
+    },
+}
 
 
 def _format_duration(seconds: float) -> str:
@@ -136,6 +148,7 @@ class TrainingMonitor:
         self._loss_component_order = []
         self._direct_recording = False
         self._member_mse_recording = False
+        self._exhaustive_scale_recording = False
         self._recording_batch_size = None
         self._recording_definitions_path = self.run_dir / "logs" / "recording_definitions.json"
         config_path = self.run_dir / "resolved_config.yaml"
@@ -160,7 +173,9 @@ class TrainingMonitor:
             before_first_record = not self._recording_definitions_path.is_file() and not history_started
             self._member_mse_recording = (fidelity.get("metric") == "physical_member_mse_model_units" and
                 (not int(start_step) or before_first_record or "fidelity_estimator" in saved_columns))
-            self._ordered_recording = bool(config.get("coherence", {}).get("scalable_anchored_coherence", {}).get("common_prefit") or config.get("optimization", {}).get("direct_supervision") or self._member_mse_recording)
+            scalable = config.get("coherence", {}).get("scalable_anchored_coherence", {})
+            self._exhaustive_scale_recording = scalable.get("scale_additive_mode") == "exhaustive"
+            self._ordered_recording = bool(scalable.get("common_prefit") or config.get("optimization", {}).get("direct_supervision") or self._member_mse_recording or self._exhaustive_scale_recording)
             if config.get("optimization", {}).get("direct_supervision"):
                 self._direct_recording = True
                 self._loss_component_order = ["native", "state", "scale", "shape"] if config["optimization"]["direct_supervision"]["mode"] == "safeguarded" else ["native"]
@@ -314,6 +329,11 @@ class TrainingMonitor:
             row["attempted_condition_visits"] = int(self._epoch_sums["attempted_condition_visits"])
             row["accepted_objective_condition_visits"] = int(self._epoch_sums["accepted_objective_condition_visits"])
             row["accepted_actions"] = int(self._epoch_booleans.get("update_accepted", batches))
+        if self._exhaustive_scale_recording:
+            for name in EXHAUSTIVE_SCALE_RECORDING_COLUMNS:
+                if self._epoch_counts.get(name) != batches:
+                    raise ValueError(f"exhaustive Scale recording requires a count for every update: {name}")
+                row[name] = int(self._epoch_sums[name])
         if self._ordered_recording:
             if self._recording_definitions is not None:
                 order = self._recording_definitions["accumulation_order"]
@@ -332,6 +352,8 @@ class TrainingMonitor:
                     return "string"
                 return "object"
             def definition(key, value):
+                if key in EXHAUSTIVE_SCALE_RECORDING_COLUMNS:
+                    return {"name": key, **EXHAUSTIVE_SCALE_RECORDING_COLUMNS[key]}
                 # Existing histories own their exact recording definitions.
                 # Retain these known predecessor descriptions on resume, while
                 # giving newly created member-risk runs their actual clock.
@@ -607,7 +629,8 @@ class TrainingMonitor:
         if epoch_finished or (step == self.final_step and not self._ordered_recording):
             train_seconds = perf_counter() - self._epoch_started
             summary = self._flush_epoch(epoch=epoch, step=step)
-            if epoch == 1 or epoch % self.plot_every_epochs == 0 or step == self.final_step:
+            if (epoch == 1 or epoch % self.plot_every_epochs == 0 or step == self.final_step
+                    or (self._exhaustive_scale_recording and not self.plot_path.is_file())):
                 self._plot()
             self._pending_epoch_report = {
                 "epoch": epoch,

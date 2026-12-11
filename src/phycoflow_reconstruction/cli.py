@@ -167,6 +167,16 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
                 help="record detached coherence score components during post-training",
             )
 
+    fork = subparsers.add_parser("fork-scale", help="initialize a Scale continuation from a hashed rolling checkpoint")
+    fork.add_argument("--parent-run", type=Path, required=True)
+    fork.add_argument("--parent-checkpoint", type=Path, required=True)
+    fork.add_argument("--parent-checkpoint-sha256", required=True)
+    fork.add_argument("--experiment-name", required=True, help="descriptive path below the case runs directory")
+    fork.add_argument("--start-epoch", type=int, required=True)
+    fork.add_argument("--end-epoch", type=int, required=True, help="absolute reporting epoch")
+    fork.add_argument("--scale-additive-mode", choices=("exhaustive", "sampled"), default="exhaustive")
+    fork.add_argument("--device")
+
     evaluator = subparsers.add_parser("evaluate-run")
     evaluator.add_argument("--run", type=Path, required=True)
     evaluator.add_argument("--checkpoint", default="best")
@@ -367,6 +377,22 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
             contour_levels=args.contour_levels,
         )
         print(figure)
+        return 0
+
+    if args.command == "fork-scale":
+        from .training.fork_control import create_scale_fork
+
+        run_dir = create_scale_fork(
+            case_dir, args.parent_run,
+            parent_checkpoint=args.parent_checkpoint,
+            parent_checkpoint_sha256=args.parent_checkpoint_sha256,
+            experiment_name=args.experiment_name,
+            start_epoch=args.start_epoch,
+            end_epoch=args.end_epoch,
+            device=args.device,
+            scale_additive_mode=args.scale_additive_mode,
+        )
+        print(run_dir)
         return 0
 
     config_path = (

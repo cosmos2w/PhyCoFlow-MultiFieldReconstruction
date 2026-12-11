@@ -1012,7 +1012,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise TypeError("coherence.scalable_anchored_coherence must be a mapping")
     _reject_unknown(
         scalable,
-        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_joint_kappa", "reference_seed", "shape_mixture"},
+        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_additive_mode", "scale_joint_kappa", "reference_seed", "shape_mixture"},
         "coherence.scalable_anchored_coherence",
     )
     if not isinstance(scalable.get("enabled", False), bool):
@@ -1026,6 +1026,13 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise ValueError("source_sensor_field must identify a declared observed field")
     if scalable.get("scale_objective", "composite") not in {"composite", "joint_anchor"}:
         raise ValueError("scale_objective must be composite or joint_anchor")
+    scale_additive_mode = scalable.get("scale_additive_mode", "sampled")
+    if scale_additive_mode not in ("sampled", "exhaustive"):
+        raise ValueError("scale_additive_mode must be sampled or exhaustive")
+    if scale_additive_mode == "exhaustive" and (
+        not scalable.get("enabled", False) or scalable.get("scale_objective", "composite") != "composite"
+    ):
+        raise ValueError("exhaustive Scale requires enabled scalable coherence with the composite objective")
     if scalable.get("scale_objective") == "joint_anchor" and "scale_joint_kappa" not in scalable:
         raise ValueError("joint_anchor requires an explicitly fitted scale_joint_kappa")
     if "scale_joint_kappa" in scalable:

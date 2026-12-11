@@ -1,4 +1,4 @@
-"""Checkpointable sampled coherence runtime for the existing post-training loop."""
+"""Checkpointable coherence runtime for the existing post-training loop."""
 
 from __future__ import annotations
 
@@ -43,6 +43,7 @@ class ScalableRuntime:
         condition_query_groups=1,
         scale_objective="composite",
         scale_joint_kappa=1.0,
+        scale_additive_mode="sampled",
         shape_mixture=None,
     ):
         validate_scalable_artifacts(artifacts, expected_provenance)
@@ -51,10 +52,15 @@ class ScalableRuntime:
         self.scoring_mode = scoring_mode
         if scale_objective not in {"composite", "joint_anchor"}:
             raise ValueError("unknown Scale objective")
+        if scale_additive_mode not in {"sampled", "exhaustive"}:
+            raise ValueError("unknown Scale additive mode")
+        if scale_additive_mode == "exhaustive" and scale_objective != "composite":
+            raise ValueError("exhaustive additive Scale requires the composite objective")
         if isinstance(scale_joint_kappa, bool) or not math.isfinite(float(scale_joint_kappa)) or float(scale_joint_kappa) <= 0:
             raise ValueError("Scale joint kappa must be positive and finite")
         self.scale_objective = scale_objective
         self.scale_joint_kappa = float(scale_joint_kappa)
+        self.scale_additive_mode = scale_additive_mode
         self.shape_mixture = deepcopy(shape_mixture)
         self.core_only = bool(core_only)
         if allocation_mode not in {None, "uniform", "qualified_fixed"} or isinstance(uniform_epochs, bool) or not isinstance(uniform_epochs, int) or uniform_epochs < 0:
@@ -175,6 +181,7 @@ class ScalableRuntime:
         self.batch = None
         self.blocks = {}
         self.difficulties = {}
+        self._scale_exhaustive_exposure = {}
         self.pending_probe = None
         self.probe_identity = None
         self._before = None
@@ -198,6 +205,7 @@ class ScalableRuntime:
                       if self.group_samplers else first)
         self.sampler_seconds += perf_counter() - sampler_started
         self.blocks, self.difficulties, self.pending_probe = {}, {}, None
+        self._scale_exhaustive_exposure = {}
         self._gradient_cost_measurements = None
         self._profile_leaves, self._profile_costs = {}, {}
 
@@ -303,11 +311,15 @@ class ScalableRuntime:
             context["_capture_score_components"] = True
         if name == "topology" and getattr(self, "capture_shape_components", False):
             context["_shape_capture_components"] = True
-        joint_only = name == "multiscale_spectrum" and self.scale_objective == "joint_anchor"
-        if joint_only:
-            context.update(_scale_joint_anchor=True, _scale_joint_kappa=self.scale_joint_kappa)
-        if not joint_only and name == "multiscale_spectrum" and self.bank is not None and self.bank["triples"]:
-            context["_reuse_scale_for_expanded"] = True
+        is_scale = name == "multiscale_spectrum"
+        joint_only = is_scale and self.scale_objective == "joint_anchor"
+        if is_scale:
+            if joint_only:
+                context.update(_scale_joint_anchor=True, _scale_joint_kappa=self.scale_joint_kappa)
+            elif self.bank is not None and self.bank["triples"]:
+                context["_reuse_scale_for_expanded"] = True
+            if self.scale_additive_mode == "exhaustive":
+                context["_scale_exhaustive_additive"] = True
         if name == "global_distribution":
             result, blocks = self._state(family, prediction, reference, context, coefficients)
             difficulties = None
@@ -373,6 +385,8 @@ class ScalableRuntime:
         self.blocks.update(blocks)
         if difficulties is not None:
             self.difficulties[name] = difficulties
+        if name == "multiscale_spectrum" and self.scale_additive_mode == "exhaustive":
+            self._scale_exhaustive_exposure = result.diagnostics["scale_exhaustive_exposure"]
         return result
 
     def record_occupied_time(self, seconds):
@@ -538,6 +552,7 @@ class ScalableRuntime:
             "probe_identity": self.probe_identity if probe is not None else None,
             "calibration_frozen": self.calibration.coefficients is not None,
             "coefficients": dict(self.coefficients),
+            **self._scale_exhaustive_exposure,
         }
 
     def state_dict(self):
@@ -556,6 +571,7 @@ class ScalableRuntime:
             "condition_query_groups": self.condition_query_groups,
             "scale_objective": self.scale_objective,
             "scale_joint_kappa": self.scale_joint_kappa,
+            **({"scale_additive_mode": self.scale_additive_mode} if self.scale_additive_mode != "sampled" else {}),
             **({"shape_mixture": deepcopy(self.shape_mixture)} if self.shape_mixture is not None else {}),
             "group_samplers": [sampler.state_dict() for sampler in self.group_samplers],
             "adaptive_bank_sha256": self.bank["sha256"] if self.bank is not None else None,
@@ -583,6 +599,7 @@ class ScalableRuntime:
             or state.get("condition_query_groups", 1) != self.condition_query_groups
             or state.get("scale_objective", "composite") != self.scale_objective
             or state.get("scale_joint_kappa", 1.0) != self.scale_joint_kappa
+            or state.get("scale_additive_mode", "sampled") != self.scale_additive_mode
             or state.get("shape_mixture") != self.shape_mixture
             or state.get("adaptive_bank_sha256")
             != (self.bank["sha256"] if self.bank is not None else None)

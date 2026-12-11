@@ -190,6 +190,13 @@ def prepare_scalable_artifacts(
         raise ValueError("scalable fit requires an explicit physical measure")
     coords = batch.query_coords
     weights = context["generated_weights"]
+    # The additive estimator applies only to training actions. Both modes use
+    # the same fitted observer, SOURCE panel, and calibration definition.
+    coherence_fit_config = dict(config["coherence"])
+    if "scale_additive_mode" in settings:
+        coherence_fit_config["scalable_anchored_coherence"] = {
+            key: value for key, value in settings.items() if key != "scale_additive_mode"
+        }
     provenance = {
         "split": "train",
         "field_order": list(dataset.data_spec.field_names),
@@ -209,7 +216,7 @@ def prepare_scalable_artifacts(
         ),
         "config_sha256": _digest(
             {
-                "coherence": config["coherence"],
+                "coherence": coherence_fit_config,
                 "seed": seed,
                 "sample_indices": indexes,
                 "rollout": config["rollout"],

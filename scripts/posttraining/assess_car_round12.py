@@ -76,19 +76,32 @@ def validate_training_reference(config, source_sha, normalizer_sha):
 
 
 def prepare(args):
-    import yaml
-
-    from phycoflow_reconstruction.training.run_store import load_project_checkpoint
-    from phycoflow_reconstruction.training.source import source_checkpoint_path
-    from scripts.posttraining.assess_car_round7 import validate_spec
-
     campaign = args.campaign.resolve(strict=True)
     data_root = Path("/data2/wanglz/PhyCoFlow-MultiFieldReconstruction").resolve(strict=True)
     if not campaign.is_relative_to(data_root) or campaign.name != "round_12":
         raise ValueError("Round 12 campaign must be in DATA2")
+    permitted = (2000,)
+    if args.model == "senseiver":
+        permitted = (100, 500, 1000, 2000) if args.split == "validation" else (500, 1000, 2000)
+    prepare_endpoint(
+        args,
+        assessment_root=campaign / "assessment",
+        donor_path=common_spec(campaign, args.split),
+        permitted_epochs=permitted,
+    )
+
+
+def prepare_endpoint(args, *, assessment_root, donor_path, permitted_epochs, bind_config=False):
+    """Bind a checkpoint to the inherited SOURCE, observer and generation law."""
+    import yaml
+
+    from phycoflow_reconstruction.training.run_store import config_digest, load_project_checkpoint
+    from phycoflow_reconstruction.training.source import source_checkpoint_path
+    from scripts.posttraining.assess_car_round7 import validate_spec
+
     output = args.output.resolve()
-    if not output.is_relative_to(campaign / "assessment"):
-        raise ValueError("output must be within Round 12 assessment")
+    if assessment_root not in output.parents:
+        raise ValueError("output must be within the owning campaign's assessment directory")
     run = args.run.resolve(strict=True)
     config_path = run / "resolved_config.yaml" if run.is_dir() else run
     config = yaml.safe_load(config_path.read_text())
@@ -99,7 +112,6 @@ def prepare(args):
     if own_source["sha256"] != SOURCE_SHA[args.model]:
         raise ValueError("unexpected own SOURCE checkpoint")
     law = endpoint_law(config)
-    donor_path = common_spec(campaign, args.split)
     donor = load(donor_path)
     panel, donor_source = validate_spec(donor)
     expected_count = 800 if args.split == "train" else 100
@@ -113,7 +125,8 @@ def prepare(args):
     checkpoint = None
     epoch = 0
     if args.checkpoint:
-        state = load_project_checkpoint(args.checkpoint.resolve(strict=True))
+        original_checkpoint = ref(args.checkpoint)
+        state = load_project_checkpoint(Path(original_checkpoint["path"]))
         step = state.get("global_step")
         if (
             state.get("source_hashes", {}).get("checkpoint") != own_source["sha256"]
@@ -122,13 +135,11 @@ def prepare(args):
             or step % 12
         ):
             raise ValueError("child checkpoint SOURCE or reporting epoch differs")
+        if bind_config and state.get("config_sha256") != config_digest(config):
+            raise ValueError("child checkpoint does not bind the saved run configuration")
         epoch = step // 12
-        if args.model == "senseiver":
-            permitted = (100, 500, 1000, 2000) if args.split == "validation" else (500, 1000, 2000)
-            if epoch not in permitted:
-                raise ValueError("checkpoint is not an admitted Senseiver learning review/endpoint")
-        if args.model == "ffm" and epoch != 2000:
-            raise ValueError("FFM assessment is limited to the admitted epoch 2000 endpoint")
+        if epoch not in permitted_epochs:
+            raise ValueError(f"reporting epoch {epoch} is outside the admitted assessment ages")
         del state
     if epoch and not args.source_baseline:
         raise ValueError("child requires its processed own-SOURCE baseline")
@@ -149,9 +160,9 @@ def prepare(args):
     output.mkdir(parents=True, exist_ok=False)
     if args.checkpoint:
         destination = output / "endpoint_checkpoint.pt"
-        shutil.copyfile(args.checkpoint, destination)
+        shutil.copyfile(original_checkpoint["path"], destination)
         checkpoint = ref(destination)
-        if checkpoint["sha256"] != digest(args.checkpoint):
+        if checkpoint["sha256"] != original_checkpoint["sha256"]:
             raise ValueError("checkpoint changed during preservation")
     plan = {
         "schema": "car_round12_assessment_plan_v1",
@@ -176,6 +187,7 @@ def prepare(args):
     }
     write(output / "plan.json", plan)
     print(output / "plan.json", flush=True)
+    return plan
 
 
 def context(attempt):
@@ -300,7 +312,7 @@ def initialize_generation_runtime(config):
     }
 
 
-def generate(args):
+def generate(args, *, lease_token_env="CAR_ROUND12_LEASE_TOKEN"):
     # CUDA reads this during initialization, including from imported backends.
     os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     import torch
@@ -322,9 +334,9 @@ def generate(args):
 
     attempt = args.attempt.resolve(strict=True)
     plan, _donor, panel, donor_source = context(attempt)
-    token = os.environ.get("CAR_ROUND12_LEASE_TOKEN")
+    token = os.environ.get(lease_token_env)
     if not token:
-        raise ValueError("generation requires an enclosing Round 12 GPU lease")
+        raise ValueError(f"generation requires an enclosing GPU lease ({lease_token_env})")
     device = torch.device(args.device)
     if device.type != "cuda":
         raise ValueError("generation requires an explicitly selected CUDA device")
@@ -1251,7 +1263,7 @@ def aggregate(source, child, panel, model, normalizers):
     }
 
 
-def score(args):
+def score(args, *, output=None):
     import torch
 
     from scripts.posttraining.assess_car_round2_checkpoints import matched_rows
@@ -1274,7 +1286,8 @@ def score(args):
         or base["sample_ids"] != plan["sample_ids"]
     ):
         raise ValueError("own SOURCE baseline contract differs")
-    campaign = next(p for p in attempt.parents if p.name == "round_12")
+    source_attempt = checked(base["plan"]).parent
+    campaign = next(p for p in source_attempt.parents if p.name == "round_12")
     selection = load(
         campaign
         / "assessment"
@@ -1287,14 +1300,12 @@ def score(args):
         or selection.get("panel") != plan["panel"]
     ):
         raise ValueError("predeclared SOURCE-only figure selection differs")
-    source_plan, source_donor, source_panel, source_donor_source = context(
-        checked(base["plan"]).parent
-    )
+    source_plan, source_donor, source_panel, source_donor_source = context(source_attempt)
     spaths, sreceipts, _ = access_banks(
-        checked(base["plan"]).parent, source_plan, source_donor, source_panel, source_donor_source
+        source_attempt, source_plan, source_donor, source_panel, source_donor_source
     )
     cpaths, creceipts, _ = access_banks(attempt, plan, donor, panel, donor_source)
-    output = attempt / "score"
+    output = output if output is not None else attempt / "score"
     output.mkdir(exist_ok=False)
     started, cpu = time.time(), time.process_time()
     status = {"schema": "car_round12_score_job_v1", "status": "failed", "test_locked": True}
