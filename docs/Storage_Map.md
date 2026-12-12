@@ -1,6 +1,6 @@
 # Project storage map
 
-The original DATA2 migration took place on 23 November 2026. The combustion run catalog was reorganized on 11 December 2026. Measurements and cleanup decisions are recorded locally in `UpdatePlans/_Reports/Project_Organization/report.md`. The current storage rules are in the [artifact guide](Experiment_Artifacts.md).
+The original DATA2 migration took place on 23 November 2026. The combustion catalog was created on 11 December and its physical run directories were consolidated on 12 December 2026. Measurements and cleanup decisions from the original migration are recorded locally in `UpdatePlans/_Reports/Project_Organization/report.md`. The current storage rules are in the [artifact guide](Experiment_Artifacts.md).
 
 The HOME checkout is `/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction`. The physical bulk-storage owner is `/data2/wanglz/PhyCoFlow-MultiFieldReconstruction`. Git distributes reusable source, configurations, contracts, catalog documentation and the four manuscript chapters. All other material under `UpdatePlans/` stays in the local checkout.
 
@@ -32,7 +32,7 @@ PhyCoFlow-MultiFieldReconstruction/
     01_Pretrained/                  combustion base endpoints and snapshots
     02_Posttrained/                 combustion candidates and working campaigns
     03_Archive/                     combustion history by campaign and round
-    <campaign>/                     other cases and pinned older paths
+    <campaign>/                     physical campaign layout in other cases
       configs/ operations/ sources/ runs/ artifacts/ assessment/ reports/
       _bk/ cache/                   closed material and explicitly disposable caches
     _bk/README.md                   historical inventory; path-bound originals retain their locations
@@ -48,7 +48,7 @@ PhyCoFlow-MultiFieldReconstruction/
 
 Existing DATA2 `artifacts/coherence_adaptive_repair/`, `experiments/LPCAccel_20261022_01a16674/`, and the dated `coherence-compute-enhancement-round*/` collections remain at their recorded locations. Their path-bound originals are catalogued as legacy material; moving them again would break provenance for no additional HOME-space saving. Existing `archive/` folders likewise retain their literal names. `_bk` is the name for new archive organization, not an instruction to rename frozen receipts.
 
-All five case run roots reside on DATA2. In turbulent combustion, use `01_Pretrained/` for exact base endpoints, `02_Posttrained/` for nominated repairs and their working campaigns, and `03_Archive/` for historical models, diagnostic controls and manuscript evidence. The archive indexes Adaptive Repair Rounds 1–13 and the older computation rounds. Path-bound attempts retain their literal locations. The local root README gives the exact model roster and frozen SOURCE paths. [Combustion run catalog](../cases/turbulent_combustion/Run_Catalog.md)
+All five case run roots reside on DATA2. In turbulent combustion, use `01_Pretrained/` for native campaigns and exact base endpoints, `02_Posttrained/` for nominated repairs and their working campaigns, and `03_Archive/` for historical models, diagnostic controls and manuscript evidence. The archive indexes Adaptive Repair Rounds 1–13 and the older computation rounds. `03_Archive/Legacy_Path_Map.tsv` records every relocated root and the legacy symlinks required by maintained executables. The local root README gives the exact model roster and frozen SOURCE paths. [Combustion run catalog](../cases/turbulent_combustion/Run_Catalog.md)
 
 Dataset ownership is separate from the run migration:
 
