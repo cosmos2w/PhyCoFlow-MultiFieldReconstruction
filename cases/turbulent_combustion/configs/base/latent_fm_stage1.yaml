@@ -4,5 +4,11 @@ defaults:
   - ../_common/latent_fm.yaml
   - ../../../../configs/models/latent_fm_stage2.yaml
 
+optimization:
+  epochs: 2000
+
+checkpointing:
+  epochs: [100, 200, 1000, 2000]
+
 output:
   experiment_name: 01_Pretrained/_Campaigns/LatentFM_Combustion/runs/formal/Stage1_Temperature_Conditioned_Flow
