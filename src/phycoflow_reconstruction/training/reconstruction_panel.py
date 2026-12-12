@@ -62,7 +62,12 @@ def _upsert_jsonl(path: Path, rows: Sequence[Mapping[str, Any]], key_fields: tup
     return ordered
 
 
-def _render_mse_history(path: Path, rows: Sequence[Mapping[str, Any]]) -> tuple[Path, Path]:
+def _render_mse_history(
+    path: Path,
+    rows: Sequence[Mapping[str, Any]],
+    *,
+    codec_reconstruction: bool = False,
+) -> tuple[Path, Path]:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -80,9 +85,9 @@ def _render_mse_history(path: Path, rows: Sequence[Mapping[str, Any]]) -> tuple[
         markersize=3.5,
         linewidth=1.5,
         color=HISTORY_FAMILY_COLORS[0],
-        label="fixed validation reconstruction panel",
+        label="fixed validation codec panel" if codec_reconstruction else "fixed validation reconstruction panel",
     )
-    axis.set_title("Fixed validation reconstruction MSE")
+    axis.set_title("Fixed validation codec MSE" if codec_reconstruction else "Fixed validation reconstruction MSE")
     axis.set_xlabel("Training epoch")
     axis.set_ylabel("Normalized full-field MSE")
     style_history_axis(axis, values, x_max=max(epochs, default=1.0))
@@ -99,8 +104,8 @@ class TrainingReconstructionPanel:
     """Evaluate a fixed validation-frame/seed panel for checkpoint selection.
 
     The callable result follows ``PeriodicCheckpointManager``'s
-    ``reconstruction_mse`` contract. Inputs to ``model.reconstruct`` always
-    have ``target_fields=None``; targets are retained only for scoring.
+    ``reconstruction_mse`` contract. Sparse inference never receives targets.
+    In explicit codec mode the codec reads the complete field.
     """
 
     def __init__(
@@ -111,6 +116,7 @@ class TrainingReconstructionPanel:
         store: RunStore,
         steps_per_epoch: int,
         device: torch.device,
+        codec_reconstruction: bool = False,
     ) -> None:
         evaluation = config.get("evaluation", {})
         settings = evaluation.get("reconstruction_panel") if isinstance(evaluation, Mapping) else None
@@ -130,12 +136,14 @@ class TrainingReconstructionPanel:
         self.seeds: tuple[int, ...] = ()
         self.generation_steps = 0
         self.sample_ids: dict[int, str] = {}
+        self.codec_reconstruction = codec_reconstruction
         if not self.enabled:
             return
         if not isinstance(settings, Mapping):
             raise TypeError("evaluation.reconstruction_panel must be a mapping")
-        if not callable(getattr(model, "reconstruct", None)):
-            raise TypeError("reconstruction panel model must expose reconstruct()")
+        method = "reconstruct_codec" if codec_reconstruction else "reconstruct"
+        if not callable(getattr(model, method, None)):
+            raise TypeError(f"reconstruction panel model must expose {method}()")
         self.sample_indices = _integer_list(settings.get("sample_indices"), "sample_indices")
         if any(index < 0 for index in self.sample_indices):
             raise ValueError("reconstruction panel sample_indices must be non-negative")
@@ -212,6 +220,8 @@ class TrainingReconstructionPanel:
                 for index, path in self.manifest_paths.items()
             },
         }
+        if self.codec_reconstruction:
+            panel_identity["measurement"] = "dense_codec_distortion"
         panel_identity_path = self.output_dir / "panel.json"
         if panel_identity_path.is_file():
             existing_identity = json.loads(panel_identity_path.read_text(encoding="utf-8"))
@@ -275,12 +285,15 @@ class TrainingReconstructionPanel:
                     valid_query_count = int(batch.query_valid_mask.sum().item())
                     sensor_seed = int(manifest.protocol["seed"])
                     for seed in self.seeds:
-                        generator = torch.Generator(device=self.device).manual_seed(seed)
-                        reconstruction = self.model.reconstruct(
-                            inference_batch,
-                            steps=self.generation_steps,
-                            generator=generator,
-                        )
+                        if self.codec_reconstruction:
+                            reconstruction = self.model.reconstruct_codec(batch)
+                        else:
+                            generator = torch.Generator(device=self.device).manual_seed(seed)
+                            reconstruction = self.model.reconstruct(
+                                inference_batch,
+                                steps=self.generation_steps,
+                                generator=generator,
+                            )
                         prediction = reconstruction.prediction
                         if prediction.shape != target.shape:
                             raise ValueError(
@@ -375,6 +388,9 @@ class TrainingReconstructionPanel:
             "metrics": metrics,
             "examples": examples,
         }
+        if self.codec_reconstruction:
+            report["measurement"] = "dense_codec_distortion"
+            report["generation_steps"] = None
         self.store.write_json("evaluation/reconstruction_panel/latest.json", report)
         history_row = {
             "global_step": int(global_step),
@@ -394,7 +410,10 @@ class TrainingReconstructionPanel:
             ],
             ("global_step", "sample_index", "seed"),
         )
-        figure_paths = _render_mse_history(self.output_dir / "reconstruction_mse", history)
+        figure_paths = _render_mse_history(
+            self.output_dir / "reconstruction_mse", history,
+            codec_reconstruction=self.codec_reconstruction,
+        )
         report["history"] = str(history_path.relative_to(self.store.run_dir))
         report["figures"] = {
             path.suffix.removeprefix("."): str(path.relative_to(self.store.run_dir))

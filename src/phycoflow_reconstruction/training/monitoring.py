@@ -76,6 +76,21 @@ EXHAUSTIVE_SCALE_RECORDING_COLUMNS = {
         "meaning": "Exhaustive Scale unordered pair leaves evaluated across training conditions during the reporting epoch.",
     },
 }
+LATENT_FM_RECORDING_COLUMNS = {
+    "step": ("integer", "updates", "Cumulative completed optimizer updates."),
+    "epoch": ("integer", "reporting_epochs", "Completed reporting epoch."),
+    "batches": ("integer", "updates", "Completed optimizer updates in this reporting epoch."),
+    "epoch_complete": ("boolean", "boolean", "Whether all updates for this reporting epoch completed."),
+    "autoencoder_mse": ("number", "normalized_field_units_squared", "Mean training-batch dense codec reconstruction MSE. This diagnostic is the optimized objective only in Stage0."),
+    "latent_flow_mse": ("number", "latent_velocity_units_squared", "Mean training-batch rectified-flow velocity MSE in Stage1."),
+    "gradient_norm": ("number", "parameter_gradient_norm", "Mean pre-clipping Euclidean gradient norm after unscaling."),
+    "backward_loss_scale": ("number", "dimensionless", "Mean numerical scale applied before backward."),
+    "backward_retries": ("number", "retries_per_update", "Mean number of backward retries per update."),
+    "objective_condition_visits": ("integer", "condition_visits", "Total dense TRAIN snapshots presented to the objective. Repeat visits count individually."),
+    "dataset_pass_equivalents": ("number", "train_split_equivalents", "Objective condition visits divided by the size of TRAIN. This measures exposure."),
+    "finite_counts": ("object", "updates", "Per-column number of finite update values used in the epoch accumulator."),
+    "update_mode_counts": ("object", "updates", "Per-mode update counts when a model emits update modes."),
+}
 
 
 def _format_duration(seconds: float) -> str:
@@ -149,6 +164,7 @@ class TrainingMonitor:
         self._direct_recording = False
         self._member_mse_recording = False
         self._exhaustive_scale_recording = False
+        self._latent_fm_recording = False
         self._recording_batch_size = None
         self._recording_definitions_path = self.run_dir / "logs" / "recording_definitions.json"
         config_path = self.run_dir / "resolved_config.yaml"
@@ -175,7 +191,14 @@ class TrainingMonitor:
                 (not int(start_step) or before_first_record or "fidelity_estimator" in saved_columns))
             scalable = config.get("coherence", {}).get("scalable_anchored_coherence", {})
             self._exhaustive_scale_recording = scalable.get("scale_additive_mode") == "exhaustive"
-            self._ordered_recording = bool(scalable.get("common_prefit") or config.get("optimization", {}).get("direct_supervision") or self._member_mse_recording or self._exhaustive_scale_recording)
+            self._latent_fm_recording = config.get("runtime", {}).get("ordered_base_recording", False)
+            self._ordered_recording = bool(scalable.get("common_prefit") or config.get("optimization", {}).get("direct_supervision") or self._member_mse_recording or self._exhaustive_scale_recording or self._latent_fm_recording)
+            if self._latent_fm_recording:
+                self._loss_component_order = (
+                    ["autoencoder_mse"] if int(config["model"].get("stage", 1)) == 1
+                    else ["latent_flow_mse", "autoencoder_mse"]
+                )
+                self._train_split_size = int(json.loads((self.run_dir / "run_manifest.json").read_text())["training_split_sample_count"])
             if config.get("optimization", {}).get("direct_supervision"):
                 self._direct_recording = True
                 self._loss_component_order = ["native", "state", "scale", "shape"] if config["optimization"]["direct_supervision"]["mode"] == "safeguarded" else ["native"]
@@ -334,6 +357,10 @@ class TrainingMonitor:
                 if self._epoch_counts.get(name) != batches:
                     raise ValueError(f"exhaustive Scale recording requires a count for every update: {name}")
                 row[name] = int(self._epoch_sums[name])
+        if self._latent_fm_recording:
+            visits = int(self._epoch_sums["objective_condition_visits"])
+            row["objective_condition_visits"] = visits
+            row["dataset_pass_equivalents"] = visits / self._train_split_size
         if self._ordered_recording:
             if self._recording_definitions is not None:
                 order = self._recording_definitions["accumulation_order"]
@@ -352,6 +379,13 @@ class TrainingMonitor:
                     return "string"
                 return "object"
             def definition(key, value):
+                if self._latent_fm_recording:
+                    if key == "total":
+                        objective = self._loss_component_order[0]
+                        units = LATENT_FM_RECORDING_COLUMNS[objective][1]
+                        return {"name": key, "type": "number", "units": units, "meaning": f"Mean optimized {objective} over training updates."}
+                    column_type, units, meaning = LATENT_FM_RECORDING_COLUMNS[key]
+                    return {"name": key, "type": column_type, "units": units, "meaning": meaning}
                 if key in EXHAUSTIVE_SCALE_RECORDING_COLUMNS:
                     return {"name": key, **EXHAUSTIVE_SCALE_RECORDING_COLUMNS[key]}
                 # Existing histories own their exact recording definitions.

@@ -1,0 +1,7 @@
+# Stage0 fits the dense codec (native model.stage=1).
+defaults:
+  - ../_common/latent_fm.yaml
+  - ../../../../configs/models/latent_fm_stage1.yaml
+
+output:
+  experiment_name: 01_Pretrained/_Campaigns/LatentFM_Combustion/runs/formal/Stage0_Dense_Codec

@@ -639,6 +639,9 @@ def build_training_batch_source(
         shared_locations=bool(observations.get("shared_locations", False)),
     )
     runtime = config["runtime"]
+    isolate_model_rng = (
+        config.get("stage") == "post_training" or runtime.get("ordered_base_recording", False)
+    )
     compute = config.get("coherence", {}).get("compute_budget", {})
     query_policy = str(compute.get("query_policy", "random_per_sample"))
     if query_policy not in {"random_per_sample", "fixed_shared"}:
@@ -704,7 +707,7 @@ def build_training_batch_source(
             start_step=start_step,
             num_workers=workers,
             fixed_query_indices=shared_queries,
-            isolate_model_rng=config.get("stage") == "post_training",
+            isolate_model_rng=isolate_model_rng,
         )
     print("data pipeline: using compatibility loader for this protocol or dataset format")
     return LegacyBatchSource(
@@ -716,5 +719,5 @@ def build_training_batch_source(
         start_step=start_step,
         num_workers=int(runtime.get("num_workers", 0)),
         fixed_query_indices=shared_queries,
-        isolate_model_rng=config.get("stage") == "post_training",
+        isolate_model_rng=isolate_model_rng,
     )

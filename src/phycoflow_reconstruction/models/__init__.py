@@ -192,7 +192,7 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
             "high_noise_fraction", "train_microbatch_size", "precision",
             "model_ema_enabled", "model_ema_decay", "model_ema_eval",
         },
-        "latent_fm": {"latent_channels", "stage", "stage1_checkpoint"},
+        "latent_fm": {"latent_channels", "stage", "stage1_checkpoint", "stage1_checkpoint_sha256"},
         "pointcloud_ffm": {
             "backbone",
             "prior",

@@ -175,8 +175,14 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
         "plot_every_steps",
         "data_strategy",
         "vram_dataset_threshold_gb",
+        "ordered_base_recording",
     }
     _reject_unknown(runtime, runtime_keys, "runtime")
+    if "ordered_base_recording" in runtime:
+        if not isinstance(runtime["ordered_base_recording"], bool):
+            raise TypeError("runtime.ordered_base_recording must be boolean")
+        if config["stage"] != "base_training" or config["model"].get("name") != "latent_fm":
+            raise ValueError("runtime.ordered_base_recording requires LatentFM base training")
     if "strict_algorithms" in runtime:
         if not isinstance(runtime["strict_algorithms"], bool):
             raise TypeError("runtime.strict_algorithms must be boolean")
@@ -227,8 +233,8 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
     if not isinstance(external_assessment, bool):
         raise TypeError("evaluation.external_assessment must be boolean")
     if external_assessment:
-        if config["stage"] != "post_training":
-            raise ValueError("external assessment is only supported for post-training")
+        if config["stage"] != "post_training" and not runtime.get("ordered_base_recording"):
+            raise ValueError("external assessment requires post-training or ordered LatentFM base training")
         if config.get("evaluation", {}).get("preview", {}).get("enabled", True):
             raise ValueError("external assessment requires evaluation.preview.enabled: false")
         if config.get("checkpointing", {}).get("selection_metric") == "topology_with_fidelity":
@@ -2294,6 +2300,21 @@ def validate_config(config: Mapping[str, Any]) -> None:
         and not model.get("stage1_checkpoint")
     ):
         raise ValueError("latent_fm stage 2 requires model.stage1_checkpoint")
+    if model_name == "latent_fm":
+        checkpoint_sha256 = model.get("stage1_checkpoint_sha256")
+        if checkpoint_sha256 is not None and (
+            int(model.get("stage", 1)) != 2
+            or not isinstance(checkpoint_sha256, str)
+            or len(checkpoint_sha256) != 64
+            or any(character not in "0123456789abcdef" for character in checkpoint_sha256)
+        ):
+            raise ValueError("model.stage1_checkpoint_sha256 requires a lowercase SHA-256 in native stage 2")
+        if (
+            config["runtime"].get("ordered_base_recording")
+            and int(model.get("stage", 1)) == 2
+            and checkpoint_sha256 is None
+        ):
+            raise ValueError("ordered LatentFM native stage 2 requires model.stage1_checkpoint_sha256")
 
     observations = config["observations"]
     if observations.get("requires_validated_grid_mapping") and not config["dataset"].get(

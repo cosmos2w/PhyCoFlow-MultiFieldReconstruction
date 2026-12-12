@@ -8,7 +8,7 @@ that prerequisite source. The compact implementation supports 2-D physical or
 
 from __future__ import annotations
 
-import math
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +18,14 @@ from torch import nn
 
 from ...contracts import LossBundle, ModelCapabilities, ObservationBatch, ReconstructionBatch
 from ...data.observations import rasterize_observations, reshape_full_target
+
+
+def _pad_even_grid(fields: torch.Tensor) -> torch.Tensor:
+    """Keep every physical cell through the stride-two encoder."""
+    height, width = fields.shape[-2:]
+    if height % 2 or width % 2:
+        return F.pad(fields, (0, width % 2, 0, height % 2))
+    return fields
 
 
 class _Autoencoder(nn.Module):
@@ -34,6 +42,13 @@ class _Autoencoder(nn.Module):
             nn.GELU(),
             nn.Conv2d(32, channels, 3, padding=1),
         )
+
+    def encode(self, fields: torch.Tensor) -> torch.Tensor:
+        return self.encoder(_pad_even_grid(fields))
+
+    def decode(self, latent: torch.Tensor, logical_shape: tuple[int, int]) -> torch.Tensor:
+        height, width = logical_shape
+        return self.decoder(latent)[..., :height, :width]
 
 
 class _LatentVelocity(nn.Module):
@@ -71,12 +86,14 @@ class LatentFlowModel(nn.Module):
         latent_channels: int = 16,
         stage: int = 1,
         stage1_checkpoint: str | None = None,
+        stage1_checkpoint_sha256: str | None = None,
     ) -> None:
         super().__init__()
         if len(logical_shape) != 2:
             raise ValueError("LatentFlowModel currently requires a 2-D logical grid")
         self.num_fields = num_fields
         self.logical_shape = logical_shape
+        self.latent_channels = latent_channels
         self.stage = int(stage)
         if self.stage not in {1, 2}:
             raise ValueError("latent flow stage must be 1 or 2")
@@ -101,17 +118,32 @@ class LatentFlowModel(nn.Module):
         if self.stage == 2:
             if stage1_checkpoint is None:
                 raise ValueError("latent_fm stage 2 requires model.stage1_checkpoint")
-            self._load_stage1_autoencoder(stage1_checkpoint)
+            self._load_stage1_autoencoder(stage1_checkpoint, stage1_checkpoint_sha256)
             for parameter in self.autoencoder.parameters():
                 parameter.requires_grad_(False)
 
-    def _load_stage1_autoencoder(self, checkpoint_path: str | Path) -> None:
+    def _load_stage1_autoencoder(
+        self, checkpoint_path: str | Path, expected_sha256: str | None
+    ) -> None:
         """Load only the Stage-1 autoencoder and reject incompatible lineage."""
         path = Path(checkpoint_path).expanduser().resolve()
-        try:
-            payload = torch.load(path, map_location="cpu", weights_only=True)
-        except TypeError:  # PyTorch before weights_only support
-            payload = torch.load(path, map_location="cpu")
+        with path.open("rb") as checkpoint:
+            if expected_sha256 is not None:
+                digest = hashlib.sha256()
+                for chunk in iter(lambda: checkpoint.read(1024 * 1024), b""):
+                    digest.update(chunk)
+                actual_sha256 = digest.hexdigest()
+                if actual_sha256 != expected_sha256.lower():
+                    raise ValueError(
+                        f"Stage-1 checkpoint SHA-256 mismatch for {path}: "
+                        f"expected {expected_sha256}, got {actual_sha256}"
+                    )
+                checkpoint.seek(0)
+            try:
+                payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
+            except TypeError:  # PyTorch before weights_only support
+                checkpoint.seek(0)
+                payload = torch.load(checkpoint, map_location="cpu")
         if (
             payload.get("model_name") != "latent_fm"
             or int(payload.get("model_config", {}).get("stage", 0)) != 1
@@ -129,15 +161,14 @@ class LatentFlowModel(nn.Module):
 
     def training_loss(self, batch: ObservationBatch) -> LossBundle:
         target = reshape_full_target(batch)
-        latent = self.autoencoder.encoder(target)
-        reconstruction = self.autoencoder.decoder(latent)
-        reconstruction = reconstruction[..., : target.shape[-2], : target.shape[-1]]
+        latent = self.autoencoder.encode(target)
+        reconstruction = self.autoencoder.decode(latent, target.shape[-2:])
         reconstruction_loss = F.mse_loss(reconstruction, target)
         if self.stage == 1:
             return LossBundle(reconstruction_loss, {"autoencoder_mse": reconstruction_loss})
 
         values, mask = rasterize_observations(batch, self.num_fields)
-        condition = self.condition_encoder(torch.cat((values, mask), 1))
+        condition = self._encode_condition(values, mask)
         noise = torch.randn_like(latent)
         time = torch.rand(latent.shape[0], device=latent.device)
         state = (1 - time[:, None, None, None]) * noise + time[
@@ -149,6 +180,23 @@ class LatentFlowModel(nn.Module):
             flow_loss,
             {"latent_flow_mse": flow_loss, "autoencoder_mse": reconstruction_loss.detach()},
         )
+
+    def _encode_condition(self, values: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        return self.condition_encoder(_pad_even_grid(torch.cat((values, mask), 1)))
+
+    def _decode_conditioned(
+        self, latent: torch.Tensor, values: torch.Tensor, mask: torch.Tensor
+    ) -> torch.Tensor:
+        state = self.autoencoder.decode(latent, self.logical_shape)
+        state = state * (1 - mask) + values * mask
+        return state.flatten(2).transpose(1, 2)
+
+    @torch.no_grad()
+    def reconstruct_codec(self, batch: ObservationBatch) -> ReconstructionBatch:
+        """Measure codec distortion with a complete field as the codec input."""
+        target = reshape_full_target(batch)
+        state = self.autoencoder.decode(self.autoencoder.encode(target), target.shape[-2:])
+        return ReconstructionBatch(state.flatten(2).transpose(1, 2), diagnostics={"stage": self.stage})
 
     def differentiable_reconstruct(
         self,
@@ -164,13 +212,11 @@ class LatentFlowModel(nn.Module):
         if steps < 1:
             raise ValueError("reconstruction steps must be at least one")
         values, mask = rasterize_observations(batch, self.num_fields)
-        condition = self.condition_encoder(torch.cat((values, mask), 1))
-        latent_shape = condition.shape[-2:]
-        latent_channels = self.autoencoder.encoder(values).shape[1]
+        condition = self._encode_condition(values, mask)
         state_latent = torch.randn(
             values.shape[0],
-            latent_channels,
-            *latent_shape,
+            self.latent_channels,
+            *condition.shape[-2:],
             device=values.device,
             dtype=values.dtype,
             generator=generator,
@@ -183,11 +229,7 @@ class LatentFlowModel(nn.Module):
                 dtype=values.dtype,
             )
             state_latent = state_latent + self.velocity(state_latent, condition, time) / steps
-        state = self.autoencoder.decoder(state_latent)
-        state = state[..., : self.logical_shape[-2], : self.logical_shape[-1]]
-        state = state * (1 - mask) + values * mask
-        point_count = math.prod(self.logical_shape)
-        return state.reshape(state.shape[0], self.num_fields, point_count).transpose(1, 2)
+        return self._decode_conditioned(state_latent, values, mask)
 
     @torch.no_grad()
     def reconstruct(
@@ -200,11 +242,7 @@ class LatentFlowModel(nn.Module):
     ) -> ReconstructionBatch:
         if self.stage == 1:
             values, mask = rasterize_observations(batch, self.num_fields)
-            state = self.autoencoder.decoder(self.autoencoder.encoder(values))
-            state = state[..., : self.logical_shape[-2], : self.logical_shape[-1]]
-            state = state * (1 - mask) + values * mask
-            point_count = math.prod(self.logical_shape)
-            prediction = state.reshape(state.shape[0], self.num_fields, point_count).transpose(1, 2)
+            prediction = self._decode_conditioned(self.autoencoder.encode(values), values, mask)
         else:
             prediction = self.differentiable_reconstruct(batch, steps=steps, generator=generator)
         return ReconstructionBatch(

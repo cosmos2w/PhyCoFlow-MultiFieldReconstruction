@@ -16,14 +16,12 @@ from phycoflow_reconstruction.contracts import (
 from phycoflow_reconstruction.registry import Registry
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BASE_CONFIGS = tuple(
-    path
-    for path in sorted((PROJECT_ROOT / "cases").glob("*/configs/base/*.yaml"))
-    if path.name != "latent_fm_stage2.yaml"
-)
+ALL_BASE_CONFIGS = tuple(sorted((PROJECT_ROOT / "cases").glob("*/configs/base/*.yaml")))
 LATENT_STAGE2_TEMPLATES = tuple(
-    sorted((PROJECT_ROOT / "cases").glob("*/configs/base/latent_fm_stage2.yaml"))
+    path for path in ALL_BASE_CONFIGS
+    if path.name.startswith("latent_fm_stage") and load_config(path)["model"]["stage"] == 2
 )
+BASE_CONFIGS = tuple(path for path in ALL_BASE_CONFIGS if path not in LATENT_STAGE2_TEMPLATES)
 SHARED_MODEL_CONFIGS = tuple(sorted((PROJECT_ROOT / "configs" / "models").glob("*.yaml")))
 
 
