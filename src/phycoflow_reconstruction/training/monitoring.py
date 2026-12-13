@@ -38,6 +38,8 @@ _PLOT_LABELS = {
     "coherence_loss": "Coherence",
     "physics_loss": "Physics",
     "validation_loss": "Fixed validation",
+    "latent_flow_mse": "Latent flow velocity MSE",
+    "autoencoder_mse": "Dense codec reconstruction MSE",
 }
 _LOSS_COLORS = {
     "total": "#2563A6",
@@ -45,6 +47,8 @@ _LOSS_COLORS = {
     "coherence_loss": "#16827C",
     "physics_loss": "#C2410C",
     "validation_loss": "#7C5AB8",
+    "latent_flow_mse": "#2563A6",
+    "autoencoder_mse": "#16827C",
 }
 _COHERENCE_FAMILY_PREFIX = "coherence_family/"
 _COHERENCE_FAMILY_SUFFIX = "/weighted_contribution"
@@ -299,7 +303,8 @@ class TrainingMonitor:
             for key in row
             if key.startswith(_COHERENCE_FAMILY_PREFIX) and key.endswith(_COHERENCE_FAMILY_SUFFIX)
         )
-        for key in (*_LOSS_KEYS, *_OPTIMIZATION_KEYS, *family_keys):
+        latent_losses = self._loss_component_order if self._latent_fm_recording else ()
+        for key in (*_LOSS_KEYS, *latent_losses, *_OPTIMIZATION_KEYS, *family_keys):
             value = row.get(key)
             if isinstance(value, (int, float)) and math.isfinite(float(value)):
                 self._steps[key].append(step)
@@ -778,7 +783,11 @@ class TrainingMonitor:
 
     def _build_loss_figure(self, plt):
         """Build a non-redundant small-multiples view of scalar objectives."""
-        available = [key for key in _LOSS_KEYS if self._values.get(key)]
+        loss_keys = (
+            (*self._loss_component_order, "validation_loss")
+            if self._latent_fm_recording else _LOSS_KEYS
+        )
+        available = [key for key in loss_keys if self._values.get(key)]
         if not available:
             return None
         individual_rows = math.ceil(len(available) / 2)
@@ -873,6 +882,8 @@ class TrainingMonitor:
                 title = "Coherence objective · family-weighted"
             else:
                 title = _PLOT_LABELS[key]
+            if key == "autoencoder_mse" and "latent_flow_mse" in loss_keys:
+                title = "Frozen codec reconstruction MSE (diagnostic)"
             axis.set_title(
                 title,
                 loc="left",
@@ -881,7 +892,9 @@ class TrainingMonitor:
                 fontweight="medium",
                 pad=7,
             )
-            style_history_axis(axis, shown_values, x_max=epoch_max)
+            style_history_axis(
+                axis, shown_values, x_max=epoch_max, force_log=self._latent_fm_recording
+            )
             mark_calibration_freeze(axis, self._calibration_freeze_epoch, x_max=epoch_max)
             if len(shown_values) >= 8:
                 axis.legend(loc="best", frameon=False, fontsize=7)

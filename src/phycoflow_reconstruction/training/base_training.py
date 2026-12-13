@@ -284,7 +284,7 @@ def run_base_training(
         telemetry.end_phase("optimizer")
         telemetry.finish_step()
         if (global_step + 1) % steps_per_epoch == 0:
-            telemetry.finish_epoch((global_step + 1) // steps_per_epoch)
+            telemetry.finish_epoch((global_step + 1) // steps_per_epoch, flush=not ordered_recording)
         row = {
             "step": global_step + 1,
             "total": float(losses.total.detach().cpu()),
@@ -300,6 +300,9 @@ def run_base_training(
         checkpoint_result = None
         terminal_external_save = external_assessment and global_step + 1 == final_step
         if not terminal_external_save and checkpoint_manager.due_for_preview_or_checkpoint(global_step + 1, preview):
+            if ordered_recording and checkpoint_manager.due(global_step + 1):
+                # Keep the full trace through the same recovery cursor as the checkpoint.
+                telemetry.write()
             checkpoint_result = checkpoint_manager.save(
                 _base_checkpoint_payload(
                     model,

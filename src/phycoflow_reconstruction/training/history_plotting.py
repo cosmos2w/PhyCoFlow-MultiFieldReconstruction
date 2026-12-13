@@ -36,7 +36,9 @@ def history_family_style(family: str, index: int = 0) -> tuple[str, str]:
     )
 
 
-def style_history_axis(axis, values: Sequence[float], *, x_max: float | None = None) -> None:
+def style_history_axis(
+    axis, values: Sequence[float], *, x_max: float | None = None, force_log: bool = False
+) -> None:
     """Apply shared history styling, scale, and an epoch range starting at zero."""
     finite = [float(value) for value in values if math.isfinite(float(value))]
     right = max(1.0, float(x_max)) if x_max is not None else None
@@ -45,8 +47,8 @@ def style_history_axis(axis, values: Sequence[float], *, x_max: float | None = N
     )
     nonzero = [abs(value) for value in finite if value != 0.0]
     wide = bool(nonzero) and max(nonzero) / min(nonzero) >= 100.0
-    if finite and all(value > 0.0 for value in finite) and wide:
-        axis.set_yscale("log")
+    if force_log or (finite and all(value > 0.0 for value in finite) and wide):
+        axis.set_yscale("log", nonpositive="mask")
     elif finite and min(finite) < 0.0 < max(finite) and wide:
         axis.set_yscale("symlog", linthresh=max(min(nonzero), max(nonzero) / 1000.0))
     elif finite:
