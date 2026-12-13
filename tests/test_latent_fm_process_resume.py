@@ -75,6 +75,21 @@ def test_native_latent_fm_fresh_process_resume_and_assessment(tmp_path):
     codec_result = json.loads(codec_report.read_text())
     assert codec_result["measurement"] == "dense_codec_distortion"
     assert codec_result["checkpoint_sha256"] == file_sha256(codec_checkpoint)
+    codec_report_hash = file_sha256(codec_report)
+    _call(
+        "evaluate_latent_fm.py", "--run", codec, "--checkpoint", "epoch_001",
+        "--device", "cpu", "--preview",
+    )
+    assert file_sha256(codec_report) == codec_report_hash
+    codec_preview = codec / "evaluation/training_preview"
+    preview_metrics = json.loads((codec_preview / "latest_metrics.json").read_text())
+    assert preview_metrics["measurement"] == "dense_codec_distortion"
+    assert preview_metrics["checkpoint_sha256"] == codec_result["checkpoint_sha256"]
+    assert preview_metrics["sample_id"] == codec_result["sample_ids"][0]
+    assert (codec / preview_metrics["figures"]["pdf"]).is_file()
+    with np.load(codec / preview_metrics["payload"], allow_pickle=False) as payload:
+        assert payload["prediction_physical"].shape == (17 * 19, 5)
+        assert not payload["obs_valid_mask"].any()
 
     config["model"].update(
         stage=2, stage1_checkpoint=str(codec_checkpoint),

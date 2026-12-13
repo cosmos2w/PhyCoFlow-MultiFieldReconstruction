@@ -266,7 +266,7 @@ def _plot_preview(
                 elif column == 2:
                     if field_index == 0:
                         axis.set_title("Absolute error")
-                    metric = "N/A" if relative_l2 is None else f"{relative_l2:.3f}"
+                    metric = "N/A" if relative_l2 is None else f"{relative_l2:.3g}"
                     axis.text(
                         0.98, 0.96, f"relative $L_2$ {metric}",
                         transform=axis.transAxes, ha="right", va="top",
