@@ -130,7 +130,7 @@ class _GlobalSensorCondition(nn.Module):
         context = context.transpose(1, 2).flatten(-2)
         features = self.output(context).masked_fill(~has_sensor.unsqueeze(-1), 0)
         coarse = features.transpose(1, 2).reshape(batch_size, -1, *coarse_shape)
-        return F.interpolate(coarse, size=latent_shape, mode="bilinear", align_corners=False)
+        return F.interpolate(coarse, size=latent_shape, mode="nearest")
 
 
 class LatentFlowModel(nn.Module):
