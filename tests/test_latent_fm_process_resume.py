@@ -106,9 +106,16 @@ def test_native_latent_fm_fresh_process_resume_and_assessment(tmp_path):
     assert {"epoch_001", "epoch_002", "last"} <= result_manifest["checkpoint_hashes"].keys()
 
     flow_report = _call(
-        "evaluate_latent_fm.py", "--run", interrupted, "--checkpoint", "epoch_002", "--device", "cpu"
+        "evaluate_latent_fm.py", "--run", interrupted, "--checkpoint", "epoch_002",
+        "--device", "cpu", "--preview",
     )
     flow_result = json.loads(flow_report.read_text())
     assert flow_result["measurement"] == "native_sparse_flow_reconstruction"
     assert flow_result["observation_contract"]["passed"]
     assert flow_result["sample_ids"] == codec_result["sample_ids"]
+    preview = json.loads((interrupted / flow_result["preview"]).read_text())
+    assert preview["checkpoint_sha256"] == flow_result["checkpoint_sha256"]
+    assert preview["sample_id"] == flow_result["sample_ids"][0]
+    assert all((interrupted / preview["figures"][suffix]).is_file() for suffix in ("png", "pdf"))
+    with np.load(interrupted / preview["payload"], allow_pickle=False) as payload:
+        assert payload["prediction_physical"].shape == (17 * 19, 5)

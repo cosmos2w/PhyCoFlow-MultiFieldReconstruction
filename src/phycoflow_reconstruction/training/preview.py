@@ -324,7 +324,7 @@ def _plot_preview(
             axes[field_index, 0].set_ylabel(field_name)
 
     if len(logical_shape) == 2 and coordinate_dim >= 2:
-        figure.supylabel(axis_labels[1], x=0.007, fontsize=9.0)
+        figure.supylabel(axis_labels[1], fontsize=9.0)
     sample_label = f" — {sample_id}" if sample_id else ""
     figure.suptitle(f"Reconstruction preview — epoch {epoch:g}{sample_label}", fontsize=11.5)
     outputs = tuple(path_stem.with_suffix(suffix) for suffix in (".png", ".svg", ".pdf"))

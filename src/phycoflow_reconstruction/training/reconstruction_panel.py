@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import torch
 
+from ..contracts import FieldSample, ObservationBatch
 from ..data.factory import open_field_dataset
 from ..data.manifest import SensorManifest, build_batch_from_manifest, manifest_from_batch
+from ..data.normalization import FieldNormalizer
 from ..data.sensor_protocols import build_observation_batch
 from ..evaluation.metrics import reconstruction_metrics
 from .common import sensor_protocol_from_config
@@ -242,7 +244,14 @@ class TrainingReconstructionPanel:
             return "ema"
         return "live"
 
-    def __call__(self, global_step: int) -> dict[str, Any] | None:
+    def __call__(
+        self,
+        global_step: int,
+        *,
+        capture_first: Callable[
+            [FieldSample, ObservationBatch, torch.Tensor, FieldNormalizer], None
+        ] | None = None,
+    ) -> dict[str, Any] | None:
         if not self.enabled:
             return None
         assert self.normalizer is not None
@@ -299,6 +308,8 @@ class TrainingReconstructionPanel:
                             raise ValueError(
                                 "reconstruction panel prediction shape does not match validation target"
                             )
+                        if capture_first is not None and not examples:
+                            capture_first(sample, batch, prediction, self.normalizer)
                         metrics = reconstruction_metrics(
                             prediction,
                             target,
