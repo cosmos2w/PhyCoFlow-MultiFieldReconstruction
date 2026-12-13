@@ -43,7 +43,8 @@ def _assert_module_gradient(module):
 
 
 @pytest.mark.parametrize("shape", [(100, 403), (8, 10)])
-def test_latent_fm_codec_and_target_free_conditioning(tmp_path, shape):
+@pytest.mark.parametrize("conditioning_mode", ["local_raster", "global_sensor_attention"])
+def test_latent_fm_codec_and_target_free_conditioning(tmp_path, shape, conditioning_mode):
     batch, spec = _batch(shape)
     config = {"name": "latent_fm", "latent_channels": 4, "stage": 1}
     codec = build_model(config, spec)
@@ -66,13 +67,19 @@ def test_latent_fm_codec_and_target_free_conditioning(tmp_path, shape):
         config, stage=2, stage1_checkpoint=str(checkpoint),
         stage1_checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
     )
-    flow = build_model(stage_two_config, spec)
+    flow = build_model(dict(stage_two_config, conditioning_mode=conditioning_mode), spec)
+    local_flow = build_model(stage_two_config, spec)
+    if conditioning_mode == "local_raster":
+        local_flow.load_state_dict(flow.state_dict(), strict=True)
+        assert all(not key.startswith("global_condition.") for key in flow.state_dict())
     if shape == (8, 10):
         with pytest.raises(ValueError, match="Stage-1 checkpoint SHA-256 mismatch"):
             build_model(dict(stage_two_config, stage1_checkpoint_sha256="0" * 64), spec)
     flow.training_loss(batch).total.backward()
     _assert_module_gradient(flow.condition_encoder)
     _assert_module_gradient(flow.velocity)
+    if conditioning_mode == "global_sensor_attention":
+        _assert_module_gradient(flow.global_condition)
     assert all(parameter.grad is None for parameter in flow.autoencoder.parameters())
 
     with torch.no_grad():
@@ -99,7 +106,7 @@ def test_latent_fm_codec_and_target_free_conditioning(tmp_path, shape):
         if width % 2:
             assert encoder_inputs[0].shape[-1] == width + 1
             assert not torch.count_nonzero(encoder_inputs[0][..., -1])
-        else:
+        elif conditioning_mode == "local_raster":
             values, mask = rasterize_observations(sparse, spec.num_fields)
             condition = flow.condition_encoder(torch.cat((values, mask), 1))
             latent = torch.randn(
@@ -109,3 +116,52 @@ def test_latent_fm_codec_and_target_free_conditioning(tmp_path, shape):
                 latent = latent + flow.velocity(latent, condition, torch.tensor([step / 2])) / 2
             legacy = flow.autoencoder.decoder(latent) * (1 - mask) + values * mask
             assert torch.equal(prediction, legacy.flatten(2).transpose(1, 2))
+
+
+def test_global_sensor_condition_uses_distant_observations_and_only_valid_tokens(tmp_path):
+    torch.manual_seed(5)
+    batch, spec = _batch((24, 96))
+    config = {"name": "latent_fm", "latent_channels": 4, "stage": 1}
+    codec = build_model(config, spec)
+    checkpoint = tmp_path / "codec.pt"
+    torch.save(
+        {"model_name": "latent_fm", "model_config": config, "model": codec.state_dict()}, checkpoint
+    )
+    flow = build_model(
+        dict(config, stage=2, stage1_checkpoint=str(checkpoint),
+             conditioning_mode="global_sensor_attention"),
+        spec,
+    )
+    points = torch.tensor([[2303, 1120]])
+    ids = torch.tensor([[2, 2]])
+    sparse = replace(
+        batch, target_fields=None, obs_indices=points, obs_field_ids=ids,
+        obs_coords=batch.query_coords[:, points[0]],
+        obs_values=batch.target_fields[:, points[0], 2:3],
+        obs_valid_mask=torch.ones_like(ids, dtype=torch.bool),
+    )
+
+    def encode(observations):
+        values, mask = rasterize_observations(observations, spec.num_fields)
+        return flow._encode_condition(observations, values, mask)
+
+    original = encode(sparse)
+    changed = encode(replace(sparse, obs_values=sparse.obs_values + torch.tensor([[[2.0], [0.0]]])))
+    assert not torch.allclose(original[..., 0, 0], changed[..., 0, 0])
+    padded = replace(
+        sparse,
+        obs_indices=torch.tensor([[1120, -1, 2303]]),
+        obs_field_ids=torch.tensor([[2, -99, 2]]),
+        obs_coords=torch.cat(
+            (sparse.obs_coords[:, 1:], torch.full((1, 1, 2), float("nan")), sparse.obs_coords[:, :1]), 1
+        ),
+        obs_values=torch.cat(
+            (sparse.obs_values[:, 1:], torch.full((1, 1, 1), float("nan")), sparse.obs_values[:, :1]), 1
+        ),
+        obs_valid_mask=torch.tensor([[True, False, True]]),
+    )
+    torch.testing.assert_close(original, encode(padded))
+    empty = replace(padded, obs_valid_mask=torch.zeros_like(padded.obs_valid_mask))
+    values, mask = rasterize_observations(empty, spec.num_fields)
+    local = flow.condition_encoder(torch.cat((values, mask), 1))
+    assert torch.equal(encode(empty), local)

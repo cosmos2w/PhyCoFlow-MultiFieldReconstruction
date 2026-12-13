@@ -147,6 +147,7 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
         "pointcloud_ffm",
         "gl_rbf_cq",
         "mimonet",
+        "latent_fm",
     }:
         common["coordinate_dim"] = data_spec.coordinate_dim
     if name == "mimonet":
@@ -192,7 +193,11 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
             "high_noise_fraction", "train_microbatch_size", "precision",
             "model_ema_enabled", "model_ema_decay", "model_ema_eval",
         },
-        "latent_fm": {"latent_channels", "stage", "stage1_checkpoint", "stage1_checkpoint_sha256"},
+        "latent_fm": {
+            "latent_channels", "stage", "stage1_checkpoint", "stage1_checkpoint_sha256",
+            "conditioning_mode", "condition_attention_width", "condition_attention_heads",
+            "condition_query_stride",
+        },
         "pointcloud_ffm": {
             "backbone",
             "prior",

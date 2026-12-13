@@ -2301,9 +2301,31 @@ def validate_config(config: Mapping[str, Any]) -> None:
     ):
         raise ValueError("latent_fm stage 2 requires model.stage1_checkpoint")
     if model_name == "latent_fm":
+        latent_stage = int(model.get("stage", 1))
+        conditioning_mode = model.get("conditioning_mode", "local_raster")
+        if conditioning_mode not in ("local_raster", "global_sensor_attention"):
+            raise ValueError("invalid model.conditioning_mode for LatentFM")
+        global_settings = {
+            "condition_attention_width": 64,
+            "condition_attention_heads": 4,
+            "condition_query_stride": 8,
+        }
+        if conditioning_mode == "global_sensor_attention":
+            if latent_stage != 2:
+                raise ValueError("global latent conditioning requires native stage 2")
+            for key, default in global_settings.items():
+                value = model.get(key, default)
+                if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                    raise ValueError(f"model.{key} must be a positive integer")
+            width = model.get("condition_attention_width", 64)
+            heads = model.get("condition_attention_heads", 4)
+            if width % heads:
+                raise ValueError("model.condition_attention_width must be divisible by heads")
+        elif set(global_settings) & model.keys():
+            raise ValueError("LatentFM attention settings require global_sensor_attention")
         checkpoint_sha256 = model.get("stage1_checkpoint_sha256")
         if checkpoint_sha256 is not None and (
-            int(model.get("stage", 1)) != 2
+            latent_stage != 2
             or not isinstance(checkpoint_sha256, str)
             or len(checkpoint_sha256) != 64
             or any(character not in "0123456789abcdef" for character in checkpoint_sha256)
@@ -2311,7 +2333,7 @@ def validate_config(config: Mapping[str, Any]) -> None:
             raise ValueError("model.stage1_checkpoint_sha256 requires a lowercase SHA-256 in native stage 2")
         if (
             config["runtime"].get("ordered_base_recording")
-            and int(model.get("stage", 1)) == 2
+            and latent_stage == 2
             and checkpoint_sha256 is None
         ):
             raise ValueError("ordered LatentFM native stage 2 requires model.stage1_checkpoint_sha256")

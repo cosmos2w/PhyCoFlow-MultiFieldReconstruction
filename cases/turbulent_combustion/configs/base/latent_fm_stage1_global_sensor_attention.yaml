@@ -1,0 +1,18 @@
+# Fresh Stage 1 fit with the frozen native Stage 0 codec supplied at launch.
+defaults:
+  - latent_fm_stage1.yaml
+
+model:
+  conditioning_mode: global_sensor_attention
+  condition_attention_width: 64
+  condition_attention_heads: 4
+  condition_query_stride: 8
+
+optimization:
+  epochs: 5000
+
+checkpointing:
+  epochs: [500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000]
+
+output:
+  experiment_name: 01_Pretrained/_Campaigns/LatentFM_Combustion/runs/formal/Stage1_Global_Temperature_Conditioned_Flow
