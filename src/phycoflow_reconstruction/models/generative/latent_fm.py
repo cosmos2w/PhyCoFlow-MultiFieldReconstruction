@@ -126,7 +126,9 @@ class _GlobalSensorCondition(nn.Module):
         # Provide a finite softmax for empty rows, then discard those rows.
         has_sensor = valid.any(dim=-1, keepdim=True)
         keep = valid | (~has_sensor & (torch.arange(valid.shape[1], device=valid.device) == 0))
-        context = F.scaled_dot_product_attention(query, key, value, attn_mask=keep[:, None, None])
+        logits = (query @ key.transpose(-2, -1)) * self.head_width**-0.5
+        weights = logits.masked_fill(~keep[:, None, None], -torch.inf).softmax(dim=-1)
+        context = weights @ value
         context = context.transpose(1, 2).flatten(-2)
         features = self.output(context).masked_fill(~has_sensor.unsqueeze(-1), 0)
         coarse = features.transpose(1, 2).reshape(batch_size, -1, *coarse_shape)
