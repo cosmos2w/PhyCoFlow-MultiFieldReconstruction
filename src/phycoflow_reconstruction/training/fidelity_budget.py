@@ -338,7 +338,35 @@ class ExternalPolicy:
         self._pi_z = None
         self._control_schedule = None
         lagrangian = self.settings.get("lagrangian", {})
+        self.paired_source_control = lagrangian.get("control_reference") == "paired_source"
+        self._pi_filter_kind = (
+            "normalized_paired_source_risk_drift_v1" if self.paired_source_control
+            else "normalized_measured_risk_drift_v1"
+        )
         schedule = lagrangian.get("control_schedule") if isinstance(lagrangian, Mapping) else None
+        if self.paired_source_control and (
+            self.method != "lagrangian"
+            or not isinstance(self.reference, FidelityBudget)
+            or lagrangian.get("epoch_calibrated_pi") is None
+        ):
+            raise ValueError("paired SOURCE feedback requires a member-MSE budget and epoch-calibrated PI")
+        allowance_fraction = lagrangian.get("control_allowance_fraction", 1.0)
+        if ("control_allowance_fraction" in lagrangian and not self.paired_source_control
+                or isinstance(allowance_fraction, bool) or not isinstance(allowance_fraction, (int, float))
+                or not 0.0 < allowance_fraction <= 1.0):
+            raise ValueError("control_allowance_fraction must be in (0, 1] and requires paired SOURCE feedback")
+        self._control_allowance_fraction = float(allowance_fraction)
+        field_fractions = lagrangian.get("field_control_allowance_fractions", {})
+        if (not isinstance(field_fractions, Mapping)
+                or (field_fractions and not self.paired_source_control)
+                or set(field_fractions) - set(self.reference.field_names)
+                or any(isinstance(value, bool) or not isinstance(value, (int, float))
+                       or not 0.0 < value <= 1.0 for value in field_fractions.values())):
+            raise ValueError("field_control_allowance_fractions requires paired SOURCE and known fractions in (0, 1]")
+        self._field_control_allowance_fractions = (
+            tuple(float(field_fractions.get(field, allowance_fraction)) for field in self.reference.field_names)
+            if field_fractions else None
+        )
         if (isinstance(lagrangian, Mapping) and "control_release_epochs" in lagrangian
                 and schedule != "epoch_smoothstep"):
             raise ValueError("control_release_epochs requires fidelity control_schedule=epoch_smoothstep")
@@ -364,6 +392,7 @@ class ExternalPolicy:
             if not math.isfinite(horizon) or horizon <= 0:
                 raise ValueError(message)
             self._control_schedule = {"kind": schedule, key: horizon}
+        self._pi_uses_measured_drift = self._control_schedule is not None or self.paired_source_control
         if self.method == "lagrangian":
             self._init_lagrangian()
         elif self.method == "extended_log_barrier":
@@ -393,15 +422,31 @@ class ExternalPolicy:
         self._penalty_interval_updates = interval
         pi = settings.get("epoch_calibrated_pi")
         if pi is not None:
-            if not isinstance(pi, Mapping) or set(pi) != {"gamma", "tau_epochs", "horizon_epochs", "steps_per_epoch"}:
+            required = {"gamma", "tau_epochs", "horizon_epochs", "steps_per_epoch"}
+            if not isinstance(pi, Mapping) or not required <= set(pi) or set(pi) - required - {"field_gain_multipliers"}:
                 raise ValueError("epoch_calibrated_pi requires gamma, tau_epochs, horizon_epochs and steps_per_epoch")
             gamma, tau, horizon = (float(pi[k]) for k in ("gamma", "tau_epochs", "horizon_epochs"))
             steps = pi["steps_per_epoch"]
             if not all(math.isfinite(x) for x in (gamma, tau, horizon)) or gamma < 0 or tau <= 0 or horizon <= 0 or isinstance(steps, bool) or not isinstance(steps, int) or steps < 1 or interval != 1:
                 raise ValueError("invalid epoch_calibrated_pi parameters or penalty interval")
             self._pi = dict(pi)
+            field_gains = pi.get("field_gain_multipliers", {})
+            if not isinstance(field_gains, Mapping) or set(field_gains) - set(self.reference.field_names):
+                raise ValueError("PI field gain multipliers must name fields in the fidelity reference")
+            if any(
+                isinstance(gain, bool) or not isinstance(gain, (int, float))
+                or not math.isfinite(gain) or gain <= 0 for gain in field_gains.values()
+            ):
+                raise ValueError("PI field gain multipliers must be positive finite numbers")
+            self._pi_field_gains = (
+                torch.tensor(
+                    [field_gains.get(field, 1.0) for field in self.reference.field_names],
+                    dtype=torch.float64, device=self.device,
+                )
+                if field_gains else None
+            )
             source = torch.tensor(self.reference.reference_risks, dtype=torch.float64, device=self.device)
-            self._pi_z = (torch.zeros_like(source) if self._control_schedule is not None
+            self._pi_z = (torch.zeros_like(source) if self._pi_uses_measured_drift
                           else self.reference.violations(source).detach())
         zeros = torch.zeros(len(self.reference.field_names), dtype=torch.float64, device=self.device)
         self._multiplier = DenseMultiplier(
@@ -498,6 +543,8 @@ class ExternalPolicy:
         grad_clip: float | None,
         aggregator: OuterAggregator,
         endpoint_boundary=None,
+        *,
+        paired_source_risks: Tensor | None = None,
     ) -> dict[str, Any]:
         """Apply internal ConFIG over ordered families with one external budget policy.
 
@@ -519,7 +566,9 @@ class ExternalPolicy:
         if not bool(torch.isfinite(coherence_value.detach()).all()):
             raise FloatingPointError("scientific coherence sum is non-finite")
         violations = self.reference.violations(risks)
-        control_violations, measured_drift, control_diagnostics = self._control_values(risks, violations)
+        control_violations, measured_drift, control_diagnostics = self._control_values(
+            risks, violations, paired_source_risks=paired_source_risks
+        )
         parameters = _model_optimizer_parameters(model, optimizer)
         model_device = parameters[0].device
         if any(parameter.device != model_device for parameter in parameters):
@@ -808,28 +857,47 @@ class ExternalPolicy:
             self.periodic_config.advance()
         return diagnostics
 
-    def _control_values(self, risks: Tensor, final_violations: Tensor) -> tuple[Tensor, Tensor | None, dict[str, Any]]:
-        """Return the scheduled control excess and detached measured risk drift.
+    def _control_values(
+        self, risks: Tensor, final_violations: Tensor, *, paired_source_risks: Tensor | None = None,
+    ) -> tuple[Tensor, Tensor | None, dict[str, Any]]:
+        """Return the control excess and detached measured risk drift.
 
         ``completed_updates`` is the absolute number of successful actions, so
         it also defines the pre-action fractional reporting age after recovery.
         The frozen final violation remains the public field-violation record.
         """
-        if self._control_schedule is None:
+        if self.paired_source_control != (paired_source_risks is not None):
+            raise ValueError("paired SOURCE risks must agree with the saved controller mode")
+        if not self._pi_uses_measured_drift:
             return final_violations, None, {}
         epoch = self.completed_updates / self._pi["steps_per_epoch"]
-        horizon_key = "warmup_epochs" if self._control_schedule["kind"] == "lr_warmup_smoothstep" else "release_epochs"
-        position = min(1.0, max(0.0, epoch / self._control_schedule[horizon_key]))
-        fraction = position * position * (3.0 - 2.0 * position)
+        release = 1.0
+        if self._control_schedule is not None:
+            horizon_key = (
+                "warmup_epochs" if self._control_schedule["kind"] == "lr_warmup_smoothstep" else "release_epochs"
+            )
+            position = min(1.0, max(0.0, epoch / self._control_schedule[horizon_key]))
+            release = position * position * (3.0 - 2.0 * position)
+        fraction = release * self._control_allowance_fraction
         source = final_violations.new_tensor(self.reference.reference_risks)
         denominator = final_violations.new_tensor(self.reference.denominators)
-        if fraction == 1.0:
+        controller_source = source
+        if paired_source_risks is not None:
+            controller_source = paired_source_risks.detach().to(source).reshape(-1)
+            if controller_source.shape != source.shape or not bool(
+                (torch.isfinite(controller_source) & (controller_source >= 0)).all()
+            ):
+                raise ValueError("paired SOURCE requires one finite nonnegative MSE per field")
+        if fraction == 1.0 and paired_source_risks is None:
             control_bound = final_violations.new_tensor(self.reference.upper_bounds)
             control_violations = final_violations
         else:
             relative = final_violations.new_tensor(self.reference.relative_increase)
             allowance = final_violations.new_tensor(self.reference.absolute_allowance)
-            control_bound = (1.0 + fraction * relative) * source + allowance
+            field_fraction = fraction
+            if self._field_control_allowance_fractions is not None:
+                field_fraction = release * relative.new_tensor(self._field_control_allowance_fractions)
+            control_bound = (1.0 + field_fraction * relative) * controller_source + allowance
             control_violations = (risks.reshape(-1).to(torch.float64) - control_bound) / denominator
         measured_drift = (risks.detach().reshape(-1).to(torch.float64) - source) / denominator
         values = torch.cat((control_bound.detach(), control_violations.detach(), measured_drift)).cpu().tolist()
@@ -841,6 +909,10 @@ class ExternalPolicy:
             "field_control_violation": dict(zip(self.reference.field_names, values[count:2 * count])),
             "field_measured_risk_drift": dict(zip(self.reference.field_names, values[2 * count:])),
         }
+        if paired_source_risks is not None:
+            measured_drift = (risks.detach().reshape(-1).to(torch.float64) - controller_source) / denominator
+            diagnostics["field_paired_source_risk"] = dict(zip(self.reference.field_names, controller_source.cpu().tolist()))
+            diagnostics["field_paired_risk_drift"] = dict(zip(self.reference.field_names, measured_drift.cpu().tolist()))
         return control_violations, measured_drift, diagnostics
 
     def _penalty_diagnostics(self) -> dict[str, Any]:
@@ -877,9 +949,9 @@ class ExternalPolicy:
             self._multiplier.post_step_()
             return
         error = violations.detach().to(device=self.device, dtype=torch.float64)
-        if self._control_schedule is not None:
+        if self._pi_uses_measured_drift:
             if measured_drift is None:
-                raise ValueError("scheduled PI feedback requires measured SOURCE-relative risk drift")
+                raise ValueError("PI drift feedback requires measured SOURCE-relative risk drift")
             filtered_input = measured_drift.detach().to(device=self.device, dtype=torch.float64)
         else:
             filtered_input = error
@@ -887,6 +959,8 @@ class ExternalPolicy:
         nu = math.exp(-delta / self._pi["tau_epochs"])
         new_z = nu * self._pi_z + (1.0 - nu) * filtered_input
         integral_gain = self._pi["gamma"] * 0.0012
+        if self._pi_field_gains is not None:
+            integral_gain = integral_gain * self._pi_field_gains
         increment = integral_gain * delta * error + self._pi["horizon_epochs"] * integral_gain * (new_z - self._pi_z)
         new_multiplier = torch.clamp(self._multiplier.weight.detach() + increment, min=0.0)
         if not _all_finite((new_z, new_multiplier)):
@@ -927,12 +1001,13 @@ class ExternalPolicy:
             state["periodic_config"] = self.periodic_config.state_dict()
         if self._pi is not None:
             state["epoch_calibrated_pi"] = {"field_names": list(self.reference.field_names), "z": self._pi_z.cpu().tolist(), "epoch": self.completed_updates / self._pi["steps_per_epoch"]}
-            if self._control_schedule is not None:
+            if self._pi_uses_measured_drift:
                 state["epoch_calibrated_pi"].update(
-                    filter_kind="normalized_measured_risk_drift_v1",
+                    filter_kind=self._pi_filter_kind,
                     dtype="float64",
-                    control_schedule=dict(self._control_schedule),
                 )
+                if self._control_schedule is not None:
+                    state["epoch_calibrated_pi"]["control_schedule"] = dict(self._control_schedule)
         return state
 
     def load_state_dict(self, state: Mapping[str, Any]) -> None:
@@ -950,13 +1025,14 @@ class ExternalPolicy:
         if (pi_state is not None) != (self._pi is not None):
             raise ValueError("PI controller state/configuration mismatch")
         if self._pi is not None:
-            if self._control_schedule is not None:
-                if (pi_state.get("filter_kind") != "normalized_measured_risk_drift_v1"
+            if self._pi_uses_measured_drift:
+                if (pi_state.get("filter_kind") != self._pi_filter_kind
                         or pi_state.get("dtype") != "float64"
                         or pi_state.get("control_schedule") != self._control_schedule):
-                    raise ValueError("scheduled PI filter type or control schedule differs from checkpoint")
+                    mode = "scheduled PI" if self._control_schedule is not None else "paired SOURCE PI"
+                    raise ValueError(f"{mode} filter type or control schedule differs from checkpoint")
             elif any(key in pi_state for key in ("filter_kind", "dtype", "control_schedule")):
-                raise ValueError("scheduled PI state cannot be loaded by a static controller")
+                raise ValueError("drift-filter PI state cannot be loaded by this controller")
             if pi_state.get("field_names") != list(self.reference.field_names) or pi_state.get("epoch") != updates / self._pi["steps_per_epoch"]:
                 raise ValueError("PI field order or epoch clock mismatch")
             z = torch.as_tensor(pi_state.get("z"), dtype=torch.float64, device=self.device)

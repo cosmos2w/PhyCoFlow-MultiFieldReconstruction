@@ -79,8 +79,12 @@ def test_native_edm_scalable_preparation_uses_selected_descriptor_support(tmp_pa
     assert receipt["parent_artifact_sha256"] == file_sha256(core_path)
 
 
-@pytest.mark.parametrize("deterministic", [False, True])
-def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic):
+@pytest.mark.parametrize(
+    "deterministic,partial_scope",
+    [(False, False), (True, False), (True, True)],
+    ids=["conditional", "deterministic", "deterministic_named_modules"],
+)
+def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic, partial_scope):
     pytest.importorskip("gudhi")
     path = tmp_path / "fixture.h5"
     _write_fixture(path)
@@ -96,6 +100,9 @@ def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic):
     post["optimization"].update(epochs=12, steps_per_epoch=1, sampling="full_pass")
     post["coherence"]["families"] = {}
     post = deep_merge(post, load_config(Path("configs/defaults/scalable_anchored_coherence.yaml")))
+    if partial_scope:
+        post["trainable"] = {"scope": "named_modules", "modules": ["network.0"]}
+        post["optimization"]["multitask"]["coherence_aggregation"]["family_vjp"] = "factored"
     post["coherence"]["compute_budget"].update(point_count=16, batch_size=1)
     post["coherence"]["families"]["multiscale_spectrum"]["bands"]["count"] = 1
     post["coherence"]["families"]["topology"]["geometry"]["grid_shape"] = [4, 4]
@@ -116,6 +123,13 @@ def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic):
     assert initial["scalable_runtime"]["calibration"]["coefficients"] is None
     first = load_project_checkpoint(child / "checkpoints/last.pt")
     assert first["global_step"] == 9
+    if partial_scope:
+        selected = set(json.loads((child / "artifacts/trainable_parameters.json").read_text())["names"])
+        assert selected == {"network.0.weight", "network.0.bias"}
+        assert len(first["optimizer"]["param_groups"][0]["params"]) == len(selected)
+        changed = {name for name, tensor in first["model"].items()
+                   if not torch.equal(tensor, initial["model"][name])}
+        assert changed == selected
     assert first["scalable_runtime"]["calibration"]["coefficients"] is None
     artifact = child / "artifacts/scalable_coherence.pt"
     assert artifact.is_file()

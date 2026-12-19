@@ -138,10 +138,12 @@ class PhysicalGLRbfCQ(nn.Module):
 
         def velocity(value, time):
             if condition is not None:
-                return self.core.model.forward_query_chunk(
+                learned = self.core.model.forward_query_chunk(
                     time, value, encoded.query_coords, condition, query
                 )
-            return self.core.velocity(encoded, value, time)
+            else:
+                learned = self.core.velocity(encoded, value, time)
+            return self.core._limit_rollout_velocity(learned)
 
         def evaluate(value, time):
             if self.rollout_checkpointing and torch.is_grad_enabled():

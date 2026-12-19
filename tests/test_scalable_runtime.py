@@ -7,6 +7,15 @@ from phycoflow_reconstruction.training.internal_calibration import BLOCKS
 from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
 
 
+def test_calibration_gradient_norm_retains_imaginary_components():
+    from phycoflow_reconstruction.training.internal_calibration import gradient_norm
+
+    weight = torch.tensor(1 + 2j, requires_grad=True)
+    loss = 3 * weight.real + 4 * weight.imag
+
+    assert gradient_norm(loss, (weight,)) == 5.0
+
+
 def test_runtime_deploys_and_restores_fixed_profile(monkeypatch):
     import phycoflow_reconstruction.training.scalable_runtime as module
     monkeypatch.setattr(module, "ScalableQueryAdapter", lambda *args: None)
@@ -108,7 +117,8 @@ def test_runtime_deploys_and_restores_fixed_profile(monkeypatch):
     assert grouped.batch == restored_grouped.batch
 
 
-def test_runtime_acceptance_calibration_and_resume(monkeypatch):
+@pytest.mark.parametrize("factored", [False, True])
+def test_runtime_acceptance_calibration_and_resume(monkeypatch, factored):
     import phycoflow_reconstruction.training.scalable_runtime as module
 
     monkeypatch.setattr(module, "ScalableQueryAdapter", lambda *args: None)
@@ -149,7 +159,8 @@ def test_runtime_acceptance_calibration_and_resume(monkeypatch):
             "multiscale_spectrum": "scale",
             "topology": "shape",
         }[name]
-        blocks = {f"{prefix}.{b}": model.weight.square().sum() for b in BLOCKS[prefix]}
+        value = model.weight if prediction is None else prediction + context["conditional_draws"][0]
+        blocks = {f"{prefix}.{b}": value.square().sum() for b in BLOCKS[prefix]}
         difficulties = (
             None
             if prefix == "state"
@@ -171,13 +182,17 @@ def test_runtime_acceptance_calibration_and_resume(monkeypatch):
             runtime.begin_step(step)
         for name, family in families.items():
             runtime.score_family(name, family, None, None, coordinates=None, context={})
-        runtime.prepare_probe(
-            model,
-            None,
-            None,
-            None,
-            {"sample_ids": ("train:1",), "query_indices": torch.tensor([[0, 1]])},
-        )
+        context = {"sample_ids": ("train:1",), "query_indices": torch.tensor([[0, 1]])}
+        if factored:
+            live = model(torch.ones(1, 1))
+            draw = 2 * live
+            endpoint = live.detach().requires_grad_(True)
+            context["conditional_draws"] = (draw.detach().requires_grad_(True),)
+            runtime.prepare_probe(model, endpoint, None, None, context, live_endpoints=(live, draw))
+        else:
+            runtime.prepare_probe(model, None, None, None, context)
+        if runtime.pending_probe:
+            assert all(value > 0 for value in runtime.pending_probe.values())
         runtime.finish_step(True)
     assert runtime.calibration.coefficients is not None
     assert [r["epoch"] for r in runtime.calibration.records] == [1, 3, 6, 8, 10]

@@ -150,10 +150,16 @@ def differentiable_rf_rollout(
                 batch.query_coords, condition, cache_level=cache_level
             )
 
+    limit_velocity = getattr(model, "_limit_rollout_velocity", None)
+
     def evaluate(value, time):
         if condition is None:
-            return model.velocity(batch, value, time)
-        return model.model.forward_query_chunk(time, value, batch.query_coords, condition, query)
+            learned = model.velocity(batch, value, time)
+        else:
+            learned = model.model.forward_query_chunk(
+                time, value, batch.query_coords, condition, query
+            )
+        return limit_velocity(learned) if limit_velocity is not None else learned
 
     def velocity(value, time):
         if getattr(model, "rollout_checkpointing", False) and torch.is_grad_enabled():

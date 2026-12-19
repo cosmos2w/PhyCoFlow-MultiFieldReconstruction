@@ -16,6 +16,7 @@ from .monitoring import EXHAUSTIVE_SCALE_RECORDING_COLUMNS
 from .run_store import RunStore, config_digest, file_sha256, load_project_checkpoint
 
 SCALE_FORK_TRANSITION = "scale_additive_estimator_v1"
+FIDELITY_MARGIN_FORK_TRANSITION = "paired_source_control_allowance_v1"
 
 
 def _record_history_prefix(path, completed_step, *, cursor_key="step", copy_to=None):
@@ -52,7 +53,48 @@ def create_scale_fork(
     device: str | None = None,
     scale_additive_mode: str = "exhaustive",
 ) -> Path:
-    """Initialize a public-trainer child with the parent's absolute epoch clock.
+    """Initialize a Scale estimator child with the parent's absolute epoch clock."""
+    return _create_absolute_fork(
+        case_dir, parent_run, parent_checkpoint=parent_checkpoint,
+        parent_checkpoint_sha256=parent_checkpoint_sha256, experiment_name=experiment_name,
+        start_epoch=start_epoch, end_epoch=end_epoch, device=device,
+        scale_additive_mode=scale_additive_mode,
+    )
+
+
+def create_fidelity_margin_fork(
+    case_dir: str | Path,
+    parent_run: str | Path,
+    *,
+    parent_checkpoint: str | Path,
+    parent_checkpoint_sha256: str,
+    experiment_name: str,
+    start_epoch: int,
+    end_epoch: int,
+    control_allowance_fraction: float,
+    field_control_allowance_fractions: dict[str, float] | None = None,
+    device: str | None = None,
+) -> Path:
+    """Give paired PI a stricter control setpoint while preserving the full recovery state."""
+    if (isinstance(control_allowance_fraction, bool)
+            or not isinstance(control_allowance_fraction, (int, float))
+            or not 0.0 < control_allowance_fraction < 1.0):
+        raise ValueError("fidelity-margin fork requires a control allowance fraction in (0, 1)")
+    return _create_absolute_fork(
+        case_dir, parent_run, parent_checkpoint=parent_checkpoint,
+        parent_checkpoint_sha256=parent_checkpoint_sha256, experiment_name=experiment_name,
+        start_epoch=start_epoch, end_epoch=end_epoch, device=device,
+        scale_additive_mode="sampled", control_allowance_fraction=control_allowance_fraction,
+        field_control_allowance_fractions=field_control_allowance_fractions,
+    )
+
+
+def _create_absolute_fork(
+    case_dir, parent_run, *, parent_checkpoint, parent_checkpoint_sha256,
+    experiment_name, start_epoch, end_epoch, device, scale_additive_mode,
+    control_allowance_fraction=None, field_control_allowance_fractions=None,
+):
+    """Create a public-trainer child with the parent's absolute epoch clock.
 
     The supplied SHA binds the literal rolling checkpoint. Derive the child's
     settings from the parent's resolved config and carry the complete recovery
@@ -78,7 +120,11 @@ def create_scale_fork(
     parent_config_digest = config_digest(config)
     if checkpoint.get("config_sha256") != parent_config_digest or manifest.get("config_sha256") != parent_config_digest:
         raise ValueError("Scale fork parent checkpoint does not bind the parent's saved config")
-    if checkpoint.get("fork_origin") or manifest.get("fork_origin"):
+    parent_fork = checkpoint.get("fork_origin")
+    if parent_fork != manifest.get("fork_origin"):
+        raise ValueError("absolute-clock fork parent manifest and checkpoint lineage differ")
+    if parent_fork and (not field_control_allowance_fractions
+                        or parent_fork.get("scientific_transition") != FIDELITY_MARGIN_FORK_TRANSITION):
         raise ValueError("Scale fork requires an original run with absolute epoch recording")
     scalable = config.get("coherence", {}).get("scalable_anchored_coherence", {})
     if (config.get("stage") != "post_training" or not scalable.get("enabled")
@@ -109,6 +155,25 @@ def create_scale_fork(
     config["optimization"]["epochs"] = end_epoch
     if device is not None:
         config.setdefault("runtime", {})["device"] = device
+    if control_allowance_fraction is not None:
+        settings = config["optimization"]["multitask"]["external_policy"]
+        policy_state = checkpoint["external_policy"]
+        lagrangian = settings.get("lagrangian", {})
+        if (lagrangian.get("control_reference") != "paired_source"
+                or settings != policy_state.get("settings")):
+            raise ValueError("fidelity-margin fork requires the original paired SOURCE controller state")
+        if field_control_allowance_fractions:
+            if (lagrangian.get("control_allowance_fraction") != control_allowance_fraction
+                    or "field_control_allowance_fractions" in lagrangian):
+                raise ValueError("field-margin fork requires an existing unchanged global control fraction")
+            lagrangian["field_control_allowance_fractions"] = deepcopy(field_control_allowance_fractions)
+        elif "control_allowance_fraction" in lagrangian:
+            raise ValueError("the parent already uses a global control fraction")
+        lagrangian["control_allowance_fraction"] = control_allowance_fraction
+        policy_state["settings"] = deepcopy(settings)
+        milestones = config["checkpointing"]["epochs"]
+        if end_epoch not in milestones:
+            milestones.append(end_epoch)
     if scale_additive_mode == "exhaustive":
         scalable["scale_additive_mode"] = scale_additive_mode
         runtime_state["scale_additive_mode"] = scale_additive_mode
@@ -159,6 +224,11 @@ def create_scale_fork(
             "absolute_end_epoch": end_epoch,
             "scale_additive_mode": scale_additive_mode,
         }
+        if control_allowance_fraction is not None:
+            fork_origin["scientific_transition"] = FIDELITY_MARGIN_FORK_TRANSITION
+            fork_origin["control_allowance_fraction"] = control_allowance_fraction
+            if field_control_allowance_fractions:
+                fork_origin["field_control_allowance_fractions"] = deepcopy(field_control_allowance_fractions)
         checkpoint["config_sha256"] = store.config_hash
         checkpoint["fork_origin"] = fork_origin
         store.update_manifest(

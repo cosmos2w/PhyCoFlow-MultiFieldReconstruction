@@ -9,6 +9,7 @@ that prerequisite source. The compact implementation supports 2-D physical or
 from __future__ import annotations
 
 import hashlib
+import math
 from pathlib import Path
 from typing import Any
 
@@ -158,6 +159,7 @@ class LatentFlowModel(nn.Module):
         condition_attention_width: int = 64,
         condition_attention_heads: int = 4,
         condition_query_stride: int = 8,
+        native_velocity_limit: float | None = None,
     ) -> None:
         super().__init__()
         if len(logical_shape) != 2:
@@ -168,6 +170,15 @@ class LatentFlowModel(nn.Module):
         self.stage = int(stage)
         if self.stage not in {1, 2}:
             raise ValueError("latent flow stage must be 1 or 2")
+        if native_velocity_limit is not None and (
+            self.stage != 2
+            or isinstance(native_velocity_limit, bool)
+            or not isinstance(native_velocity_limit, (int, float))
+            or not math.isfinite(native_velocity_limit)
+            or native_velocity_limit <= 0
+        ):
+            raise ValueError("native_velocity_limit requires stage 2 and a positive finite value")
+        self.native_velocity_limit = native_velocity_limit
         if conditioning_mode not in {"local_raster", "global_sensor_attention"}:
             raise ValueError("invalid LatentFM conditioning_mode")
         if conditioning_mode == "global_sensor_attention" and self.stage != 2:
@@ -260,7 +271,7 @@ class LatentFlowModel(nn.Module):
         state = (1 - time[:, None, None, None]) * noise + time[
             :, None, None, None
         ] * latent.detach()
-        velocity = self.velocity(state, condition, time)
+        velocity = self._limit_native_velocity(self.velocity(state, condition, time))
         flow_loss = F.mse_loss(velocity, latent.detach() - noise)
         return LossBundle(
             flow_loss,
@@ -281,6 +292,17 @@ class LatentFlowModel(nn.Module):
         state = self.autoencoder.decode(latent, self.logical_shape)
         state = state * (1 - mask) + values * mask
         return state.flatten(2).transpose(1, 2)
+
+    def _limit_native_velocity(self, velocity: torch.Tensor) -> torch.Tensor:
+        """Keep the learned drift in band and smoothly bound sparse velocity tails."""
+        limit = self.native_velocity_limit
+        if limit is None:
+            return velocity
+        magnitude = velocity.abs()
+        outside = (magnitude > limit) & torch.isfinite(velocity)
+        # The tail has unit slope at the join and approaches twice the limit.
+        tail = limit + limit * torch.tanh((magnitude - limit) / limit)
+        return torch.where(outside, velocity.sign() * tail, velocity)
 
     @torch.no_grad()
     def reconstruct_codec(self, batch: ObservationBatch) -> ReconstructionBatch:
@@ -319,7 +341,8 @@ class LatentFlowModel(nn.Module):
                 device=values.device,
                 dtype=values.dtype,
             )
-            state_latent = state_latent + self.velocity(state_latent, condition, time) / steps
+            velocity = self._limit_native_velocity(self.velocity(state_latent, condition, time))
+            state_latent = state_latent + velocity / steps
         return self._decode_conditioned(state_latent, values, mask)
 
     @torch.no_grad()

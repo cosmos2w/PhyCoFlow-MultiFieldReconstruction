@@ -93,6 +93,7 @@ from .run_store import (
     checkpoint_model_state,
     file_sha256,
     load_model_state_strict,
+    load_project_checkpoint,
 )
 from .source import (
     load_source_model,
@@ -356,7 +357,9 @@ def _coherence_objective(
                 native_members.append(value)
             value = _gather_prediction(value, complete, selected)
         conditional_draws.append(value)
+    live_probe_endpoints = None
     if endpoint_boundary is not None:
+        live_probe_endpoints = (prediction, *conditional_draws)
         prediction = endpoint_boundary.leaf(prediction)
         conditional_draws = [endpoint_boundary.leaf(value) for value in conditional_draws]
     if endpoint_context is not None:
@@ -544,7 +547,8 @@ def _coherence_objective(
         )
         probe_context["conditional_draws"] = tuple(conditional_draws)
         scalable_runtime.prepare_probe(
-            model, prediction, selected.target_fields, selected.query_coords, probe_context
+            model, prediction, selected.target_fields, selected.query_coords, probe_context,
+            live_endpoints=live_probe_endpoints,
         )
     per_sample = (
         torch.stack(per_sample_parts).sum(dim=0) if len(per_sample_parts) == len(families) else None
@@ -1233,6 +1237,10 @@ def _fidelity_reference_binding(config, dataset, source_hashes_before, source_me
         "family_scales": dict(family_scales),
         "fidelity_settings": settings,
     }
+    if "native_velocity_limit" in source_metadata:
+        value["source_native_velocity_limit"] = source_metadata["native_velocity_limit"]
+    if "rollout_velocity_limit" in source_metadata:
+        value["source_rollout_velocity_limit"] = source_metadata["rollout_velocity_limit"]
     return {**value, "sha256": _digest(value)}
 
 
@@ -2153,6 +2161,7 @@ def run_post_training(
     max_steps: int | None = None,
     execution_end_epoch: int | None = None,
     resume: str | Path | None = None,
+    initial_model_checkpoint: str | Path | None = None,
     scalable_artifacts=None,
     scalable_expected_provenance=None,
     budget_stop_requested=None,
@@ -2191,6 +2200,8 @@ def run_post_training(
             raise ValueError("execution_end_epoch cannot shorten the configured epoch horizon")
     if prepare_only and resume is not None:
         raise ValueError("prepare_only requires a fresh immutable attempt")
+    if initial_model_checkpoint is not None and (resume is not None or prepare_only):
+        raise ValueError("model-only initialization requires a fresh training attempt")
     if source_panel_calibration and not prepare_only:
         raise ValueError("source-panel calibration is only available during fresh preparation")
     _configure_persistence_workers(config)
@@ -2229,10 +2240,24 @@ def run_post_training(
     }
     if direct_safeguarded and len(direct_settings["source_member_mse"]) != len(train_dataset.field_names):
         raise ValueError("direct supervision field values must match dataset field order and count")
+    source_for_fit = model
+    separate_source_law = (
+        config["model"]["name"] == "latent_fm"
+        and model.native_velocity_limit != source_metadata.get("native_velocity_limit")
+    )
+    if separate_source_law:
+        # The child may bound its velocity tail while SOURCE keeps its recorded rollout law.
+        source_for_fit = deepcopy(model)
+        source_for_fit.native_velocity_limit = source_metadata.get("native_velocity_limit")
     source_anchor_model = None
-    if constrained or direct_safeguarded or config.get("objectives", {}).get("source_anchor", {}).get("enabled", False):
+    paired_source_control = (
+        config["optimization"].get("multitask", {}).get("external_policy", {}).get("lagrangian", {}).get("control_reference")
+        == "paired_source"
+    )
+    if (constrained or direct_safeguarded or paired_source_control
+            or config.get("objectives", {}).get("source_anchor", {}).get("enabled", False)):
         # Snapshot before loading a resumed child: the anchor is always the source.
-        source_anchor_model = deepcopy(model).eval().requires_grad_(False)
+        source_anchor_model = deepcopy(source_for_fit).eval().requires_grad_(False)
     if not len(train_dataset):
         raise ValueError(f"training split is empty for {config['dataset']['path']}")
     if not model.capabilities.differentiable_rollout:
@@ -2242,7 +2267,6 @@ def run_post_training(
         from ..models.source_residual import FrozenSourceResidual
 
         model = FrozenSourceResidual(model, coordinate_dim=int(residual["coordinate_dim"]), field_scales=residual["field_scales"], width=int(residual["width"]), max_fraction=float(residual["max_fraction"])).to(device)
-    source_for_fit = model.source if residual.get("enabled", False) else model
     trainable_names = set_trainable_scope(model, config["trainable"])
     if residual.get("enabled", False):
         model.freeze_source()
@@ -2298,9 +2322,11 @@ def run_post_training(
         store = RunStore.resume(resume, config)
         config = store.config
         fork_origin = json.loads((store.run_dir / "run_manifest.json").read_text()).get("fork_origin")
-        from .fork_control import SCALE_FORK_TRANSITION
+        from .fork_control import FIDELITY_MARGIN_FORK_TRANSITION, SCALE_FORK_TRANSITION
 
-        absolute_fork = bool(fork_origin and fork_origin.get("scientific_transition") == SCALE_FORK_TRANSITION)
+        absolute_fork = bool(fork_origin and fork_origin.get("scientific_transition") in (
+            SCALE_FORK_TRANSITION, FIDELITY_MARGIN_FORK_TRANSITION,
+        ))
         journal_origin_step = int(fork_origin["absolute_step"]) if fork_origin else 0
         origin_step = 0 if absolute_fork else journal_origin_step
         checkpoint = store.load_checkpoint("last")
@@ -2312,7 +2338,7 @@ def run_post_training(
         ):
             raise ValueError("fork parent binding or absolute origin differs from checkpoint")
         if absolute_fork and checkpoint.get("source_hashes") != source_hashes_before:
-            raise ValueError("Scale fork SOURCE identity differs from the saved checkpoint")
+            raise ValueError("absolute-clock fork SOURCE identity differs from the saved checkpoint")
         if (
             config["optimization"].get("fast_lagrangian") is not None
             and checkpoint.get("fast_lagrangian_implementation") != implementation_binding()
@@ -2868,7 +2894,7 @@ def run_post_training(
         before_metrics = None
         if resume is None:
             before_metrics = _evaluate(
-                model,
+                source_for_fit if separate_source_law else model,
                 evaluation_batch,
                 comparison_batch,
                 families,
@@ -2993,6 +3019,18 @@ def run_post_training(
         steps_per_epoch=steps_per_epoch,
         batches_per_dataset_pass=math.ceil(len(train_dataset) / batch_size),
     )
+    if initial_model_checkpoint is not None:
+        initial_path = Path(initial_model_checkpoint).resolve(strict=True)
+        initial_weights = load_project_checkpoint(initial_path)
+        if initial_weights.get("source_checkpoint_sha256") != source_hashes_before["checkpoint"]:
+            raise ValueError("model-only initialization is bound to a different SOURCE")
+        # All SOURCE fitting is complete. Replace model tensors while the new
+        # optimizer, controller, random streams and recording clock are still fresh.
+        load_model_state_strict(model, initial_weights["model"])
+        store.update_manifest(model_only_initialization={
+            "checkpoint": str(initial_path), "sha256": file_sha256(initial_path),
+            "source_checkpoint_sha256": source_hashes_before["checkpoint"],
+        })
     store.set_status("running", start_step=start_step, final_step=final_step, **execution_metadata)
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
@@ -3412,6 +3450,7 @@ def run_post_training(
                 fidelity_settings = config["optimization"]["multitask"].get("fidelity_budget", {})
                 metric = fidelity_settings.get("metric")
                 record_member_diagnostics = monitor._member_mse_recording
+                paired_source_risks = None
                 if fidelity_settings.get("rotating_complement") is not None:
                     if scalable_runtime is None:
                         raise ValueError("rotating complement requires scalable physical fidelity")
@@ -3421,6 +3460,14 @@ def run_post_training(
                         device=device, endpoint_boundary=endpoint_boundary,
                         capture_endpoints=record_member_diagnostics)
                     risks = field_risks.mean(dim=0)
+                    if paired_source_control:
+                        from .fidelity_quadrature import paired_source_field_risks
+
+                        paired_source_risks = paired_source_field_risks(
+                            source_anchor_model, endpoint_context, train_dataset, config,
+                            absolute_step=global_step, rollout_seed=seed + 1_000_003 + global_step,
+                            device=device, complement=field_complement,
+                        )
                     if record_member_diagnostics:
                         with torch.no_grad():
                             row["field_member_mse"] = dict(zip(train_dataset.field_names,
@@ -3525,6 +3572,7 @@ def run_post_training(
                                 config["optimization"].get("grad_clip"),
                                 coherence_aggregator,
                                 endpoint_boundary=endpoint_boundary,
+                                paired_source_risks=paired_source_risks,
                             )
                         finally:
                             policy.force_periodic_refresh = False
@@ -3641,6 +3689,9 @@ def run_post_training(
                 for key in ("fidelity_control_epoch", "fidelity_control_fraction", "field_control_upper_bound",
                             "field_control_violation", "field_measured_risk_drift"):
                     if key in gradient:
+                        pi_record[key] = gradient[key]
+                if paired_source_control:
+                    for key in ("field_risk", "field_paired_source_risk", "field_paired_risk_drift"):
                         pi_record[key] = gradient[key]
                 if "filter_kind" in pi_state:
                     pi_record["filter_kind"] = pi_state["filter_kind"]

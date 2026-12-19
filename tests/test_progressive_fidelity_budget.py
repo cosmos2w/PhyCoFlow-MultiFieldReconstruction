@@ -36,6 +36,26 @@ def _policy(scheduled=True, warmup_epochs=2.0):
     return ExternalPolicy(_settings(scheduled), _reference(), "cpu", model_lr_warmup_epochs=warmup_epochs)
 
 
+def test_field_specific_gain_scales_only_its_pi_multiplier_and_restores():
+    settings = _settings()
+    settings["lagrangian"]["epoch_calibrated_pi"]["field_gain_multipliers"] = {"tracer": 3.0}
+    base = _policy()
+    focused = ExternalPolicy(settings, _reference(), "cpu", model_lr_warmup_epochs=2.0)
+    for risks in ([2.2, 0.12], [2.4, 0.19], [1.9, 0.07], [2.3, 0.16]):
+        risk = torch.tensor(risks, dtype=torch.float64)
+        for policy in (base, focused):
+            error, drift, _ = policy._control_values(risk, policy.reference.violations(risk))
+            policy._commit_feedback(error, measured_drift=drift)
+            policy.completed_updates += 1
+    assert focused.reference == base.reference
+    assert focused._multipliers() == pytest.approx(
+        [base._multipliers()[0], 3.0 * base._multipliers()[1]]
+    )
+    restored = ExternalPolicy(settings, _reference(), "cpu", model_lr_warmup_epochs=2.0)
+    restored.load_state_dict(focused.state_dict())
+    assert restored.state_dict() == focused.state_dict()
+
+
 @pytest.mark.parametrize("completed, fraction", [(0, 0.0), (2, 0.15625), (4, 0.5), (8, 1.0), (12, 1.0)])
 def test_scheduled_control_bound_and_gradient(completed, fraction):
     policy = _policy()
@@ -81,6 +101,94 @@ def test_moving_setpoint_has_no_proportional_kick_and_failed_action_does_not_com
     with pytest.raises(RuntimeError, match="failed action"):
         policy.update(model, optimizer, out.square().sum(), out.square(), None)
     assert policy.state_dict() == before
+
+
+def test_paired_source_cancels_batch_risk_changes_without_rescaling_the_gradient():
+    settings = _settings()
+    settings["lagrangian"]["control_reference"] = "paired_source"
+    policy = ExternalPolicy(settings, _reference(), "cpu", model_lr_warmup_epochs=2.0)
+    policy.completed_updates = 8
+    parent = torch.tensor([4.0, 0.5], dtype=torch.float64, requires_grad=True)
+    live = parent.detach().clone().requires_grad_()
+    final = policy.reference.violations(live)
+    error, drift, report = policy._control_values(live, final, paired_source_risks=parent)
+    assert report["field_control_violation"] == pytest.approx({"velocity": -0.225, "tracer": -0.12})
+    assert report["field_measured_risk_drift"] == pytest.approx({"velocity": 1.0, "tracer": 0.45})
+    torch.testing.assert_close(drift, torch.zeros_like(drift), rtol=0, atol=0)
+    live_gradient, source_gradient = torch.autograd.grad(error.sum(), (live, parent), allow_unused=True)
+    torch.testing.assert_close(live_gradient, torch.tensor([0.5, 1.0], dtype=torch.float64), rtol=0, atol=0)
+    assert source_gradient is None
+    policy._commit_feedback(error, measured_drift=drift)
+    saved = policy.state_dict()
+    assert saved["epoch_calibrated_pi"]["filter_kind"] == "normalized_paired_source_risk_drift_v1"
+    restored = ExternalPolicy(settings, _reference(), "cpu", model_lr_warmup_epochs=2.0)
+    restored.load_state_dict(saved)
+    assert restored.state_dict() == saved
+    with pytest.raises(ValueError, match="paired SOURCE risks"):
+        policy._control_values(live, final)
+
+
+def test_paired_source_can_apply_the_full_bound_from_the_first_update():
+    settings = _settings()
+    lagrangian = settings["lagrangian"]
+    lagrangian.pop("control_schedule")
+    lagrangian["control_reference"] = "paired_source"
+
+    policy = ExternalPolicy(settings, _reference(), "cpu")
+    for values in ([4.0, 0.5], [1.0, 3.0]):
+        source = torch.tensor(values, dtype=torch.float64)
+        error, drift, report = policy._control_values(
+            source, policy.reference.violations(source), paired_source_risks=source
+        )
+        assert report["fidelity_control_fraction"] == 1.0
+        assert (error < 0).all()
+        torch.testing.assert_close(drift, torch.zeros_like(drift))
+        policy._commit_feedback(error, measured_drift=drift)
+        policy.completed_updates += 1
+        assert policy._multipliers() == [0.0, 0.0]
+
+    saved = policy.state_dict()
+    assert "control_schedule" not in saved["epoch_calibrated_pi"]
+    restored = ExternalPolicy(settings, _reference(), "cpu")
+    restored.load_state_dict(saved)
+    assert restored.state_dict() == saved
+
+
+@pytest.mark.parametrize("field_fractions, expected_change", [
+    (None, [0.05, 0.025]),
+    ({"velocity": 0.5}, [0.1, 0.025]),
+])
+def test_paired_source_control_margin_preserves_public_violation_and_filter_signal(
+    field_fractions, expected_change,
+):
+    settings = _settings()
+    settings["lagrangian"]["control_reference"] = "paired_source"
+    ordinary = ExternalPolicy(settings, _reference(), "cpu", model_lr_warmup_epochs=2.0)
+    checkpoint = ordinary.state_dict()
+    checkpoint["completed_updates"] = 8
+    checkpoint["epoch_calibrated_pi"]["epoch"] = 2.0
+    ordinary.load_state_dict(checkpoint)
+    checkpoint["settings"] = copy.deepcopy(settings)
+    checkpoint["settings"]["lagrangian"]["control_allowance_fraction"] = 0.75
+    if field_fractions is not None:
+        checkpoint["settings"]["lagrangian"]["field_control_allowance_fractions"] = field_fractions
+    margin = ExternalPolicy(checkpoint["settings"], _reference(), "cpu", model_lr_warmup_epochs=2.0)
+    margin.load_state_dict(checkpoint)
+
+    source = torch.tensor([4.0, 0.5], dtype=torch.float64)
+    risks = torch.tensor([4.2, 0.58], dtype=torch.float64, requires_grad=True)
+    public = ordinary.reference.violations(risks)
+    old_error, old_drift, _ = ordinary._control_values(risks, public, paired_source_risks=source)
+    new_error, new_drift, report = margin._control_values(risks, public, paired_source_risks=source)
+    assert report["fidelity_control_fraction"] == 0.75
+    assert margin.reference.state_dict() == ordinary.reference.state_dict()
+    torch.testing.assert_close(new_drift, old_drift, rtol=0, atol=0)
+    torch.testing.assert_close(new_error - old_error, torch.tensor(expected_change, dtype=torch.float64))
+    torch.testing.assert_close(
+        torch.autograd.grad(new_error.sum(), risks)[0],
+        torch.autograd.grad(old_error.sum(), risks)[0],
+        rtol=0, atol=0,
+    )
 
 
 def test_constant_bound_is_equivalent_to_existing_pi_and_fresh_config_action():
@@ -177,10 +285,15 @@ def _equal(left, right):
     return left == right
 
 
-def test_scheduled_saved_config_fresh_process_recovery_and_append(tmp_path):
+@pytest.mark.parametrize("paired_static", [False, True], ids=["scheduled", "paired-static"])
+def test_saved_config_fresh_process_recovery_and_append(tmp_path, paired_static):
     worker = Path(__file__).parent / "helpers/progressive_fidelity_resume_worker.py"
+    flags = ["--paired-static"] if paired_static else []
     for name, mode in [("continuous", "continuous"), ("resumed", "partial"), ("resumed", "resume")]:
-        subprocess.run([sys.executable, str(worker), str(tmp_path / name), mode], check=True, capture_output=True, text=True)
+        subprocess.run(
+            [sys.executable, str(worker), str(tmp_path / name), mode, *flags],
+            check=True, capture_output=True, text=True,
+        )
     continuous, resumed = [torch.load(tmp_path / name / "checkpoint.pt", weights_only=False) for name in ("continuous", "resumed")]
     for key in ("model", "optimizer", "policy", "monitor", "python", "torch"):
         assert _equal(continuous[key], resumed[key]), key
@@ -192,7 +305,10 @@ def test_scheduled_saved_config_fresh_process_recovery_and_append(tmp_path):
     definitions = json.loads((tmp_path / "resumed/logs/recording_definitions.json").read_text())
     assert definitions["loss_component_accumulation_order"] == ["state", "scale", "shape"]
     assert all(set(column) == {"name", "type", "units", "meaning"} for column in definitions["columns"])
-    assert {"field_violation", "field_control_violation", "fidelity_control_epoch"} <= {c["name"] for c in definitions["columns"]}
+    columns = {column["name"] for column in definitions["columns"]}
+    assert {"field_violation", "field_control_violation", "fidelity_control_epoch"} <= columns
+    if paired_static:
+        assert {"field_paired_source_risk", "field_paired_risk_drift"} <= columns
 
 
 def test_scheduled_actual_scalable_trainer_resume(tmp_path, monkeypatch):

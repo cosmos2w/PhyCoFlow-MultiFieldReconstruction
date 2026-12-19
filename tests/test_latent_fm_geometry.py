@@ -118,6 +118,63 @@ def test_latent_fm_codec_and_target_free_conditioning(tmp_path, shape, condition
             assert torch.equal(prediction, legacy.flatten(2).transpose(1, 2))
 
 
+def test_native_velocity_limit_preserves_in_band_rollout_and_gradients(tmp_path):
+    batch, spec = _batch((8, 10))
+    codec_config = {"name": "latent_fm", "latent_channels": 4, "stage": 1}
+    codec = build_model(codec_config, spec)
+    checkpoint = tmp_path / "codec.pt"
+    torch.save(
+        {"model_name": "latent_fm", "model_config": codec_config, "model": codec.state_dict()},
+        checkpoint,
+    )
+    flow = build_model(dict(codec_config, stage=2, stage1_checkpoint=str(checkpoint)), spec)
+    sparse = replace(batch, target_fields=None)
+    parameters = tuple(parameter for parameter in flow.parameters() if parameter.requires_grad)
+
+    def rollout():
+        return differentiable_reconstruction(
+            flow, sparse, steps=8, solver="euler",
+            generator=torch.Generator().manual_seed(17), observation_config={"mode": "native"},
+        )
+
+    baseline = rollout()
+    baseline_grads = torch.autograd.grad(baseline.square().sum(), parameters)
+    flow.native_velocity_limit = 12.0
+    bounded = rollout()
+    bounded_grads = torch.autograd.grad(bounded.square().sum(), parameters)
+    assert torch.equal(baseline, bounded)
+    assert all(torch.equal(a, b) for a, b in zip(baseline_grads, bounded_grads))
+    assert torch.equal(
+        bounded,
+        flow.reconstruct(sparse, steps=8, generator=torch.Generator().manual_seed(17)).prediction,
+    )
+
+    velocities = torch.tensor([-1e6, -18.0, -12.0, 0.0, 12.0, 18.0, 1e6], requires_grad=True)
+    limited = flow._limit_native_velocity(velocities)
+    assert torch.all(limited.abs() <= 24.0)
+    assert torch.equal(limited, -limited.flip(0))
+    assert torch.equal(limited[2:5], velocities[2:5])
+    gradients, = torch.autograd.grad(limited.sum(), velocities)
+    assert torch.equal(gradients[2:5], torch.ones(3))
+    assert torch.all((gradients[[1, 5]] > 0) & (gradients[[1, 5]] < 1))
+
+    # A large predicted drift exercises the same tail in the fresh-fit loss.
+    hook = flow.velocity.register_forward_hook(lambda _module, _inputs, output: output + 30.0)
+    try:
+        torch.manual_seed(19)
+        guarded_loss = flow.training_loss(batch).total
+        flow.native_velocity_limit = None
+        torch.manual_seed(19)
+        original_loss = flow.training_loss(batch).total
+    finally:
+        hook.remove()
+    assert 0 < guarded_loss < original_loss
+    flow.zero_grad(set_to_none=True)
+    guarded_loss.backward()
+    _assert_module_gradient(flow.velocity)
+    assert all(parameter.grad is None for parameter in flow.autoencoder.parameters())
+
+
 def test_global_sensor_condition_uses_distant_observations_and_only_valid_tokens(tmp_path):
     torch.manual_seed(5)
     batch, spec = _batch((24, 96))

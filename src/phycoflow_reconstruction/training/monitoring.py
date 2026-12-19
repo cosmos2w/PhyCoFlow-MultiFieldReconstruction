@@ -476,6 +476,10 @@ class TrainingMonitor:
                     units, meaning = "normalized_field_risk", "Field-ordered member-MSE excess over the temporary controller bound divided by the declared positive field scale for the last accepted batch."
                 elif self._member_mse_recording and key == "field_measured_risk_drift":
                     units, meaning = "normalized_field_risk", "Field-ordered sampled member-MSE difference from the SOURCE reference divided by the declared positive field scale for the last accepted batch."
+                elif self._member_mse_recording and key == "field_paired_source_risk":
+                    units, meaning = "model_field_units_squared", "Frozen SOURCE member MSE on the live action's conditions, observations, member streams and quadrature."
+                elif self._member_mse_recording and key == "field_paired_risk_drift":
+                    units, meaning = "normalized_field_risk", "Live minus same-batch SOURCE member MSE divided by the frozen positive field scale for the last accepted batch."
                 elif self._member_mse_recording and key == "fidelity_control_epoch":
                     units, meaning = "reporting_epochs", "Mean absolute pre-action reporting age used by the fidelity-control schedule over accepted updates in this epoch."
                 elif self._member_mse_recording and key == "fidelity_control_fraction":

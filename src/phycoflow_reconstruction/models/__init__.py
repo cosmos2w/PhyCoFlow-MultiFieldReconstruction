@@ -214,7 +214,7 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
         "latent_fm": {
             "latent_channels", "stage", "stage1_checkpoint", "stage1_checkpoint_sha256",
             "conditioning_mode", "condition_attention_width", "condition_attention_heads",
-            "condition_query_stride",
+            "condition_query_stride", "native_velocity_limit",
         },
         "pointcloud_ffm": {
             "backbone",
@@ -239,6 +239,7 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
             "data_query_points",
             "rollout_checkpointing",
             "rollout_context_cache",
+            "rollout_velocity_limit",
             "backbone",
             "prior",
             "sigma_min",

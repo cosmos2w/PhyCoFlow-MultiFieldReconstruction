@@ -180,7 +180,12 @@ class GLRbfCQ(PortablePointCloudFFM):
         )
         # Deliberately register the portable children directly.  This preserves
         # the release schema (model.* / prior.*) without a downstream prefix.
-        super().__init__(portable.model, portable.prior, sigma_min=portable.sigma_min)
+        super().__init__(
+            portable.model,
+            portable.prior,
+            sigma_min=portable.sigma_min,
+            rollout_velocity_limit=portable.rollout_velocity_limit,
+        )
         self.num_fields = int(num_fields)
         self.coordinate_dim = int(coordinate_dim)
         self.backbone_name = "GL_rbf_ENH_CQ"

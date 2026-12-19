@@ -588,11 +588,31 @@ def _validate_external_policy(multitask: Mapping[str, Any]) -> None:
     defaults, integer_keys = parameter_defaults[method]
     _reject_unknown(
         parameters,
-        set(defaults) | ({"epoch_calibrated_pi", "control_schedule", "control_release_epochs"} if method == "lagrangian" else set()),
+        set(defaults) | ({"epoch_calibrated_pi", "control_schedule", "control_release_epochs",
+                          "control_reference", "control_allowance_fraction",
+                          "field_control_allowance_fractions"}
+                         if method == "lagrangian" else set()),
         f"optimization.multitask.external_policy.{parameter_key}",
     )
     if method == "lagrangian":
         schedule = parameters.get("control_schedule")
+        if "control_reference" in parameters and (
+            parameters["control_reference"] != "paired_source" or parameters.get("epoch_calibrated_pi") is None
+        ):
+            raise ValueError("paired_source control_reference requires epoch_calibrated_pi")
+        if "control_allowance_fraction" in parameters:
+            fraction = _method_parameter(parameters["control_allowance_fraction"], "control_allowance_fraction")
+            if parameters.get("control_reference") != "paired_source" or fraction > 1.0:
+                raise ValueError("control_allowance_fraction must be at most one and requires paired_source")
+        if "field_control_allowance_fractions" in parameters:
+            fractions = parameters["field_control_allowance_fractions"]
+            if (parameters.get("control_reference") != "paired_source"
+                    or not isinstance(fractions, Mapping) or not fractions
+                    or any(not isinstance(field, str) or not field for field in fractions)):
+                raise ValueError("field_control_allowance_fractions requires paired_source and named fields")
+            for field, value in fractions.items():
+                if _method_parameter(value, f"field_control_allowance_fractions.{field}") > 1.0:
+                    raise ValueError("field_control_allowance_fractions must be at most one")
         if "control_schedule" in parameters and schedule not in ("lr_warmup_smoothstep", "epoch_smoothstep"):
             raise ValueError("unsupported fidelity control_schedule")
         if schedule is not None and parameters.get("epoch_calibrated_pi") is None:
@@ -605,10 +625,17 @@ def _validate_external_policy(multitask: Mapping[str, Any]) -> None:
         pi = parameters["epoch_calibrated_pi"]
         required = {"gamma", "tau_epochs", "horizon_epochs"}
         if (not isinstance(pi, Mapping) or not required <= set(pi)
-                or set(pi) - required - {"steps_per_epoch"}):
+                or set(pi) - required - {"steps_per_epoch", "field_gain_multipliers"}):
             raise ValueError("epoch_calibrated_pi requires gamma, tau_epochs and horizon_epochs; steps_per_epoch is optional")
-        for key in pi:
+        for key in required | ({"steps_per_epoch"} & set(pi)):
             _method_parameter(pi[key], f"epoch_calibrated_pi.{key}", allow_zero=key == "gamma")
+        field_gains = pi.get("field_gain_multipliers", {})
+        if not isinstance(field_gains, Mapping) or any(
+            not isinstance(field, str) or not field for field in field_gains
+        ):
+            raise ValueError("epoch_calibrated_pi.field_gain_multipliers requires a field-name mapping")
+        for field, gain in field_gains.items():
+            _method_parameter(gain, f"epoch_calibrated_pi.field_gain_multipliers.{field}")
         invalid_clock = "steps_per_epoch" in pi and (
             isinstance(pi["steps_per_epoch"], bool) or not isinstance(pi["steps_per_epoch"], int)
         )
@@ -821,6 +848,12 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
         _validate_external_policy(multitask)
         _validate_fidelity_budget(multitask)
         lagrangian = multitask["external_policy"].get("lagrangian", {})
+        if lagrangian.get("control_reference") == "paired_source" and (
+            not has_coherence_aggregation
+            or multitask.get("fidelity_budget", {}).get("reference_law") != "training_selected_complement_v1"
+            or any(optimization.get(key) for key in ("fast_lagrangian", "execution_strategy", "lpc_ordered", "direct_supervision"))
+        ):
+            raise ValueError("paired_source control requires fresh three-family ConFIG and the rotating-complement fidelity law")
         if lagrangian.get("control_schedule") is not None:
             if multitask.get("fidelity_budget", {}).get("metric") != "physical_member_mse_model_units":
                 raise ValueError("fidelity control_schedule requires physical_member_mse_model_units")
@@ -1058,7 +1091,19 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     groups = scalable.get("condition_query_groups", 1)
     if type(groups) is not int or groups not in (1, 8):
         raise ValueError("condition_query_groups must be 1 or 8")
-    if groups == 8 and (not scalable.get("adaptive", {}).get("bank_artifact") or scalable.get("allocation", {}).get("mode") not in ("uniform", "qualified_fixed")):
+    adaptive = scalable.get("adaptive", {})
+    if not isinstance(adaptive, Mapping):
+        raise TypeError("scalable adaptive settings must be a mapping")
+    allocation_mode = (allocation or {}).get("mode")
+    fits_uniform_bank = (
+        scalable.get("enabled", False)
+        and adaptive.get("enabled", False)
+        and allocation_mode == "uniform"
+    )
+    if groups == 8 and (
+        not (adaptive.get("bank_artifact") or fits_uniform_bank)
+        or allocation_mode not in ("uniform", "qualified_fixed")
+    ):
         raise ValueError("eight condition-query groups require an adaptive bank and uniform or qualified_fixed allocation")
     prefit = scalable.get("common_prefit")
     if prefit is not None:
@@ -1100,9 +1145,6 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             digest = common[key]
             if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
                 raise ValueError("common_core hashes must be lowercase SHA-256")
-    adaptive = scalable.get("adaptive", {})
-    if not isinstance(adaptive, Mapping):
-        raise TypeError("scalable adaptive settings must be a mapping")
     _reject_unknown(adaptive, {"enabled", "panel_batch_size", "sketch_size", "floor", "redundancy_limit", "units", "bank_artifact"}, "coherence.scalable_anchored_coherence.adaptive")
     if not isinstance(adaptive.get("enabled", False), bool):
         raise TypeError("adaptive.enabled must be boolean")
@@ -1718,7 +1760,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         # The CLI resolves name-only source templates before validating again.
         if execution.get("context_cache", "none") != "none" and model.get("name") != "gl_rbf_cq":
             raise ValueError("rollout context caching requires a CQ model")
-        if model.get("name") not in {"gl_rbf_cq", "diffusion_pde"}:
+        if "checkpointing" in execution and model.get("name") not in {"gl_rbf_cq", "diffusion_pde"}:
             raise ValueError("rollout checkpointing requires a qualified generative source")
         if execution.get("context_cache", "none") not in {
             "none",
@@ -2013,8 +2055,14 @@ def _validate_external_policy_contract(config: Mapping[str, Any]) -> None:
         raise ValueError("external_policy requires objectives.coherence enabled with weight 1")
 
     trainable = config["trainable"]
-    if trainable.get("scope", "full_model") != "full_model":
-        raise ValueError("external_policy requires trainable.scope=full_model")
+    aggregation = multitask.get("coherence_aggregation", {})
+    if trainable.get("scope", "full_model") != "full_model" and not (
+        config["coherence"].get("scalable_anchored_coherence", {}).get("enabled", False)
+        and aggregation.get("family_vjp") == "factored"
+    ):
+        raise ValueError(
+            "external_policy requires trainable.scope=full_model outside factored scalable coherence"
+        )
     if "component_constraints" in optimization:
         raise ValueError("external_policy cannot combine with component_constraints")
 
@@ -2295,6 +2343,8 @@ def validate_config(config: Mapping[str, Any]) -> None:
                     "model attention level channels must be divisible by attention_heads"
                 )
     elif model_name == "gl_rbf_cq":
+        if model.get("rollout_velocity_limit") is not None:
+            _method_parameter(model["rollout_velocity_limit"], "model.rollout_velocity_limit")
         support_mode = model.get("cq_measurement_support_mode", "rbf_value_support")
         if support_mode not in {"none", "rbf_value_support", "rbf_value_coverage"}:
             raise ValueError("invalid gl_rbf_cq cq_measurement_support_mode")
@@ -2348,6 +2398,11 @@ def validate_config(config: Mapping[str, Any]) -> None:
         raise ValueError("latent_fm stage 2 requires model.stage1_checkpoint")
     if model_name == "latent_fm":
         latent_stage = int(model.get("stage", 1))
+        native_velocity_limit = model.get("native_velocity_limit")
+        if native_velocity_limit is not None:
+            if latent_stage != 2:
+                raise ValueError("model.native_velocity_limit requires LatentFM stage 2")
+            _method_parameter(native_velocity_limit, "model.native_velocity_limit")
         conditioning_mode = model.get("conditioning_mode", "local_raster")
         if conditioning_mode not in ("local_raster", "global_sensor_attention"):
             raise ValueError("invalid model.conditioning_mode for LatentFM")

@@ -67,15 +67,24 @@ def _load_case_config(
                     if source_config.get("case") != case_name:
                         raise ValueError("source run belongs to a different case")
                     model_ema_eval = config.get("model", {}).get("model_ema_eval")
+                    child_velocity_limit = config.get("model", {}).get("native_velocity_limit")
                     physical_measure = config.get("dataset", {}).get("physical_measure")
                     for key in ("dataset", "model", "observations"):
                         if key not in source_config:
                             raise ValueError(f"source run is missing inheritable section {key!r}")
                         config[key] = source_config[key]
+                    child_velocity_override = (
+                        child_velocity_limit is not None
+                        and child_velocity_limit != config["model"].get("native_velocity_limit")
+                    )
                     if physical_measure is not None:
                         config["dataset"]["physical_measure"] = physical_measure
                     if model_ema_eval is not None:
                         config["model"]["model_ema_eval"] = model_ema_eval
+                    if child_velocity_override:
+                        if config["model"]["name"] != "latent_fm":
+                            raise ValueError("model.native_velocity_limit requires LatentFM")
+                        config["model"]["native_velocity_limit"] = child_velocity_limit
                     source = config.setdefault("source", {})
                     source["inherited_base_keys"] = ["dataset", "model", "observations"]
                     source["config_origins"] = {
@@ -86,6 +95,8 @@ def _load_case_config(
                     }
                     if model_ema_eval is not None:
                         source["config_origins"]["model.model_ema_eval"] = "child_config"
+                    if child_velocity_override:
+                        source["config_origins"]["model.native_velocity_limit"] = "child_config"
                     if physical_measure is not None:
                         source["config_origins"]["dataset.physical_measure"] = "child_config"
                 elif config.get("source", {}).get("kind") == "legacy_demo50":

@@ -301,6 +301,22 @@ def test_b_c_actual_configs_have_identical_seeded_initial_state():
     assert evidence["configs"]["C"]["sha256"] == hashlib.sha256(CONFIG_C.read_bytes()).hexdigest()
 
 
+def test_adapter_loads_the_rollout_velocity_limit_from_model_config():
+    from phycoflow_reconstruction.models import build_model
+
+    data_spec = DataSpec(
+        field_names=("CH4", "CO", "T", "U_1", "p"),
+        field_units=("unknown",) * 5,
+        coordinate_dim=2,
+        logical_shape=(17,),
+        mesh_type="point",
+    )
+    config = _load(CONFIG_C)["model"]
+    model = build_model({**config, "rollout_velocity_limit": 12.0}, data_spec)
+
+    assert model.rollout_velocity_limit == 12.0
+
+
 def test_adapter_ema_lifecycle_is_generic_and_resumable():
     pytest.importorskip(
         "phycoflow_reconstruction.models.flows.pointcloud.adapters.gl_rbf_cq_adapter"

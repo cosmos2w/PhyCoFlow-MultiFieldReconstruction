@@ -173,3 +173,44 @@ def test_ordinary_cq_rollout_context_parity(cache, checkpointed, mode):
             torch.testing.assert_close(left, right, rtol=2e-4, atol=3e-6)
     for left, right in zip(baseline.parameters(), optimized.parameters()):
         torch.testing.assert_close(left, right, rtol=2e-5, atol=2e-7)
+
+
+@pytest.mark.parametrize("cache", ["none", "static_features"])
+def test_ordinary_cq_limits_euler_drift_before_observation_guidance(cache, monkeypatch):
+    from phycoflow_reconstruction.training import rollout
+
+    field = sample()
+    batch = build_observation_batch(
+        [field], SensorProtocol(name="random_uniform", field_counts={"phi": 8})
+    )
+    config = model_config()
+    config.pop("physical_field_transform")
+    config.update(rollout_velocity_limit=12.0, rollout_context_cache=cache, rollout_checkpointing=True)
+    model = build_model(config, DataSpec(field.field_names, ("dimensionless",) * 3, 3, (8, 8))).eval()
+    drift = torch.tensor([1.0, 36.0, -36.0], requires_grad=True)
+    monkeypatch.setattr(model, "sample_source", lambda *args, **kwargs: torch.zeros_like(batch.target_fields))
+    monkeypatch.setattr(model, "velocity", lambda _batch, state, _time: drift.expand_as(state))
+    monkeypatch.setattr(
+        model.model, "forward_query_chunk", lambda _time, state, *_args: drift.expand_as(state)
+    )
+    guidance = rollout.guide_endpoint_velocity
+    received = []
+
+    def capture(state, learned, *args, **kwargs):
+        received.append(learned[0, 0].detach())
+        return guidance(state, learned, *args, **kwargs)
+
+    monkeypatch.setattr(rollout, "guide_endpoint_velocity", capture)
+    prediction = rollout.differentiable_rf_rollout(
+        model, batch, steps=8, solver="euler",
+        generator=torch.Generator().manual_seed(234),
+        observation_config={"mode": "endpoint_smooth"},
+    )
+    assert len(received) == 8
+    for velocity in received:
+        assert velocity[0] == 1.0 and 12.0 < velocity[1] < 24.0
+        assert velocity[1] == -velocity[2]
+    observed = prediction[0, batch.obs_indices[0], batch.obs_field_ids[0]]
+    torch.testing.assert_close(observed, batch.obs_values[0, :, 0], rtol=0, atol=0)
+    prediction.sum().backward()
+    assert torch.isfinite(drift.grad).all() and (drift.grad.abs() > 0).all()

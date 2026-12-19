@@ -438,7 +438,7 @@ class ScalableRuntime:
         self.observe_gradient_cost(self_measurements=None, pair_measurements=measured["pair"])
         self._profile_leaves = {}
 
-    def prepare_probe(self, model, prediction, reference, coordinates, context):
+    def prepare_probe(self, model, prediction, reference, coordinates, context, *, live_endpoints=None):
         self._measure_policy(prediction, context)
         epoch = self.step // self.steps_per_epoch + 1
         if (
@@ -447,6 +447,9 @@ class ScalableRuntime:
             or self.calibration.coefficients is not None
         ):
             return
+        if live_endpoints is not None:
+            prediction, *draws = live_endpoints
+            context = {**context, "conditional_draws": tuple(draws)}
         batch = self.probe_sampler.draw()
         blocks = {}
         for name, family in self.families.items():
