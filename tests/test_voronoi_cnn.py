@@ -21,6 +21,7 @@ from phycoflow_reconstruction.training.run_store import load_project_checkpoint
 
 CASE = Path(__file__).resolve().parents[1] / "cases" / "turbulent_combustion"
 PROFILE = CASE / "configs/base/voronoi_cnn.yaml"
+MLP_PROFILE = CASE / "configs/base/voronoi_cnn_mlp_embedding.yaml"
 
 
 def test_voronoi_input_uses_only_valid_same_field_observations():
@@ -58,6 +59,73 @@ def test_voronoi_input_uses_only_valid_same_field_observations():
     torch.testing.assert_close(inputs[0].flatten(start_dim=2), expected, rtol=0, atol=0)
     with pytest.raises(ValueError, match="native grid query order"):
         model.reconstruct(replace(batch, metadata={"query_indices": torch.arange(5, -1, -1)}))
+
+
+def test_mlp_embedding_is_order_invariant_and_uses_geometry_and_field_identity():
+    yy, xx = torch.meshgrid(torch.linspace(0, 1, 5), torch.linspace(0, 1, 19), indexing="ij")
+    coords = torch.stack((xx, yy), dim=-1).reshape(1, -1, 2)
+    indices = torch.tensor([[2, 48, 66, -1]])
+    batch = ObservationBatch(
+        obs_coords=coords[:, [2, 48, 66, 0]],
+        obs_values=torch.tensor([[[1.0], [-2.0], [3.0], [float("nan")]]]),
+        obs_field_ids=torch.tensor([[0, 0, 1, -1]]),
+        obs_valid_mask=torch.tensor([[True, True, True, False]]),
+        query_coords=coords,
+        query_valid_mask=torch.ones(1, 95, dtype=torch.bool),
+        target_fields=None,
+        sample_ids=("example",),
+        obs_indices=indices,
+        logical_shapes=((5, 19),),
+        metadata={"query_indices": torch.arange(95)[None]},
+    )
+    spec = DataSpec(("temperature", "pressure"), ("1", "1"), 2, (5, 19))
+    config = {"name": "voronoi_cnn", "hidden_channels": 4, "layers": 1}
+    torch.manual_seed(9)
+    reference = build_model(config, spec)
+    torch.manual_seed(9)
+    model = build_model(
+        {**config, "embedding": "mlp", "embedding_sensor_capacity": 3,
+         "embedding_hidden_dim": 8},
+        spec,
+    )
+    _assert_same(reference.network.state_dict(), model.network.state_dict())
+    prediction = model.reconstruct(batch).prediction
+    assert prediction.shape == (1, 95, 2) and torch.isfinite(prediction).all()
+    order = [3, 2, 0, 1]
+    reordered = replace(batch, **{
+        key: getattr(batch, key)[:, order]
+        for key in ("obs_coords", "obs_values", "obs_field_ids", "obs_valid_mask", "obs_indices")
+    })
+    torch.testing.assert_close(
+        prediction, model.reconstruct(reordered).prediction, rtol=0, atol=0
+    )
+    moved = replace(batch, obs_coords=coords[:, [16, 48, 66, 0]],
+                    obs_indices=torch.tensor([[16, 48, 66, -1]]))
+    renamed = replace(batch, obs_field_ids=torch.tensor([[0, 1, 1, -1]]))
+    assert not torch.allclose(prediction, model.reconstruct(moved).prediction)
+    assert not torch.allclose(prediction, model.reconstruct(renamed).prediction)
+
+    loss_batch = replace(batch, target_fields=torch.zeros_like(prediction))
+    model.training_loss(loss_batch).total.backward()
+    assert model.mlp_embedding.project[0].weight.grad.abs().sum() > 0
+    with pytest.raises(ValueError, match="exceeded its sensor capacity"):
+        model.reconstruct(replace(batch, obs_valid_mask=torch.ones_like(batch.obs_valid_mask)))
+
+
+def test_mlp_profile_checks_capacity_and_keeps_baseline_observations():
+    baseline = load_config(PROFILE)
+    candidate = load_config(MLP_PROFILE)
+    validate_config(candidate)
+    for section in ("dataset", "observations", "optimization", "evaluation"):
+        assert candidate[section] == baseline[section]
+    candidate["observations"]["fields"]["T"] = {"count_min": 192, "count_max": 384}
+    with pytest.raises(ValueError, match="below the maximum observation count 384"):
+        validate_config(candidate)
+    candidate["model"]["embedding_sensor_capacity"] = 384
+    validate_config(candidate)
+    candidate["model"]["embedding"] = "voronoi"
+    with pytest.raises(ValueError, match="settings require embedding=mlp"):
+        validate_config(candidate)
 
 
 @pytest.mark.parametrize(
@@ -103,7 +171,8 @@ def _assert_same(left, right):
         assert left == right
 
 
-def test_voronoi_base_training_resumes_and_appends_in_a_fresh_process(tmp_path):
+@pytest.mark.parametrize("profile", [PROFILE, MLP_PROFILE], ids=["voronoi", "mlp"])
+def test_voronoi_base_training_resumes_and_appends_in_a_fresh_process(tmp_path, profile):
     pytest.importorskip("matplotlib")
     dataset = tmp_path / "fields.h5"
     rows, columns = 5, 7
@@ -116,11 +185,13 @@ def test_voronoi_base_training_resumes_and_appends_in_a_fresh_process(tmp_path):
         handle.create_dataset("time", data=np.arange(20, dtype=np.float32))
         handle.create_dataset("conditions", data=np.zeros((1, 1), dtype=np.float32))
 
-    config = load_config(PROFILE)
+    config = load_config(profile)
     config["dataset"].update(path=str(dataset), grid_shape=[rows, columns], normalization="none")
     config["dataset"].pop("normalization_stats_path")
     config["observations"]["fields"] = {"T": {"count_min": 2, "count_max": 4}}
     config["model"].update(hidden_channels=4, layers=1)
+    if config["model"].get("embedding") == "mlp":
+        config["model"].update(embedding_sensor_capacity=4, embedding_hidden_dim=8)
     config["optimization"].update(epochs=2, batch_size=4)
     config["runtime"].update(device="cpu", num_workers=1, progress=False)
     config["evaluation"]["max_samples"] = 1

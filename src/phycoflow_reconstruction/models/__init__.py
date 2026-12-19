@@ -160,6 +160,7 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
         "gl_rbf_cq",
         "mimonet",
         "latent_fm",
+        "voronoi_cnn",
     }:
         common["coordinate_dim"] = data_spec.coordinate_dim
     if name == "mimonet":
@@ -180,7 +181,10 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
         "pinn": {"hidden_dim", "fourier_bands", "physics_weight"},
         "deeponet": {"width", "basis_dim"},
         "senseiver": {"width", "num_latents", "heads", "depth"},
-        "voronoi_cnn": {"hidden_channels", "layers"},
+        "voronoi_cnn": {
+            "hidden_channels", "layers", "embedding", "embedding_sensor_capacity",
+            "embedding_hidden_dim",
+        },
         "geofno": {"hidden_channels", "modes", "layers"},
         "mimonet": {
             "conditioning_fields",

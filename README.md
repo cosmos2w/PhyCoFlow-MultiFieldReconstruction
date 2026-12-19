@@ -223,7 +223,7 @@ The new run saves the fully resolved configuration. Keep model architecture, fie
 | `deeponet` | Deterministic branch/trunk operator; masked MSE | Sparse observations with a coordinate trunk |
 | `senseiver` | Deterministic latent attention; masked MSE | Variable sparse sensor tokens and point queries |
 | `mimonet` | Deterministic multiplicative branch/trunk operator; masked MSE | Fixed-capacity sensor-value/location branches |
-| `voronoi_cnn` | Deterministic convolutional regressor with Voronoi inputs and masked field MSE | Point measurements on complete two-dimensional snapshot grids |
+| `voronoi_cnn` | Deterministic CNN with Voronoi or learned MLP inputs and masked field MSE | Point measurements on complete two-dimensional snapshot grids |
 | `geofno` | Deterministic grid operator; masked MSE | Supported structured-grid observation raster |
 | `gl_rbf_cq` | Point-cloud conditional flow; velocity MSE | GL-RBF local geometry and cached query attention |
 | `pointcloud_ffm` | Point-cloud rectified flow; velocity MSE | GL-RBF or supported FNO backbone |
@@ -269,6 +269,10 @@ python cases/turbulent_combustion/run.py train-base \
 ```
 
 For another structured snapshot case, compose its dataset and sensor settings with the shared architecture fragment. [Voronoi-CNN configuration and resume](docs/configuration.md#voronoi-cnn-on-a-new-case).
+
+Use `configs/base/voronoi_cnn_mlp_embedding.yaml` in the same combustion command
+to train the CNN with learned MLP inputs and the same random temperature sensors.
+[MLP embedding settings](docs/configuration.md#optional-mlp-embedding-for-voronoi-cnn).
 
 DiffusionPDE's current source profile uses conditional EDM, complete targets, EMA evaluation and 32-step Heun reconstruction:
 

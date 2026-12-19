@@ -43,6 +43,18 @@ python cases/turbulent_combustion/run.py train-base \
 The model settings live in the shared fragment and can be reused with other
 structured snapshot cases. [New-case configuration](../../docs/configuration.md#voronoi-cnn-on-a-new-case).
 
+The [MLP embedding profile](configs/base/voronoi_cnn_mlp_embedding.yaml) uses the
+same CNN decoder and 256 random temperature points. It can be trained directly
+with the shared runner.
+
+```bash
+python cases/turbulent_combustion/run.py train-base \
+  --config configs/base/voronoi_cnn_mlp_embedding.yaml --override runtime.device=cuda
+```
+
+See the shared instructions when changing the number of sensors or measured
+fields. [MLP embedding settings](../../docs/configuration.md#optional-mlp-embedding-for-voronoi-cnn).
+
 ## MIMONet baseline
 
 `configs/base/mimonet_5000ep.yaml` adapts the released MIMONet branch--trunk class as a five-field deterministic baseline. It uses exactly 256 random temperature sensors and sorts their slots by canonical point index before the value and location branches; the trunk receives query coordinates and predicts all five fields. The 256-dimensional basis, multiplicative fusion, ReLU activations, 512-wide branch layers, and 256-wide trunk layers are retained from the local combustion demo. Its configured training and preview query count is 4,096. The repository trainer uses AdamW at a fixed $10^{-4}$ learning rate with $10^{-6}$ weight decay; it does not use the demo wrapper's Adam plus cosine schedule. The corrected GPU 0 run is under `runs/tc_mimonet_point_index_256t_5000ep_gpu0/`. The earlier random-slot-order experiment was retired after diagnosis.

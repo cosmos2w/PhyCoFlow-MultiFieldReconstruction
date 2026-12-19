@@ -2156,6 +2156,27 @@ def validate_config(config: Mapping[str, Any]) -> None:
         for key in ("hidden_channels", "layers"):
             if key in model and (type(model[key]) is not int or model[key] < 1):
                 raise ValueError(f"model.{key} must be a positive integer")
+        embedding = model.get("embedding", "voronoi")
+        if embedding not in ("voronoi", "mlp"):
+            raise ValueError("Voronoi-CNN embedding must be voronoi or mlp")
+        if embedding == "mlp":
+            capacity = model.get("embedding_sensor_capacity")
+            width = model.get("embedding_hidden_dim", 128)
+            if type(capacity) is not int or capacity < 1:
+                raise ValueError("model.embedding_sensor_capacity must be a positive integer")
+            if type(width) is not int or width < 1:
+                raise ValueError("model.embedding_hidden_dim must be a positive integer")
+            maximum = sum(
+                int(settings.get("count", settings.get("count_max")))
+                for settings in config["observations"]["fields"].values()
+            )
+            if maximum > capacity:
+                raise ValueError(
+                    f"model.embedding_sensor_capacity={capacity} is below the maximum "
+                    f"observation count {maximum}"
+                )
+        elif {"embedding_sensor_capacity", "embedding_hidden_dim"} & model.keys():
+            raise ValueError("Voronoi-CNN embedding settings require embedding=mlp")
         evaluation = config.get("evaluation", {})
         if any(
             section.get("query_points") is not None

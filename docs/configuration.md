@@ -94,6 +94,32 @@ with `--override runtime.device=...`. To resume, pass
 ordered recording profile retains the training MSE definition, its accumulation order,
 and the consumed sampling state across a restart, including within an epoch.
 
+### Optional MLP embedding for Voronoi-CNN
+
+Omitting `model.embedding` selects `voronoi`. To train an alternative with the same
+CNN decoder, add these settings to the case profile and use a new experiment name.
+
+```yaml
+model:
+  embedding: mlp
+  embedding_sensor_capacity: 256
+  embedding_hidden_dim: 128
+```
+
+Set `embedding_sensor_capacity` to at least the sum of the maximum measurement
+counts across observed fields, using `count_max` for ranges. For example, a single
+field with 192–384 measurements needs a capacity of at least 384. Capacity is
+also checked at reconstruction, including when replaying external sensor
+manifests. `embedding_hidden_dim` defaults to 128 and the second hidden layer
+has twice that width. Coarse grid sizes are inferred from the native data shape.
+Coordinates, field identity and a validity flag let the option use the same
+point measurements even when the number or location of sensors varies.
+
+Start a fresh MLP run from the [combustion profile](../cases/turbulent_combustion/configs/base/voronoi_cnn_mlp_embedding.yaml),
+which inherits the exact split, 256-point sensor law, optimizer, and preview
+settings of the original profile. Resume each architecture using its own saved
+configuration and checkpoint. [Architecture and RecFNO comparison](models.md#optional-mlp-embedding).
+
 ## Coherence post-training multitask methods
 
 Data-driven coherence post-training can opt into the explicit `optimization.multitask` namespace. The native-retention interface described in this section either composes A/B/T into one coherence surrogate or keeps the calibrated family losses as separate tasks; its outer aggregator combines those tasks with native data-retention loss. The recommended [field-constrained SSS profile](../configs/defaults/field_constrained_sss.yaml) instead selects internal family ConFIG and per-field physical-member-MSE/PI feedback, without native-loss replay; see [external fidelity policies](#source-relative-external-fidelity-policies). Objective coefficients remain under `objectives`, while family weights and descriptor definitions stay under `coherence`.

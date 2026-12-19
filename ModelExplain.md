@@ -60,7 +60,7 @@ Configuration has three layers. Shared architecture defaults live in [`configs/m
 | `mimonet` | [`operators/mimonet.py`](src/phycoflow_reconstruction/models/operators/mimonet.py) | masked field MSE | fixed sensor slots, fused value/location branches, coordinate trunk |
 | `senseiver` | [`deterministic/senseiver.py`](src/phycoflow_reconstruction/models/deterministic/senseiver.py) | masked field MSE | latent cross-attention |
 | `geofno` | [`operators/geofno.py`](src/phycoflow_reconstruction/models/operators/geofno.py) | masked field MSE | rasterized values and masks on a complete grid |
-| `voronoi_cnn` | [`deterministic/voronoi_cnn.py`](src/phycoflow_reconstruction/models/deterministic/voronoi_cnn.py) | masked field MSE | per-field Voronoi fill and point masks on a complete 2D grid |
+| `voronoi_cnn` | [`deterministic/voronoi_cnn.py`](src/phycoflow_reconstruction/models/deterministic/voronoi_cnn.py) | masked field MSE | Voronoi or learned MLP inputs on a complete 2D grid |
 | `diffusion_pde` | [`generative/diffusion_pde.py`](src/phycoflow_reconstruction/models/generative/diffusion_pde.py) | EDM weighted denoising (legacy noise prediction is separate) | native differentiable Heun for EDM; legacy DDIM |
 | `latent_fm` | [`generative/latent_fm.py`](src/phycoflow_reconstruction/models/generative/latent_fm.py) | Stage 1 autoencoder MSE; Stage 2 latent velocity MSE | frozen Stage-1 decoder after Stage-2 latent flow |
 | `pointcloud_ffm` | [`adapters/pointcloud_ffm_adapter.py`](src/phycoflow_reconstruction/models/flows/pointcloud/adapters/pointcloud_ffm_adapter.py) | rectified-flow velocity MSE | point flow with `gl_rbf_enh` or FNO backbone |
@@ -454,6 +454,15 @@ training, and leaves observed sites as part of the CNN's prediction. One forward
 pass yields a single deterministic reconstruction. The shared configuration
 derives the grid shape and field count from the case.
 [Fukami et al.](https://doi.org/10.1038/s42256-021-00402-2) · [New-case configuration](docs/configuration.md#voronoi-cnn-on-a-new-case).
+
+The optional RecFNO-inspired embedding replaces $[\mathbf V,\mathbf M]$ with
+a learned feature map. Stack the sparse observation tuples in field and native
+point order, zero-pad to the configured capacity, and apply a GELU MLP. Reshape
+its output to a coarse scalar grid, lift to $2C$ channels, and resize to the
+native grid before the same CNN. Each tuple carries its coordinates and field
+identity so moving sensor locations remain observable. The shared decoder and
+sensor manifests make the two input embeddings directly comparable in this
+project. [RecFNO comparison and configuration](docs/models.md#optional-mlp-embedding).
 
 ## 4. Generative and flow reconstruction models
 
