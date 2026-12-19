@@ -1,5 +1,14 @@
 # Project instructions
 
+## Git handoff and publication
+
+- **Review three scopes separately.** Check the working tree with `git status --short` and `git diff`, the staged changes with `git diff --cached`, and the complete outgoing commit range against the latest tip of the destination branch.
+- **Stage by path or hunk.** Use `git add -- <paths>` for files wholly within scope and `git add -p -- <path>` for files with mixed changes. Review the staged paths and diff before committing. Preserve unrelated local work.
+- **Commit and push reusable project changes** as part of task closeout. Include shared models, training and evaluation entry points, tests, reusable configuration, and maintained collaborator documentation.
+- **Keep campaign-specific material local by default.** This includes one-off report and analysis scripts, experiment-only configurations and launchers, and generated reports, figures, logs, checkpoints, and data. Preserve the local files and follow the artifact organization and publication rules below for any explicitly shared materials.
+- **Audit the complete outgoing history before pushing.** Refresh the destination branch tip and review every commit and path in `<remote-tip>..HEAD`, including earlier local commits and files added and later removed in the range. Review the aggregate diff as well. Push the approved scope to the intended remote branch.
+- **Verify the handoff after pushing.** Query the destination branch on the remote and confirm its SHA equals the intended local commit. In the handoff, give the verified SHA and briefly state what was uploaded and what remains local.
+
 ## Research priorities and proportionate execution
 
 - Every experiment must answer a specific model question with the minimum informative comparison. Every engineering task must enable that experiment or repair a demonstrated failure. Every blocking gate must state the decision or scientific validity it protects. Passing tests, reproducibility or a more complete receipt graph alone do not justify additional work.
