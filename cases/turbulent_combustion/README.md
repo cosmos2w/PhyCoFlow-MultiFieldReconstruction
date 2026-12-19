@@ -26,6 +26,23 @@ The [strategy guide](../../docs/Posttraining_Strategies.md) explains other scala
 
 Run artifacts, payloads, local operations scripts and generated report figures stay local. Share maintained profiles, code and tests; record resolved configurations and checkpoint identities when exchanging numerical results.
 
+## Voronoi-CNN baseline
+
+The [base profile](configs/base/voronoi_cnn.yaml) reads exactly 256 random point
+temperatures and reconstructs `CH4, CO, T, U_1, p` on the native `100 × 403` grid
+using TRAIN mean/std normalization. It uses the same sensor fragment as the
+fixed-count MIMONet profile. Freeze the same sensor locations and VALIDATION
+frames before comparing checkpoints. The default assessment size is 100 frames.
+
+```bash
+python cases/turbulent_combustion/run.py validate --config configs/base/voronoi_cnn.yaml
+python cases/turbulent_combustion/run.py train-base \
+  --config configs/base/voronoi_cnn.yaml --override runtime.device=cuda
+```
+
+The model settings live in the shared fragment and can be reused with other
+structured snapshot cases. [New-case configuration](../../docs/configuration.md#voronoi-cnn-on-a-new-case).
+
 ## MIMONet baseline
 
 `configs/base/mimonet_5000ep.yaml` adapts the released MIMONet branch--trunk class as a five-field deterministic baseline. It uses exactly 256 random temperature sensors and sorts their slots by canonical point index before the value and location branches; the trunk receives query coordinates and predicts all five fields. The 256-dimensional basis, multiplicative fusion, ReLU activations, 512-wide branch layers, and 256-wide trunk layers are retained from the local combustion demo. Its configured training and preview query count is 4,096. The repository trainer uses AdamW at a fixed $10^{-4}$ learning rate with $10^{-6}$ weight decay; it does not use the demo wrapper's Adam plus cosine schedule. The corrected GPU 0 run is under `runs/tc_mimonet_point_index_256t_5000ep_gpu0/`. The earlier random-slot-order experiment was retired after diagnosis.

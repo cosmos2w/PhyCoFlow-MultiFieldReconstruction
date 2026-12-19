@@ -2,12 +2,13 @@
 
 This project uses upstream software in one of three explicit ways: a pinned library dependency, a clean-room local implementation guided by publications and public interfaces, or a version-locked extraction from this repository's own historical demo. No upstream repository is vendored as a monolith.
 
-The repository revisions below were reviewed on 2026-08-16. A future upgrade must update this file and rerun model-contract and real-case integration checks.
+The table records the reviewed revisions. A future upgrade must update this file and rerun model-contract and real-case integration checks.
 
 | Reference | Reviewed revision | License | Use in this project |
 |---|---|---|---|
 | [NeuralOperator](https://github.com/neuraloperator/neuraloperator) | `00b7d86f8d74ff0af55da53eb585fe26df9c71f0`; package `2.0.0` | MIT | Pinned runtime dependency; `GeoFNORegressor` and the PointCloudFFM FNO backbone wrap `neuralop.models.FNO`. |
 | [Senseiver](https://github.com/OrchardLANL/Senseiver) | `e443eb0ca188b5e83a0e6ce5afb8db7d90393de1` | BSD-3-Clause | Architectural/paper reference only. The local sparse-attention adapter is independently organized around the shared project contract. |
+| [Voronoi-CNN](https://github.com/kfukami/Voronoi-CNN/blob/99f043dc3a481a1a524bce15c687e7da707a3809/Voronoi-CNN-cy.py) | `99f043dc3a481a1a524bce15c687e7da707a3809` | Upstream LICENSE says Apache-2.0. The README and example state academic use. | Method and architecture reference for the local PyTorch implementation. The example's nearest-neighbor fill, point mask, and CNN widths and kernels are retained. The local implementation uses the shared multi-field data and training contracts. |
 | [DiffusionPDE](https://github.com/generativepde/DiffusionPDE) | `1e2bc8b9e312f3a936630a30d2f49aedabf0cea7` | CC BY-NC-SA 4.0 | Mathematical reference for EDM preconditioning, weighted denoising, noise distribution and Heun sampling. No upstream source was copied. Legacy DDPM and the conditional EDM U-Net are independently implemented local adapters; the latter retains project sparse-observation interfaces and does not reproduce the paper's unconditional PDE-guided solver. |
 | [DeepXDE](https://github.com/lululxvi/deepxde) | `91bda9aafb8b1c1ea7e932c232ad4880a088f7f3` | LGPL-2.1 | Conceptual API reference for PINN and DeepONet. It is not a dependency and no code was copied. |
 | [Meta Flow Matching](https://github.com/facebookresearch/flow_matching) | `11568d37f8d5a080e12aa7b5305d9c35ae07d136` | CC BY-NC 4.0 | Mathematical reference only. The local 1-RF interpolation, Euler integration, and losses are independently implemented. |

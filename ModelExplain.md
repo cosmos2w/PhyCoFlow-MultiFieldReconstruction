@@ -18,6 +18,7 @@ This document describes the mathematical contract implemented by `phycoflow_reco
   - [3.4 MIMONet operator](#34-mimonet-operator)
   - [3.5 Senseiver regressor](#35-senseiver-regressor)
   - [3.6 GeoFNO regressor](#36-geofno-regressor)
+  - [3.7 Voronoi-CNN](#37-voronoi-cnn)
 - [4. Generative and flow reconstruction models](#4-generative-and-flow-reconstruction-models)
   - [4.1 Conditional DiffusionPDE model](#41-conditional-diffusionpde-model)
   - [4.2 Two-stage latent flow matching](#42-two-stage-latent-flow-matching)
@@ -59,6 +60,7 @@ Configuration has three layers. Shared architecture defaults live in [`configs/m
 | `mimonet` | [`operators/mimonet.py`](src/phycoflow_reconstruction/models/operators/mimonet.py) | masked field MSE | fixed sensor slots, fused value/location branches, coordinate trunk |
 | `senseiver` | [`deterministic/senseiver.py`](src/phycoflow_reconstruction/models/deterministic/senseiver.py) | masked field MSE | latent cross-attention |
 | `geofno` | [`operators/geofno.py`](src/phycoflow_reconstruction/models/operators/geofno.py) | masked field MSE | rasterized values and masks on a complete grid |
+| `voronoi_cnn` | [`deterministic/voronoi_cnn.py`](src/phycoflow_reconstruction/models/deterministic/voronoi_cnn.py) | masked field MSE | per-field Voronoi fill and point masks on a complete 2D grid |
 | `diffusion_pde` | [`generative/diffusion_pde.py`](src/phycoflow_reconstruction/models/generative/diffusion_pde.py) | EDM weighted denoising (legacy noise prediction is separate) | native differentiable Heun for EDM; legacy DDIM |
 | `latent_fm` | [`generative/latent_fm.py`](src/phycoflow_reconstruction/models/generative/latent_fm.py) | Stage 1 autoencoder MSE; Stage 2 latent velocity MSE | frozen Stage-1 decoder after Stage-2 latent flow |
 | `pointcloud_ffm` | [`adapters/pointcloud_ffm_adapter.py`](src/phycoflow_reconstruction/models/flows/pointcloud/adapters/pointcloud_ffm_adapter.py) | rectified-flow velocity MSE | point flow with `gl_rbf_enh` or FNO backbone |
@@ -79,6 +81,7 @@ The following table summarizes the maintained fragments in `configs/models/`. Ca
 | `mimonet` | basis dimension 256; three 512-wide ReLU branch hidden layers; three 256-wide ReLU trunk hidden layers; multiplicative branch merge; canonical point-index sensor ordering for new runs |
 | `senseiver` | width 128; 64 latents; 4 heads; depth 3; 4096 query points |
 | `geofno` | 32 hidden channels; modes `[16,16]`; 4 layers |
+| `voronoi_cnn` | Seven `7 × 7` convolutional layers with 48 channels, followed by a linear `3 × 3` output head |
 | `diffusion_pde` | conditional U-Net; base width 64; multipliers `[1,2,4,8]`; 2 residual blocks/level; attention at levels 2–3 with 4 heads; time embedding 256; EDM noise scales 0.002–80, sigma_data 1, rho 7, EMA; source-specific Heun steps (legacy DDPM/DDIM and `plain_cnn` remain separate) |
 | `latent_fm` | 16 latent channels; explicit Stage 1/2 fragments; Stage 2 requires a selected Stage-1 checkpoint |
 | `pointcloud_ffm` GL-RBF | widths 128; 32 latents; 4 heads; 2 latent blocks; top-16 gathering; 2048 query chunk; RFF prior |
@@ -436,6 +439,22 @@ Current drawbacks:
 - The forward path follows logical grid order and does not use arbitrary query coordinates. Spectral truncation can smooth discontinuities, and FFT-based layers impose a strong regular-grid/periodicity bias.
 - It depends on the optional `neuraloperator` package.
 
+### 3.7 Voronoi-CNN
+
+For each observed field $c$, let $I_c$ be the valid sensors for that field.
+At each native grid coordinate $q$, set the input value $V_c(q)$ to the reading
+of the nearest sensor in $I_c$ under Euclidean distance in the case's normalized
+model coordinates. The companion mask $M_c(q)$ marks only the measured sites.
+For an unobserved field, both input channels are zero. Thus
+$f_\theta([\mathbf V,\mathbf M])$ predicts every field jointly from the same sparse evidence.
+
+The defaults follow the seven-layer CNN from the cylinder-wake example. The
+adapter returns the complete grid in dataset order, uses masked field MSE for
+training, and leaves observed sites as part of the CNN's prediction. One forward
+pass yields a single deterministic reconstruction. The shared configuration
+derives the grid shape and field count from the case.
+[Fukami et al.](https://doi.org/10.1038/s42256-021-00402-2) · [New-case configuration](docs/configuration.md#voronoi-cnn-on-a-new-case).
+
 ## 4. Generative and flow reconstruction models
 
 ### 4.1 Conditional DiffusionPDE model
@@ -668,7 +687,7 @@ $$
 \mathcal L_{\mathrm{base}}=
 \begin{cases}
 \mathcal L_{\mathrm{MSE}},
-&\text{coordinate MLP, MLP-RBF, DeepONet, Senseiver, GeoFNO},\\
+&\text{coordinate MLP, MLP-RBF, DeepONet, Senseiver, GeoFNO, Voronoi-CNN},\\
 \mathcal L_{\mathrm{diff}},
 &\text{DiffusionPDE},\\
 \mathcal L_{\mathrm{AE}},
@@ -1017,7 +1036,7 @@ Run-owned `logs/` retains complete histories and PNG/PDF curves, refreshed at fi
 Post-training dispatches by capability rather than model name:
 
 - PointCloudFFM, `gl_rbf_cq`, and the legacy combustion adapter expose source sampling and velocity hooks for differentiable Euler/Heun integration.
-- Direct regressors and GeoFNO use their direct prediction.
+- Direct regressors, GeoFNO, and Voronoi-CNN use their direct prediction.
 - DiffusionPDE preserves its formulation: native differentiable EDM/Heun or explicitly legacy DDIM.
 - Latent flow Stage 2 uses differentiable latent integration and decoding.
 - Latent flow Stage 1 cannot be a sparse-reconstruction source.

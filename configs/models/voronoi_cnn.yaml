@@ -1,0 +1,5 @@
+# Fukami et al. cylinder-wake architecture with case-defined input/output fields.
+model:
+  name: voronoi_cnn
+  hidden_channels: 48
+  layers: 7

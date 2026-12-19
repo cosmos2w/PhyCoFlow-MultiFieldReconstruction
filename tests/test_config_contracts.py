@@ -59,6 +59,7 @@ def test_shared_model_configs_are_the_single_architecture_source():
         "deeponet",
         "mimonet",
         "senseiver",
+        "voronoi_cnn",
         "geofno",
         "diffusion_pde",
         "latent_fm",

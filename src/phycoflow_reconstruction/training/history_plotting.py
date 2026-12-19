@@ -36,32 +36,10 @@ def history_family_style(family: str, index: int = 0) -> tuple[str, str]:
     )
 
 
-def style_history_axis(
-    axis, values: Sequence[float], *, x_max: float | None = None, force_log: bool = False
-) -> None:
-    """Apply shared history styling, scale, and an epoch range starting at zero."""
-    finite = [float(value) for value in values if math.isfinite(float(value))]
-    right = max(1.0, float(x_max)) if x_max is not None else None
-    axis.set_xlim(0, right + max(0.5, right * 0.015)) if right is not None else axis.set_xlim(
-        left=0
-    )
-    nonzero = [abs(value) for value in finite if value != 0.0]
-    wide = bool(nonzero) and max(nonzero) / min(nonzero) >= 100.0
-    if force_log or (finite and all(value > 0.0 for value in finite) and wide):
-        axis.set_yscale("log", nonpositive="mask")
-    elif finite and min(finite) < 0.0 < max(finite) and wide:
-        axis.set_yscale("symlog", linthresh=max(min(nonzero), max(nonzero) / 1000.0))
-    elif finite:
-        axis.set_yscale("linear")
-        lo, hi = min(finite), max(finite)
-        padding = max((hi - lo) * 0.08, abs(lo) * 0.015, abs(hi) * 0.015, 1e-12)
-        axis.set_ylim(lo - padding, hi + padding)
-        from matplotlib.ticker import MaxNLocator, ScalarFormatter
-
-        axis.yaxis.set_major_locator(MaxNLocator(nbins=5))
-        formatter = ScalarFormatter(useOffset=False, useMathText=True)
-        formatter.set_powerlimits((-3, 4))
-        axis.yaxis.set_major_formatter(formatter)
+def _style_history_frame(axis, x_max: float | None) -> None:
+    if x_max is not None:
+        right = max(1.0, float(x_max))
+        axis.set_xlim(0, right + max(0.5, right * 0.015))
     axis.set_axisbelow(True)
     axis.grid(
         True,
@@ -87,6 +65,66 @@ def style_history_axis(
         spine.set_linewidth(0.8)
         if name in {"top", "right"}:
             spine.set_visible(False)
+
+
+def style_loss_axis(
+    axis, values: Sequence[float] | None = None, *, x_max: float | None = None
+) -> None:
+    """Use a logarithmic loss axis and keep signed values and exact zeros visible."""
+    if values is None:
+        values = [value for line in axis.lines for value in line.get_ydata(orig=False)]
+    finite = [value for value in values if math.isfinite(value)]
+    if any(value <= 0.0 for value in finite):
+        smallest = min((abs(value) for value in finite if value), default=1.0)
+        axis.set_yscale("symlog", linthresh=smallest / 10 or smallest)
+        scale_label = "symmetric log"
+    else:
+        axis.set_yscale("log", nonpositive="mask")
+        scale_label = "log"
+        if finite:
+            from matplotlib.ticker import LogLocator, MaxNLocator, NullFormatter, ScalarFormatter
+
+            lower, upper = axis.get_ylim()
+            decades = math.log10(upper) - math.log10(lower)
+            if decades < 2.0:
+                # Major decades alone can leave a short loss history with a single label.
+                locator = (
+                    MaxNLocator(nbins=5) if decades < 0.7
+                    else LogLocator(base=10, subs=(1, 2, 5), numticks=9)
+                )
+                axis.yaxis.set_major_locator(locator)
+                formatter = ScalarFormatter(useOffset=False, useMathText=True)
+                formatter.set_powerlimits((-3, 4))
+                axis.yaxis.set_major_formatter(formatter)
+                axis.yaxis.set_minor_formatter(NullFormatter())
+    label = axis.get_ylabel()
+    axis.set_ylabel(f"{label} ({scale_label})" if label else f"Loss ({scale_label})")
+    _style_history_frame(axis, x_max)
+
+
+def style_history_axis(axis, values: Sequence[float], *, x_max: float | None = None) -> None:
+    """Select a readable scale for training diagnostics such as gradient norms."""
+    finite = [float(value) for value in values if math.isfinite(float(value))]
+    nonzero = [abs(value) for value in finite if value != 0.0]
+    wide = bool(nonzero) and max(nonzero) / min(nonzero) >= 100.0
+    if finite and all(value > 0.0 for value in finite) and wide:
+        axis.set_yscale("log", nonpositive="mask")
+    elif finite and min(finite) < 0.0 < max(finite) and wide:
+        axis.set_yscale("symlog", linthresh=max(min(nonzero), max(nonzero) / 1000.0))
+    elif finite:
+        axis.set_yscale("linear")
+        lo, hi = min(finite), max(finite)
+        padding = max((hi - lo) * 0.08, abs(lo) * 0.015, abs(hi) * 0.015, 1e-12)
+        axis.set_ylim(lo - padding, hi + padding)
+        from matplotlib.ticker import MaxNLocator, ScalarFormatter
+
+        axis.yaxis.set_major_locator(MaxNLocator(nbins=5))
+        formatter = ScalarFormatter(useOffset=False, useMathText=True)
+        formatter.set_powerlimits((-3, 4))
+        axis.yaxis.set_major_formatter(formatter)
+    if x_max is None:
+        axis.set_xlim(left=0)
+    _style_history_frame(axis, x_max)
 
 
 def plot_recorded_trend(axis, epochs, values, *, color, label=None):

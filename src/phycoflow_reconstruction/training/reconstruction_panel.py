@@ -18,7 +18,7 @@ from ..data.normalization import FieldNormalizer
 from ..data.sensor_protocols import build_observation_batch
 from ..evaluation.metrics import reconstruction_metrics
 from .common import sensor_protocol_from_config
-from .history_plotting import HISTORY_FAMILY_COLORS, style_history_axis
+from .history_plotting import HISTORY_FAMILY_COLORS, style_loss_axis
 from .model_lifecycle import evaluation_weight_context
 from .run_store import RunStore, file_sha256
 
@@ -69,7 +69,6 @@ def _render_mse_history(
     rows: Sequence[Mapping[str, Any]],
     *,
     codec_reconstruction: bool = False,
-    force_log: bool = False,
 ) -> tuple[Path, Path]:
     import matplotlib
 
@@ -93,7 +92,7 @@ def _render_mse_history(
     axis.set_title("Fixed validation codec MSE" if codec_reconstruction else "Fixed validation reconstruction MSE")
     axis.set_xlabel("Training epoch")
     axis.set_ylabel("Normalized full-field MSE")
-    style_history_axis(axis, values, x_max=max(epochs, default=1.0), force_log=force_log)
+    style_loss_axis(axis, values, x_max=max(epochs, default=1.0))
     axis.legend(frameon=False, fontsize=8)
     png_path = path.with_suffix(".png")
     pdf_path = path.with_suffix(".pdf")
@@ -140,7 +139,6 @@ class TrainingReconstructionPanel:
         self.generation_steps = 0
         self.sample_ids: dict[int, str] = {}
         self.codec_reconstruction = codec_reconstruction
-        self.force_log = config.get("model", {}).get("name") == "latent_fm"
         if not self.enabled:
             return
         if not isinstance(settings, Mapping):
@@ -426,7 +424,6 @@ class TrainingReconstructionPanel:
         figure_paths = _render_mse_history(
             self.output_dir / "reconstruction_mse", history,
             codec_reconstruction=self.codec_reconstruction,
-            force_log=self.force_log,
         )
         report["history"] = str(history_path.relative_to(self.store.run_dir))
         report["figures"] = {

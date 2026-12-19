@@ -22,6 +22,7 @@ from .history_plotting import (
     mark_calibration_freeze,
     plot_recorded_trend,
     style_history_axis,
+    style_loss_axis,
 )
 
 _LOSS_KEYS = ("total", "data_loss", "coherence_loss", "physics_loss", "validation_loss")
@@ -38,6 +39,7 @@ _PLOT_LABELS = {
     "coherence_loss": "Coherence",
     "physics_loss": "Physics",
     "validation_loss": "Fixed validation",
+    "data_mse": "Training field MSE",
     "latent_flow_mse": "Latent flow velocity MSE",
     "autoencoder_mse": "Dense codec reconstruction MSE",
 }
@@ -47,6 +49,7 @@ _LOSS_COLORS = {
     "coherence_loss": "#16827C",
     "physics_loss": "#C2410C",
     "validation_loss": "#7C5AB8",
+    "data_mse": "#D97706",
     "latent_flow_mse": "#2563A6",
     "autoencoder_mse": "#16827C",
 }
@@ -80,11 +83,12 @@ EXHAUSTIVE_SCALE_RECORDING_COLUMNS = {
         "meaning": "Exhaustive Scale unordered pair leaves evaluated across training conditions during the reporting epoch.",
     },
 }
-LATENT_FM_RECORDING_COLUMNS = {
+BASE_RECORDING_COLUMNS = {
     "step": ("integer", "updates", "Cumulative completed optimizer updates."),
     "epoch": ("integer", "reporting_epochs", "Completed reporting epoch."),
     "batches": ("integer", "updates", "Completed optimizer updates in this reporting epoch."),
     "epoch_complete": ("boolean", "boolean", "Whether all updates for this reporting epoch completed."),
+    "data_mse": ("number", "model_field_units_squared", "Mean training-batch masked field reconstruction MSE."),
     "autoencoder_mse": ("number", "normalized_field_units_squared", "Mean training-batch dense codec reconstruction MSE. This diagnostic is the optimized objective only in Stage0."),
     "latent_flow_mse": ("number", "latent_velocity_units_squared", "Mean training-batch rectified-flow velocity MSE in Stage1."),
     "gradient_norm": ("number", "parameter_gradient_norm", "Mean pre-clipping Euclidean gradient norm after unscaling."),
@@ -168,7 +172,7 @@ class TrainingMonitor:
         self._direct_recording = False
         self._member_mse_recording = False
         self._exhaustive_scale_recording = False
-        self._latent_fm_recording = False
+        self._ordered_base_recording = False
         self._recording_batch_size = None
         self._recording_definitions_path = self.run_dir / "logs" / "recording_definitions.json"
         config_path = self.run_dir / "resolved_config.yaml"
@@ -195,13 +199,18 @@ class TrainingMonitor:
                 (not int(start_step) or before_first_record or "fidelity_estimator" in saved_columns))
             scalable = config.get("coherence", {}).get("scalable_anchored_coherence", {})
             self._exhaustive_scale_recording = scalable.get("scale_additive_mode") == "exhaustive"
-            self._latent_fm_recording = config.get("runtime", {}).get("ordered_base_recording", False)
-            self._ordered_recording = bool(scalable.get("common_prefit") or config.get("optimization", {}).get("direct_supervision") or self._member_mse_recording or self._exhaustive_scale_recording or self._latent_fm_recording)
-            if self._latent_fm_recording:
-                self._loss_component_order = (
-                    ["autoencoder_mse"] if int(config["model"].get("stage", 1)) == 1
-                    else ["latent_flow_mse", "autoencoder_mse"]
-                )
+            self._ordered_base_recording = config.get("runtime", {}).get(
+                "ordered_base_recording", False
+            )
+            self._ordered_recording = bool(scalable.get("common_prefit") or config.get("optimization", {}).get("direct_supervision") or self._member_mse_recording or self._exhaustive_scale_recording or self._ordered_base_recording)
+            if self._ordered_base_recording:
+                if config["model"]["name"] == "latent_fm":
+                    self._loss_component_order = (
+                        ["autoencoder_mse"] if int(config["model"].get("stage", 1)) == 1
+                        else ["latent_flow_mse", "autoencoder_mse"]
+                    )
+                else:
+                    self._loss_component_order = ["data_mse"]
                 self._train_split_size = int(json.loads((self.run_dir / "run_manifest.json").read_text())["training_split_sample_count"])
             if config.get("optimization", {}).get("direct_supervision"):
                 self._direct_recording = True
@@ -303,8 +312,8 @@ class TrainingMonitor:
             for key in row
             if key.startswith(_COHERENCE_FAMILY_PREFIX) and key.endswith(_COHERENCE_FAMILY_SUFFIX)
         )
-        latent_losses = self._loss_component_order if self._latent_fm_recording else ()
-        for key in (*_LOSS_KEYS, *latent_losses, *_OPTIMIZATION_KEYS, *family_keys):
+        base_losses = self._loss_component_order if self._ordered_base_recording else ()
+        for key in (*_LOSS_KEYS, *base_losses, *_OPTIMIZATION_KEYS, *family_keys):
             value = row.get(key)
             if isinstance(value, (int, float)) and math.isfinite(float(value)):
                 self._steps[key].append(step)
@@ -362,7 +371,7 @@ class TrainingMonitor:
                 if self._epoch_counts.get(name) != batches:
                     raise ValueError(f"exhaustive Scale recording requires a count for every update: {name}")
                 row[name] = int(self._epoch_sums[name])
-        if self._latent_fm_recording:
+        if self._ordered_base_recording:
             visits = int(self._epoch_sums["objective_condition_visits"])
             row["objective_condition_visits"] = visits
             row["dataset_pass_equivalents"] = visits / self._train_split_size
@@ -384,12 +393,12 @@ class TrainingMonitor:
                     return "string"
                 return "object"
             def definition(key, value):
-                if self._latent_fm_recording:
+                if self._ordered_base_recording:
                     if key == "total":
                         objective = self._loss_component_order[0]
-                        units = LATENT_FM_RECORDING_COLUMNS[objective][1]
+                        units = BASE_RECORDING_COLUMNS[objective][1]
                         return {"name": key, "type": "number", "units": units, "meaning": f"Mean optimized {objective} over training updates."}
-                    column_type, units, meaning = LATENT_FM_RECORDING_COLUMNS[key]
+                    column_type, units, meaning = BASE_RECORDING_COLUMNS[key]
                     return {"name": key, "type": column_type, "units": units, "meaning": meaning}
                 if key in EXHAUSTIVE_SCALE_RECORDING_COLUMNS:
                     return {"name": key, **EXHAUSTIVE_SCALE_RECORDING_COLUMNS[key]}
@@ -785,7 +794,7 @@ class TrainingMonitor:
         """Build a non-redundant small-multiples view of scalar objectives."""
         loss_keys = (
             (*self._loss_component_order, "validation_loss")
-            if self._latent_fm_recording else _LOSS_KEYS
+            if self._ordered_base_recording else _LOSS_KEYS
         )
         available = [key for key in loss_keys if self._values.get(key)]
         if not available:
@@ -892,9 +901,7 @@ class TrainingMonitor:
                 fontweight="medium",
                 pad=7,
             )
-            style_history_axis(
-                axis, shown_values, x_max=epoch_max, force_log=self._latent_fm_recording
-            )
+            style_loss_axis(axis, shown_values, x_max=epoch_max)
             mark_calibration_freeze(axis, self._calibration_freeze_epoch, x_max=epoch_max)
             if len(shown_values) >= 8:
                 axis.legend(loc="best", frameon=False, fontsize=7)

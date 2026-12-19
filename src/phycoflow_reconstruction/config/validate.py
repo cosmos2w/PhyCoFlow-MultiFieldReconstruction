@@ -181,8 +181,12 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
     if "ordered_base_recording" in runtime:
         if not isinstance(runtime["ordered_base_recording"], bool):
             raise TypeError("runtime.ordered_base_recording must be boolean")
-        if config["stage"] != "base_training" or config["model"].get("name") != "latent_fm":
-            raise ValueError("runtime.ordered_base_recording requires LatentFM base training")
+        if config["stage"] != "base_training" or config["model"].get("name") not in {
+            "latent_fm", "voronoi_cnn",
+        }:
+            raise ValueError(
+                "runtime.ordered_base_recording requires LatentFM or Voronoi-CNN base training"
+            )
     if "strict_algorithms" in runtime:
         if not isinstance(runtime["strict_algorithms"], bool):
             raise TypeError("runtime.strict_algorithms must be boolean")
@@ -233,7 +237,9 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
     if not isinstance(external_assessment, bool):
         raise TypeError("evaluation.external_assessment must be boolean")
     if external_assessment:
-        if config["stage"] != "post_training" and not runtime.get("ordered_base_recording"):
+        if config["stage"] != "post_training" and not (
+            runtime.get("ordered_base_recording") and config["model"].get("name") == "latent_fm"
+        ):
             raise ValueError("external assessment requires post-training or ordered LatentFM base training")
         if config.get("evaluation", {}).get("preview", {}).get("enabled", True):
             raise ValueError("external assessment requires evaluation.preview.enabled: false")
@@ -2137,6 +2143,25 @@ def validate_config(config: Mapping[str, Any]) -> None:
             raise ValueError("mimonet merge_type must be mul or sum")
         if model.get("sensor_order", "input") not in {"input", "point_index"}:
             raise ValueError("mimonet sensor_order must be input or point_index")
+    elif model_name == "voronoi_cnn":
+        dataset = config["dataset"]
+        grid_shape = dataset.get("grid_shape")
+        if dataset.get("reconstruction_unit", "snapshot") != "snapshot" or (
+            grid_shape is not None
+            and (not isinstance(grid_shape, (list, tuple)) or len(grid_shape) != 2)
+        ):
+            raise ValueError("Voronoi-CNN requires two-dimensional snapshot grids")
+        if config["observations"].get("protocol") == "structured_block_mean":
+            raise ValueError("Voronoi-CNN requires point observations, not block means")
+        for key in ("hidden_channels", "layers"):
+            if key in model and (type(model[key]) is not int or model[key] < 1):
+                raise ValueError(f"model.{key} must be a positive integer")
+        evaluation = config.get("evaluation", {})
+        if any(
+            section.get("query_points") is not None
+            for section in (model, evaluation, evaluation.get("preview", {}))
+        ):
+            raise ValueError("Voronoi-CNN requires query_points: null for native grid queries")
     elif model_name == "pointcloud_ffm":
         backbone = model.get("backbone", "gl_rbf_enh")
         if backbone not in {"gl_rbf_enh", "fno"}:

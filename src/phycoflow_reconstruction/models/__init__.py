@@ -13,6 +13,7 @@ from .deterministic import (
     PINNRegressor,
     SenseiverRegressor,
     SparseDeepONet,
+    VoronoiCNNRegressor,
 )
 from .flows import GLRbfCQ, PointCloudFFM
 from .generative import DiffusionPDEModel, LatentFlowModel
@@ -69,6 +70,17 @@ def _register_defaults() -> None:
             "license": "project-local clean-room",
             "upstream_reference": "https://github.com/OrchardLANL/Senseiver",
             "stages": ("base_training",),
+        },
+    )
+    MODEL_REGISTRY.register(
+        "voronoi_cnn",
+        VoronoiCNNRegressor,
+        metadata={
+            "family": "deterministic_grid",
+            "license": "project-local",
+            "upstream_reference": "https://doi.org/10.1038/s42256-021-00402-2",
+            "upstream_code": "https://github.com/kfukami/Voronoi-CNN",
+            "stages": ("base_training", "post_training"),
         },
     )
     MODEL_REGISTRY.register(
@@ -153,6 +165,7 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
     if name == "mimonet":
         common["field_names"] = data_spec.field_names
     if name in {
+        "voronoi_cnn",
         "geofno",
         "diffusion_pde",
         "latent_fm",
@@ -167,6 +180,7 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
         "pinn": {"hidden_dim", "fourier_bands", "physics_weight"},
         "deeponet": {"width", "basis_dim"},
         "senseiver": {"width", "num_latents", "heads", "depth"},
+        "voronoi_cnn": {"hidden_channels", "layers"},
         "geofno": {"hidden_channels", "modes", "layers"},
         "mimonet": {
             "conditioning_fields",

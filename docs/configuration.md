@@ -49,6 +49,51 @@ python run.py train-base \
 
 Post-training configs should inherit the source run's dataset/model/ observation contract where supported. The child config owns only its objective, rollout, trainable scope, reference policy, and output lineage.
 
+## Voronoi-CNN on a new case
+
+Use a two-dimensional snapshot dataset whose reader returns points in native grid order.
+The dataset supplies the shape, output field order and TRAIN normalization. The sensor
+file supplies the observed fields and point counts. Fixed and variable counts both work.
+Keep `model.query_points`, `evaluation.query_points` and `evaluation.preview.query_points`
+unset or null so every sample retains its complete spatial grid.
+
+For a new case that follows the repository layout, place this profile in
+`cases/<case>/configs/base/voronoi_cnn.yaml` and substitute the registered case name and
+its sensor fragment. Set the batch size for the native grid and available memory. This
+example uses the shared epoch and plotting defaults.
+
+```yaml
+defaults:
+  - ../../../../configs/defaults/base_training.yaml
+  - ../dataset.yaml
+  - ../sensors/point_observations.yaml
+  - ../../../../configs/models/voronoi_cnn.yaml
+
+case: your_case
+optimization:
+  batch_size: 2
+runtime:
+  ordered_base_recording: true
+evaluation:
+  query_points: null
+  preview:
+    query_points: null
+output:
+  experiment_name: Voronoi_CNN_Sparse_Points
+```
+
+The architecture fragment provides `hidden_channels: 48` and `layers: 7`. Keep these
+for the reference CNN or record any deliberate changes in the case profile. For held-out
+assessment set the VALIDATION sample count to about 10% of that split and reuse the
+same sample and sensor manifests across models. The
+[combustion profile](../cases/turbulent_combustion/configs/base/voronoi_cnn.yaml) is a runnable example.
+
+Run `validate` and `train-base` through the case's usual `run.py`, choosing the device
+with `--override runtime.device=...`. To resume, pass
+`--config <run-dir>/resolved_config.yaml --resume <run-dir>` to `train-base`. The
+ordered recording profile retains the training MSE definition, its accumulation order,
+and the consumed sampling state across a restart, including within an epoch.
+
 ## Coherence post-training multitask methods
 
 Data-driven coherence post-training can opt into the explicit `optimization.multitask` namespace. The native-retention interface described in this section either composes A/B/T into one coherence surrogate or keeps the calibrated family losses as separate tasks; its outer aggregator combines those tasks with native data-retention loss. The recommended [field-constrained SSS profile](../configs/defaults/field_constrained_sss.yaml) instead selects internal family ConFIG and per-field physical-member-MSE/PI feedback, without native-loss replay; see [external fidelity policies](#source-relative-external-fidelity-policies). Objective coefficients remain under `objectives`, while family weights and descriptor definitions stay under `coherence`.
@@ -97,7 +142,7 @@ The current SSS profile controls physical member-MSE per normalized field with a
 
 ## Training validation and checkpoints
 
-Many modern training profiles enable `evaluation.preview.enabled: true`, which runs a fixed, seeded validation objective at `loss_every_epochs` and plots it beside the training curves in `loss_history.png`; it does not run the generative reconstruction loop. Some post-training profiles, including SOURCE-relative external-policy profiles, disable preview and use the configured fixed-panel validation checkpoint evaluator instead. Check the stage's checkpoint-selection metric and validator rules; preview is not required by every supported post-training path. Qualitative reconstruction figures and payloads run independently at `reconstruct_every_epochs` when enabled.
+Many modern training profiles enable `evaluation.preview.enabled: true`, which runs a fixed, seeded validation objective at `loss_every_epochs` and plots it beside the training curves in `loss_history.png`; it does not run the generative reconstruction loop. Training and validation loss panels always use a logarithmic y-axis. Panels containing zero or negative objectives use a labeled symmetric logarithmic axis so that those observations remain visible. Some post-training profiles, including SOURCE-relative external-policy profiles, disable preview and use the configured fixed-panel validation checkpoint evaluator instead. Check the stage's checkpoint-selection metric and validator rules; preview is not required by every supported post-training path. Qualitative reconstruction figures and payloads run independently at `reconstruct_every_epochs` when enabled.
 
 Every fresh validation loss is compared with the run's best value and may replace `checkpoints/best.pt`. The rolling resumable `checkpoints/last.pt` is refreshed at `checkpointing.every_epochs`, while `checkpointing.epochs` adds immutable requested epoch files. There is no redundant `latest.pt` alias.
 
