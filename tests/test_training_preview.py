@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from phycoflow_reconstruction.contracts import LossBundle
-from phycoflow_reconstruction.training.preview import (
+from phycoflow_reconstruction.training.reconstruction_preview import (
     TrainingReconstructionPreview,
     _absolute_error_title,
     _coordinates_in_dataset_units,

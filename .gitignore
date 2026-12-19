@@ -118,3 +118,23 @@ UpdatePlans/**/__pycache__/
 
 # Generated Round 5 final review alias
 /Coherence_Adaptive_Repair_Round5_Final_Review
+
+# Author-local campaign scripts and plotting overrides.
+/scripts/analysis/report_car_round10.py
+/scripts/analysis/report_car_round11.py
+/scripts/analysis/report_car_round12.py
+/scripts/analysis/report_car_round2.py
+/scripts/analysis/report_car_round3.py
+/scripts/analysis/report_car_round4.py
+/scripts/analysis/report_car_round5.py
+/scripts/analysis/report_car_round6.py
+/scripts/analysis/report_car_round7.py
+/scripts/analysis/report_car_round9.py
+/scripts/posttraining/assess_theory_repair_round1.py
+/scripts/posttraining/run_car_round4_teacher.py
+/src/phycoflow_reconstruction/training/coherence_history.py
+/src/phycoflow_reconstruction/training/fidelity_history.py
+/src/phycoflow_reconstruction/training/native_amortization.py
+/src/phycoflow_reconstruction/training/preview.py
+/src/phycoflow_reconstruction/training/score_component_recording.py
+/tests/test_coherence_history.py

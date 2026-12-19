@@ -288,7 +288,7 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
         return 0
 
     if args.command == "render-history":
-        from .training.coherence_history import render_coherence_history
+        from .training.coherence_history_plotting import render_coherence_history
 
         run_dir = args.run.resolve() if args.run.is_absolute() else (case_dir / args.run).resolve()
         output = args.output

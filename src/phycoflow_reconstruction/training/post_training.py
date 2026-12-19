@@ -84,7 +84,7 @@ from .model_lifecycle import (
 )
 from .monitoring import EXHAUSTIVE_SCALE_RECORDING_COLUMNS, TrainingMonitor
 from .multitask import FamilyScalarizer, OuterAggregator, modular_objective_update
-from .preview import TrainingReconstructionPreview
+from .reconstruction_preview import TrainingReconstructionPreview
 from .retention import endpoint_retention, post_training_mode
 from .rollout import differentiable_reconstruction, subset_query_batch
 from .rollout_contract import verify_rollout_contract
@@ -3054,7 +3054,7 @@ def run_post_training(
     if capture_score_components:
         if scalable_runtime is None:
             raise ValueError("sampled A/R/S capture requires the existing scalable executor")
-        from .score_component_recording import ScoreComponentRecorder
+        from .training_score_components import ScoreComponentRecorder
         component_recorder = ScoreComponentRecorder(store.run_dir, start_step=start_step,
                                                     steps_per_epoch=steps_per_epoch)
     if fork_origin:

@@ -767,13 +767,13 @@ class TrainingMonitor:
             optimization_figure.savefig(self.optimization_plot_path.with_suffix(".pdf"))
             plt.close(optimization_figure)
             os.replace(temporary, self.optimization_plot_path)
-        from .coherence_history import render_coherence_history
+        from .coherence_history_plotting import render_coherence_history
 
         render_coherence_history(self.run_dir, description=self.description, pyplot=plt)
-        from .fidelity_history import render_fidelity_history
+        from .fidelity_history_plotting import render_fidelity_history
 
         render_fidelity_history(self.run_dir, pyplot=plt)
-        from .score_component_recording import render_score_component_history
+        from .training_score_components import render_score_component_history
 
         render_score_component_history(self.run_dir, pyplot=plt)
 

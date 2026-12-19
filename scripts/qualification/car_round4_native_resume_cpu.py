@@ -31,7 +31,7 @@ def child(args):
     from prepare_car_round4 import resolve_config
 
     from phycoflow_reconstruction.data.manifest import SensorManifest
-    from phycoflow_reconstruction.training.native_amortization import run_native_amortization
+    from phycoflow_reconstruction.training.native_student_training import run_native_amortization
     from phycoflow_reconstruction.training.scalable_fitting import _digest
     from phycoflow_reconstruction.training.source import load_source_model, source_checkpoint_path
     from phycoflow_reconstruction.utils.reproducibility import seed_everything

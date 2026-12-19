@@ -10,7 +10,7 @@ from typing import Any
 
 import torch
 
-from .preview import TrainingReconstructionPreview
+from .reconstruction_preview import TrainingReconstructionPreview
 from .run_store import RunStore, file_sha256
 
 

@@ -21,11 +21,18 @@ from phycoflow_reconstruction.contracts import FieldSample, ObservationBatch
 from phycoflow_reconstruction.data.manifest import SensorManifest, build_batch_from_manifest
 from phycoflow_reconstruction.data.normalization import FieldNormalizer
 from phycoflow_reconstruction.evaluation import reconstruction_metrics
-from phycoflow_reconstruction.evaluation.checkpoint import EvaluationRuntime, load_evaluation_runtime
+from phycoflow_reconstruction.evaluation.checkpoint import (
+    EvaluationRuntime,
+    load_evaluation_runtime,
+)
 from phycoflow_reconstruction.training.model_lifecycle import evaluation_weight_context
-from phycoflow_reconstruction.training.preview import render_preview_payload
 from phycoflow_reconstruction.training.reconstruction_panel import TrainingReconstructionPanel
-from phycoflow_reconstruction.training.run_store import RunStore, file_sha256, load_project_checkpoint
+from phycoflow_reconstruction.training.reconstruction_preview import render_preview_payload
+from phycoflow_reconstruction.training.run_store import (
+    RunStore,
+    file_sha256,
+    load_project_checkpoint,
+)
 
 
 def save_preview_payload(

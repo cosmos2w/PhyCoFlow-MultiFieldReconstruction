@@ -39,7 +39,7 @@ from .model_lifecycle import (
     load_training_aux_state,
 )
 from .monitoring import TrainingMonitor
-from .preview import TrainingReconstructionPreview
+from .reconstruction_preview import TrainingReconstructionPreview
 from .run_store import (
     RunStore,
     checkpoint_model_state,

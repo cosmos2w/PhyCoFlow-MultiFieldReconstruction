@@ -20,6 +20,8 @@ Never create root-level review/report aliases, `report.md`, `report.pdf`, render
 
 Each local report bundle contains the selected `report.md`, `report.pdf`, `figures/` with all required PNG previews/PDF masters, and compact `evidence/` documentation. Original report versions, render HTML, page/contact previews, logs, CPU receipts and generator scratch remain with the DATA2 campaign, under `reports/<version>/`, `operations/` or `cache/` according to their retention role. Do not copy an entire render workspace into the publication or publish a directory symlink. A later publication revision records its source identity and is revalidated; avoid two independently edited authoritative copies.
 
+Historical campaign report scripts and author-specific plotting overrides can stay at their ignored local paths. Tests that require those scripts run only where the local copies are available. Standard training previews and automatic run histories are maintained in the shared training package.
+
 ## Temporary files and cleanup
 
 | Material | Location | Closeout rule |

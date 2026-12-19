@@ -27,7 +27,7 @@ from .model_lifecycle import (
     evaluation_weight_context,
 )
 from .monitoring import TrainingMonitor
-from .preview import TrainingReconstructionPreview
+from .reconstruction_preview import TrainingReconstructionPreview
 from .run_store import RunStore, checkpoint_model_state, file_sha256
 
 

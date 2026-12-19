@@ -1027,9 +1027,11 @@ def aggregate(source, child, panel, model, normalizers):
         raise ValueError("matched nonempty condition records required")
     temporal = panel["sample_ids"] == [f"trajectory_000000:{i}" for i in range(8000, 8100)]
     if temporal:
-        from scripts.analysis.car_round11_learning_readout import sample_indices
+        from phycoflow_reconstruction.evaluation.temporal_resampling import (
+            validation100_bootstrap_indices,
+        )
 
-        indices, block_indices = sample_indices()
+        indices, block_indices = validation100_bootstrap_indices()
     else:
         indices = np.random.default_rng(6042026).integers(0, n, size=(2000, n))
         block_indices = None
@@ -1638,9 +1640,11 @@ def position(args):
     idx = np.random.default_rng(6042026).integers(0, len(records), size=(2000, len(records)))
     block_idx = None
     if panel["sample_ids"] == [f"trajectory_000000:{i}" for i in range(8000, 8100)]:
-        from scripts.analysis.car_round11_learning_readout import sample_indices
+        from phycoflow_reconstruction.evaluation.temporal_resampling import (
+            validation100_bootstrap_indices,
+        )
 
-        idx, block_idx = sample_indices()
+        idx, block_idx = validation100_bootstrap_indices()
 
     def interval(kind, key):
         a = [r["SOURCE"][kind][key] for r in records]
@@ -1728,9 +1732,11 @@ def compare_accepted(args):
         != "f62502d67ab28c2c8ffea12cf8530956dbe82dcff26bec2e59c82e4d5dc125f8"
     ):
         raise ValueError("accepted epoch 1500 checkpoint differs")
-    from scripts.analysis.car_round11_learning_readout import sample_indices
+    from phycoflow_reconstruction.evaluation.temporal_resampling import (
+        validation100_bootstrap_indices,
+    )
 
-    idx, block = sample_indices()
+    idx, block = validation100_bootstrap_indices()
 
     def interval(a, b, unit=1.0):
         result = paired_summary(a, b, idx, unit)
