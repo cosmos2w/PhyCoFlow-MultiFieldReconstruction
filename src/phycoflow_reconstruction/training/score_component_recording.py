@@ -7,6 +7,7 @@ from pathlib import Path
 
 import torch
 
+from .history_plotting import style_loss_axis
 from .journals import recover_journal
 
 
@@ -164,7 +165,7 @@ def render_score_component_history(run_dir, *, pyplot):
                       label={"attraction": "A: direct attraction", "separation": "R: positive separation", "score": "S: fair A - R"}[quantity], color=color)
         axis.set(title=f"{component}: sampled weighted contribution", xlabel="Reporting epoch (last may be partial)",
                  ylabel="Declared family contribution units")
-        axis.grid(alpha=.2)
+        style_loss_axis(axis)
         axis.legend(fontsize=8)
     figure.suptitle("Sampled pre-action Shape components; no scalar ConFIG objective", fontsize=11)
     figure.tight_layout()

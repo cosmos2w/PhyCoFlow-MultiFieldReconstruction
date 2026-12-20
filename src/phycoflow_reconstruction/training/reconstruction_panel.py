@@ -16,7 +16,7 @@ from ..data.manifest import SensorManifest, build_batch_from_manifest, manifest_
 from ..data.sensor_protocols import build_observation_batch
 from ..evaluation.metrics import reconstruction_metrics
 from .common import sensor_protocol_from_config
-from .history_plotting import HISTORY_FAMILY_COLORS, style_history_axis
+from .history_plotting import HISTORY_FAMILY_COLORS, style_loss_axis
 from .model_lifecycle import evaluation_weight_context
 from .run_store import RunStore, file_sha256
 
@@ -85,7 +85,7 @@ def _render_mse_history(path: Path, rows: Sequence[Mapping[str, Any]]) -> tuple[
     axis.set_title("Fixed validation reconstruction MSE")
     axis.set_xlabel("Training epoch")
     axis.set_ylabel("Normalized full-field MSE")
-    style_history_axis(axis, values, x_max=max(epochs, default=1.0))
+    style_loss_axis(axis, values, x_max=max(epochs, default=1.0))
     axis.legend(frameon=False, fontsize=8)
     png_path = path.with_suffix(".png")
     pdf_path = path.with_suffix(".pdf")

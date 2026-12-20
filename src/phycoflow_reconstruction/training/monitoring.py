@@ -22,6 +22,7 @@ from .history_plotting import (
     mark_calibration_freeze,
     plot_recorded_trend,
     style_history_axis,
+    style_loss_axis,
 )
 
 _LOSS_KEYS = ("total", "data_loss", "coherence_loss", "physics_loss", "validation_loss")
@@ -824,7 +825,7 @@ class TrainingMonitor:
                 fontweight="medium",
                 pad=7,
             )
-            style_history_axis(axis, shown_values, x_max=epoch_max)
+            style_loss_axis(axis, shown_values, x_max=epoch_max)
             mark_calibration_freeze(axis, self._calibration_freeze_epoch, x_max=epoch_max)
             if len(shown_values) >= 8:
                 axis.legend(loc="best", frameon=False, fontsize=7)

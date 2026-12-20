@@ -20,6 +20,7 @@ import torch
 from ..data.manifest import SensorManifest, dataset_fingerprint
 from ..data.sensor_protocols import SensorProtocol, build_observation_batch
 from ..utils.reproducibility import seed_everything
+from .history_plotting import style_loss_axis
 from .model_lifecycle import (
     add_training_aux_state,
     after_optimizer_step,
@@ -49,9 +50,12 @@ def _plot(rows: list[dict], logs: Path) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(6, 4))
-    ax.plot([r['epoch'] for r in rows], [r['native_rf_loss'] for r in rows],
+    epochs = [row["epoch"] for row in rows]
+    losses = [row["native_rf_loss"] for row in rows]
+    ax.plot(epochs, losses,
             marker='o' if len(rows) == 1 else None)
     ax.set(xlabel="Reporting epoch", ylabel="Native RF loss", title="Native training loss")
+    style_loss_axis(ax, losses, x_max=max(epochs))
     fig.tight_layout()
     fig.savefig(logs / "native_loss.pdf")
     fig.savefig(logs / "native_loss.png", dpi=160)

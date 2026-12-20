@@ -89,6 +89,7 @@ def _plot_preview(
     field_units: tuple[str, ...] | None = None,
     coordinate_space: str = "normalized",
     sample_id: str | None = None,
+    error_metric: str = "relative_l2",
 ) -> tuple[Path, ...]:
     import matplotlib
 
@@ -98,6 +99,8 @@ def _plot_preview(
     from matplotlib.colors import Normalize
 
     plt.rcParams["svg.fonttype"] = "none"
+    if error_metric not in {"relative_l2", "rmse"}:
+        raise ValueError("preview error metric must be relative_l2 or rmse")
     fields = len(field_names)
     if prediction.shape != target.shape or prediction.ndim != 2:
         raise ValueError("preview fields must align as [query_points, fields]")
@@ -155,8 +158,17 @@ def _plot_preview(
         truth = target[:, field_index]
         estimate = prediction[:, field_index]
         error = np.abs(estimate - truth)
-        relative_l2 = _relative_l2_error(estimate, truth)
-        error_title = _absolute_error_title(relative_l2)
+        unit = units[field_index]
+        unit_label = f" [{unit}]" if unit and unit.lower() != "unknown" else ""
+        if error_metric == "rmse":
+            rmse = float(np.sqrt(np.mean((estimate.astype(np.float64) - truth) ** 2)))
+            annotation = f"RMSE {rmse:.3e}{unit_label}" if np.isfinite(rmse) else "RMSE unavailable"
+            error_title = f"Absolute error\n{annotation}"
+        else:
+            relative_l2 = _relative_l2_error(estimate, truth)
+            error_title = _absolute_error_title(relative_l2)
+            metric = "N/A" if relative_l2 is None else f"{relative_l2:.3g}"
+            annotation = f"relative $L_2$ {metric}"
         field_sensor_mask = obs_valid & (obs_fields == field_index)
         field_low = float(min(np.min(truth), np.min(estimate)))
         field_high = float(max(np.max(truth), np.max(estimate)))
@@ -165,8 +177,6 @@ def _plot_preview(
             field_low -= field_padding
             field_high += field_padding
         error_high = max(float(np.max(error)), np.finfo(np.float64).eps)
-        unit = units[field_index]
-        unit_label = f" [{unit}]" if unit and unit.lower() != "unknown" else ""
         error_colorbar = ScalarMappable(
             norm=Normalize(vmin=0.0, vmax=error_high), cmap="YlOrRd"
         )
@@ -266,9 +276,8 @@ def _plot_preview(
                 elif column == 2:
                     if field_index == 0:
                         axis.set_title("Absolute error")
-                    metric = "N/A" if relative_l2 is None else f"{relative_l2:.3f}"
                     axis.text(
-                        0.98, 0.96, f"relative $L_2$ {metric}",
+                        0.98, 0.96, annotation,
                         transform=axis.transAxes, ha="right", va="top",
                         color="white", fontsize=7.3,
                         bbox={"facecolor": "#1A2530", "edgecolor": "none", "alpha": 0.76, "pad": 1.5},
@@ -340,8 +349,9 @@ def render_preview_payload(
     *,
     output_stem: str | Path | None = None,
     epoch: float = 0.0,
+    error_metric: str = "relative_l2",
 ) -> tuple[Path, ...]:
-    """Re-render a saved training preview without model inference."""
+    """Re-render saved physical fields with per-field relative L2 or RMSE on the plotted points."""
     payload_path = Path(payload_path)
     with np.load(payload_path, allow_pickle=False) as payload:
         query_coords = np.asarray(payload["query_coords"])
@@ -373,6 +383,7 @@ def render_preview_payload(
             field_units=field_units,
             coordinate_space=coordinate_space,
             sample_id=sample_id,
+            error_metric=error_metric,
         )
 
 

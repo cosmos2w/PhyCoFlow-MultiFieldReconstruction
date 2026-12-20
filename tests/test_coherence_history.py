@@ -208,7 +208,7 @@ def test_adaptive_figure_uses_family_groups_and_independent_component_scales() -
         "Same frequency · Magnitude squared",
         "Cross frequency · Band energy coupling",
     ]
-    assert all(axis.get_yscale() == "linear" for axis in (figure.axes[0], *figure.axes[2:]))
+    assert all(axis.get_yscale() == "log" for axis in (figure.axes[0], *figure.axes[2:]))
     assert figure.axes[1].get_yscale() == "linear"  # legacy rows have no family totals
     assert len(figure.subfigs) == 2
     assert figure.subfigs[1]._suptitle.get_text() == "Cross spectrum"
@@ -441,7 +441,7 @@ def test_mixed_scalar_and_config_history_is_labeled_as_mixed():
         extract_coherence_history(rows, _config()), plt, description="post:test", detailed=True
     )
     assert figure.axes[0].get_title(loc="left") == "Coherence values · includes reporting sums"
-    assert figure.axes[0].get_ylabel() == "Recorded value"
+    assert figure.axes[0].get_ylabel() == "Recorded value (log)"
     plt.close(figure)
 
 
@@ -481,11 +481,12 @@ def test_compact_sss_preserves_raw_leaves_and_separates_paired_state():
     visible = [axis for axis in figure.axes if axis.get_visible()]
     assert "not a ConFIG scalar objective" in figure._suptitle.get_text()
     assert len(visible) == 10  # three weighted families and seven raw components
-    assert [axis.get_ylabel() for axis in visible].count("Weighted value") == 3
-    assert [axis.get_ylabel() for axis in visible].count("Raw score") == 7
-    assert sorted(
-        axis.lines[0].get_ydata()[0] for axis in visible if axis.get_ylabel() == "Raw score"
-    ) == [0.0, 1.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    assert [axis.get_ylabel() for axis in visible].count("Weighted value (log)") == 3
+    raw_axes = [axis for axis in visible if axis.get_ylabel().startswith("Raw score")]
+    raw_values = [axis.lines[0].get_ydata()[0] for axis in raw_axes]
+    assert sorted(raw_values) == [0.0, 1.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    for axis, value in zip(raw_axes, raw_values, strict=True):
+        assert axis.get_yscale() == ("symlog" if value == 0 else "log")
     plt.close(figure)
     detailed = build_coherence_history_figure(data, plt, description="post:test", detailed=True)
     assert any("Field" in axis.get_title(loc="left") for axis in detailed.axes)
