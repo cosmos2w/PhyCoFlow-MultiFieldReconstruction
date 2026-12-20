@@ -26,6 +26,14 @@ The [strategy guide](../../docs/Posttraining_Strategies.md) explains other scala
 
 Run artifacts, payloads, local operations scripts and generated report figures stay local. Share maintained profiles, code and tests; record resolved configurations and checkpoint identities when exchanging numerical results.
 
+## MLP-RBF baseline
+
+The [MLP-RBF profile](configs/base/mlp_rbf.yaml) uses 256 random temperature
+points and predicts all five fields. Training samples 4,096 query points per
+condition. Reconstruction previews use the complete native grid. The profile
+saves ordered MSE records with the shared base-training checkpoint state and
+selects deterministic PyTorch algorithms for exact same-device resume.
+
 ## Voronoi-CNN baseline
 
 The [base profile](configs/base/voronoi_cnn.yaml) reads exactly 256 random point

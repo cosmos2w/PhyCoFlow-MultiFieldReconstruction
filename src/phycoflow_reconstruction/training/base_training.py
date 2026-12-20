@@ -82,7 +82,11 @@ def run_base_training(
     seed = int(config["runtime"].get("seed", 42))
     ordered_recording = bool(config["runtime"].get("ordered_base_recording", False))
     external_assessment = bool(config.get("evaluation", {}).get("external_assessment", False))
-    seed_everything(seed, bool(config["runtime"].get("deterministic", True)))
+    seed_everything(
+        seed,
+        bool(config["runtime"].get("deterministic", True)),
+        strict_algorithms=bool(config["runtime"].get("strict_algorithms", False)),
+    )
     device = torch.device(config["runtime"].get("device", "cpu"))
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is unavailable")

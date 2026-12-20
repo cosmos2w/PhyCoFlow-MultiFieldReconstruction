@@ -182,16 +182,23 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
         if not isinstance(runtime["ordered_base_recording"], bool):
             raise TypeError("runtime.ordered_base_recording must be boolean")
         if config["stage"] != "base_training" or config["model"].get("name") not in {
-            "latent_fm", "voronoi_cnn",
+            "latent_fm", "mlp_rbf", "voronoi_cnn",
         }:
             raise ValueError(
-                "runtime.ordered_base_recording requires LatentFM or Voronoi-CNN base training"
+                "runtime.ordered_base_recording requires LatentFM, MLP-RBF, or Voronoi-CNN "
+                "base training"
             )
     if "strict_algorithms" in runtime:
         if not isinstance(runtime["strict_algorithms"], bool):
             raise TypeError("runtime.strict_algorithms must be boolean")
-        if config.get("stage") != "post_training" or "coherence" not in config:
-            raise ValueError("runtime.strict_algorithms currently requires coherence post-training")
+        coherence_post_training = config["stage"] == "post_training" and "coherence" in config
+        mlp_rbf_base_training = (
+            config["stage"] == "base_training" and config["model"].get("name") == "mlp_rbf"
+        )
+        if not (coherence_post_training or mlp_rbf_base_training):
+            raise ValueError(
+                "runtime.strict_algorithms requires coherence post-training or MLP-RBF base training"
+            )
         if runtime["strict_algorithms"] and runtime.get("deterministic", True) is not True:
             raise ValueError("runtime.strict_algorithms requires deterministic runtime")
     if int(runtime.get("num_workers", 0)) < 0:
