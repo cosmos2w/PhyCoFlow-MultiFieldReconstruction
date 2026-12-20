@@ -77,6 +77,14 @@ Its continuation uses $t=\min(t_{\max},t_0\gamma^{\lfloor k/I\rfloor})$ at compl
 
 These scalar policies use one ordinary model backward and the existing AdamW step. Invalid or nonfinite calculations stop the update; they do not fall back to a different aggregation method. Optional method settings belong only under the selected policy map, and changing methods requires replacing the full map so inactive settings are removed.
 
+## Optional two-member TRAIN dispersion floor
+
+For a structured generative model with fixed scalable queries, two genuine members, the joint selected ConFIG route and epoch-calibrated member-MSE PI, `optimization.multitask.member_dispersion_floor` adds a one-sided dispersion penalty. Declare `fraction` in `(0, 1]`, a positive dimensionless `weight`, and the `path` and `sha256` of the frozen TRAIN reference. The reference identifies the SOURCE checkpoint, model normalization, query support and field order.
+
+For each field, average the area-weighted squared half-difference between the two generated members across the TRAIN batch. Divide by the matching SOURCE dispersion for that field. The penalty is the weighted mean of the per-field positive deficits below the declared fraction. It contributes to the external field gradient through the existing joint selected reverse pass. The three Coherence family gradients, the member-MSE definition, and the PI update equations retain their original roles.
+
+To compare a floor from an existing training age, branch from a complete checkpoint and bind the new reference and configuration to the new run. Extend the child recording definitions at that boundary and retain the preceding history. The trainer records the sampled penalty, per-field dispersion ratios and the actual combined field-gradient action. These diagnostics measure the TRAIN mechanism. Held-out State, Scale, Shape and physical field errors establish whether the new behavior transfers.
+
 ## Internal A/B/T TorchJD ConFIG route
 
 The internal route keeps the three calibrated coherence-family gradients separate. In family order $k\in\{A,B,T\}$, let $g_k=\nabla_\theta(s_k w_k L_k)$, and stack rows as $G_{ABT}=[g_A^\top;g_B^\top;g_T^\top]$. TorchJD ConFIG maps this matrix to a parameter direction $d_C=\operatorname{ConFIG}(G_{ABT})$, which is normalized by $C_0=\max(C^0_{\mathrm{scientific}},10^{-8})$. The reported $C_{\mathrm{scientific}}=A+B+T$ remains a scientific diagnostic; it is not a scalar objective whose gradient equals the ConFIG direction.

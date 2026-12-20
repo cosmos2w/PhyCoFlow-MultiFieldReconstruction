@@ -463,3 +463,38 @@ def test_real_senseiver_j1_three_family_and_rotating_field_action_matches_incumb
             assert report["constraint_gradient_norm"] > 0
     finally:
         dataset.close()
+
+
+def test_dispersion_floor_acts_on_adamw_without_changing_pi():
+    from phycoflow_reconstruction.training.member_dispersion import member_dispersion_penalty
+
+    models = [_TwoParameterModel(), _TwoParameterModel()]
+    policies = [_progressive_policy(0.03), _progressive_policy(0.03)]
+    reports = []
+    for i, (model, policy) in enumerate(zip(models, policies, strict=True)):
+        optim = torch.optim.AdamW(model.parameters(), lr=0.001)
+        for p in model.parameters():
+            p.grad = torch.full_like(p, 0.25)
+        optim.step()
+        before = [p.detach().clone() for p in model.parameters()]
+        boundary = EndpointBoundary()
+        families, risks = _policy_inputs(model, boundary)
+        # Two selected endpoint leaves with one guaranteed floor deficit.
+        selected = boundary.selected[0][1].reshape(1, -1, 1)
+        penalty, ratio = member_dispersion_penalty(
+            (selected, 0.9 * selected), torch.ones_like(selected[..., 0]),
+            torch.ones(1, dtype=selected.dtype), fraction=0.9, weight=0.1,
+        )
+        assert float(ratio.detach()) < 0.9
+        reports.append(policy.update_with_coherence_aggregation(
+            model, optim, families, risks, None,
+            OuterAggregator({"method": "torchjd_config", "family_vjp": "joint_selected_family_field"}),
+            endpoint_boundary=boundary, member_dispersion_penalty=penalty if i else None,
+        ))
+        assert all(torch.isfinite(p).all() for p in model.parameters())
+        assert any(not torch.equal(p, q) for p, q in zip(model.parameters(), before))
+
+    assert policies[0].state_dict() == policies[1].state_dict()
+    assert reports[0]["action_family_products"]["fresh_config"] == reports[1]["action_family_products"]["fresh_config"]
+    assert reports[0]["action_family_products"]["composed"] != reports[1]["action_family_products"]["composed"]
+    assert not all(torch.equal(a, b) for a, b in zip(models[0].parameters(), models[1].parameters()))

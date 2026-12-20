@@ -25,11 +25,12 @@ from .history_plotting import (
     style_loss_axis,
 )
 
-_LOSS_KEYS = ("total", "data_loss", "coherence_loss", "physics_loss", "validation_loss")
+_LOSS_KEYS = ("total", "data_loss", "coherence_loss", "member_dispersion_penalty", "physics_loss", "validation_loss")
 _LOSS_LABELS = {
     "total": "total",
     "data_loss": "data",
     "coherence_loss": "coherence",
+    "member_dispersion_penalty": "dispersion floor",
     "physics_loss": "physics",
     "validation_loss": "validation",
 }
@@ -37,6 +38,7 @@ _PLOT_LABELS = {
     "total": "Total objective",
     "data_loss": "Training data",
     "coherence_loss": "Coherence",
+    "member_dispersion_penalty": "Member dispersion floor",
     "physics_loss": "Physics",
     "validation_loss": "Fixed validation",
     "data_mse": "Training field MSE",
@@ -47,6 +49,7 @@ _LOSS_COLORS = {
     "total": "#2563A6",
     "data_loss": "#D97706",
     "coherence_loss": "#16827C",
+    "member_dispersion_penalty": "#8E5887",
     "physics_loss": "#C2410C",
     "validation_loss": "#7C5AB8",
     "data_mse": "#D97706",
@@ -82,6 +85,17 @@ EXHAUSTIVE_SCALE_RECORDING_COLUMNS = {
         "units": "condition-leaf evaluations",
         "meaning": "Exhaustive Scale unordered pair leaves evaluated across training conditions during the reporting epoch.",
     },
+}
+MEMBER_DISPERSION_RECORDING_COLUMN = {
+    "name": "member_dispersion_penalty",
+    "type": "number",
+    "units": "dimensionless",
+    "meaning": "Mean weighted positive deficit below the declared TRAIN SOURCE J2 dispersion floor.",
+}
+MEMBER_DISPERSION_COMBINED_COLUMN_MEANINGS = {
+    "round7_active_field_row": "Any active external field row, combining member-MSE feedback and any active dispersion floor.",
+    "round7_active_field_row_fraction": "Fraction of accepted updates with an active external field row, combining member-MSE feedback and any active dispersion floor.",
+    "action_constraint_product": "Dot product of the combined member-MSE and dispersion-floor gradient and the actual AdamW displacement, including weight decay.",
 }
 BASE_RECORDING_COLUMNS = {
     "step": ("integer", "updates", "Cumulative completed optimizer updates."),
@@ -171,6 +185,7 @@ class TrainingMonitor:
         self._loss_component_order = []
         self._direct_recording = False
         self._member_mse_recording = False
+        self._member_dispersion_recording = False
         self._exhaustive_scale_recording = False
         self._ordered_base_recording = False
         self._recording_batch_size = None
@@ -184,6 +199,9 @@ class TrainingMonitor:
             self._recording_batch_size = config.get("optimization", {}).get("batch_size")
             self._loss_component_order = [name for name, settings in config.get("coherence", {}).get("families", {}).items() if settings.get("enabled", True)]
             fidelity = config.get("optimization", {}).get("multitask", {}).get("fidelity_budget", {})
+            self._member_dispersion_recording = config.get("optimization", {}).get("multitask", {}).get("member_dispersion_floor") is not None
+            if self._member_dispersion_recording:
+                self._loss_component_order.append("member_dispersion_penalty")
             saved_columns = []
             if int(start_step) and self._recording_definitions_path.is_file():
                 saved_columns = [column["name"] for column in
@@ -402,6 +420,8 @@ class TrainingMonitor:
                     return {"name": key, "type": column_type, "units": units, "meaning": meaning}
                 if key in EXHAUSTIVE_SCALE_RECORDING_COLUMNS:
                     return {"name": key, **EXHAUSTIVE_SCALE_RECORDING_COLUMNS[key]}
+                if key == "member_dispersion_penalty":
+                    return dict(MEMBER_DISPERSION_RECORDING_COLUMN)
                 # Existing histories own their exact recording definitions.
                 # Retain these known predecessor descriptions on resume, while
                 # giving newly created member-risk runs their actual clock.
@@ -524,6 +544,8 @@ class TrainingMonitor:
                     units, meaning = "normalized_constraint_units", "Dot product of the current multiplier-weighted combined field gradient and the actual AdamW displacement, including weight decay."
                 elif key == "action_displacement_norm":
                     units, meaning = "parameter_space_norm", "Euclidean norm of the actual accepted AdamW parameter displacement, including weight decay."
+                if self._member_dispersion_recording:
+                    meaning = MEMBER_DISPERSION_COMBINED_COLUMN_MEANINGS.get(key, meaning)
                 return {"name": key, "type": kind(value), "units": units, "meaning": meaning}
             if self._recording_definitions is None:
                 self._recording_definitions = {

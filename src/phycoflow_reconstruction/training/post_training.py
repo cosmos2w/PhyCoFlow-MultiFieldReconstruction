@@ -2599,6 +2599,21 @@ def run_post_training(
         train_dataset.scalable_runtime = scalable_runtime
     elif checkpoint is not None and "scalable_runtime" in checkpoint:
         raise ValueError("scalable checkpoint requires its original TRAIN artifacts")
+    dispersion = config["optimization"].get("multitask", {}).get("member_dispersion_floor")
+    if dispersion is not None:
+        from .member_dispersion import load_dispersion_reference, member_dispersion_penalty
+
+        compute = config["coherence"]["compute_budget"]
+        if (scalable_runtime is None or not model.capabilities.generative
+                or not model.capabilities.structured_grid_required or compute.get("query_policy") != "fixed_shared"
+                or _conditional_draw_count(families) != 2):
+            raise ValueError("member dispersion floor requires structured J2 with fixed scalable queries")
+        dispersion_reference = load_dispersion_reference(
+            dispersion, scalable_runtime.artifacts["provenance"],
+            fixed_query_indices(math.prod(train_dataset.data_spec.logical_shape),
+                                int(compute["point_count"]), seed=_coherence_query_seed(config)),
+            device,
+        )
     calibration_path = store.run_dir / "artifacts" / "coherence_calibration.json"
     if resume is None:
         calibration = _calibrate_family_balance(
@@ -3451,6 +3466,23 @@ def run_post_training(
                 metric = fidelity_settings.get("metric")
                 record_member_diagnostics = monitor._member_mse_recording
                 paired_source_risks = None
+                dispersion_loss = None
+                if dispersion is not None:
+                    penalty, ratios = member_dispersion_penalty(
+                        endpoint_context["members"], endpoint_context["measure"]["generated_weights"],
+                        dispersion_reference, fraction=dispersion["fraction"], weight=dispersion["weight"],
+                    )
+                    loss_value = float(penalty.detach())
+                    if not math.isfinite(loss_value) or not bool(torch.isfinite(ratios).all()):
+                        raise FloatingPointError("member dispersion floor produced a non-finite diagnostic")
+                    row["member_dispersion_penalty"] = loss_value
+                    dispersion_action = {
+                        "penalty": loss_value,
+                        "field_ratio_to_source": dict(zip(train_dataset.field_names, ratios.detach().cpu().tolist())),
+                    }
+                    if loss_value > 0:
+                        dispersion_loss = penalty
+                    del penalty, ratios
                 if fidelity_settings.get("rotating_complement") is not None:
                     if scalable_runtime is None:
                         raise ValueError("rotating complement requires scalable physical fidelity")
@@ -3573,9 +3605,11 @@ def run_post_training(
                                 coherence_aggregator,
                                 endpoint_boundary=endpoint_boundary,
                                 paired_source_risks=paired_source_risks,
+                                member_dispersion_penalty=dispersion_loss,
                             )
                         finally:
                             policy.force_periodic_refresh = False
+                    del dispersion_loss
                     if reuse_audit is not None:
                         gradient["coefficient_staleness_audit"] = reuse_audit
                     del families_abt
@@ -3695,6 +3729,8 @@ def run_post_training(
                         pi_record[key] = gradient[key]
                 if "filter_kind" in pi_state:
                     pi_record["filter_kind"] = pi_state["filter_kind"]
+                if dispersion is not None:
+                    pi_record["member_dispersion_floor"] = dispersion_action
                 with (store.run_dir / "logs" / "epoch_calibrated_pi_updates.jsonl").open("a", encoding="utf-8") as stream:
                     stream.write(json.dumps(pi_record, allow_nan=False) + "\n")
             if "lpc_ordered" in gradient:

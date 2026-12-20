@@ -545,6 +545,7 @@ class ExternalPolicy:
         endpoint_boundary=None,
         *,
         paired_source_risks: Tensor | None = None,
+        member_dispersion_penalty: Tensor | None = None,
     ) -> dict[str, Any]:
         """Apply internal ConFIG over ordered families with one external budget policy.
 
@@ -560,6 +561,10 @@ class ExternalPolicy:
             raise ValueError("coherence family names must be non-empty strings")
         if not isinstance(aggregator, OuterAggregator) or aggregator.method != "torchjd_config":
             raise ValueError("coherence aggregation requires OuterAggregator(method='torchjd_config')")
+        if member_dispersion_penalty is not None and (
+            aggregator.family_vjp != "joint_selected_family_field" or self.method != "lagrangian"
+        ):
+            raise ValueError("member dispersion requires the joint selected Lagrangian route")
 
         ordered_losses = {name: family_losses[name] for name in family_names}
         coherence_value = reduce_primary(ordered_losses)
@@ -626,6 +631,11 @@ class ExternalPolicy:
                 ):
                     contribution = self._lagrangian_objective(
                         coherence_value.new_zeros(()), control_violations
+                    )
+                if member_dispersion_penalty is not None:
+                    contribution = (
+                        member_dispersion_penalty if contribution is None
+                        else contribution + member_dispersion_penalty
                     )
                 gradient_matrix, constraint_gradient = endpoint_boundary.joint_selected_family_field_rows(
                     list(ordered_losses.values()), parameters, field_loss=contribution,

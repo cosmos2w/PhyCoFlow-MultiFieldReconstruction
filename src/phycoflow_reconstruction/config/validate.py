@@ -808,6 +808,7 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
             "external_policy",
             "fidelity_budget",
             "coherence_aggregation",
+            "member_dispersion_floor",
         },
         "optimization.multitask",
     )
@@ -826,6 +827,29 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
         raise ValueError("optimization.multitask.fidelity_budget requires external_policy")
     if has_coherence_aggregation and not has_external_policy:
         raise ValueError("optimization.multitask.coherence_aggregation requires external_policy")
+
+    if "member_dispersion_floor" in multitask:
+        floor = multitask["member_dispersion_floor"]
+        label = "optimization.multitask.member_dispersion_floor"
+        if not isinstance(floor, Mapping):
+            raise TypeError(f"{label} must be a mapping")
+        _reject_unknown(floor, {"fraction", "weight", "path", "sha256"}, label)
+        if set(floor) != {"fraction", "weight", "path", "sha256"}:
+            raise ValueError(f"{label} requires fraction, weight, path, and sha256")
+        if _method_parameter(floor["fraction"], f"{label}.fraction") > 1.0:
+            raise ValueError(f"{label}.fraction must be at most one")
+        _method_parameter(floor["weight"], f"{label}.weight")
+        if not isinstance(floor["path"], str) or not floor["path"]:
+            raise ValueError(f"{label}.path must be a nonempty string")
+        sha256 = floor["sha256"]
+        if not isinstance(sha256, str) or len(sha256) != 64 or any(c not in "0123456789abcdef" for c in sha256):
+            raise ValueError(f"{label}.sha256 must be a lowercase SHA-256 digest")
+        if (multitask.get("coherence_aggregation", {}).get("family_vjp") != "joint_selected_family_field"
+                or multitask.get("external_policy", {}).get("method") != "lagrangian"
+                or multitask.get("external_policy", {}).get("lagrangian", {}).get("epoch_calibrated_pi") is None
+                or multitask.get("fidelity_budget", {}).get("metric") != "physical_member_mse_model_units"
+                or any(optimization.get(k) for k in ("fast_lagrangian", "execution_strategy", "lpc_ordered", "direct_supervision"))):
+            raise ValueError(f"{label} requires joint selected ConFIG and epoch-calibrated member-MSE PI")
 
     _validate_multitask_interface(
         multitask,
