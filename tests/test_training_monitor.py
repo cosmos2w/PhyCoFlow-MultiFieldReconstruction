@@ -151,7 +151,7 @@ def test_loss_figure_uses_independent_panels_without_duplicate_overview(tmp_path
         "Fixed validation objective",
     ]
     assert all(len(axis.lines) == 1 for axis in figure.axes[1:])
-    assert all(axis.get_yscale() == "linear" for axis in figure.axes[1:])
+    assert all(axis.get_yscale() == "log" for axis in figure.axes[1:])
     assert validation_axis.lines[0].get_marker() == "o"
     assert [text.get_text() for text in validation_axis.texts] == [
         "Fixed validation · recorded metric"
@@ -163,6 +163,34 @@ def test_loss_figure_uses_independent_panels_without_duplicate_overview(tmp_path
     monitor._plot()
     assert [path.name for path in (tmp_path / "logs").glob("*.png")] == ["loss_history.png"]
     monitor.close()
+
+
+@pytest.mark.parametrize(
+    ("values", "scale", "label"),
+    [
+        ([0.20, 0.19, 0.18], "log", "Loss (log)"),
+        ([0.20, 0.0, 0.18], "symlog", "Loss (symmetric log)"),
+        ([-0.1, 0.0, 0.2], "symlog", "Loss (symmetric log)"),
+        ([-0.1, -0.11, -0.12], "symlog", "Loss (symmetric log)"),
+        ([0.0, 0.0, 0.0], "symlog", "Loss (symmetric log)"),
+    ],
+)
+def test_loss_axis_keeps_signed_and_zero_observations(values, scale, label):
+    matplotlib = pytest.importorskip("matplotlib")
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from phycoflow_reconstruction.training.history_plotting import style_loss_axis
+
+    figure, axis = plt.subplots()
+    (recorded,) = axis.plot([1, 2, 3], values)
+    style_loss_axis(axis)
+    assert axis.get_yscale() == scale
+    assert axis.get_ylabel() == label
+    assert list(recorded.get_ydata()) == values
+    assert axis.get_ylim()[0] <= min(values) <= max(values) <= axis.get_ylim()[1]
+    figure.canvas.draw()
+    plt.close(figure)
 
 
 def test_loss_figure_keeps_family_breakdown_in_the_coherence_figure(tmp_path):
@@ -202,7 +230,7 @@ def test_loss_figure_keeps_family_breakdown_in_the_coherence_figure(tmp_path):
         for axis in figure.axes
         for line in axis.lines
     )
-    assert coherence_axis.get_yscale() == "linear"
+    assert coherence_axis.get_yscale() == "log"
     plt.close(figure)
     monitor.close()
 
@@ -363,7 +391,7 @@ def test_config_singleton_monitor_uses_recorded_diagnostics_and_visible_marks(tm
     ]
     assert all(axis.lines[0].get_marker() == "o" for axis in figure.axes[1:])
     assert [list(axis.lines[0].get_ydata()) for axis in figure.axes[1:]] == [[0.02], [0.5]]
-    assert all(axis.get_ylabel() == "Recorded value" for axis in figure.axes[1:])
+    assert all(axis.get_ylabel() == "Recorded value (log)" for axis in figure.axes[1:])
     plt.close(figure)
     monitor.close()
 
@@ -393,7 +421,7 @@ def test_mixed_coherence_monitor_does_not_label_config_reporting_sum_as_objectiv
     )
     figure = monitor._build_loss_figure(plt)
     assert figure.axes[1].get_title(loc="left") == "Coherence values · includes reporting sums"
-    assert figure.axes[1].get_ylabel() == "Recorded value"
+    assert figure.axes[1].get_ylabel() == "Recorded value (log)"
     plt.close(figure)
     monitor.close()
 

@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 import torch
 
 from phycoflow_reconstruction.contracts import LossBundle
@@ -104,6 +105,16 @@ def test_preview_renderer_uses_physical_axes_and_exports_vector_formats(tmp_path
 
     assert outputs == tuple(output_stem.with_suffix(suffix) for suffix in (".png", ".svg", ".pdf"))
     assert all(path.is_file() and path.stat().st_size > 0 for path in outputs)
+
+    assert "RMSE" not in output_stem.with_suffix(".svg").read_text()
+    rmse_stem = tmp_path / "rmse"
+    render_preview_payload(payload_path, output_stem=rmse_stem, error_metric="rmse")
+    svg = rmse_stem.with_suffix(".svg").read_text()
+    for column, unit in enumerate(("K", "Pa")):
+        expected = np.linalg.norm(prediction[:, column] - target[:, column]) / np.sqrt(rows * columns)
+        assert f"RMSE {expected:.3e} [{unit}]" in svg
+    with pytest.raises(ValueError, match="relative_l2 or rmse"):
+        render_preview_payload(payload_path, error_metric="unknown")
 
 
 def test_sparse_preview_uses_light_zero_error_palette(tmp_path, monkeypatch):

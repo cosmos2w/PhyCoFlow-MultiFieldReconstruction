@@ -20,7 +20,7 @@ from .history_plotting import (
     history_family_style,
     mark_calibration_freeze,
     plot_recorded_trend,
-    style_history_axis,
+    style_loss_axis,
 )
 
 _COMPONENT_PREFIX = "coherence_component/"
@@ -321,15 +321,6 @@ def _stage_label(description: str) -> str:
 
 def _build_detailed_coherence_figure(data: CoherenceHistoryData, plt, *, description: str):
     """Build a compact family-grouped figure of weighted and raw diagnostics."""
-    from matplotlib.ticker import (
-        FuncFormatter,
-        LogFormatterMathtext,
-        LogFormatterSciNotation,
-        LogLocator,
-        MaxNLocator,
-        NullFormatter,
-    )
-
     by_family = {
         family: tuple(component for component in data.components if component.family == family)
         for family in data.family_order
@@ -419,7 +410,8 @@ def _build_detailed_coherence_figure(data: CoherenceHistoryData, plt, *, descrip
         else "Training epoch"
     )
     total_axis.set_ylabel(total_ylabel)
-    style_history_axis(total_axis, data.total_values, x_max=epoch_max)
+    if data.total_values:
+        style_loss_axis(total_axis, data.total_values, x_max=epoch_max)
 
     family_values: list[float] = []
     if data.family_totals:
@@ -452,7 +444,8 @@ def _build_detailed_coherence_figure(data: CoherenceHistoryData, plt, *, descrip
         "\nA weighted-zero leaf does not establish zero gradient influence"
     )
     family_axis.set_ylabel(family_ylabel)
-    style_history_axis(family_axis, family_values, x_max=epoch_max)
+    if family_values:
+        style_loss_axis(family_axis, family_values, x_max=epoch_max)
     if family_axis.lines:
         family_axis.legend(
             loc="upper right",
@@ -546,26 +539,7 @@ def _build_detailed_coherence_figure(data: CoherenceHistoryData, plt, *, descrip
             )
             axis.set_xlabel("Epoch", labelpad=2)
             axis.set_ylabel("Raw loss", labelpad=2)
-            style_history_axis(axis, component.raw, x_max=epoch_max)
-            decades = (
-                math.log10(max(component.raw)) - math.log10(min(component.raw))
-                if axis.get_yscale() == "log"
-                else 0.0
-            )
-            if 1 <= decades < 2:
-                axis.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5), numticks=6))
-                axis.yaxis.set_major_formatter(
-                    LogFormatterSciNotation(
-                        base=10, labelOnlyBase=False, minor_thresholds=(math.inf, math.inf)
-                    )
-                )
-            elif decades >= 2:
-                axis.yaxis.set_major_locator(LogLocator(base=10, numticks=5))
-                axis.yaxis.set_major_formatter(LogFormatterMathtext(base=10))
-            else:
-                axis.yaxis.set_major_locator(MaxNLocator(nbins=4))
-                axis.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:.3g}"))
-            axis.yaxis.set_minor_formatter(NullFormatter())
+            style_loss_axis(axis, component.raw, x_max=epoch_max)
     return figure
 
 
@@ -697,10 +671,10 @@ def build_coherence_history_figure(
                 zorder=4,
             )
         epoch_max = max(epochs, default=1.0)
-        style_history_axis(axis, values, x_max=epoch_max)
         mark_calibration_freeze(axis, data.calibration_freeze_epoch, x_max=epoch_max)
         axis.set_title(_wrap_component_label(title), loc="left", fontsize=9.6)
         axis.set_ylabel(ylabel)
+        style_loss_axis(axis, values, x_max=epoch_max)
         axis.set_xlabel(
             "Training epoch"
             + (
