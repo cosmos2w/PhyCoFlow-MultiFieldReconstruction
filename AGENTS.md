@@ -32,6 +32,12 @@
 
 For all future model evaluations, including TRAIN, VALIDATION, TEST and diagnostic metric evaluations, use approximately 10% of dataset samples by default, selected either by reproducible random sampling or the first 10% in dataset order. Use matched sample IDs across compared models. Full-population evaluation requires my explicit request. Words such as ‘complete’, ‘matched comparison’ or ‘final report’ do not independently authorize full-population evaluation.
 
+## Training records and reconstruction figures
+
+- Save ordered recording columns with types, units and meanings, plus loss accumulation order. Resume training state from the checkpoint and append using saved definitions. Compare scientific content independently of JSON formatting and key order. Report added, missing, reordered or changed definitions. Preserve logs across resumes, device changes and authorized horizon extensions. Test fresh-process save, config reload, resume and append against uninterrupted state, loss accumulation and columns.
+- For ConFIG updates, show component losses and gradient-direction diagnostics separately. Do not invent a scalar objective.
+- On each reconstruction field or cloud plot, show fieldwise RMSE or L2 (state whether relative) computed from the plotted arrays on the declared physical mask and units. Use the error panel when present, otherwise the reconstruction panel. Mark missing references as error unavailable.
+
 ## Loss-curve recording and refresh
 
 - **Loss-curve refresh cadence.** Save the first loss curves as soon as history is available, then refresh them every **10 completed epochs** during all training stages, including resumed training, and additionally at validation checkpoints, pauses and completion. Per-experiment plans, launchers and generated configurations must retain this cadence; do not increase the interval or tie it to validation/checkpoint frequency unless the user explicitly requests it. The legacy `runtime.plot_every_steps` key is interpreted as an epoch interval and must default to `10`. Refresh curves from already recorded histories without adding inference, evaluation or optimizer updates. Keep complete histories and curve files in the case-owned run `logs/` directory. Automatic trainer plotting does not authorize conversational polling or extra monitoring.
