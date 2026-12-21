@@ -175,13 +175,30 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
         "plot_every_steps",
         "data_strategy",
         "vram_dataset_threshold_gb",
+        "ordered_base_recording",
     }
     _reject_unknown(runtime, runtime_keys, "runtime")
+    if "ordered_base_recording" in runtime:
+        if not isinstance(runtime["ordered_base_recording"], bool):
+            raise TypeError("runtime.ordered_base_recording must be boolean")
+        if config["stage"] != "base_training" or config["model"].get("name") not in {
+            "latent_fm", "mlp_rbf", "voronoi_cnn",
+        }:
+            raise ValueError(
+                "runtime.ordered_base_recording requires LatentFM, MLP-RBF, or Voronoi-CNN "
+                "base training"
+            )
     if "strict_algorithms" in runtime:
         if not isinstance(runtime["strict_algorithms"], bool):
             raise TypeError("runtime.strict_algorithms must be boolean")
-        if config.get("stage") != "post_training" or "coherence" not in config:
-            raise ValueError("runtime.strict_algorithms currently requires coherence post-training")
+        coherence_post_training = config["stage"] == "post_training" and "coherence" in config
+        mlp_rbf_base_training = (
+            config["stage"] == "base_training" and config["model"].get("name") == "mlp_rbf"
+        )
+        if not (coherence_post_training or mlp_rbf_base_training):
+            raise ValueError(
+                "runtime.strict_algorithms requires coherence post-training or MLP-RBF base training"
+            )
         if runtime["strict_algorithms"] and runtime.get("deterministic", True) is not True:
             raise ValueError("runtime.strict_algorithms requires deterministic runtime")
     if int(runtime.get("num_workers", 0)) < 0:
@@ -227,8 +244,10 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
     if not isinstance(external_assessment, bool):
         raise TypeError("evaluation.external_assessment must be boolean")
     if external_assessment:
-        if config["stage"] != "post_training":
-            raise ValueError("external assessment is only supported for post-training")
+        if config["stage"] != "post_training" and not (
+            runtime.get("ordered_base_recording") and config["model"].get("name") == "latent_fm"
+        ):
+            raise ValueError("external assessment requires post-training or ordered LatentFM base training")
         if config.get("evaluation", {}).get("preview", {}).get("enabled", True):
             raise ValueError("external assessment requires evaluation.preview.enabled: false")
         if config.get("checkpointing", {}).get("selection_metric") == "topology_with_fidelity":
@@ -576,11 +595,31 @@ def _validate_external_policy(multitask: Mapping[str, Any]) -> None:
     defaults, integer_keys = parameter_defaults[method]
     _reject_unknown(
         parameters,
-        set(defaults) | ({"epoch_calibrated_pi", "control_schedule", "control_release_epochs"} if method == "lagrangian" else set()),
+        set(defaults) | ({"epoch_calibrated_pi", "control_schedule", "control_release_epochs",
+                          "control_reference", "control_allowance_fraction",
+                          "field_control_allowance_fractions"}
+                         if method == "lagrangian" else set()),
         f"optimization.multitask.external_policy.{parameter_key}",
     )
     if method == "lagrangian":
         schedule = parameters.get("control_schedule")
+        if "control_reference" in parameters and (
+            parameters["control_reference"] != "paired_source" or parameters.get("epoch_calibrated_pi") is None
+        ):
+            raise ValueError("paired_source control_reference requires epoch_calibrated_pi")
+        if "control_allowance_fraction" in parameters:
+            fraction = _method_parameter(parameters["control_allowance_fraction"], "control_allowance_fraction")
+            if parameters.get("control_reference") != "paired_source" or fraction > 1.0:
+                raise ValueError("control_allowance_fraction must be at most one and requires paired_source")
+        if "field_control_allowance_fractions" in parameters:
+            fractions = parameters["field_control_allowance_fractions"]
+            if (parameters.get("control_reference") != "paired_source"
+                    or not isinstance(fractions, Mapping) or not fractions
+                    or any(not isinstance(field, str) or not field for field in fractions)):
+                raise ValueError("field_control_allowance_fractions requires paired_source and named fields")
+            for field, value in fractions.items():
+                if _method_parameter(value, f"field_control_allowance_fractions.{field}") > 1.0:
+                    raise ValueError("field_control_allowance_fractions must be at most one")
         if "control_schedule" in parameters and schedule not in ("lr_warmup_smoothstep", "epoch_smoothstep"):
             raise ValueError("unsupported fidelity control_schedule")
         if schedule is not None and parameters.get("epoch_calibrated_pi") is None:
@@ -593,10 +632,17 @@ def _validate_external_policy(multitask: Mapping[str, Any]) -> None:
         pi = parameters["epoch_calibrated_pi"]
         required = {"gamma", "tau_epochs", "horizon_epochs"}
         if (not isinstance(pi, Mapping) or not required <= set(pi)
-                or set(pi) - required - {"steps_per_epoch"}):
+                or set(pi) - required - {"steps_per_epoch", "field_gain_multipliers"}):
             raise ValueError("epoch_calibrated_pi requires gamma, tau_epochs and horizon_epochs; steps_per_epoch is optional")
-        for key in pi:
+        for key in required | ({"steps_per_epoch"} & set(pi)):
             _method_parameter(pi[key], f"epoch_calibrated_pi.{key}", allow_zero=key == "gamma")
+        field_gains = pi.get("field_gain_multipliers", {})
+        if not isinstance(field_gains, Mapping) or any(
+            not isinstance(field, str) or not field for field in field_gains
+        ):
+            raise ValueError("epoch_calibrated_pi.field_gain_multipliers requires a field-name mapping")
+        for field, gain in field_gains.items():
+            _method_parameter(gain, f"epoch_calibrated_pi.field_gain_multipliers.{field}")
         invalid_clock = "steps_per_epoch" in pi and (
             isinstance(pi["steps_per_epoch"], bool) or not isinstance(pi["steps_per_epoch"], int)
         )
@@ -762,6 +808,7 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
             "external_policy",
             "fidelity_budget",
             "coherence_aggregation",
+            "member_dispersion_floor",
         },
         "optimization.multitask",
     )
@@ -780,6 +827,29 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
         raise ValueError("optimization.multitask.fidelity_budget requires external_policy")
     if has_coherence_aggregation and not has_external_policy:
         raise ValueError("optimization.multitask.coherence_aggregation requires external_policy")
+
+    if "member_dispersion_floor" in multitask:
+        floor = multitask["member_dispersion_floor"]
+        label = "optimization.multitask.member_dispersion_floor"
+        if not isinstance(floor, Mapping):
+            raise TypeError(f"{label} must be a mapping")
+        _reject_unknown(floor, {"fraction", "weight", "path", "sha256"}, label)
+        if set(floor) != {"fraction", "weight", "path", "sha256"}:
+            raise ValueError(f"{label} requires fraction, weight, path, and sha256")
+        if _method_parameter(floor["fraction"], f"{label}.fraction") > 1.0:
+            raise ValueError(f"{label}.fraction must be at most one")
+        _method_parameter(floor["weight"], f"{label}.weight")
+        if not isinstance(floor["path"], str) or not floor["path"]:
+            raise ValueError(f"{label}.path must be a nonempty string")
+        sha256 = floor["sha256"]
+        if not isinstance(sha256, str) or len(sha256) != 64 or any(c not in "0123456789abcdef" for c in sha256):
+            raise ValueError(f"{label}.sha256 must be a lowercase SHA-256 digest")
+        if (multitask.get("coherence_aggregation", {}).get("family_vjp") != "joint_selected_family_field"
+                or multitask.get("external_policy", {}).get("method") != "lagrangian"
+                or multitask.get("external_policy", {}).get("lagrangian", {}).get("epoch_calibrated_pi") is None
+                or multitask.get("fidelity_budget", {}).get("metric") != "physical_member_mse_model_units"
+                or any(optimization.get(k) for k in ("fast_lagrangian", "execution_strategy", "lpc_ordered", "direct_supervision"))):
+            raise ValueError(f"{label} requires joint selected ConFIG and epoch-calibrated member-MSE PI")
 
     _validate_multitask_interface(
         multitask,
@@ -809,6 +879,12 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
         _validate_external_policy(multitask)
         _validate_fidelity_budget(multitask)
         lagrangian = multitask["external_policy"].get("lagrangian", {})
+        if lagrangian.get("control_reference") == "paired_source" and (
+            not has_coherence_aggregation
+            or multitask.get("fidelity_budget", {}).get("reference_law") != "training_selected_complement_v1"
+            or any(optimization.get(key) for key in ("fast_lagrangian", "execution_strategy", "lpc_ordered", "direct_supervision"))
+        ):
+            raise ValueError("paired_source control requires fresh three-family ConFIG and the rotating-complement fidelity law")
         if lagrangian.get("control_schedule") is not None:
             if multitask.get("fidelity_budget", {}).get("metric") != "physical_member_mse_model_units":
                 raise ValueError("fidelity control_schedule requires physical_member_mse_model_units")
@@ -1012,7 +1088,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise TypeError("coherence.scalable_anchored_coherence must be a mapping")
     _reject_unknown(
         scalable,
-        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_joint_kappa", "reference_seed", "shape_mixture"},
+        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_additive_mode", "scale_joint_kappa", "reference_seed", "shape_mixture"},
         "coherence.scalable_anchored_coherence",
     )
     if not isinstance(scalable.get("enabled", False), bool):
@@ -1026,6 +1102,13 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise ValueError("source_sensor_field must identify a declared observed field")
     if scalable.get("scale_objective", "composite") not in {"composite", "joint_anchor"}:
         raise ValueError("scale_objective must be composite or joint_anchor")
+    scale_additive_mode = scalable.get("scale_additive_mode", "sampled")
+    if scale_additive_mode not in ("sampled", "exhaustive"):
+        raise ValueError("scale_additive_mode must be sampled or exhaustive")
+    if scale_additive_mode == "exhaustive" and (
+        not scalable.get("enabled", False) or scalable.get("scale_objective", "composite") != "composite"
+    ):
+        raise ValueError("exhaustive Scale requires enabled scalable coherence with the composite objective")
     if scalable.get("scale_objective") == "joint_anchor" and "scale_joint_kappa" not in scalable:
         raise ValueError("joint_anchor requires an explicitly fitted scale_joint_kappa")
     if "scale_joint_kappa" in scalable:
@@ -1039,7 +1122,19 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     groups = scalable.get("condition_query_groups", 1)
     if type(groups) is not int or groups not in (1, 8):
         raise ValueError("condition_query_groups must be 1 or 8")
-    if groups == 8 and (not scalable.get("adaptive", {}).get("bank_artifact") or scalable.get("allocation", {}).get("mode") not in ("uniform", "qualified_fixed")):
+    adaptive = scalable.get("adaptive", {})
+    if not isinstance(adaptive, Mapping):
+        raise TypeError("scalable adaptive settings must be a mapping")
+    allocation_mode = (allocation or {}).get("mode")
+    fits_uniform_bank = (
+        scalable.get("enabled", False)
+        and adaptive.get("enabled", False)
+        and allocation_mode == "uniform"
+    )
+    if groups == 8 and (
+        not (adaptive.get("bank_artifact") or fits_uniform_bank)
+        or allocation_mode not in ("uniform", "qualified_fixed")
+    ):
         raise ValueError("eight condition-query groups require an adaptive bank and uniform or qualified_fixed allocation")
     prefit = scalable.get("common_prefit")
     if prefit is not None:
@@ -1081,9 +1176,6 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             digest = common[key]
             if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
                 raise ValueError("common_core hashes must be lowercase SHA-256")
-    adaptive = scalable.get("adaptive", {})
-    if not isinstance(adaptive, Mapping):
-        raise TypeError("scalable adaptive settings must be a mapping")
     _reject_unknown(adaptive, {"enabled", "panel_batch_size", "sketch_size", "floor", "redundancy_limit", "units", "bank_artifact"}, "coherence.scalable_anchored_coherence.adaptive")
     if not isinstance(adaptive.get("enabled", False), bool):
         raise TypeError("adaptive.enabled must be boolean")
@@ -1699,7 +1791,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         # The CLI resolves name-only source templates before validating again.
         if execution.get("context_cache", "none") != "none" and model.get("name") != "gl_rbf_cq":
             raise ValueError("rollout context caching requires a CQ model")
-        if model.get("name") not in {"gl_rbf_cq", "diffusion_pde"}:
+        if "checkpointing" in execution and model.get("name") not in {"gl_rbf_cq", "diffusion_pde"}:
             raise ValueError("rollout checkpointing requires a qualified generative source")
         if execution.get("context_cache", "none") not in {
             "none",
@@ -1994,8 +2086,14 @@ def _validate_external_policy_contract(config: Mapping[str, Any]) -> None:
         raise ValueError("external_policy requires objectives.coherence enabled with weight 1")
 
     trainable = config["trainable"]
-    if trainable.get("scope", "full_model") != "full_model":
-        raise ValueError("external_policy requires trainable.scope=full_model")
+    aggregation = multitask.get("coherence_aggregation", {})
+    if trainable.get("scope", "full_model") != "full_model" and not (
+        config["coherence"].get("scalable_anchored_coherence", {}).get("enabled", False)
+        and aggregation.get("family_vjp") == "factored"
+    ):
+        raise ValueError(
+            "external_policy requires trainable.scope=full_model outside factored scalable coherence"
+        )
     if "component_constraints" in optimization:
         raise ValueError("external_policy cannot combine with component_constraints")
 
@@ -2124,6 +2222,46 @@ def validate_config(config: Mapping[str, Any]) -> None:
             raise ValueError("mimonet merge_type must be mul or sum")
         if model.get("sensor_order", "input") not in {"input", "point_index"}:
             raise ValueError("mimonet sensor_order must be input or point_index")
+    elif model_name == "voronoi_cnn":
+        dataset = config["dataset"]
+        grid_shape = dataset.get("grid_shape")
+        if dataset.get("reconstruction_unit", "snapshot") != "snapshot" or (
+            grid_shape is not None
+            and (not isinstance(grid_shape, (list, tuple)) or len(grid_shape) != 2)
+        ):
+            raise ValueError("Voronoi-CNN requires two-dimensional snapshot grids")
+        if config["observations"].get("protocol") == "structured_block_mean":
+            raise ValueError("Voronoi-CNN requires point observations, not block means")
+        for key in ("hidden_channels", "layers"):
+            if key in model and (type(model[key]) is not int or model[key] < 1):
+                raise ValueError(f"model.{key} must be a positive integer")
+        embedding = model.get("embedding", "voronoi")
+        if embedding not in ("voronoi", "mlp"):
+            raise ValueError("Voronoi-CNN embedding must be voronoi or mlp")
+        if embedding == "mlp":
+            capacity = model.get("embedding_sensor_capacity")
+            width = model.get("embedding_hidden_dim", 128)
+            if type(capacity) is not int or capacity < 1:
+                raise ValueError("model.embedding_sensor_capacity must be a positive integer")
+            if type(width) is not int or width < 1:
+                raise ValueError("model.embedding_hidden_dim must be a positive integer")
+            maximum = sum(
+                int(settings.get("count", settings.get("count_max")))
+                for settings in config["observations"]["fields"].values()
+            )
+            if maximum > capacity:
+                raise ValueError(
+                    f"model.embedding_sensor_capacity={capacity} is below the maximum "
+                    f"observation count {maximum}"
+                )
+        elif {"embedding_sensor_capacity", "embedding_hidden_dim"} & model.keys():
+            raise ValueError("Voronoi-CNN embedding settings require embedding=mlp")
+        evaluation = config.get("evaluation", {})
+        if any(
+            section.get("query_points") is not None
+            for section in (model, evaluation, evaluation.get("preview", {}))
+        ):
+            raise ValueError("Voronoi-CNN requires query_points: null for native grid queries")
     elif model_name == "pointcloud_ffm":
         backbone = model.get("backbone", "gl_rbf_enh")
         if backbone not in {"gl_rbf_enh", "fno"}:
@@ -2236,6 +2374,8 @@ def validate_config(config: Mapping[str, Any]) -> None:
                     "model attention level channels must be divisible by attention_heads"
                 )
     elif model_name == "gl_rbf_cq":
+        if model.get("rollout_velocity_limit") is not None:
+            _method_parameter(model["rollout_velocity_limit"], "model.rollout_velocity_limit")
         support_mode = model.get("cq_measurement_support_mode", "rbf_value_support")
         if support_mode not in {"none", "rbf_value_support", "rbf_value_coverage"}:
             raise ValueError("invalid gl_rbf_cq cq_measurement_support_mode")
@@ -2287,6 +2427,48 @@ def validate_config(config: Mapping[str, Any]) -> None:
         and not model.get("stage1_checkpoint")
     ):
         raise ValueError("latent_fm stage 2 requires model.stage1_checkpoint")
+    if model_name == "latent_fm":
+        latent_stage = int(model.get("stage", 1))
+        native_velocity_limit = model.get("native_velocity_limit")
+        if native_velocity_limit is not None:
+            if latent_stage != 2:
+                raise ValueError("model.native_velocity_limit requires LatentFM stage 2")
+            _method_parameter(native_velocity_limit, "model.native_velocity_limit")
+        conditioning_mode = model.get("conditioning_mode", "local_raster")
+        if conditioning_mode not in ("local_raster", "global_sensor_attention"):
+            raise ValueError("invalid model.conditioning_mode for LatentFM")
+        global_settings = {
+            "condition_attention_width": 64,
+            "condition_attention_heads": 4,
+            "condition_query_stride": 8,
+        }
+        if conditioning_mode == "global_sensor_attention":
+            if latent_stage != 2:
+                raise ValueError("global latent conditioning requires native stage 2")
+            for key, default in global_settings.items():
+                value = model.get(key, default)
+                if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                    raise ValueError(f"model.{key} must be a positive integer")
+            width = model.get("condition_attention_width", 64)
+            heads = model.get("condition_attention_heads", 4)
+            if width % heads:
+                raise ValueError("model.condition_attention_width must be divisible by heads")
+        elif set(global_settings) & model.keys():
+            raise ValueError("LatentFM attention settings require global_sensor_attention")
+        checkpoint_sha256 = model.get("stage1_checkpoint_sha256")
+        if checkpoint_sha256 is not None and (
+            latent_stage != 2
+            or not isinstance(checkpoint_sha256, str)
+            or len(checkpoint_sha256) != 64
+            or any(character not in "0123456789abcdef" for character in checkpoint_sha256)
+        ):
+            raise ValueError("model.stage1_checkpoint_sha256 requires a lowercase SHA-256 in native stage 2")
+        if (
+            config["runtime"].get("ordered_base_recording")
+            and latent_stage == 2
+            and checkpoint_sha256 is None
+        ):
+            raise ValueError("ordered LatentFM native stage 2 requires model.stage1_checkpoint_sha256")
 
     observations = config["observations"]
     if observations.get("requires_validated_grid_mapping") and not config["dataset"].get(

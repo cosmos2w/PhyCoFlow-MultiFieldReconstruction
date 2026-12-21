@@ -2612,13 +2612,40 @@ class PointCloudFFM(nn.Module):
         4) Train the velocity model to predict the constant displacement x1 - x0
     """
 
-    def __init__(self, model: nn.Module, prior: nn.Module, sigma_min: float = 1e-4):
+    def __init__(
+        self,
+        model: nn.Module,
+        prior: nn.Module,
+        sigma_min: float = 1e-4,
+        *,
+        rollout_velocity_limit: float | None = None,
+    ):
         super().__init__()
         self.model = model
         self.prior = prior
+        if rollout_velocity_limit is not None and (
+            isinstance(rollout_velocity_limit, bool)
+            or not isinstance(rollout_velocity_limit, (int, float))
+            or not math.isfinite(rollout_velocity_limit)
+            or rollout_velocity_limit <= 0
+        ):
+            raise ValueError("rollout_velocity_limit must be a positive finite number")
+        self.rollout_velocity_limit = rollout_velocity_limit
 
         # Kept only so old checkpoints / YAML files do not break / It is not used in 1-RF.
         self.sigma_min = sigma_min
+
+    def _limit_rollout_velocity(self, velocity: torch.Tensor) -> torch.Tensor:
+        """Smoothly limit the learned drift before applying observation guidance."""
+        limit = self.rollout_velocity_limit
+        if limit is None:
+            return velocity
+        magnitude = velocity.abs()
+        # Preserve in-band and nonfinite values. The finite tail joins with unit slope.
+        tail = limit + limit * torch.tanh((magnitude - limit) / limit)
+        return torch.where(
+            (magnitude > limit) & torch.isfinite(velocity), velocity.sign() * tail, velocity
+        )
 
     def sample_source(self, coords: torch.Tensor) -> torch.Tensor:
         """
@@ -2915,6 +2942,7 @@ class PointCloudFFM(nn.Module):
                     query_context=query_context,
                     query_slice=query_slice,
                 )
+                v0 = self._limit_rollout_velocity(v0)
                 if obs_consistency_mode in ("endpoint", "endpoint_smooth"):
                     v0 = apply_endpoint_observation_consistency(
                         x_t=x_chunk,
@@ -2936,6 +2964,7 @@ class PointCloudFFM(nn.Module):
                         query_context=query_context,
                         query_slice=query_slice,
                     )
+                    v1 = self._limit_rollout_velocity(v1)
                     if (
                         obs_consistency_mode in ("endpoint", "endpoint_smooth")
                         and float(ts[i + 1].item()) < 1.0
@@ -3087,6 +3116,7 @@ class PointCloudFFM(nn.Module):
 
             # Velocity at the current state.
             v0 = self.model(t0, x, coords, obs_coords, obs_values, obs_mask, obs_field_ids)
+            v0 = self._limit_rollout_velocity(v0)
             if obs_consistency_mode in ("endpoint", "endpoint_smooth"):
                 # RF clean-endpoint observation masking: guide x1_hat, then
                 # convert the consistent endpoint back to a velocity.
@@ -3107,6 +3137,7 @@ class PointCloudFFM(nn.Module):
                 v1 = self.model(
                     t1, x_euler, coords, obs_coords, obs_values, obs_mask, obs_field_ids
                 )
+                v1 = self._limit_rollout_velocity(v1)
                 if (
                     obs_consistency_mode in ("endpoint", "endpoint_smooth")
                     and float(ts[i + 1].item()) < 1.0

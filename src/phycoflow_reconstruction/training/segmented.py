@@ -101,9 +101,13 @@ def main(argv=None):
     if config.get("stage") != "post_training":
         parser.error("segmented training requires a post_training config")
     experiment = config["output"]["experiment_name"]
+    experiment_path = Path(experiment)
+    if experiment_path.is_absolute() or ".." in experiment_path.parts or not experiment_path.parts:
+        parser.error("output.experiment_name must be a relative path inside the case runs directory")
     job_root = case_dir / "runs/long_jobs"
-    job_root.mkdir(parents=True, exist_ok=True)
-    with (job_root / f"{experiment}.lock").open("a") as lock:
+    lock_path = job_root / f"{experiment}.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         per_epoch = configured_epoch_steps(config)
         total_steps = per_epoch * config["optimization"]["epochs"]

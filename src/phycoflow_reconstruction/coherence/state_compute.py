@@ -178,6 +178,14 @@ def fit_source_hardness(batches, candidates, *, preserve_input=False):
     return total / count
 
 
+def _detached_cdf(sorted_mass):
+    # PyTorch 2.5 lacks a strictly deterministic CUDA cumsum. These detached
+    # physical masses carry no field gradients through the transfer.
+    if sorted_mass.is_cuda and torch.are_deterministic_algorithms_enabled():
+        return sorted_mass.cpu().cumsum(1).to(sorted_mass.device)
+    return sorted_mass.cumsum(1)
+
+
 def prepare_endpoint(x, masses, directions, channel_weights=None):
     """Prepare endpoint sorts and CDFs; live inputs retain their gradients.
 
@@ -205,15 +213,7 @@ def prepare_endpoint(x, masses, directions, channel_weights=None):
     p = torch.cat((x, x @ d.T), -1)
     val, idx = p.sort(dim=1)
     sorted_mass = mass.unsqueeze(-1).expand_as(p).gather(1, idx)
-    # This CDF is built only from detached physical masses and detached sort
-    # indices. CUDA cumsum has no strict deterministic kernel in PyTorch 2.5;
-    # the CPU operation preserves the same dtype and leaves field gradients on
-    # the original device and graph.
-    if sorted_mass.is_cuda and torch.are_deterministic_algorithms_enabled():
-        cdf = sorted_mass.cpu().cumsum(1).to(sorted_mass.device)
-    else:
-        cdf = sorted_mass.cumsum(1)
-    cdf = cdf.clamp(max=1)
+    cdf = _detached_cdf(sorted_mass).clamp(max=1)
     return val.transpose(1, 2).contiguous(), cdf.transpose(1, 2).contiguous()
 
 
@@ -440,10 +440,7 @@ def group_projection_scores(members, reference, member_weights, reference_weight
         projected = torch.cat([x @ direction[None, :].T for direction in d], dim=-1)
         value, index = projected.sort(dim=1)
         sorted_mass = mass.unsqueeze(-1).expand_as(projected).gather(1, index)
-        if sorted_mass.is_cuda and torch.are_deterministic_algorithms_enabled():
-            cdf = sorted_mass.cpu().cumsum(1).to(sorted_mass.device)
-        else:
-            cdf = sorted_mass.cumsum(1)
+        cdf = _detached_cdf(sorted_mass)
         values.append(value.transpose(1, 2).contiguous())
         cdfs.append(cdf.clamp(max=1).transpose(1, 2).contiguous())
     breaks = torch.cat([torch.zeros_like(cdfs[0][..., :1]), *cdfs], -1).sort(dim=-1).values

@@ -8,7 +8,9 @@ only integration checks; normal configs run their declared epochs.
 
 from __future__ import annotations
 
+import json
 import math
+from collections import deque
 from collections.abc import Mapping
 from dataclasses import asdict
 from pathlib import Path
@@ -37,8 +39,14 @@ from .model_lifecycle import (
     load_training_aux_state,
 )
 from .monitoring import TrainingMonitor
-from .preview import TrainingReconstructionPreview
-from .run_store import RunStore, checkpoint_model_state, file_sha256, load_model_state_strict
+from .reconstruction_preview import TrainingReconstructionPreview
+from .run_store import (
+    RunStore,
+    checkpoint_model_state,
+    file_sha256,
+    load_model_state_strict,
+    load_project_checkpoint,
+)
 
 
 def _build_dataset(config: Mapping[str, Any]):
@@ -72,7 +80,13 @@ def run_base_training(
             "configs/models/diffusion_pde.yaml; archived DDPM runs remain loadable and resumable."
         )
     seed = int(config["runtime"].get("seed", 42))
-    seed_everything(seed, bool(config["runtime"].get("deterministic", True)))
+    ordered_recording = bool(config["runtime"].get("ordered_base_recording", False))
+    external_assessment = bool(config.get("evaluation", {}).get("external_assessment", False))
+    seed_everything(
+        seed,
+        bool(config["runtime"].get("deterministic", True)),
+        strict_algorithms=bool(config["runtime"].get("strict_algorithms", False)),
+    )
     device = torch.device(config["runtime"].get("device", "cpu"))
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is unavailable")
@@ -80,7 +94,22 @@ def run_base_training(
     dataset = _build_dataset(config)
     if not len(dataset):
         raise ValueError(f"training split is empty for {config['dataset']['path']}")
-    model = build_model(config["model"], dataset.data_spec).to(device)
+    model_config = config["model"]
+    codec_source = None
+    if model_config.get("stage1_checkpoint_sha256") is not None:
+        codec_path = model_config["stage1_checkpoint"]
+        parent = load_project_checkpoint(codec_path)
+        parent_normalizer = FieldNormalizer(**parent["normalization"])
+        if parent_normalizer.digest() != dataset.normalizer.digest():
+            raise ValueError("Stage0 codec normalization disagrees with the Stage1 training dataset")
+        codec_source = {
+            "checkpoint": codec_path,
+            "sha256": model_config["stage1_checkpoint_sha256"],
+            "global_step": parent["global_step"],
+            "normalization_digest": parent_normalizer.digest(),
+        }
+        del parent
+    model = build_model(model_config, dataset.data_spec).to(device)
     registry_entry = MODEL_REGISTRY.get(config["model"]["name"])
     parameter_count = sum(parameter.numel() for parameter in model.parameters())
     trainable_parameter_count = sum(
@@ -109,6 +138,8 @@ def run_base_training(
         load_training_aux_state(model, checkpoint)
         optimizer.load_state_dict(checkpoint["optimizer"])
         start_step = int(checkpoint["global_step"])
+        if ordered_recording:
+            store.recover_metric_histories(start_step)
 
     batch_size = int(config["optimization"].get("batch_size", 1))
     epochs = int(config["optimization"].get("epochs", 1))
@@ -149,6 +180,10 @@ def run_base_training(
         normalization_method=dataset.normalizer.method,
         normalization_digest=dataset.normalizer.digest(),
     )
+    if ordered_recording:
+        store.update_manifest(training_split_sample_count=len(dataset), steps_per_epoch=steps_per_epoch)
+    if codec_source is not None:
+        store.update_manifest(latent_fm_stage0_source=codec_source)
     store.save_artifact("normalization.pt", dataset.normalizer.state_dict())
     store.write_json(
         "artifacts/split_manifest.json",
@@ -168,9 +203,19 @@ def run_base_training(
         batch_size,
         generator=index_generator,
     )
+    pending_index_states = deque()
+    consumed_index_state = None
+
+    def track_sampled_indices():
+        # Workers may request future batches. Checkpoint only the RNG state of
+        # the last accepted update, because requested batches are regenerated.
+        for indices in sampled_indices:
+            pending_index_states.append(index_generator.get_state())
+            yield indices
+
     batch_source = build_training_batch_source(
         dataset,
-        sampled_indices,
+        track_sampled_indices() if ordered_recording else sampled_indices,
         config,
         query_points=query_points,
         device=device,
@@ -190,6 +235,7 @@ def run_base_training(
         description=f"base:{config['model']['name']}",
         enabled=bool(config["runtime"].get("progress", True)),
         plot_every_steps=int(config["runtime"].get("plot_every_steps", 10)),
+        resume_state=checkpoint.get("training_monitor") if ordered_recording and resume is not None else None,
     )
     preview = TrainingReconstructionPreview(
         config,
@@ -242,7 +288,7 @@ def run_base_training(
         telemetry.end_phase("optimizer")
         telemetry.finish_step()
         if (global_step + 1) % steps_per_epoch == 0:
-            telemetry.finish_epoch((global_step + 1) // steps_per_epoch)
+            telemetry.finish_epoch((global_step + 1) // steps_per_epoch, flush=not ordered_recording)
         row = {
             "step": global_step + 1,
             "total": float(losses.total.detach().cpu()),
@@ -251,9 +297,16 @@ def run_base_training(
             "backward_retries": backward_retries,
             **{name: float(value.detach().cpu()) for name, value in losses.components.items()},
         }
+        if ordered_recording:
+            consumed_index_state = pending_index_states.popleft()
+            row["objective_condition_visits"] = len(batch.sample_ids)
         monitor.record(row, lr=optimizer.param_groups[0]["lr"])
         checkpoint_result = None
-        if checkpoint_manager.due_for_preview_or_checkpoint(global_step + 1, preview):
+        terminal_external_save = external_assessment and global_step + 1 == final_step
+        if not terminal_external_save and checkpoint_manager.due_for_preview_or_checkpoint(global_step + 1, preview):
+            if ordered_recording and checkpoint_manager.due(global_step + 1):
+                # Keep the full trace through the same recovery cursor as the checkpoint.
+                telemetry.write()
             checkpoint_result = checkpoint_manager.save(
                 _base_checkpoint_payload(
                     model,
@@ -268,6 +321,8 @@ def run_base_training(
                     device=device,
                     config_sha256=store.config_hash,
                     backward_loss_scale=backward_loss_scale,
+                    consumed_index_state=consumed_index_state,
+                    training_monitor=monitor.checkpoint_state() if ordered_recording else None,
                 ),
                 model=model,
                 preview=preview,
@@ -290,38 +345,41 @@ def run_base_training(
 
     if last_batch is None:
         raise ValueError("training performed no optimizer steps")
-    model.eval()
-    with evaluation_weight_context(model), torch.no_grad():
-        evaluation_generator = torch.Generator(device=device).manual_seed(seed + 1_000_003)
-        reconstruction = model.reconstruct(
-            last_batch,
-            steps=int(config.get("evaluation", {}).get("generation_steps", 2)),
-            generator=evaluation_generator,
-        )
-        target = last_batch.target_fields
-        metrics = (
-            reconstruction_metrics(
-                reconstruction.prediction, target, last_batch, dataset.field_names
+    evaluation_mse = None
+    if not external_assessment:
+        model.eval()
+        with evaluation_weight_context(model), torch.no_grad():
+            evaluation_generator = torch.Generator(device=device).manual_seed(seed + 1_000_003)
+            reconstruction = model.reconstruct(
+                last_batch,
+                steps=int(config.get("evaluation", {}).get("generation_steps", 2)),
+                generator=evaluation_generator,
             )
-            if target is not None
-            else {}
-        )
-        evaluation_mse = metrics.get("mse_normalized")
+            target = last_batch.target_fields
+            metrics = (
+                reconstruction_metrics(
+                    reconstruction.prediction, target, last_batch, dataset.field_names
+                )
+                if target is not None
+                else {}
+            )
+            evaluation_mse = metrics.get("mse_normalized")
 
     training_manifest = manifest_from_batch(last_batch, dataset.path, dataset.split_name)
     training_manifest.save(store.run_dir / "artifacts" / "training_sensor_manifest.json")
     store.update_manifest(training_sensor_manifest_sha256=training_manifest.digest())
-    store.write_json(
-        "evaluation/integration.json",
-        {
-            **metrics,
-            "sample_ids": list(last_batch.sample_ids),
-            "sensor_manifest_sha256": training_manifest.digest(),
-            "scope": "last_training_batch_integration_check"
-            if max_steps is not None
-            else "training_endpoint",
-        },
-    )
+    if not external_assessment:
+        store.write_json(
+            "evaluation/integration.json",
+            {
+                **metrics,
+                "sample_ids": list(last_batch.sample_ids),
+                "sensor_manifest_sha256": training_manifest.digest(),
+                "scope": "last_training_batch_integration_check"
+                if max_steps is not None
+                else "training_endpoint",
+            },
+        )
 
     checkpoint = _base_checkpoint_payload(
         model,
@@ -336,6 +394,8 @@ def run_base_training(
         device=device,
         config_sha256=store.config_hash,
         backward_loss_scale=backward_loss_scale,
+        consumed_index_state=consumed_index_state,
+        training_monitor=monitor.checkpoint_state() if ordered_recording else None,
     )
     saved = checkpoint_manager.save(
         checkpoint,
@@ -355,7 +415,7 @@ def run_base_training(
     monitor.record_validation(checkpoint_manager.last_validation_report)
     best_checkpoint_saved = saved_best_checkpoint is not None
     best_checkpoint = store.run_dir / "checkpoints" / "best.pt"
-    if not best_checkpoint.is_file():
+    if not external_assessment and not best_checkpoint.is_file():
         best_checkpoint = store.save_checkpoint("best", checkpoint)
         best_checkpoint_saved = True
     monitor.close(
@@ -363,12 +423,13 @@ def run_base_training(
         best_checkpoint_saved=best_checkpoint_saved,
     )
     preview.close()
-    store.update_manifest(
-        checkpoint_hashes={
+    if not external_assessment:
+        manifest = json.loads((store.run_dir / "run_manifest.json").read_text())
+        store.update_manifest(checkpoint_hashes={
+            **manifest.get("checkpoint_hashes", {}),
             "last": file_sha256(last_checkpoint),
             "best": file_sha256(best_checkpoint),
-        },
-    )
+        })
     status = "completed" if final_step >= configured_steps else "integration_truncated"
     store.set_status(
         status,
@@ -399,6 +460,8 @@ def _base_checkpoint_payload(
     device: torch.device,
     config_sha256: str,
     backward_loss_scale: float,
+    consumed_index_state: torch.Tensor | None = None,
+    training_monitor: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the same resumable payload for periodic and terminal saves."""
     payload = {
@@ -417,7 +480,11 @@ def _base_checkpoint_payload(
         "rng_state": {
             "torch_cpu": torch.get_rng_state(),
             "torch_cuda": torch.cuda.get_rng_state_all() if device.type == "cuda" else [],
-            "index_generator": index_generator.get_state(),
+            "index_generator": index_generator.get_state()
+            if consumed_index_state is None
+            else consumed_index_state,
         },
     }
+    if training_monitor is not None:
+        payload["training_monitor"] = training_monitor
     return add_training_aux_state(payload, model)

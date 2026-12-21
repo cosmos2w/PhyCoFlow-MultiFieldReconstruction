@@ -150,3 +150,38 @@ def rotating_field_risks(model, endpoint, dataset, config, *, absolute_step, rol
     risks = stratified_field_risks(torch.stack(endpoint['members'],dim=1), endpoint['target'],
         torch.stack(members,dim=1), batch.target_fields, sites, complement, native, metric=metric)
     return risks, complement
+
+
+@torch.no_grad()
+def paired_source_field_risks(source, endpoint, dataset, config, *, absolute_step, rollout_seed, device, complement):
+    """Measure the frozen SOURCE with the live action's inputs, members and physical quadrature."""
+    from .post_training import _conditional_draw_seed, _gather_prediction
+    from .rollout import differentiable_reconstruction
+
+    structured = source.capabilities.structured_grid_required
+    batch = endpoint["rollout_model_batch"]
+    selected = endpoint["coupling_selected_batch"]
+    members, native_members = [], []
+    for member in range(len(endpoint["members"])):
+        generator = torch.Generator(device=device)
+        if member == 0:
+            generator.set_state(endpoint["rollout_generator_state"])
+        else:
+            generator.manual_seed(_conditional_draw_seed(rollout_seed, member))
+        value = differentiable_reconstruction(
+            source, batch, steps=int(config["rollout"]["steps"]),
+            solver=config["rollout"]["solver"], generator=generator,
+            observation_config=dict(config["observation_consistency"]),
+        )
+        if structured:
+            native_members.append(value)
+            value = _gather_prediction(value, endpoint["rollout_complete_batch"], selected)
+        members.append(value)
+    paired = {**endpoint, "members": tuple(members), "native_members": tuple(native_members)}
+    risks, source_complement = rotating_field_risks(
+        source, paired, dataset, config, absolute_step=absolute_step,
+        rollout_seed=rollout_seed, device=device,
+    )
+    if not torch.equal(source_complement, complement):
+        raise ValueError("paired SOURCE feedback changed the live quadrature IDs")
+    return risks.mean(dim=0)

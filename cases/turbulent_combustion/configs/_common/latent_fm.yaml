@@ -1,0 +1,42 @@
+# Native full-grid combustion training shared by the codec and conditional flow.
+defaults:
+  - ../../../../configs/defaults/runtime.yaml
+  - ../../../../configs/defaults/checkpointing.yaml
+  - ../dataset.yaml
+  - ../sensors/T_only_random_192_384.yaml
+
+stage: base_training
+case: turbulent_combustion
+
+dataset:
+  normalization: mean_std
+  normalization_stats_path: configs/normalization/train_mean_std.json
+
+optimization:
+  epochs: 200
+  batch_size: 32
+  lr: 1.0e-4
+  weight_decay: 1.0e-6
+  grad_clip: 1.0
+
+runtime:
+  device: cuda
+  ordered_base_recording: true
+  plot_every_steps: 10
+
+evaluation:
+  split: validation
+  max_samples: 100
+  generation_steps: 8
+  seed: 2027
+  external_assessment: true
+  preview: {enabled: false}
+
+checkpointing:
+  every_epochs: 10
+  epochs: [100, 200]
+  save_epoch_one: true
+
+benchmark_telemetry:
+  enabled: true
+  sample_steps: 5

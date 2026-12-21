@@ -15,7 +15,7 @@ from phycoflow_reconstruction.data.training_batches import fixed_query_indices
 from phycoflow_reconstruction.evaluation.reconstruction_visualization import (
     render_reconstruction_payload,
 )
-from phycoflow_reconstruction.training.preview import render_preview_payload
+from phycoflow_reconstruction.training.reconstruction_preview import render_preview_payload
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "source" / "fullgrid_validation_frame8000.npz"

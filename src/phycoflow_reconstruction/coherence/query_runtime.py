@@ -14,11 +14,11 @@ from .families.multiscale_spectrum.statistics import (
 )
 from .families.topology.betti_curves import gaussian_blur
 from .families.topology.geometry import rasterize_fields
-from .scale_compute import sampled_scale
+from .scale_compute import exhaustive_additive_scale, sampled_scale
 from .query_sampling import ConditionQueryGroups
 
 
-def _scale_statistics(family, fields):
+def _scale_statistics(family, fields, *, include_band_power=False):
     selected = family._select(fields)
     g = family._geometry_tensors(family.compute_dtype)
     fluctuations = piecewise_fluctuations(selected, g["piece_measures"], g["pieces"])
@@ -29,7 +29,23 @@ def _scale_statistics(family, fields):
     denominator = family.relation_self_scale.to(logpower) * math.sqrt(
         family.relation_self_scale.numel()
     )
-    return coef, means, logpower / denominator
+    result = (coef, means, logpower / denominator)
+    return (*result, power) if include_band_power else result
+
+
+def _sampled_scale_feedback(leaves, batch, condition_count):
+    groups = (batch.slices(condition_count) if isinstance(batch, ConditionQueryGroups)
+              else ((slice(None), batch),))
+    selected = {kind: {} for kind in leaves}
+    for conditions, group in groups:
+        for kind, draws in (("self", group.self_queries), ("pair", group.pair_queries)):
+            for draw in draws:
+                selected[kind].setdefault(draw.index, []).append(leaves[kind][draw.index][conditions])
+    return {
+        kind: {index: values[0] if len(values) == 1 else torch.cat(values)
+               for index, values in rows.items()}
+        for kind, rows in selected.items()
+    }
 
 
 def _shape_grid(family, fields, reference):
@@ -107,17 +123,21 @@ def score(
         if f.settings.almost_fair_alpha != 1 or f.settings.coherence_crps_weight != 0:
             raise ValueError("fair alpha one and relation rho configuration required")
         f._require_ready(prediction, coordinates)
+        exhaustive_additive = bool((context or {}).get("_scale_exhaustive_additive", False))
+        stats_options = {"include_band_power": True} if exhaustive_additive else {}
+        exhaustive_exposure = None
         with torch.autocast(device_type=prediction.device.type, enabled=False):
             with torch.no_grad():
                 cached = (context or {}).get("compiled_scale_reference")
-                target, target_means, target_desc = (
-                    _scale_statistics(f, reference) if cached is None else cached
+                target_stats = (
+                    _scale_statistics(f, reference, **stats_options) if cached is None else cached
                 )
+                target, target_means, target_desc = target_stats[:3]
             deterministic = (context or {}).get("scoring_mode") == "deterministic"
             draws = (
                 (prediction,) if deterministic else _draws(context, prediction, f.conditional_draws)
             )
-            stats = [_scale_statistics(f, x) for x in draws]
+            stats = [_scale_statistics(f, x, **stats_options) for x in draws]
             draw_coef, draw_means, desc = (
                 torch.stack([item[i] for item in stats]) for i in range(3)
             )
@@ -166,6 +186,17 @@ def score(
                         ))
                 blocks = {"version": "joint_anchor_v1", "joint": joint,
                           "leaves": {"self": {}, "pair_signed": {}, "pair_rho": {}}}
+            elif exhaustive_additive:
+                blocks = exhaustive_additive_scale(
+                    draw_coef, target, self_descriptors=desc, target_self_descriptor=target_desc,
+                    mean_kwargs=mean_args, **scale_args,
+                    band_power=(torch.stack([item[3] for item in stats]),
+                                target_stats[3] if len(target_stats) == 4 else None),
+                )
+                exhaustive_exposure = {
+                    "scale_exhaustive_self_condition_leaves": len(prediction) * len(blocks["leaves"]["self"]),
+                    "scale_exhaustive_pair_condition_leaves": len(prediction) * len(blocks["leaves"]["pair_signed"]),
+                }
             elif isinstance(sampler_batch, ConditionQueryGroups):
                 groups = list(sampler_batch.slices(len(prediction)))
                 blocks = sampled_scale(draw_coef, target, groups[0][1],
@@ -216,6 +247,8 @@ def score(
                 for i, v in raw_leaves["pair_rho"].items()
             },
         }
+        if exhaustive_exposure is not None:
+            leaves = _sampled_scale_feedback(leaves, sampler_batch, len(prediction))
         physical = {
             "signed": 1.0,
             "joint": f.settings.joint_energy_score_weight,
@@ -330,6 +363,8 @@ def score(
     result = _result(blocks, weights, family)
     if family == "multiscale_spectrum":
         result.diagnostics["score_definition"] = score_version
+        if exhaustive_exposure is not None:
+            result.diagnostics["scale_exhaustive_exposure"] = exhaustive_exposure
         result.diagnostics["scoring_mode"] = (
             "deterministic" if deterministic else ("empirical_v" if context.get("_empirical_teacher") else "conditional_fair")
         )

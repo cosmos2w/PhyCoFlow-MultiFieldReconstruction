@@ -12,6 +12,7 @@ All parameter paths in this table are relative to `optimization.multitask`.
 | `fidelity_budget.relative_increase: 0.03` | Current final TRAIN target for each field, giving a bound of `1.03 * SOURCE member-MSE` with zero absolute allowance. This is not a ConFIG parameter. |
 | `fidelity_budget.absolute_allowance: 0.0` | Additive allowance in that field risk's units, independent of the relative allowance. |
 | `external_policy.lagrangian.control_schedule: epoch_smoothstep` and `control_release_epochs: 100` | Optional release of the relative allowance from zero to its final value over 100 reporting epochs. The current profile does not enable this schedule automatically. |
+| `external_policy.lagrangian.control_allowance_fraction: 0.75` | Optional fraction of the scheduled relative allowance used by paired SOURCE PI. The frozen TRAIN assessment bound keeps its full relative allowance. The default fraction is one. |
 | `external_policy.lagrangian.epoch_calibrated_pi.{gamma,tau_epochs,horizon_epochs,steps_per_epoch}` | PI feedback is selected by the current profile, with `gamma: 11.621005062848388`, `tau_epochs: 1.0` and `horizon_epochs: 10.0`; the update clock resolves from the reporting epoch. These settings change feedback response, not the MSE target. `horizon_epochs` is a PI gain parameter, separate from the training endpoint and allowance release. |
 | `coherence_aggregation.method: torchjd_config` | Combine the separate State/Scale/Shape parameter-gradient rows. Field-fidelity feedback is composed through the external policy. |
 
@@ -36,6 +37,12 @@ z_{t+1}=\nu z_t+(1-\nu)q_t,\quad
 \]
 
 Here `delta_e=1/steps_per_epoch`, `nu=exp(-delta_e/tau_epochs)`, `kI=0.0012*gamma`, and `kP=horizon_epochs*kI`. The current multiplier contributes to the model update; feedback uses the pre-update measurement and commits only after a successful action. Positive violation raises the integral contribution, but smoothing and history also affect the multiplier; it is not an on/off switch triggered only after crossing the target. Moving the bound alone does not feed a false risk change into the proportional channel. The current profile's active gain comes from its PI parameters; the legacy `dual_lr` is not its tuning knob. The plain dual update described below applies to an explicitly selected route without PI.
+
+With fresh three-family ConFIG and the rotating-complement member-MSE law, `external_policy.lagrangian.control_reference: paired_source` optionally measures frozen SOURCE on the live batch's conditions, observations, member streams and quadrature. The controller uses that batch's SOURCE MSE in the PI error and drift. With the default fraction and no allowance schedule, the full relative allowance applies on the first update. The denominator remains the frozen positive field scale. With the default fraction and a released 3% allowance, the normalized violation in expectation targets live MSE at most 103% of SOURCE MSE. SOURCE values are detached, so this changes the feedback signal without adding a SOURCE gradient or changing any coherence terms. Pool live and paired SOURCE MSE separately before forming a TRAIN relative comparison. The journal retains the original frozen-calibration diagnostic and adds the matched SOURCE MSE and paired drift under separate fields.
+
+For paired feedback, `control_allowance_fraction` multiplies the scheduled relative allowance only in the PI control bound. A fraction of 0.75 puts the fully released PI setpoint at +2.25% when the frozen TRAIN bound is +3%. The proportional filter still observes unshifted paired risk drift. A fidelity-margin fork changes this setpoint in a separate run with the parent parameters, optimizer moments, PI state, and absolute training clock.
+
+The optional `field_control_allowance_fractions` mapping overrides that fraction for named fields. For example, `{U_1: 0.5}` gives U₁ a +1.50% PI setpoint after release with a +3% frozen TRAIN bound. Other fields keep the global fraction.
 
 The controller observes changing sampled TRAIN batches. Fixed TRAIN evaluation and VALIDATION use their own matched SOURCE references and must be labeled separately. The current held-out point allowance is a pooled-member RMSE ratio of 1.05, equivalent to a member-MSE ratio of 1.1025 on the same support; it is distinct from the TRAIN target of 1.03. Pool squared errors across conditions, members and physical support before taking the square root. For generators also report ensemble-mean error and member spread. These assessment quantities are not online controller inputs. Soft Lagrangian feedback does not project the model into the feasible set or guarantee every sampled/held-out ratio stays below the allowance. The threshold is not itself an automatic training-stop rule.
 
@@ -69,6 +76,14 @@ b_t(h)=\begin{cases}-\log(-h)/t,&h\le-1/t^2,\\th+(2\log t+1)/t,&h>-1/t^2.\end{ca
 Its continuation uses $t=\min(t_{\max},t_0\gamma^{\lfloor k/I\rfloor})$ at completed-update cursor $k$; defaults are $t_0=1$, $\gamma=1.1$, $I=100$, $t_{\max}=100$. The controller restores that cursor on resume. These settings, the source-reference protocol and the budget remain explicit research choices.
 
 These scalar policies use one ordinary model backward and the existing AdamW step. Invalid or nonfinite calculations stop the update; they do not fall back to a different aggregation method. Optional method settings belong only under the selected policy map, and changing methods requires replacing the full map so inactive settings are removed.
+
+## Optional two-member TRAIN dispersion floor
+
+For a structured generative model with fixed scalable queries, two genuine members, the joint selected ConFIG route and epoch-calibrated member-MSE PI, `optimization.multitask.member_dispersion_floor` adds a one-sided dispersion penalty. Declare `fraction` in `(0, 1]`, a positive dimensionless `weight`, and the `path` and `sha256` of the frozen TRAIN reference. The reference identifies the SOURCE checkpoint, model normalization, query support and field order.
+
+For each field, average the area-weighted squared half-difference between the two generated members across the TRAIN batch. Divide by the matching SOURCE dispersion for that field. The penalty is the weighted mean of the per-field positive deficits below the declared fraction. It contributes to the external field gradient through the existing joint selected reverse pass. The three Coherence family gradients, the member-MSE definition, and the PI update equations retain their original roles.
+
+To compare a floor from an existing training age, branch from a complete checkpoint and bind the new reference and configuration to the new run. Extend the child recording definitions at that boundary and retain the preceding history. The trainer records the sampled penalty, per-field dispersion ratios and the actual combined field-gradient action. These diagnostics measure the TRAIN mechanism. Held-out State, Scale, Shape and physical field errors establish whether the new behavior transfers.
 
 ## Internal A/B/T TorchJD ConFIG route
 

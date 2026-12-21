@@ -1,0 +1,14 @@
+# Stage1 fits the conditional flow (native model.stage=2).
+# Supply the exact selected Stage0 checkpoint and its SHA-256 via model overrides.
+defaults:
+  - ../_common/latent_fm.yaml
+  - ../../../../configs/models/latent_fm_stage2.yaml
+
+optimization:
+  epochs: 2000
+
+checkpointing:
+  epochs: [100, 200, 1000, 2000]
+
+output:
+  experiment_name: 01_Pretrained/_Campaigns/LatentFM_Combustion/runs/formal/Stage1_Temperature_Conditioned_Flow

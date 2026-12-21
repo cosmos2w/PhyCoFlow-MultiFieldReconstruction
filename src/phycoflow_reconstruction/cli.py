@@ -67,15 +67,24 @@ def _load_case_config(
                     if source_config.get("case") != case_name:
                         raise ValueError("source run belongs to a different case")
                     model_ema_eval = config.get("model", {}).get("model_ema_eval")
+                    child_velocity_limit = config.get("model", {}).get("native_velocity_limit")
                     physical_measure = config.get("dataset", {}).get("physical_measure")
                     for key in ("dataset", "model", "observations"):
                         if key not in source_config:
                             raise ValueError(f"source run is missing inheritable section {key!r}")
                         config[key] = source_config[key]
+                    child_velocity_override = (
+                        child_velocity_limit is not None
+                        and child_velocity_limit != config["model"].get("native_velocity_limit")
+                    )
                     if physical_measure is not None:
                         config["dataset"]["physical_measure"] = physical_measure
                     if model_ema_eval is not None:
                         config["model"]["model_ema_eval"] = model_ema_eval
+                    if child_velocity_override:
+                        if config["model"]["name"] != "latent_fm":
+                            raise ValueError("model.native_velocity_limit requires LatentFM")
+                        config["model"]["native_velocity_limit"] = child_velocity_limit
                     source = config.setdefault("source", {})
                     source["inherited_base_keys"] = ["dataset", "model", "observations"]
                     source["config_origins"] = {
@@ -86,6 +95,8 @@ def _load_case_config(
                     }
                     if model_ema_eval is not None:
                         source["config_origins"]["model.model_ema_eval"] = "child_config"
+                    if child_velocity_override:
+                        source["config_origins"]["model.native_velocity_limit"] = "child_config"
                     if physical_measure is not None:
                         source["config_origins"]["dataset.physical_measure"] = "child_config"
                 elif config.get("source", {}).get("kind") == "legacy_demo50":
@@ -166,6 +177,16 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
                 "--capture-score-components", action="store_true",
                 help="record detached coherence score components during post-training",
             )
+
+    fork = subparsers.add_parser("fork-scale", help="initialize a Scale continuation from a hashed rolling checkpoint")
+    fork.add_argument("--parent-run", type=Path, required=True)
+    fork.add_argument("--parent-checkpoint", type=Path, required=True)
+    fork.add_argument("--parent-checkpoint-sha256", required=True)
+    fork.add_argument("--experiment-name", required=True, help="descriptive path below the case runs directory")
+    fork.add_argument("--start-epoch", type=int, required=True)
+    fork.add_argument("--end-epoch", type=int, required=True, help="absolute reporting epoch")
+    fork.add_argument("--scale-additive-mode", choices=("exhaustive", "sampled"), default="exhaustive")
+    fork.add_argument("--device")
 
     evaluator = subparsers.add_parser("evaluate-run")
     evaluator.add_argument("--run", type=Path, required=True)
@@ -267,7 +288,7 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
         return 0
 
     if args.command == "render-history":
-        from .training.coherence_history import render_coherence_history
+        from .training.coherence_history_plotting import render_coherence_history
 
         run_dir = args.run.resolve() if args.run.is_absolute() else (case_dir / args.run).resolve()
         output = args.output
@@ -367,6 +388,22 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
             contour_levels=args.contour_levels,
         )
         print(figure)
+        return 0
+
+    if args.command == "fork-scale":
+        from .training.fork_control import create_scale_fork
+
+        run_dir = create_scale_fork(
+            case_dir, args.parent_run,
+            parent_checkpoint=args.parent_checkpoint,
+            parent_checkpoint_sha256=args.parent_checkpoint_sha256,
+            experiment_name=args.experiment_name,
+            start_epoch=args.start_epoch,
+            end_epoch=args.end_epoch,
+            device=args.device,
+            scale_additive_mode=args.scale_additive_mode,
+        )
+        print(run_dir)
         return 0
 
     config_path = (

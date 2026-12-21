@@ -38,6 +38,7 @@ def _batch(shape=(4, 4)):
         {"name": "mlp_rbf", "hidden_dim": 16, "fourier_bands": 4},
         {"name": "deeponet", "width": 16, "basis_dim": 8},
         {"name": "senseiver", "width": 16, "num_latents": 4, "heads": 2, "depth": 1},
+        {"name": "voronoi_cnn", "hidden_channels": 4, "layers": 1},
         {"name": "geofno", "hidden_channels": 8, "layers": 1},
         {"name": "diffusion_pde", "hidden_channels": 8},
         {

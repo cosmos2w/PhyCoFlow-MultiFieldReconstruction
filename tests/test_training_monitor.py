@@ -193,6 +193,30 @@ def test_loss_axis_keeps_signed_and_zero_observations(values, scale, label):
     plt.close(figure)
 
 
+def test_latent_flow_curves_use_log_scale_for_both_recorded_losses(tmp_path):
+    matplotlib = pytest.importorskip("matplotlib")
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    (tmp_path / "resolved_config.yaml").write_text(
+        "model: {name: latent_fm, stage: 2}\nruntime: {ordered_base_recording: true}\n"
+    )
+    (tmp_path / "run_manifest.json").write_text('{"training_split_sample_count": 8}')
+    monitor = TrainingMonitor(
+        tmp_path, start_step=0, final_step=2, configured_steps=2, steps_per_epoch=1,
+        description="base:latent_fm", enabled=False,
+    )
+    monitor._capture({"step": 1, "total": 0.20, "latent_flow_mse": 0.20, "autoencoder_mse": 0.00003})
+    monitor._capture({"step": 2, "total": 0.19, "latent_flow_mse": 0.19, "autoencoder_mse": 0.00004})
+    figure = monitor._build_loss_figure(plt)
+    assert [axis.get_title(loc="left") for axis in figure.axes[1:]] == [
+        "Latent flow velocity MSE", "Frozen codec reconstruction MSE (diagnostic)",
+    ]
+    assert all(axis.get_yscale() == "log" for axis in figure.axes[1:])
+    plt.close(figure)
+    monitor.close()
+
+
 def test_loss_figure_keeps_family_breakdown_in_the_coherence_figure(tmp_path):
     matplotlib = pytest.importorskip("matplotlib")
     matplotlib.use("Agg")

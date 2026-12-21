@@ -16,7 +16,7 @@ Start with [installation](#1-install-and-run-a-first-case) for a new checkout, [
 
 | Guide | Contents |
 |---|---|
-| [Manuscript and methods index](UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/README.md) | Original collaborator PDF, revised four-page method, four chapters and their evidence |
+| [Manuscript and methods index](UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/README.md) | Original collaborator PDF, revised method editions and four chapters with evidence |
 | [Mathematical and implementation reference](ModelExplain.md) | Model objectives, conditional scoring, field risks and code correspondence |
 | [Configuration](docs/configuration.md) and [model guide](docs/models.md) | Composition, registered architectures and compatibility |
 | [SSS profile guide](docs/Scalable_Anchored_Coherence.md) | Frozen representations, fitting, sampling and fidelity feedback |
@@ -222,6 +222,7 @@ The new run saves the fully resolved configuration. Keep model architecture, fie
 | `deeponet` | Deterministic branch/trunk operator; masked MSE | Sparse observations with a coordinate trunk |
 | `senseiver` | Deterministic latent attention; masked MSE | Variable sparse sensor tokens and point queries |
 | `mimonet` | Deterministic multiplicative branch/trunk operator; masked MSE | Fixed-capacity sensor-value/location branches |
+| `voronoi_cnn` | Deterministic CNN with Voronoi or learned MLP inputs and masked field MSE | Point measurements on complete two-dimensional snapshot grids |
 | `geofno` | Deterministic grid operator; masked MSE | Supported structured-grid observation raster |
 | `gl_rbf_cq` | Point-cloud conditional flow; velocity MSE | GL-RBF local geometry and cached query attention |
 | `pointcloud_ffm` | Point-cloud rectified flow; velocity MSE | GL-RBF or supported FNO backbone |
@@ -256,6 +257,21 @@ python cases/turbulent_combustion/run.py train-base \
 ```
 
 Some preserved source profiles record an older plotting interval. The explicit override above gives a new fit first/every-ten-epoch curves without altering that profile's historical definition. Training-loss and fixed-validation-loss curves describe their labeled objectives; a flow velocity loss or EDM denoising loss is not a reconstructed-field error. Use held-out field measurements to select a useful source.
+
+The Voronoi-CNN combustion profile reconstructs five fields from 256 temperature points.
+Install the `plot` extra to retain the loss figures.
+
+```bash
+python cases/turbulent_combustion/run.py validate --config configs/base/voronoi_cnn.yaml
+python cases/turbulent_combustion/run.py train-base \
+  --config configs/base/voronoi_cnn.yaml --override runtime.device=cuda
+```
+
+For another structured snapshot case, compose its dataset and sensor settings with the shared architecture fragment. [Voronoi-CNN configuration and resume](docs/configuration.md#voronoi-cnn-on-a-new-case).
+
+Use `configs/base/voronoi_cnn_mlp_embedding.yaml` in the same combustion command
+to train the CNN with learned MLP inputs and the same random temperature sensors.
+[MLP embedding settings](docs/configuration.md#optional-mlp-embedding-for-voronoi-cnn).
 
 DiffusionPDE's current source profile uses conditional EDM, complete targets, EMA evaluation and 32-step Heun reconstruction:
 

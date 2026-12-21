@@ -242,6 +242,32 @@ def test_persistent_topk_reconstruction_adds_zero_knn_calls():
     torch.testing.assert_close(persistent, fresh, rtol=1e-5, atol=2e-6)
 
 
+@pytest.mark.parametrize("execution_mode", ["legacy_full", "cached_streamed"])
+def test_rollout_velocity_limit_bounds_each_euler_step(execution_mode, monkeypatch):
+    portable = pytest.importorskip("phycoflow_reconstruction.models.flows.pointcloud")
+    values = {key: value for key, value in _core_inputs(2, 3).items() if key != "x1"}
+    config = {**_small_core_config(2), "rollout_velocity_limit": 12.0}
+    model = portable.build_pointcloud_model(config, n_fields=3, device="cpu").eval()
+    velocities = torch.tensor([1.0, -120.0, 120.0])
+    monkeypatch.setattr(model, "sample_source", lambda coords: coords.new_zeros((*coords.shape[:2], 3)))
+    monkeypatch.setattr(model.model, "forward", lambda _t, x, *_args: velocities.expand_as(x))
+    monkeypatch.setattr(
+        model.model, "forward_query_chunk",
+        lambda **kwargs: velocities.expand_as(kwargs["x_t_chunk"]),
+    )
+    reconstruction = portable.ReconstructionConfig(
+        n_steps=8, obs_consistency_mode="none", execution_mode=execution_mode, query_chunk_size=5,
+    )
+    guarded = portable.reconstruct_from_tensors(model, **values, config=reconstruction)
+    model.rollout_velocity_limit = None
+    original = portable.reconstruct_from_tensors(model, **values, config=reconstruction)
+    assert torch.equal(original, velocities.expand_as(original))
+    assert torch.equal(guarded[..., 0], original[..., 0])
+    assert torch.all(guarded[..., 1:].abs() <= 24.0)
+    assert torch.all(guarded[..., 1:].abs() > 12.0)
+    assert torch.equal(guarded.sign(), original.sign())
+
+
 def test_ema_save_load_resume_and_evaluation_selection():
     portable = pytest.importorskip("phycoflow_reconstruction.models.flows.pointcloud")
     values = _core_inputs(2, 3, query_count=13)

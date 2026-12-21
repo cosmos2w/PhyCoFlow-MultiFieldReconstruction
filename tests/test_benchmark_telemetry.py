@@ -87,7 +87,8 @@ def test_benchmark_telemetry_records_cpu_step_and_epoch(tmp_path):
     telemetry.start_phase("optimizer")
     telemetry.end_phase("optimizer")
     telemetry.finish_step()
-    telemetry.finish_epoch(1)
+    telemetry.finish_epoch(1, flush=False)
+    assert not (tmp_path / "metrics" / "benchmark_telemetry.json").exists()
     telemetry.close()
     payload = json.loads(
         (tmp_path / "metrics" / "benchmark_telemetry.json").read_text(encoding="utf-8")

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from phycoflow_reconstruction.training.score_component_recording import ScoreComponentRecorder
+from phycoflow_reconstruction.training.training_score_components import ScoreComponentRecorder
 
 
 def result(age=0., fraction=0., *, explicit=True):

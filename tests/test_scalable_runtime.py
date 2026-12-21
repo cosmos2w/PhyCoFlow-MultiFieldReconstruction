@@ -7,6 +7,15 @@ from phycoflow_reconstruction.training.internal_calibration import BLOCKS
 from phycoflow_reconstruction.training.scalable_runtime import ScalableRuntime
 
 
+def test_calibration_gradient_norm_retains_imaginary_components():
+    from phycoflow_reconstruction.training.internal_calibration import gradient_norm
+
+    weight = torch.tensor(1 + 2j, requires_grad=True)
+    loss = 3 * weight.real + 4 * weight.imag
+
+    assert gradient_norm(loss, (weight,)) == 5.0
+
+
 def test_runtime_deploys_and_restores_fixed_profile(monkeypatch):
     import phycoflow_reconstruction.training.scalable_runtime as module
     monkeypatch.setattr(module, "ScalableQueryAdapter", lambda *args: None)
@@ -108,7 +117,8 @@ def test_runtime_deploys_and_restores_fixed_profile(monkeypatch):
     assert grouped.batch == restored_grouped.batch
 
 
-def test_runtime_acceptance_calibration_and_resume(monkeypatch):
+@pytest.mark.parametrize("factored", [False, True])
+def test_runtime_acceptance_calibration_and_resume(monkeypatch, factored):
     import phycoflow_reconstruction.training.scalable_runtime as module
 
     monkeypatch.setattr(module, "ScalableQueryAdapter", lambda *args: None)
@@ -149,7 +159,8 @@ def test_runtime_acceptance_calibration_and_resume(monkeypatch):
             "multiscale_spectrum": "scale",
             "topology": "shape",
         }[name]
-        blocks = {f"{prefix}.{b}": model.weight.square().sum() for b in BLOCKS[prefix]}
+        value = model.weight if prediction is None else prediction + context["conditional_draws"][0]
+        blocks = {f"{prefix}.{b}": value.square().sum() for b in BLOCKS[prefix]}
         difficulties = (
             None
             if prefix == "state"
@@ -171,13 +182,17 @@ def test_runtime_acceptance_calibration_and_resume(monkeypatch):
             runtime.begin_step(step)
         for name, family in families.items():
             runtime.score_family(name, family, None, None, coordinates=None, context={})
-        runtime.prepare_probe(
-            model,
-            None,
-            None,
-            None,
-            {"sample_ids": ("train:1",), "query_indices": torch.tensor([[0, 1]])},
-        )
+        context = {"sample_ids": ("train:1",), "query_indices": torch.tensor([[0, 1]])}
+        if factored:
+            live = model(torch.ones(1, 1))
+            draw = 2 * live
+            endpoint = live.detach().requires_grad_(True)
+            context["conditional_draws"] = (draw.detach().requires_grad_(True),)
+            runtime.prepare_probe(model, endpoint, None, None, context, live_endpoints=(live, draw))
+        else:
+            runtime.prepare_probe(model, None, None, None, context)
+        if runtime.pending_probe:
+            assert all(value > 0 for value in runtime.pending_probe.values())
         runtime.finish_step(True)
     assert runtime.calibration.coefficients is not None
     assert [r["epoch"] for r in runtime.calibration.records] == [1, 3, 6, 8, 10]
@@ -344,3 +359,107 @@ def test_expanded_bank_runtime_calibration_rollback_and_resume(monkeypatch):
     assert core.bank is None and "state.group_projection" not in core.calibration.active
     with pytest.raises(ValueError, match="identity"):
         core.load_state_dict(r.state_dict())
+
+
+@pytest.mark.parametrize("mode", ["deterministic", "conditional"])
+def test_exhaustive_additive_runtime_preserves_group_streams_and_triple_bank(mode):
+    pytest.importorskip("gudhi")
+    from test_frozen_coherence_observer import make_observer
+
+    from phycoflow_reconstruction.coherence.adaptive_fitting import VERSION
+    from phycoflow_reconstruction.coherence.adaptive_fitting import _digest as bank_digest
+    from phycoflow_reconstruction.training.internal_calibration import fit_common_prefit
+    from phycoflow_reconstruction.training.scalable_fitting import _digest as artifact_digest
+
+    mass = torch.linspace(1.0, 2.0, 16, dtype=torch.double)
+    mass = mass / mass.sum()
+    occupation = mass.expand(2, -1)
+    observer, draws, families, artifacts = make_observer(
+        mode, field_count=5, occupation_weights=occupation,
+    )
+    provenance = artifacts["provenance"]
+    bank = {
+        "version": VERSION,
+        "split": "TRAIN",
+        "field_order": provenance["field_order"],
+        "source_identity": provenance["source_checkpoint_sha256"],
+        "support_identity": provenance["support_sha256"],
+        "population_ids": provenance["sample_ids"],
+        "directions": [],
+        "triples": [[0, [[0, 0], [0, 2], [0, 4]]]],
+        "physical_masses": mass.tolist(),
+        "region_masses": [mass.tolist()],
+        "triple_scales": [[[1.0] * 5]],
+        "target_weights": {"scale.third_order": [1.0]},
+        "block_units": {"state.group_projection": 1.0, "scale.third_order": 1.0},
+    }
+    bank["sha256"] = bank_digest(bank)
+    artifacts = {**artifacts, "adaptive_bank": bank}
+    artifacts["sha256"] = artifact_digest({k: v for k, v in artifacts.items() if k != "sha256"})
+
+    def make(additive_mode):
+        return ScalableRuntime(
+            artifacts, families, steps_per_epoch=12, expected_provenance=provenance,
+            scoring_mode=mode, scale_additive_mode=additive_mode,
+            condition_query_groups=8, allocation_mode="uniform",
+        )
+
+    sampled, exhaustive = make("sampled"), make("exhaustive")
+    unit = torch.ones((), requires_grad=True)
+    prefit = fit_common_prefit(
+        sampled.calibration,
+        [(provenance["sample_ids"], {key: unit for key, active in sampled.calibration.active.items() if active})],
+        (unit,), binding={},
+    )
+    exhaustive.calibration.load_prefit(prefit)
+    sampled.begin_step(0)
+    exhaustive.begin_step(0)
+    assert exhaustive.batch == sampled.batch
+    endpoints = draws.clone().requires_grad_()
+    context = {
+        "generated_weights": occupation,
+        "reference_weights": occupation,
+        "conditional_draws": tuple(endpoints[1:]) if mode == "conditional" else (),
+    }
+    results = []
+    rng = torch.random.get_rng_state()
+    for runtime in (sampled, exhaustive):
+        results.append({
+            name: runtime.score_family(
+                name, family, endpoints[0], observer.reference, coordinates=observer.coordinates,
+                context=context,
+            )
+            for name, family in families.items()
+        })
+    assert torch.equal(rng, torch.random.get_rng_state())
+    for name in ("global_distribution", "topology"):
+        torch.testing.assert_close(results[0][name].per_sample_cost, results[1][name].per_sample_cost, atol=0, rtol=0)
+    triple_key = "scale.third_order"
+    torch.testing.assert_close(
+        results[0]["multiscale_spectrum"].component_results[triple_key].per_sample_cost,
+        results[1]["multiscale_spectrum"].component_results[triple_key].per_sample_cost,
+        atol=0, rtol=0,
+    )
+    assert exhaustive.difficulties["topology"] == sampled.difficulties["topology"]
+    for kind in ("self", "pair"):
+        assert exhaustive.difficulties["multiscale_spectrum"][kind] == pytest.approx(
+            sampled.difficulties["multiscale_spectrum"][kind], abs=1e-12, rel=1e-10,
+        )
+    sampled_row, full_row = sampled.finish_step(True), exhaustive.finish_step(True)
+    assert full_row["exposure"] == sampled_row["exposure"]
+    assert full_row["scale_exhaustive_self_condition_leaves"] == 10
+    assert full_row["scale_exhaustive_pair_condition_leaves"] == 20
+    assert "scale_exhaustive_self_condition_leaves" not in sampled_row
+    sampled_state, full_state = sampled.state_dict(), exhaustive.state_dict()
+    assert "scale_additive_mode" not in sampled_state
+    assert full_state["scale_additive_mode"] == "exhaustive"
+    for key in ("sampler", "group_samplers", "probe_sampler", "calibration"):
+        assert full_state[key] == sampled_state[key]
+    resumed = make("exhaustive")
+    resumed.calibration.load_prefit(prefit)
+    with pytest.raises(ValueError, match="identity"):
+        resumed.load_state_dict(sampled_state)
+    resumed.load_state_dict(full_state)
+    resumed.begin_step(1)
+    exhaustive.begin_step(1)
+    assert resumed.batch == exhaustive.batch

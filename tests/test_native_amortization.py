@@ -12,7 +12,7 @@ from phycoflow_reconstruction.contracts import DataSpec, FieldSample, LossBundle
 from phycoflow_reconstruction.data.manifest import SensorManifest, dataset_fingerprint
 from phycoflow_reconstruction.data.normalization import FieldNormalizer
 from phycoflow_reconstruction.data.sensor_protocols import SensorProtocol
-from phycoflow_reconstruction.training.native_amortization import run_native_amortization
+from phycoflow_reconstruction.training.native_student_training import run_native_amortization
 
 
 class TinyDataset:

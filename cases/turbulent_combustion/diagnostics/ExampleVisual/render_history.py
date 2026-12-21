@@ -15,8 +15,8 @@ if str(REPOSITORY_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
 
 from phycoflow_reconstruction.config import load_config
-from phycoflow_reconstruction.training.coherence_history import render_coherence_history
-from phycoflow_reconstruction.training.fidelity_history import render_fidelity_history
+from phycoflow_reconstruction.training.coherence_history_plotting import render_coherence_history
+from phycoflow_reconstruction.training.fidelity_history_plotting import render_fidelity_history
 from phycoflow_reconstruction.training.monitoring import TrainingMonitor
 
 LOSS_KEYS = {"total", "data_loss", "coherence_loss", "physics_loss", "validation_loss"}
