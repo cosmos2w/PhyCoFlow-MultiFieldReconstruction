@@ -1,0 +1,43 @@
+frame,model,quantity,plotted_map_or_profile_rmse_native,axis_unit,display_multiplier,native_spatial_mean_of_plotted_quantity
+9030,reference,hot_zone_co,0.0,$10^{-3}$ mass fraction,1000.0,0.004318958748736367
+9030,gl_rbf_cq,hot_zone_co,0.0059877809356120295,$10^{-3}$ mass fraction,1000.0,0.004519302104619761
+9030,deeponet,hot_zone_co,0.0075960276843593695,$10^{-3}$ mass fraction,1000.0,0.0024183133959457094
+9030,diffusion_pde,hot_zone_co,0.004957727279545516,$10^{-3}$ mass fraction,1000.0,0.00432502568921176
+9030,geofno,hot_zone_co,0.0060718636309671555,$10^{-3}$ mass fraction,1000.0,0.003956945040518602
+9030,mimonet,hot_zone_co,0.007009792972688889,$10^{-3}$ mass fraction,1000.0,0.0029195422647297856
+9030,senseiver,hot_zone_co,0.006523390663416586,$10^{-3}$ mass fraction,1000.0,0.00364474574183653
+9030,reference,hot_reverse_area,0.0,joint mask,1.0,0.1473456959269453
+9030,gl_rbf_cq,hot_reverse_area,0.35301360107692464,joint mask,1.0,0.19412927900455856
+9030,deeponet,hot_reverse_area,0.35912623084151346,joint mask,1.0,0.1121266179168832
+9030,diffusion_pde,hot_reverse_area,0.30971731606981223,joint mask,1.0,0.1497135677765305
+9030,geofno,hot_reverse_area,0.32319259026222963,joint mask,1.0,0.15369569268635758
+9030,mimonet,hot_reverse_area,0.34346329759813465,joint mask,1.0,0.1416090989881141
+9030,senseiver,hot_reverse_area,0.36619498568351594,joint mask,1.0,0.13894816240423186
+9030,reference,forward_flow_temperature,0.0,decoded temperature,1.0,2173.665793423753
+9030,gl_rbf_cq,forward_flow_temperature,4766.44448561407,decoded temperature,1.0,1326.6460715608484
+9030,deeponet,forward_flow_temperature,2922.943636472788,decoded temperature,1.0,611.5086331654127
+9030,diffusion_pde,forward_flow_temperature,3050.6528240692296,decoded temperature,1.0,2165.8982686157647
+9030,geofno,forward_flow_temperature,1864.3119988851636,decoded temperature,1.0,1954.0692317526125
+9030,mimonet,forward_flow_temperature,2987.0092155984858,decoded temperature,1.0,485.1987837066605
+9030,senseiver,forward_flow_temperature,3027.6887266407325,decoded temperature,1.0,1936.1527782288417
+9030,reference,thermal_velocity_covariance,0.0,$10^3$ temp. × velocity,0.001,-2313.5165055088933
+9030,gl_rbf_cq,thermal_velocity_covariance,22366.193228293276,$10^3$ temp. × velocity,0.001,-2761.913181119779
+9030,deeponet,thermal_velocity_covariance,18913.30495271674,$10^3$ temp. × velocity,0.001,-1924.0181608685507
+9030,diffusion_pde,thermal_velocity_covariance,19011.301145752805,$10^3$ temp. × velocity,0.001,-859.6616912849154
+9030,geofno,thermal_velocity_covariance,17607.772370330385,$10^3$ temp. × velocity,0.001,-2267.0120001261507
+9030,mimonet,thermal_velocity_covariance,18753.090141941087,$10^3$ temp. × velocity,0.001,-4186.731027218476
+9030,senseiver,thermal_velocity_covariance,22709.65815033552,$10^3$ temp. × velocity,0.001,-2575.086571775177
+9030,reference,pressure_velocity_covariance,0.0,$10^3$ pressure × velocity,0.001,-13168.78138804297
+9030,gl_rbf_cq,pressure_velocity_covariance,100006.77708935915,$10^3$ pressure × velocity,0.001,-7364.874872994896
+9030,deeponet,pressure_velocity_covariance,86817.59613939466,$10^3$ pressure × velocity,0.001,-13509.536956928494
+9030,diffusion_pde,pressure_velocity_covariance,95226.12151270725,$10^3$ pressure × velocity,0.001,-17529.700309386062
+9030,geofno,pressure_velocity_covariance,72499.12047846791,$10^3$ pressure × velocity,0.001,-19521.116360384134
+9030,mimonet,pressure_velocity_covariance,70086.62875075273,$10^3$ pressure × velocity,0.001,-12027.186136848624
+9030,senseiver,pressure_velocity_covariance,92290.81964398894,$10^3$ pressure × velocity,0.001,-15459.239734541883
+9030,reference,oxygen_demand,0.0,kg O₂ / kg mixture,1.0,0.13190363700228186
+9030,gl_rbf_cq,oxygen_demand,0.040932197575931445,kg O₂ / kg mixture,1.0,0.13874590763062605
+9030,deeponet,oxygen_demand,0.040037175306395806,kg O₂ / kg mixture,1.0,0.13111463050385275
+9030,diffusion_pde,oxygen_demand,0.028919143471061292,kg O₂ / kg mixture,1.0,0.1319743722668942
+9030,geofno,oxygen_demand,0.034075897169884524,kg O₂ / kg mixture,1.0,0.1323697256413962
+9030,mimonet,oxygen_demand,0.040271889717418456,kg O₂ / kg mixture,1.0,0.1305906143007799
+9030,senseiver,oxygen_demand,0.04149761523659602,kg O₂ / kg mixture,1.0,0.1394044753143028

@@ -1,0 +1,7 @@
+key,field,display_units,symmetric_limit,linear_half_width,fraction_beyond_limits
+hot_co,CO,10⁻³ mass fraction,0.9739883821994475,0.021427744408387843,0.005
+hot_co,Temperature,decoded units,71.82103472272159,1.580062763899875,0.005
+fuel_segregation,Methane,10⁻³ mass fraction,2.592934643862965,0.05704456216498522,0.005
+fuel_segregation,Temperature,decoded units,71.82103472272159,1.580062763899875,0.005
+moving_excess,Temperature,decoded units,71.82103472272159,1.580062763899875,0.005
+moving_excess,Axial velocity,decoded units,3.213740785941633,0.07070229729071592,0.005
