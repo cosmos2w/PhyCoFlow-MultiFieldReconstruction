@@ -16,7 +16,7 @@ Describe two states with the same field marginals that give different answers to
 ## Worked choices on other systems
 
 - **Passive tracer transport.** Integrate concentration times the normal velocity over a specified surface using physical area weights and an oriented normal. If concentration is mass per volume, the result is mass per time. If the reconstructed tracer is a mass fraction, include density. Add a diffusive term if the question is total tracer transport.
-- **Periodic reaction–diffusion.** The Brusselator uses the cross-species reaction term $u^2v$. Measure error in this local term on decoded fields. With known parameters, full-grid queries and the paired time derivative, its two equation residuals provide additional independent checks for a model repaired using only SSS. [Case implementation](../../../cases/brusselator/physics.py)
+- **Periodic reaction–diffusion.** The Brusselator uses the cross-species reaction term $u^2v$. Measure error in this local term on decoded fields. With known parameters, full-grid queries and the paired time derivative, its two equation residuals provide additional independent checks for a model repaired using only SSS. [Case implementation](../../../../cases/brusselator/physics.py)
 - **Electromagnetic work.** Integrate the dot product of collocated current density and electric field over a declared volume using physical volume weights. With SI inputs the result is signed power in watts. Verify component orientations and use the dissipative conduction current if the goal is to measure Joule heating.
 
 ## Compare predictions and track the repair

@@ -86,8 +86,8 @@ local-experiments
 LegacyCoherence/
 /LegacyCoherence
 
-# Publish the four manuscript chapters and the selected collaborator study.
-# All other UpdatePlans collections and working copies stay local.
+# Share the four manuscript chapters and the two selected premise bundles.
+# Local plans, development reports and historical collections stay ignored.
 !/UpdatePlans/
 /UpdatePlans/*
 !/UpdatePlans/Coherence_Manuscript_Foundation/
@@ -97,12 +97,33 @@ LegacyCoherence/
 !/UpdatePlans/Coherence_Manuscript_Foundation/02_Computation/
 !/UpdatePlans/Coherence_Manuscript_Foundation/03_Posttraining/
 !/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/
-# Older versions, extraction scripts and raw banks stay in the local study archive.
 /UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/*
-!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/*.md
-!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/report.pdf
-!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/figures/
-!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/evidence/
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/*.md
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/report.pdf
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/figures/
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/figures/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/figures/*.png
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/figures/*.pdf
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/*.md
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/*.csv
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/test_repair_identity.json
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/train_sss_provenance.json
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/*.md
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/report.pdf
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/figures/
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/evidence/
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/figures/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/figures/*.png
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/figures/*.pdf
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/evidence/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/evidence/*.md
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/evidence/*.csv
 UpdatePlans/**/.render/
 UpdatePlans/**/*.preview.html
 UpdatePlans/**/__pycache__/

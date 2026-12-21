@@ -16,7 +16,7 @@ Start with [installation](#1-install-and-run-a-first-case) for a new checkout, [
 
 | Guide | Contents |
 |---|---|
-| [Application study for collaborators](UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/README.md) | The combustion evidence and a protocol for applying the same comparison to another physical system |
+| [Application study for collaborators](UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/README.md) | The combustion evidence and a protocol for applying the same comparison to another physical system |
 | [Manuscript and methods index](UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/README.md) | Original collaborator PDF, revised method editions and four chapters with evidence |
 | [Mathematical and implementation reference](ModelExplain.md) | Model objectives, conditional scoring, field risks and code correspondence |
 | [Configuration](docs/configuration.md) and [model guide](docs/models.md) | Composition, registered architectures and compatibility |

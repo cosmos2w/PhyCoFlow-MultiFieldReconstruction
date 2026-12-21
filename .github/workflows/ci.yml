@@ -16,14 +16,16 @@ jobs:
       - name: Check the tracked UpdatePlans publication scope
         run: |
           foundation=UpdatePlans/Coherence_Manuscript_Foundation
+          premise="$foundation/Premise_Visualization_Study"
           outside=$(git ls-files -- UpdatePlans \
             ":(exclude)$foundation/00_Overall/**" \
             ":(exclude)$foundation/01_Theory/**" \
             ":(exclude)$foundation/02_Computation/**" \
             ":(exclude)$foundation/03_Posttraining/**" \
-            ":(exclude)$foundation/Premise_Visualization_Study/**")
+            ":(exclude)$premise/Manuscript_Background/**" \
+            ":(exclude)$premise/Posttraining_Results/**")
           if [[ -n "$outside" ]]; then
-            printf 'Tracked paths outside the manuscript chapters and collaborator study:\n%s\n' "$outside"
+            printf 'Tracked paths outside the manuscript chapters and premise bundles:\n%s\n' "$outside"
             exit 1
           fi
       - uses: actions/setup-python@v5

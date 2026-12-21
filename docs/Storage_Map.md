@@ -2,7 +2,7 @@
 
 The original DATA2 migration took place on 23 November 2026. The combustion catalog was created on 11 December and its physical run directories were consolidated on 12 December 2026. Measurements and cleanup decisions from the original migration are recorded locally in `UpdatePlans/_Reports/Project_Organization/report.md`. The current storage rules are in the [artifact guide](Experiment_Artifacts.md).
 
-The HOME checkout is `/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction`. The physical bulk-storage owner is `/data2/wanglz/PhyCoFlow-MultiFieldReconstruction`. Git distributes reusable source, configurations, contracts, catalog documentation and the four manuscript chapters. All other material under `UpdatePlans/` stays in the local checkout.
+The HOME checkout is `/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstruction`. The physical bulk-storage owner is `/data2/wanglz/PhyCoFlow-MultiFieldReconstruction`. Git distributes reusable source, configurations, contracts, catalog documentation and the shared manuscript foundation. The foundation includes four chapters and the selected background and post-training results bundles. Development material under `UpdatePlans/` stays in the local checkout.
 
 | HOME path | Ownership and actual location |
 | --- | --- |
@@ -13,9 +13,9 @@ The HOME checkout is `/home/wanglz/Desktop/src/PhyCoFlow/Proj_MultiFieldReconstr
 | `UpdatePlans/_Plans/` | Ordinary reviewed plan reading copies; closed plans under collection-owned `_bk/` |
 | `UpdatePlans/_Reports/` | Ordinary reviewed publication bundles with colocated figures/evidence summaries; closed reports under collection-owned `_bk/` |
 | `docs/` and `ModelExplain.md` | Maintained engineering and method reference documentation |
-| `UpdatePlans/Coherence_Adaptive_Repair/` | Small retained original scientific contracts and local campaign aliases; reading copies live in the plan library |
-| `UpdatePlans/CoherenceComputeEnhancement_20261106` | Ignored alias to DATA2 `_bk/research_collections/CoherenceComputeEnhancement_20261106` |
-| `UpdatePlans/Coherence_Manuscript_Foundation` | Ordinary directory with four public chapters, their assets and the [manuscript index](../UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/README.md) |
+| `UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Legacy_Source_Contracts/` | Small retained original scientific contracts and local campaign aliases; reading copies live in the plan library |
+| `UpdatePlans/_Plans/_bk/Legacy_Aliases/CoherenceComputeEnhancement_20261106` | Ignored alias to DATA2 `_bk/research_collections/CoherenceComputeEnhancement_20261106` |
+| `UpdatePlans/Coherence_Manuscript_Foundation` | Ordinary directory with four shared chapters, the two premise bundles and the [manuscript index](../UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/README.md) |
 | `_bk/legacy_sources/LegacyCoherence` | Archived local alias to DATA2 `_bk/research_collections/Legacy_LegacyCoherence`; the old root entrance is retired |
 | `_bk/legacy_exports/reports`, `_bk/legacy_exports/figures` | Archived local aliases to the DATA2 historical exports; the old root entrances are retired |
 | `cases/turbulent_combustion/diagnostics/ExampleVisual/.work` | Ignored alias to DATA2 `_bk/diagnostics/ExampleVisual_Work` |

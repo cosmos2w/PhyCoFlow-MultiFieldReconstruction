@@ -34,3 +34,16 @@ def test_current_library_keeps_archive_aliases_below_bk(tmp_path):
     assert not check_layout(tmp_path)
     (tmp_path / "UpdatePlans/_Reports/old.md").write_text("# Old report\n")
     assert len(check_layout(tmp_path)) == 1
+
+
+def test_updateplans_keeps_only_published_premise_bundles_and_local_libraries(tmp_path):
+    update = tmp_path / "UpdatePlans"
+    premise = update / "Coherence_Manuscript_Foundation/Premise_Visualization_Study"
+    for name in ("Manuscript_Background", "Posttraining_Results"):
+        (premise / name).mkdir(parents=True)
+    for name in ("_Plans", "_Reports"):
+        (update / name).mkdir()
+    assert not check_layout(tmp_path)
+    (premise / "Temporary_Synthesis").mkdir()
+    (update / "README.md").write_text("# Legacy index\n")
+    assert len(check_layout(tmp_path)) == 2
