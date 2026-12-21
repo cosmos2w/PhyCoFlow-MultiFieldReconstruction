@@ -27,6 +27,7 @@ from ..training.post_training import (
     _configure_persistence_workers,
     _gather_prediction,
     _without_target,
+    strict_post_training_algorithms,
 )
 from ..training.rollout import configure_rollout_execution, differentiable_reconstruction
 from ..training.run_store import (
@@ -38,6 +39,7 @@ from ..training.run_store import (
 )
 from ..training.scalable_fitting import _digest
 from ..training.source import load_source_model, source_checkpoint_path, source_hashes
+from ..utils.reproducibility import seed_everything
 from .frozen_coherence import FrozenCoherenceObserver
 
 
@@ -210,6 +212,10 @@ def _reconstruct_panel(models, dataset, config, device, spec, draw_count):
 
 def _generate(output, config, paths, identities, device_name):
     device = torch.device(device_name or config["runtime"].get("device", "cpu"))
+    seed_everything(
+        int(config["runtime"].get("seed", 42)), bool(config["runtime"].get("deterministic", True)),
+        strict_algorithms=strict_post_training_algorithms(config),
+    )
     results = {label: {"identity": identity, "splits": {}} for label, identity in identities.items()}
     with ExitStack() as stack:
         datasets = {}
@@ -301,11 +307,17 @@ def _windowed_actions(run, endpoint_step, names):
             field: sum(row["field_control_violation"][field] > 0 for row in rows) / len(rows)
             for field in names
         } if "field_control_violation" in rows[0] else None,
+        "field_fixed_reference_excess_fraction": {
+            field: sum(row["field_violation"][field] > 0 for row in rows) / len(rows)
+            for field in names
+        },
         "field_mean_multiplier": {
             field: sum(row["multipliers_after"][i] for row in rows) / len(rows)
             for i, field in enumerate(names)
         },
         "median_fidelity_to_config_norm": median(ratios) if ratios else None,
+        "median_clip_coefficient": median(row["gradient_clip_coefficient"] for row in rows)
+        if "gradient_clip_coefficient" in rows[0] else None,
         "median_adamw_displacement_norm": median(row["action_displacement_norm"] for row in rows),
         "adamw_first_order_ascent_fraction": {
             family: sum(values[family] > 0 for values in actual) / len(actual)
