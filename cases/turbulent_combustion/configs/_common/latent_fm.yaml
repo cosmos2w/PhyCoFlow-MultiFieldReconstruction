@@ -5,7 +5,6 @@ defaults:
   - ../dataset.yaml
   - ../sensors/T_only_random_192_384.yaml
 
-stage: base_training
 case: turbulent_combustion
 
 dataset:

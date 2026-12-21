@@ -3,6 +3,8 @@ defaults:
   - ../_common/latent_fm.yaml
   - ../../../../configs/models/latent_fm_stage1.yaml
 
+stage: base_training
+
 optimization:
   epochs: 2000
 
