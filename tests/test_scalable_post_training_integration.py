@@ -81,8 +81,8 @@ def test_native_edm_scalable_preparation_uses_selected_descriptor_support(tmp_pa
 
 @pytest.mark.parametrize(
     "deterministic,partial_scope,paired",
-    [(False, False, False), (True, False, False), (True, True, False), (True, False, True)],
-    ids=["conditional", "deterministic", "deterministic_named_modules", "paired_default"],
+    [(False, False, False), (True, False, False), (True, True, False), (True, False, True), (False, False, True)],
+    ids=["conditional", "deterministic", "deterministic_named_modules", "paired_default", "paired_conditional"],
 )
 def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic, partial_scope, paired):
     pytest.importorskip("gudhi")
@@ -119,9 +119,8 @@ def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic, 
     post = _load_case_config(post_path, tmp_path / "case", "fixture", [])
     assert post["dataset"]["physical_measure"] == "native_rectilinear_area"
     assert post["source"]["config_origins"]["dataset.physical_measure"] == "child_config"
-    child = run_post_training(post, case_dir=tmp_path / "case", stop_at_epoch=9) if paired else run_post_training(
-        post, case_dir=tmp_path / "case", max_steps=9,
-    )
+    initial_limit = {"stop_at_epoch": 9} if paired else {"max_steps": 9}
+    child = run_post_training(post, case_dir=tmp_path / "case", **initial_limit)
     initial = load_project_checkpoint(child / "checkpoints/epoch_000.pt")
     assert initial["global_step"] == 0
     assert initial["optimizer"]["state"] == {}
@@ -187,9 +186,17 @@ def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic, 
         receipt = json.loads((child / "artifacts/source_self_check.json").read_text())
         assert receipt["passed"] and not receipt["test_accessed"]
         assert all(not row["fields_with_positive_paired_drift"] for row in receipt["batches"])
+        if not deterministic:
+            assert receipt["members"] >= 2
+            assert all(len(trace) == int(post["rollout"]["steps"]) + 1
+                       for row in receipt["batches"] for trace in row["rollout_steps_by_member"])
         actions = (child / "logs/epoch_calibrated_pi_updates.jsonl").read_text()
         assert actions == (other / "logs/epoch_calibrated_pi_updates.jsonl").read_text()
-        assert json.loads(actions.splitlines()[0])["multipliers_after"] == [0.0, 0.0]
+        first_action = json.loads(actions.splitlines()[0])
+        # CPU inference and autograd can select different convolution kernels.
+        assert max(abs(value) for value in first_action["field_paired_risk_drift"].values()) < 1e-6
+        assert max(first_action["multipliers_after"]) < 1e-6
+        assert first_action["constraint_gradient_norm"] == 0.0
 
         # Score a later checkpoint while reusing the cached SOURCE generated
         # during the earlier diagnosis. Both reports must share the exact panel.
