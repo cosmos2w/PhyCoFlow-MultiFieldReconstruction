@@ -14,6 +14,7 @@ from ..run_logs import history_paths
 from .internal_calibration import InternalCalibration
 from .monitoring import EXHAUSTIVE_SCALE_RECORDING_COLUMNS
 from .run_store import RunStore, config_digest, file_sha256, load_project_checkpoint
+from .update_budget import resolve_external_policy_settings
 
 SCALE_FORK_TRANSITION = "scale_additive_estimator_v1"
 FIDELITY_MARGIN_FORK_TRANSITION = "paired_source_control_allowance_v1"
@@ -159,8 +160,9 @@ def _create_absolute_fork(
         settings = config["optimization"]["multitask"]["external_policy"]
         policy_state = checkpoint["external_policy"]
         lagrangian = settings.get("lagrangian", {})
+        parent_settings = resolve_external_policy_settings(config, steps_per_epoch=steps_per_epoch)
         if (lagrangian.get("control_reference") != "paired_source"
-                or settings != policy_state.get("settings")):
+                or parent_settings != policy_state.get("settings")):
             raise ValueError("fidelity-margin fork requires the original paired SOURCE controller state")
         if field_control_allowance_fractions:
             if (lagrangian.get("control_allowance_fraction") != control_allowance_fraction
@@ -170,8 +172,8 @@ def _create_absolute_fork(
         elif "control_allowance_fraction" in lagrangian:
             raise ValueError("the parent already uses a global control fraction")
         lagrangian["control_allowance_fraction"] = control_allowance_fraction
-        policy_state["settings"] = deepcopy(settings)
-        milestones = config["checkpointing"]["epochs"]
+        policy_state["settings"] = resolve_external_policy_settings(config, steps_per_epoch=steps_per_epoch)
+        milestones = config["checkpointing"].setdefault("epochs", [])
         if end_epoch not in milestones:
             milestones.append(end_epoch)
     if scale_additive_mode == "exhaustive":

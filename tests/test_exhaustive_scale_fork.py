@@ -16,7 +16,10 @@ from helpers.pointcloud import _small_core_config
 from phycoflow_reconstruction.config import load_config
 from phycoflow_reconstruction.config.load import deep_merge
 from phycoflow_reconstruction.training.base_training import run_base_training
-from phycoflow_reconstruction.training.fork_control import create_scale_fork
+from phycoflow_reconstruction.training.fork_control import (
+    create_fidelity_margin_fork,
+    create_scale_fork,
+)
 from phycoflow_reconstruction.training.monitoring import EXHAUSTIVE_SCALE_RECORDING_COLUMNS
 from phycoflow_reconstruction.training.post_training import run_post_training
 from phycoflow_reconstruction.training.run_store import file_sha256, load_project_checkpoint
@@ -104,21 +107,26 @@ def _worker(root, phase, architecture):
     (root / f"{phase}.path").write_text(str(run))
 
 
+def _launch_worker(root, phase, architecture):
+    repo = Path(__file__).resolve().parents[1]
+    pythonpath = os.pathsep.join((str(repo), str(repo / "src"), os.environ.get("PYTHONPATH", "")))
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES="", PYTHONPATH=pythonpath)
+    proc = subprocess.run(
+        [sys.executable, __file__, str(root), phase, architecture],
+        cwd=repo, env=env, capture_output=True, text=True, timeout=120, check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    return Path((root / f"{phase}.path").read_text())
+
+
 @pytest.mark.parametrize("architecture", ["senseiver", "gl_rbf_cq"])
 def test_exhaustive_scale_fork_reloads_and_appends_in_fresh_trainer_process(tmp_path, architecture):
     pytest.importorskip("cooper")
     pytest.importorskip("torchjd")
     pytest.importorskip("gudhi")
-    repo = Path(__file__).resolve().parents[1]
-    pythonpath = os.pathsep.join((str(repo), str(repo / "src"), os.environ.get("PYTHONPATH", "")))
-    env = dict(os.environ, CUDA_VISIBLE_DEVICES="", PYTHONPATH=pythonpath)
 
     def launch(phase):
-        proc = subprocess.run([sys.executable, __file__, str(tmp_path), phase, architecture],
-                              cwd=repo, env=env, capture_output=True, text=True, timeout=120,
-                              check=False)
-        assert proc.returncode == 0, proc.stdout + proc.stderr
-        return Path((tmp_path / f"{phase}.path").read_text())
+        return _launch_worker(tmp_path, phase, architecture)
 
     parent = launch("parent")
     parent_checkpoint = parent / "checkpoints/epoch_010_rolling.pt"
@@ -185,6 +193,53 @@ def test_exhaustive_scale_fork_reloads_and_appends_in_fresh_trainer_process(tmp_
     for run in (continuous, paused):
         for name in ("loss_history.png", "loss_history.pdf"):
             assert (run / "logs" / name).stat().st_size > 0
+
+
+def test_fidelity_margin_fork_preserves_derived_pi_clock_and_resume_state(tmp_path):
+    pytest.importorskip("cooper")
+    pytest.importorskip("torchjd")
+    pytest.importorskip("gudhi")
+    parent = _launch_worker(tmp_path, "parent", "senseiver")
+    checkpoint = parent / "checkpoints/epoch_010_rolling.pt"
+    checkpoint_hash = file_sha256(checkpoint)
+    history = (parent / "logs/history.jsonl").read_bytes()
+    config = load_config(parent / "resolved_config.yaml")
+    lagrangian = config["optimization"]["multitask"]["external_policy"]["lagrangian"]
+    assert "steps_per_epoch" not in lagrangian["epoch_calibrated_pi"]
+    assert "epochs" not in config["checkpointing"]
+
+    child = create_fidelity_margin_fork(
+        tmp_path / "case", parent, parent_checkpoint=checkpoint,
+        parent_checkpoint_sha256=checkpoint_hash, experiment_name="Paired_Fidelity_Margin",
+        start_epoch=START_EPOCH, end_epoch=END_EPOCH, device="cpu",
+        control_allowance_fraction=0.75, field_control_allowance_fractions={"u": 0.50},
+    )
+    original = load_project_checkpoint(checkpoint)
+    fork_state = load_project_checkpoint(child / "checkpoints/last.pt")
+    child_policy = fork_state["external_policy"]
+    new_lagrangian = child_policy["settings"]["lagrangian"]
+    assert new_lagrangian["epoch_calibrated_pi"]["steps_per_epoch"] == STEPS_PER_EPOCH
+    assert new_lagrangian["field_control_allowance_fractions"] == {"u": 0.50}
+    for key in ("model", "optimizer", "rng_state"):
+        assert not differences(original[key], fork_state[key], atol=0, rtol=0)
+    for key in ("reference", "multipliers", "epoch_calibrated_pi", "completed_updates"):
+        assert not differences(original["external_policy"][key], child_policy[key], atol=0, rtol=0)
+
+    (tmp_path / "pause.path").write_text(str(child))
+    assert _launch_worker(tmp_path, "resume", "senseiver") == child
+    final = load_project_checkpoint(child / "checkpoints/last.pt")
+    assert final["global_step"] == END_EPOCH * STEPS_PER_EPOCH
+    assert final["external_policy"]["completed_updates"] == final["global_step"]
+    assert final["external_policy"]["settings"] == child_policy["settings"]
+    assert [row["step"] for row in rows(child / "logs/epoch_calibrated_pi_updates.jsonl")] == list(
+        range(START_STEP + 1, final["global_step"] + 1)
+    )
+    assert (child / "checkpoints/epoch_012.pt").is_file()
+    history_prefix = b"".join(history.splitlines(keepends=True)[:START_EPOCH])
+    assert (child / "logs/history.jsonl").read_bytes().startswith(history_prefix)
+    assert [row["epoch"] for row in rows(child / "logs/history.jsonl")] == list(range(1, END_EPOCH + 1))
+    assert file_sha256(checkpoint) == checkpoint_hash
+    assert (parent / "logs/history.jsonl").read_bytes() == history
 
 
 if __name__ == "__main__":
