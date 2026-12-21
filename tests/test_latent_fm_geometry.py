@@ -131,18 +131,21 @@ def test_native_velocity_limit_preserves_in_band_rollout_and_gradients(tmp_path)
     sparse = replace(batch, target_fields=None)
     parameters = tuple(parameter for parameter in flow.parameters() if parameter.requires_grad)
 
-    def rollout():
+    def rollout(step_observer=None):
         return differentiable_reconstruction(
             flow, sparse, steps=8, solver="euler",
             generator=torch.Generator().manual_seed(17), observation_config={"mode": "native"},
+            step_observer=step_observer,
         )
 
     baseline = rollout()
     baseline_grads = torch.autograd.grad(baseline.square().sum(), parameters)
     flow.native_velocity_limit = 12.0
-    bounded = rollout()
+    trace = []
+    bounded = rollout(lambda step, state: trace.append((step, state.requires_grad, bool(state.isfinite().all()))))
     bounded_grads = torch.autograd.grad(bounded.square().sum(), parameters)
     assert torch.equal(baseline, bounded)
+    assert trace == [(step, False, True) for step in range(9)]
     assert all(torch.equal(a, b) for a, b in zip(baseline_grads, bounded_grads))
     assert torch.equal(
         bounded,

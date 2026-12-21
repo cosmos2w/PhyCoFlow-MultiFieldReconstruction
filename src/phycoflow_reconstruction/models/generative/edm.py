@@ -249,7 +249,9 @@ class EDMDiffusionPDEModel(nn.Module):
             clean += mse.detach() * fraction
         return LossBundle(total, {"edm_weighted_mse": total, "edm_clean_mse": clean})
 
-    def differentiable_reconstruct(self, batch, *, steps=32, generator=None):
+    supports_native_step_observer = True
+
+    def differentiable_reconstruct(self, batch, *, steps=32, generator=None, step_observer=None):
         if steps < 2:
             raise ValueError("EDM Heun sampling requires at least two steps")
         values, mask = self._conditions(batch)
@@ -262,6 +264,8 @@ class EDMDiffusionPDEModel(nn.Module):
         noise = torch.randn(values.shape, device=values.device, generator=generator)
         # Observed entries follow q(x_sigma | known clean observation).
         state = sigmas[0] * noise + mask * values
+        if step_observer is not None:
+            step_observer(0, state.detach())
         def denoise(state, sigma):
             if getattr(self, "rollout_checkpointing", False) and torch.is_grad_enabled():
                 from torch.utils.checkpoint import checkpoint
@@ -279,6 +283,8 @@ class EDMDiffusionPDEModel(nn.Module):
                 next_direction = (proposed - next_clean) / next_sigma
                 proposed = state + (next_sigma - sigma) * (direction + next_direction) / 2
             state = proposed
+            if step_observer is not None:
+                step_observer(index + 1, state.detach())
         state = state * (1 - mask) + values * mask
         return state.flatten(2).transpose(1, 2)
 

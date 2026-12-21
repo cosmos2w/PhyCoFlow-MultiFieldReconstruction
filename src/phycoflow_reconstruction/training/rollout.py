@@ -14,6 +14,22 @@ from ..coherence.observation import (
 from ..contracts import ObservationBatch
 
 
+def configure_rollout_execution(model, settings):
+    """Apply the case's optional execution settings to the native adapter."""
+    for key, attribute in (
+        ("context_cache", "rollout_context_cache"),
+        ("checkpointing", "rollout_checkpointing"),
+        ("native_endpoint_reuse", "rollout_native_endpoint_reuse"),
+    ):
+        if key not in settings:
+            continue
+        if key == "context_cache" and not hasattr(model, attribute):
+            raise ValueError("rollout_execution requires a compatible CQ model")
+        if key == "native_endpoint_reuse" and settings[key] and not model.capabilities.structured_grid_required:
+            raise ValueError("native endpoint reuse requires a structured-grid model")
+        setattr(model, attribute, settings[key])
+
+
 def subset_query_batch(
     batch: ObservationBatch,
     point_count: int,
@@ -110,6 +126,7 @@ def differentiable_rf_rollout(
     solver: str,
     generator: torch.Generator,
     observation_config: dict,
+    step_observer=None,
 ) -> torch.Tensor:
     """Integrate a clean endpoint without entering a no-grad sampling path."""
     if not getattr(model.capabilities, "differentiable_rollout", False):
@@ -120,6 +137,8 @@ def differentiable_rf_rollout(
     if mode not in MODES:
         raise ValueError(f"unknown observation consistency mode {mode!r}")
     state = model.sample_source(batch, generator=generator)
+    if step_observer is not None:
+        step_observer(0, state.detach())
     num_fields = state.shape[-1]
     value_map = mask_map = None
     if mode == "endpoint":
@@ -204,6 +223,8 @@ def differentiable_rf_rollout(
             state = state + delta * velocity0
         if mode == "hard":
             state = clamp_observations(state, batch)
+        if step_observer is not None:
+            step_observer(step + 1, state.detach())
 
     if bool(observation_config.get("final_clamp", True)) and mode != "none":
         state = clamp_observations(state, batch)
@@ -249,12 +270,17 @@ def differentiable_reconstruction(
     solver: str,
     generator: torch.Generator,
     observation_config: dict,
+    step_observer=None,
 ) -> torch.Tensor:
     """Dispatch one common coherence path without inspecting model names."""
     wrapper = getattr(model, "reconstruct_with_observation_config", None)
     if wrapper is not None:
         return wrapper(batch, steps=steps, solver=solver, generator=generator,
                        observation_config=observation_config)
+    native_observer = (
+        {"step_observer": step_observer}
+        if step_observer is not None and getattr(model, "supports_native_step_observer", False) else {}
+    )
     if observation_config.get("mode") == "native":
         expected_solver = getattr(model, "native_solver", None)
         if expected_solver is not None and solver != expected_solver:
@@ -262,7 +288,7 @@ def differentiable_reconstruction(
         native = getattr(model, "differentiable_reconstruct", None)
         if native is None:
             raise ValueError("native observation mode requires differentiable_reconstruct")
-        return native(batch, steps=steps, generator=generator)
+        return native(batch, steps=steps, generator=generator, **native_observer)
     if hasattr(model, "sample_source") and hasattr(model, "velocity"):
         return differentiable_rf_rollout(
             model,
@@ -271,6 +297,7 @@ def differentiable_reconstruction(
             solver=solver,
             generator=generator,
             observation_config=observation_config,
+            step_observer=step_observer,
         )
     native = getattr(model, "differentiable_reconstruct", None)
     if native is None:
@@ -278,5 +305,5 @@ def differentiable_reconstruction(
             "post-training source declares differentiable rollout but exposes neither "
             "flow hooks nor differentiable_reconstruct"
         )
-    prediction = native(batch, steps=steps, generator=generator)
+    prediction = native(batch, steps=steps, generator=generator, **native_observer)
     return _endpoint_consistency(prediction, batch, observation_config)

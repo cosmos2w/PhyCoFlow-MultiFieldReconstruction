@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from functools import partial
+
 import torch
 
 from ..coherence import build_enabled_families
@@ -10,8 +12,14 @@ from ..data.training_batches import build_training_batch_source
 from ..utils.reproducibility import seed_everything
 from .coherence_sampling import _conditional_draw_count, _conditional_draw_seed
 from .fidelity_quadrature import paired_source_field_risks, rotating_field_risks
+from .rollout import configure_rollout_execution
 from .scalable_fitting import _digest
 from .source import load_source_model, source_hashes
+
+
+def _record_step(trace, step, state):
+    finite = bool(torch.isfinite(state).all())
+    trace.append({"step": step, "finite": finite, "max_abs_state": float(state.abs().amax()) if finite else None})
 
 
 @torch.no_grad()
@@ -55,9 +63,12 @@ def check_paired_source(model, dataset, config, device, hashes):
                 selected = _selected_coherence_batch(model, complete, config, generator=generator)
                 model_batch = _without_target(complete if native else selected)
                 initial_state = generator.get_state()
+                traces = [[] for _ in range(member_count)]
                 members, native_members = _rollout_coherence_members(
                     model, model_batch, complete, selected, config, generator, member_count,
-                    rollout_seed=draw_seed,
+                    rollout_seed=draw_seed, step_observers=[
+                        partial(_record_step, trace) for trace in traces
+                    ] if model.capabilities.generative else None,
                 )
                 record = {
                     "sample_ids": list(selected.sample_ids),
@@ -73,10 +84,19 @@ def check_paired_source(model, dataset, config, device, hashes):
                 }
                 records.append(record)
                 output = torch.stack(native_members or members)
+                if any(traces):
+                    record["rollout_steps_by_member"] = traces
+                    if any(not step["finite"] for trace in traces for step in trace):
+                        record.update(passed=False, failure="non-finite intermediate rollout state")
+                        break
                 if not bool(torch.isfinite(output).all()):
                     record.update(passed=False, failure="non-finite native rollout")
                     break
                 record["native_max_abs_model_units"] = output.abs().amax(dim=(0, 1, 2)).cpu().tolist()
+                if member_count >= 2:
+                    record["member_dispersion_model_units_squared"] = output.var(
+                        dim=0, unbiased=False,
+                    ).mean(dim=(0, 1)).cpu().tolist()
                 del output
                 endpoint = {
                     "prediction": members[0], "members": members, "native_members": native_members,
@@ -144,6 +164,11 @@ def preflight_post_training_source(config):
     try:
         if config["model"]["name"] == "latent_fm":
             model.native_velocity_limit = metadata.get("native_velocity_limit")
+        configure_rollout_execution(model, config["optimization"].get("rollout_execution", {}))
+        if "training_subset" in config["optimization"]:
+            from ..data.topology_subset import apply_training_subset
+
+            apply_training_subset(dataset, config["optimization"]["training_subset"])
         report = check_paired_source(model, dataset, config, device, hashes)
         if source_hashes(config) != hashes:
             raise ValueError("SOURCE changed during preflight")

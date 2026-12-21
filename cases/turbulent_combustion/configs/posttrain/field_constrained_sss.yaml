@@ -1,0 +1,51 @@
+# Compose this case template with an explicit frozen SOURCE before launch.
+defaults:
+  - global_distribution_canonical.yaml
+  - ../../../../configs/defaults/field_constrained_sss.yaml
+
+source_run: null
+source_checkpoint: last.pt
+inherit_base_config: true
+source: {kind: native_run, allow_integration_source: false}
+dataset:
+  physical_measure: native_rectilinear_area
+
+# Smooth eight-step Euler example. Set the solver, observation policy, and
+# evaluation generation_steps to the intended SOURCE law.
+rollout: {steps: 8, solver: euler}
+optimization:
+  epochs: 500
+  batch_size: 4
+  train_fraction: 1.0
+  sampling: full_pass
+  # Set steps_per_epoch to a budgeted reporting clock if a full pass is too costly.
+  multitask:
+    fidelity_budget:
+      reference_law: training_selected_complement_v1
+      rotating_complement: {points: 512, seed: 20261125}
+
+coherence:
+  compute_budget: {batch_size: 4, point_count: 4096}
+  families:
+    topology:
+      geometry: {grid_shape: [32, 128]}
+
+runtime:
+  device: cuda
+  plot_every_steps: 10
+evaluation:
+  max_samples: 100
+  query_points: 4096  # Set null for native-grid Voronoi-CNN evaluation.
+  generation_steps: 8
+  members: 4
+  batch_size: 4
+  external_assessment: true
+  preview: {enabled: false}
+checkpointing:
+  enabled: true
+  every_epochs: 10
+  save_epoch_one: true
+  epochs: [100, 200, 500]
+  selection_metric: reconstruction_mse
+output:
+  experiment_name: Combustion_FieldConstrained_SSS

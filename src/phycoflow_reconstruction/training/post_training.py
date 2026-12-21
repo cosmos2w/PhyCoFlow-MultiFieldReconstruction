@@ -86,7 +86,7 @@ from .monitoring import EXHAUSTIVE_SCALE_RECORDING_COLUMNS, TrainingMonitor
 from .multitask import FamilyScalarizer, OuterAggregator, modular_objective_update
 from .reconstruction_preview import TrainingReconstructionPreview
 from .retention import endpoint_retention, post_training_mode
-from .rollout import differentiable_reconstruction, subset_query_batch
+from .rollout import configure_rollout_execution, differentiable_reconstruction, subset_query_batch
 from .rollout_contract import verify_rollout_contract
 from .run_store import (
     RunStore,
@@ -286,7 +286,7 @@ def _selected_coherence_batch(model, batch, config, *, generator):
 
 
 def _rollout_coherence_members(
-    model, model_batch, complete, selected, config, generator, draw_count, *, rollout_seed,
+    model, model_batch, complete, selected, config, generator, draw_count, *, rollout_seed, step_observers=None,
 ):
     """Generate the selected members and retain reusable native-grid endpoints."""
     members, native_members = [], []
@@ -298,11 +298,13 @@ def _rollout_coherence_members(
         member_generator = generator if draw == 0 else torch.Generator(
             device=model_batch.query_coords.device
         ).manual_seed(_conditional_draw_seed(rollout_seed, draw))
+        observation = {"step_observer": step_observers[draw]} if step_observers is not None else {}
         with torch.autograd.profiler.record_function("endpoint_forward"):
             value = differentiable_reconstruction(
                 model, model_batch, steps=int(config["rollout"]["steps"]),
                 solver=config["rollout"]["solver"], generator=member_generator,
                 observation_config=dict(config["observation_consistency"]),
+                **observation,
             )
         if keep_native:
             native_members.append(value)
@@ -2174,6 +2176,8 @@ def run_post_training(
     ``execution_end_epoch`` is a run-relative reporting epoch and affects only
     this invocation's execution limit. The saved scientific configuration,
     including its original epoch count and all schedules, remains unchanged.
+    ``stop_at_epoch`` pauses within the configured horizon at an absolute
+    run-relative milestone, with full resumable state.
     """
     if (
         "multitask" in config["optimization"]
@@ -2218,18 +2222,7 @@ def run_post_training(
         raise RuntimeError("CUDA was requested but is unavailable")
     source_hashes_before = source_hashes(config)
     model, train_dataset, source_metadata = load_source_model(config, device)
-    execution = config["optimization"].get("rollout_execution", {})
-    for key, attribute in (
-        ("context_cache", "rollout_context_cache"),
-        ("checkpointing", "rollout_checkpointing"),
-        ("native_endpoint_reuse", "rollout_native_endpoint_reuse"),
-    ):
-        if key in execution:
-            if key == "context_cache" and not hasattr(model, attribute):
-                raise ValueError("rollout_execution requires a compatible CQ model")
-            if key == "native_endpoint_reuse" and execution[key] and not model.capabilities.structured_grid_required:
-                raise ValueError("native endpoint reuse requires a structured-grid model")
-            setattr(model, attribute, execution[key])
+    configure_rollout_execution(model, config["optimization"].get("rollout_execution", {}))
     subset_manifest = None
     if "training_subset" in config["optimization"]:
         from ..data.topology_subset import apply_training_subset

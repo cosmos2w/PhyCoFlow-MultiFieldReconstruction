@@ -1718,6 +1718,10 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     _validate_optimization_values(optimization)
     _validate_lr_warmup(optimization)
     _validate_multitask(optimization)
+    controller = optimization.get("multitask", {}).get("external_policy", {}).get("lagrangian", {})
+    if (controller.get("control_reference") == "paired_source"
+            and not coherence.get("scalable_anchored_coherence", {}).get("enabled")):
+        raise ValueError("paired_source feedback requires scalable physical fidelity")
     from ..training.fast_lagrangian import validate_fast_lagrangian
 
     validate_fast_lagrangian(config)

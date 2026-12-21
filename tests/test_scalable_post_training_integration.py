@@ -80,11 +80,11 @@ def test_native_edm_scalable_preparation_uses_selected_descriptor_support(tmp_pa
 
 
 @pytest.mark.parametrize(
-    "deterministic,partial_scope",
-    [(False, False), (True, False), (True, True)],
-    ids=["conditional", "deterministic", "deterministic_named_modules"],
+    "deterministic,partial_scope,paired",
+    [(False, False, False), (True, False, False), (True, True, False), (True, False, True)],
+    ids=["conditional", "deterministic", "deterministic_named_modules", "paired_default"],
 )
-def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic, partial_scope):
+def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic, partial_scope, paired):
     pytest.importorskip("gudhi")
     path = tmp_path / "fixture.h5"
     _write_fixture(path)
@@ -99,7 +99,8 @@ def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic, 
     post["dataset"].update(coordinate_dim=2, physical_measure="native_rectilinear_area")
     post["optimization"].update(epochs=12, steps_per_epoch=1, sampling="full_pass")
     post["coherence"]["families"] = {}
-    post = deep_merge(post, load_config(Path("configs/defaults/scalable_anchored_coherence.yaml")))
+    profile = "field_constrained_sss" if paired else "scalable_anchored_coherence"
+    post = deep_merge(post, load_config(Path(f"configs/defaults/{profile}.yaml")))
     if partial_scope:
         post["trainable"] = {"scope": "named_modules", "modules": ["network.0"]}
         post["optimization"]["multitask"]["coherence_aggregation"]["family_vjp"] = "factored"
@@ -110,13 +111,17 @@ def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic, 
     post["evaluation"].update(query_points=16, batch_size=1, preview={"enabled": False})
     post["observation_consistency"] = {"mode": "hard", "final_clamp": True}
     post["checkpointing"] = {"every_epochs": 1, "save_epoch_zero": True, "selection_metric": "reconstruction_mse"}
+    if paired:
+        post["checkpointing"]["epochs"] = [9, 12]
     post["runtime"]["progress"] = False
     post_path = tmp_path / "posttrain.yaml"
     post_path.write_text(yaml.safe_dump(post))
     post = _load_case_config(post_path, tmp_path / "case", "fixture", [])
     assert post["dataset"]["physical_measure"] == "native_rectilinear_area"
     assert post["source"]["config_origins"]["dataset.physical_measure"] == "child_config"
-    child = run_post_training(post, case_dir=tmp_path / "case", max_steps=9)
+    child = run_post_training(post, case_dir=tmp_path / "case", stop_at_epoch=9) if paired else run_post_training(
+        post, case_dir=tmp_path / "case", max_steps=9,
+    )
     initial = load_project_checkpoint(child / "checkpoints/epoch_000.pt")
     assert initial["global_step"] == 0
     assert initial["optimizer"]["state"] == {}
@@ -174,3 +179,30 @@ def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic, 
     resumed_coupling = [json.loads(line) for line in (child / "metrics/training_coupling.jsonl").read_text().splitlines()]
     whole_coupling = [json.loads(line) for line in (other / "metrics/training_coupling.jsonl").read_text().splitlines()]
     assert resumed_coupling == whole_coupling
+    if paired:
+        from phycoflow_reconstruction.evaluation.post_training_diagnostics import (
+            diagnose_post_training,
+        )
+
+        receipt = json.loads((child / "artifacts/source_self_check.json").read_text())
+        assert receipt["passed"] and not receipt["test_accessed"]
+        assert all(not row["fields_with_positive_paired_drift"] for row in receipt["batches"])
+        actions = (child / "logs/epoch_calibrated_pi_updates.jsonl").read_text()
+        assert actions == (other / "logs/epoch_calibrated_pi_updates.jsonl").read_text()
+        assert json.loads(actions.splitlines()[0])["multipliers_after"] == [0.0, 0.0]
+
+        # Score a later checkpoint while reusing the cached SOURCE generated
+        # during the earlier diagnosis. Both reports must share the exact panel.
+        first_report = diagnose_post_training(child, case_name="fixture", checkpoints=["epoch_009"])
+        cache, = (child / "evaluation/post_training_diagnostics").glob("endpoints-SOURCE-*.pt")
+        cache_time = cache.stat().st_mtime_ns
+        diagnose_post_training(child, case_name="fixture", checkpoints=["last"], phase="generate")
+        assert cache.stat().st_mtime_ns == cache_time
+        report = diagnose_post_training(child, case_name="fixture", checkpoints=["epoch_009", "last"], phase="score")
+        first_diagnostic = json.loads(first_report.read_text())
+        diagnostic = json.loads(report.read_text())
+        assert diagnostic["panels"] == first_diagnostic["panels"]
+        assert not diagnostic["test_accessed"]
+        assert set(diagnostic["panels"]) == {"train", "validation"}
+        assert set(diagnostic["endpoints"]["last"]["change_vs_source_percent"]["validation_coherence"]) == {"state", "scale", "shape"}
+        assert diagnostic["endpoints"]["last"]["adamw"]["updates"] == 12

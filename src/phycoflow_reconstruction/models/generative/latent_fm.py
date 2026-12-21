@@ -137,6 +137,7 @@ class _GlobalSensorCondition(nn.Module):
 
 
 class LatentFlowModel(nn.Module):
+    supports_native_step_observer = True
     capabilities = ModelCapabilities(
         "grid",
         True,
@@ -317,6 +318,7 @@ class LatentFlowModel(nn.Module):
         *,
         steps: int = 8,
         generator: torch.Generator | None = None,
+        step_observer=None,
     ) -> torch.Tensor:
         if self.stage == 1:
             raise ValueError(
@@ -334,6 +336,8 @@ class LatentFlowModel(nn.Module):
             dtype=values.dtype,
             generator=generator,
         )
+        if step_observer is not None:
+            step_observer(0, state_latent.detach())
         for step in range(steps):
             time = torch.full(
                 (values.shape[0],),
@@ -343,6 +347,8 @@ class LatentFlowModel(nn.Module):
             )
             velocity = self._limit_native_velocity(self.velocity(state_latent, condition, time))
             state_latent = state_latent + velocity / steps
+            if step_observer is not None:
+                step_observer(step + 1, state_latent.detach())
         return self._decode_conditioned(state_latent, values, mask)
 
     @torch.no_grad()

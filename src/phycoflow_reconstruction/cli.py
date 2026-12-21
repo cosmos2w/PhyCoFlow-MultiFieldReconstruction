@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
 
@@ -503,7 +505,8 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
         if args.check_source:
             from .training.source_preflight import preflight_post_training_source
 
-            report = preflight_post_training_source(config)
+            with redirect_stdout(sys.stderr):
+                report = preflight_post_training_source(config)
             print(json.dumps(report, indent=2, allow_nan=False))
             return int(not report["passed"])
         if "physics" in config and "coherence" not in config:
