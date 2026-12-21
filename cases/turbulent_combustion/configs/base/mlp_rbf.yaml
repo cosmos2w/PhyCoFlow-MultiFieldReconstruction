@@ -1,0 +1,29 @@
+# MLP-RBF reconstruction from random point temperatures.
+defaults:
+  - ../../../../configs/defaults/base_training.yaml
+  - ../dataset.yaml
+  - ../sensors/T_only_random.yaml
+  - ../../../../configs/models/mlp_rbf.yaml
+
+case: turbulent_combustion
+
+dataset:
+  normalization: mean_std
+  normalization_stats_path: configs/normalization/train_mean_std.json
+
+optimization:
+  batch_size: 32
+
+runtime:
+  ordered_base_recording: true
+  strict_algorithms: true
+
+evaluation:
+  split: validation
+  max_samples: 100
+  query_points: null
+  preview:
+    query_points: null
+
+output:
+  experiment_name: MLP_RBF_Temperature_256

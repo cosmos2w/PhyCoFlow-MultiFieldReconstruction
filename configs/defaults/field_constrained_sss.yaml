@@ -4,6 +4,8 @@ defaults:
   - scalable_anchored_coherence.yaml
 optimization:
   model_mode: eval
+  lr: 2.0e-6
+  lr_warmup: {enabled: true, start_lr: 2.0e-7, epochs: 50}
   gradient_balance: weighted_sum
   multitask:
     family_scalarization: {method: none}
@@ -13,14 +15,19 @@ optimization:
       method: lagrangian
       vector_reduction: sum
       lagrangian:
-        # Transferred FFM/Senseiver response settings, not universal optima.
-        # horizon_epochs calibrates PI response; it is not the training horizon.
-        # steps_per_epoch is resolved from the run's reporting-epoch definition.
-        epoch_calibrated_pi: {gamma: 11.621005062848388, tau_epochs: 1.0, horizon_epochs: 10.0}
+        # Match each action batch to the frozen SOURCE and leave headroom below +3%.
+        control_reference: paired_source
+        control_allowance_fraction: 0.75
+        control_schedule: epoch_smoothstep
+        control_release_epochs: 250
+        # Response times use reporting epochs. Tune the gain on matched panels.
+        epoch_calibrated_pi: {gamma: 34.86301518854516, tau_epochs: 1.0, horizon_epochs: 10.0}
     fidelity_budget:
       metric: physical_member_mse_model_units
       relative_increase: 0.03
       absolute_allowance: 0.0
-# Progressive allowance release is optional. To reproduce that policy, add
-# external_policy.lagrangian.control_schedule: epoch_smoothstep and
-# external_policy.lagrangian.control_release_epochs: 100.0 in the case config.
+checkpointing:
+  # Use the supported reconstruction criterion unless the case selects another.
+  selection_metric: reconstruction_mse
+# Select physical support in the case profile. For a large regular grid, an
+# optional rotating_complement adds sampled fidelity sites to the SSS support.

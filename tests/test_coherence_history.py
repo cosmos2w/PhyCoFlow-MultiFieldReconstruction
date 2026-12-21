@@ -9,7 +9,7 @@ import pytest
 import torch
 
 from phycoflow_reconstruction.contracts import FamilyResult, TermResult
-from phycoflow_reconstruction.training.coherence_history import (
+from phycoflow_reconstruction.training.coherence_history_plotting import (
     build_coherence_history_figure,
     extract_coherence_history,
     render_coherence_history,

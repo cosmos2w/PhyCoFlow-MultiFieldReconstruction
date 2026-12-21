@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from phycoflow_reconstruction.training.fidelity_history import (
+from phycoflow_reconstruction.training.fidelity_history_plotting import (
     build_fidelity_history_figure,
     render_fidelity_history,
 )

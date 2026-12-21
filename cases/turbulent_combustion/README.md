@@ -16,13 +16,50 @@ The canonical loader verifies 403 unique x positions, 100 unique y positions, on
 
 ## Primary post-training workflow
 
-Start with the repository [constrained post-training guide](../../README.md#4-field-constrained-sss-post-training) and the portable `configs/defaults/field_constrained_sss.yaml` fragment, composed with this case's own SOURCE, geometry and physical-measure settings. The current method uses fresh State/Scale/Shape parameter gradients, ConFIG and member-MSE Lagrangian/PI feedback; the 3% TRAIN MSE target and 5% held-out pooled-member RMSE allowance are distinct. The [post-training evidence](../../UpdatePlans/Coherence_Manuscript_Foundation/03_Posttraining/POSTTRAINING_EVIDENCE.md) covers the local FFM, Senseiver and DiffusionPDE comparisons. The [older dense warm-up recipe](configs/posttrain/fidelity_budget/lagrangian_config_warmup.yaml) and its original Run 11f result below remain historical examples, rather than the current scalable profile.
+Start with the [case post-training template](configs/posttrain/field_constrained_sss.yaml) and the repository [constrained post-training guide](../../README.md#4-field-constrained-sss-post-training). Run `post-train --check-source` before a new source is used. The paired PI compares both models on identical conditions, sensors, member draws and physical weights. Run `post-train --diagnose` with the early and late checkpoints for a fixed TRAIN and VALIDATION review and the actual AdamW action summary. The current method uses fresh State/Scale/Shape parameter gradients, ConFIG and member-MSE Lagrangian/PI feedback; the 3% TRAIN MSE target and 5% held-out pooled-member RMSE allowance are distinct. The [post-training evidence](../../UpdatePlans/Coherence_Manuscript_Foundation/03_Posttraining/POSTTRAINING_EVIDENCE.md) covers the local FFM, Senseiver and DiffusionPDE comparisons. The [older dense warm-up recipe](configs/posttrain/fidelity_budget/lagrangian_config_warmup.yaml) and its original Run 11f result below remain historical examples, rather than the current scalable profile.
 
 Install `multitask,posttrain_constraints,topology,keops` alongside the base package (and `plot` for figures). Supply a source with fields `CH4, CO, T, U_1, p`; the source model, dataset, normalization and sensor contracts are inherited. Source `last.pt` is explicit. Keep each experimental variant under a distinct output name, and resume the same child with its original configuration and SOURCE.
 
 The [strategy guide](../../docs/Posttraining_Strategies.md) explains other scalarization, aggregation and fidelity policies, selection versus final checkpoints, state-preserving continuation and how to extend the framework. The [completed comparison](../../docs/Posttraining_Results.md) records the evidence and limitations: Run 11f's selected epoch-595 checkpoint passed both pooled guards, while its final checkpoint exceeded CO's +5% allowance. The training feedback is not a guarantee on held-out samples.
 
 Run artifacts, payloads, local operations scripts and generated report figures stay local. Share maintained profiles, code and tests; record resolved configurations and checkpoint identities when exchanging numerical results.
+
+## MLP-RBF baseline
+
+The [MLP-RBF profile](configs/base/mlp_rbf.yaml) uses 256 random temperature
+points and predicts all five fields. Training samples 4,096 query points per
+condition. Reconstruction previews use the complete native grid. The profile
+saves ordered MSE records with the shared base-training checkpoint state and
+selects deterministic PyTorch algorithms for exact same-device resume.
+
+## Voronoi-CNN baseline
+
+The [base profile](configs/base/voronoi_cnn.yaml) reads exactly 256 random point
+temperatures and reconstructs `CH4, CO, T, U_1, p` on the native `100 × 403` grid
+using TRAIN mean/std normalization. It uses the same sensor fragment as the
+fixed-count MIMONet profile. Freeze the same sensor locations and VALIDATION
+frames before comparing checkpoints. The default assessment size is 100 frames.
+
+```bash
+python cases/turbulent_combustion/run.py validate --config configs/base/voronoi_cnn.yaml
+python cases/turbulent_combustion/run.py train-base \
+  --config configs/base/voronoi_cnn.yaml --override runtime.device=cuda
+```
+
+The model settings live in the shared fragment and can be reused with other
+structured snapshot cases. [New-case configuration](../../docs/configuration.md#voronoi-cnn-on-a-new-case).
+
+The [MLP embedding profile](configs/base/voronoi_cnn_mlp_embedding.yaml) uses the
+same CNN decoder and 256 random temperature points. It can be trained directly
+with the shared runner.
+
+```bash
+python cases/turbulent_combustion/run.py train-base \
+  --config configs/base/voronoi_cnn_mlp_embedding.yaml --override runtime.device=cuda
+```
+
+See the shared instructions when changing the number of sensors or measured
+fields. [MLP embedding settings](../../docs/configuration.md#optional-mlp-embedding-for-voronoi-cnn).
 
 ## MIMONet baseline
 
@@ -35,6 +72,7 @@ python cases/turbulent_combustion/run.py validate \
   --config configs/base/mimonet_5000ep.yaml
 python cases/turbulent_combustion/run.py train-base \
   --config configs/base/mimonet_5000ep.yaml \
+  --override output.experiment_name=01_Pretrained/_Campaigns/MIMONet/PointIndex256T \
   --override runtime.device=cuda:0
 ```
 

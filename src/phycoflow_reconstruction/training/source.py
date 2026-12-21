@@ -159,6 +159,15 @@ def load_source_model(
         checkpoint_normalizer.scale, dataset.normalizer.scale
     ):
         raise ValueError("source checkpoint normalization disagrees with dataset statistics")
+    source_rollout = {}
+    if checkpoint["model_name"] == "latent_fm":
+        limit = checkpoint.get("model_config", {}).get("native_velocity_limit")
+        if limit is not None:
+            source_rollout["native_velocity_limit"] = limit
+    elif checkpoint["model_name"] == "gl_rbf_cq":
+        limit = checkpoint.get("model_config", {}).get("rollout_velocity_limit")
+        if limit is not None:
+            source_rollout["rollout_velocity_limit"] = limit
     return (
         model.to(device),
         dataset,
@@ -168,6 +177,7 @@ def load_source_model(
             "checkpoint_config_sha256": checkpoint["config_sha256"],
             "weight_view": weight_view,
             "materialized_view_sha256": view_hash,
+            **source_rollout,
         },
     )
 

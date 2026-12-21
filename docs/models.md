@@ -13,6 +13,7 @@ For the current field-constrained State–Scale–Shape method, use [ModelExplai
 | `deeponet` | deterministic point | masked field MSE | sparse branch + coordinate trunk |
 | `mimonet` | deterministic operator | masked field MSE | two sparse sensor branches, multiplicative fusion, coordinate trunk |
 | `senseiver` | deterministic point | masked field MSE | latent sparse attention |
+| `voronoi_cnn` | deterministic grid | masked field MSE | Voronoi or learned MLP inputs on a complete 2D grid |
 | `geofno` | grid operator | masked field MSE | optional `neuraloperator` dependency |
 | `diffusion_pde` | grid generative | conditional EDM weighted denoising | EDM Heun sampling |
 | `latent_fm` | latent generative | autoencoder / latent flow | Stage 1 prerequisite, Stage 2 source |
@@ -326,6 +327,46 @@ Current drawbacks:
 - The forward path follows logical grid order and does not use arbitrary query coordinates. Spectral truncation can smooth discontinuities, and FFT-based layers impose a strong regular-grid/periodicity bias.
 - It depends on the optional `neuraloperator` package.
 
+### 3.7 Voronoi-CNN
+
+Each point on the native grid receives the value of its nearest valid sensor for
+each observed field. Distances use Euclidean geometry in the case's normalized
+model coordinates. A binary mask per field identifies the original measured sites.
+A field with no sensors in a sample has zero input in both channels. The network
+predicts every dataset field jointly in the case's declared order.
+
+The default follows the upstream cylinder-wake example: seven same-grid
+`7 × 7` convolutions with 48 channels and ReLU, followed by a linear `3 × 3` head.
+Training uses supervised masked field MSE. Reconstruction is a single deterministic
+forward pass, with no clamp at the measured sites. The adapter requires complete,
+consistently ordered two-dimensional snapshot grids and point observations.
+[Paper](https://doi.org/10.1038/s42256-021-00402-2) · [Case configuration](configuration.md#voronoi-cnn-on-a-new-case).
+
+#### Optional MLP embedding
+
+RecFNO's paper compares three embeddings across CNN and FNO models. In Table 1,
+the CNN with MLP embedding has lower MAE than the Voronoi U-Net on cylinder wake
+and Darcy at both tested sensor counts, while the Voronoi U-Net has lower MAE
+on SST and heat conduction. Those CNN rows compare different decoders. Within
+the FNO rows, MLP leads Voronoi at three of eight settings, including both
+cylinder settings, and Voronoi leads at both SST and both heat settings. The
+released MLP CNN uses fixed sensor slots, an MLP with 128 and 256 hidden units,
+a coarse feature map and a multistage convolutional decoder. The sensor identity
+is implicit in each fixed slot. The MLP-FNO uses the same type of coarse
+projection, then upsamples and smooths it before the Fourier layers.
+[RecFNO, Table 1 and §3.2](https://doi.org/10.1016/j.ijthermalsci.2023.108619) · [CNN reference](https://github.com/zhaoxiaoyu1995/RecFNO/blob/93c71db4826314c752ac9a63ad00ec541e8f9b5c/model/cnn.py#L119-L154) · [Fixed sensor extraction](https://github.com/zhaoxiaoyu1995/RecFNO/blob/93c71db4826314c752ac9a63ad00ec541e8f9b5c/data/dataset.py#L259-L280) · [FNO reference](https://github.com/zhaoxiaoyu1995/RecFNO/blob/93c71db4826314c752ac9a63ad00ec541e8f9b5c/model/fno.py#L60-L110).
+
+Our `embedding: mlp` adapts the coarse-grid projection for moving sensors.
+It sorts valid measurements by field and native point index, packs each
+measurement's value, normalized coordinates, field identity and validity,
+then pads to a configured total capacity. The learned MLP projects the packed
+vector to a one-channel grid of size
+$\lceil H/16\rceil \times \lceil W/16\rceil$. A pointwise convolution lifts it to
+$2C$ channels, which are bilinearly resized and passed to the same seven-layer
+CNN as the Voronoi path. Both paths use the same masked field MSE and native
+query grid. The option is a CNN embedding comparison at fixed resolution.
+[Configuration](configuration.md#optional-mlp-embedding-for-voronoi-cnn).
+
 ## 4. Generative and flow reconstruction models
 
 ### 4.1 Conditional DiffusionPDE model
@@ -558,7 +599,7 @@ $$
 \mathcal L_{\mathrm{base}}=
 \begin{cases}
 \mathcal L_{\mathrm{MSE}},
-&\text{coordinate MLP, MLP-RBF, DeepONet, Senseiver, GeoFNO},\\
+&\text{coordinate MLP, MLP-RBF, DeepONet, Senseiver, GeoFNO, Voronoi-CNN},\\
 \mathcal L_{\mathrm{diff}},
 &\text{DiffusionPDE},\\
 \mathcal L_{\mathrm{AE}},
@@ -843,7 +884,7 @@ The reference is supplied only after reconstruction to compute $\mathcal L_{\mat
 Post-training dispatches by capability rather than model name:
 
 - PointCloudFFM and the legacy combustion adapter expose source sampling and velocity hooks for differentiable Euler/Heun integration.
-- Direct regressors and GeoFNO use their direct prediction.
+- Direct regressors, GeoFNO, and Voronoi-CNN use their direct prediction.
 - DiffusionPDE uses differentiable EDM Heun sampling.
 - Latent flow Stage 2 uses differentiable latent integration and decoding.
 - Latent flow Stage 1 cannot be a sparse-reconstruction source.

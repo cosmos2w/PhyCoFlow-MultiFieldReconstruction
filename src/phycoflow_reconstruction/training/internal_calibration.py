@@ -22,9 +22,15 @@ def gradient_norm(loss, parameters):
     if not loss.requires_grad:
         return 0.0
     gradients = torch.autograd.grad(loss, tuple(parameters), retain_graph=True, allow_unused=True)
-    return math.sqrt(
-        sum(float(g.detach().double().square().sum()) for g in gradients if g is not None)
-    )
+    squared_norm = 0.0
+    for gradient in gradients:
+        if gradient is None:
+            continue
+        values = gradient.detach()
+        if values.is_complex():
+            values = torch.view_as_real(values.resolve_conj())
+        squared_norm += float(values.double().square().sum())
+    return math.sqrt(squared_norm)
 
 
 def sample_weighted_parameter_gradients(microbatches, parameters):

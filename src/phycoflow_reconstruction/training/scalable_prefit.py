@@ -19,7 +19,7 @@ from ..data.training_batches import fixed_query_indices
 from .coherence_sampling import _coherence_query_seed, _conditional_draw_seed, _preserved_rng
 from .common import sensor_protocol_from_config
 from .rollout import differentiable_reconstruction
-from .run_store import file_sha256
+from .run_store import checkpoint_model_state, file_sha256
 from .scalable_fitting import _digest, fit_scalable_artifacts, validate_scalable_artifacts
 
 
@@ -47,7 +47,7 @@ def _load_common_core(declaration, *, provenance, model, config, batch, indexes,
         raise ValueError("common SOURCE panel and core identity mismatch")
     if any(core["provenance"][k] != provenance[k] for k in provenance if k != "config_sha256"):
         raise ValueError("common core SOURCE, TRAIN population or support mismatch")
-    if panel.get("parameter_buffer_sha256") != _digest(model.state_dict()) or panel.get("source_weight_view_sha256") != getattr(model, "source_weight_view_sha256", None):
+    if panel.get("parameter_buffer_sha256") != _digest(checkpoint_model_state(model)) or panel.get("source_weight_view_sha256") != getattr(model, "source_weight_view_sha256", None):
         raise ValueError("common SOURCE panel materialized parameter/buffer view mismatch")
     if panel.get("source_weight_view") != config.get("source", {}).get("weight_view", "live") or panel.get("members_count") != members or panel.get("sensor_count") != sensor_count:
         raise ValueError("common SOURCE weight view, member or sensor contract mismatch")
@@ -190,6 +190,18 @@ def prepare_scalable_artifacts(
         raise ValueError("scalable fit requires an explicit physical measure")
     coords = batch.query_coords
     weights = context["generated_weights"]
+    # The additive estimator applies only to training actions. Both modes use
+    # the same fitted observer, SOURCE panel, and calibration definition.
+    coherence_fit_config = dict(config["coherence"])
+    if "scale_additive_mode" in settings:
+        coherence_fit_config["scalable_anchored_coherence"] = {
+            key: value for key, value in settings.items() if key != "scale_additive_mode"
+        }
+    source_rollout = dict(config["rollout"])
+    if getattr(model, "native_velocity_limit", None) is not None:
+        source_rollout["native_velocity_limit"] = model.native_velocity_limit
+    if config["model"].get("rollout_velocity_limit") is not None:
+        source_rollout["rollout_velocity_limit"] = config["model"]["rollout_velocity_limit"]
     provenance = {
         "split": "train",
         "field_order": list(dataset.data_spec.field_names),
@@ -209,10 +221,10 @@ def prepare_scalable_artifacts(
         ),
         "config_sha256": _digest(
             {
-                "coherence": config["coherence"],
+                "coherence": coherence_fit_config,
                 "seed": seed,
                 "sample_indices": indexes,
-                "rollout": config["rollout"],
+                "rollout": source_rollout,
                 "observations": config["observations"],
                 "observation_consistency": config["observation_consistency"],
             }
@@ -298,7 +310,7 @@ def prepare_scalable_artifacts(
                 "observation_manifest": manifest_indices, "coupling": coupling,
                 "source_weight_view": config.get("source", {}).get("weight_view", "live"),
                 "source_weight_view_sha256": getattr(model, "source_weight_view_sha256", None),
-                "parameter_buffer_sha256": _digest(model.state_dict()),
+                "parameter_buffer_sha256": _digest(checkpoint_model_state(model)),
                 "members_count": members, "sensor_count": sensor_count,
                 "prior_buffers_sha256": _digest({k: v for k, v in model.state_dict().items()
                                                  if k in ("prior.omega", "prior.phase")}),
@@ -325,7 +337,7 @@ def prepare_scalable_artifacts(
             body_hash = _core_body_digest(reuse_core)
             if _core_body_digest(artifacts) != body_hash:
                 raise ValueError("rebased common core changed its fitted body")
-            receipt = {"schema": "car_common_core_reuse_v1", "parent_artifact_sha256": common["sha256"], "parent_source_panel_sha256": common["source_panel_sha256"], "parent_provenance": reuse_core["provenance"], "new_provenance": provenance, "core_body_sha256": body_hash, "parent_family_sha256": family_hashes, "parameter_buffer_sha256": _digest(model.state_dict()), "source_weight_view_sha256": getattr(model, "source_weight_view_sha256", None)}
+            receipt = {"schema": "car_common_core_reuse_v1", "parent_artifact_sha256": common["sha256"], "parent_source_panel_sha256": common["source_panel_sha256"], "parent_provenance": reuse_core["provenance"], "new_provenance": provenance, "core_body_sha256": body_hash, "parent_family_sha256": family_hashes, "parameter_buffer_sha256": _digest(checkpoint_model_state(model)), "source_weight_view_sha256": getattr(model, "source_weight_view_sha256", None)}
             receipt_path = artifact_path.with_name("common_core_receipt.json")
             if receipt_path.exists():
                 if json.loads(receipt_path.read_text()) != receipt:

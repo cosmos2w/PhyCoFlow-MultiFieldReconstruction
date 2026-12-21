@@ -219,7 +219,7 @@ class BenchmarkTelemetry:
             return ordered[middle]
         return (ordered[middle - 1] + ordered[middle]) / 2.0
 
-    def finish_epoch(self, epoch: int | None = None) -> None:
+    def finish_epoch(self, epoch: int | None = None, *, flush: bool = True) -> None:
         if not self.enabled or self._epoch is None:
             return
         indices = list(self._epoch["step_indices"])
@@ -266,7 +266,8 @@ class BenchmarkTelemetry:
         self.epochs.append(summary)
         self._epoch = None
         self._last_step_end = None
-        self.write()
+        if flush:
+            self.write()
 
     def write(self) -> None:
         if not self.enabled:
@@ -303,5 +304,5 @@ class BenchmarkTelemetry:
         if self._step is not None:
             self.finish_step()
         if self._epoch is not None:
-            self.finish_epoch()
+            self.finish_epoch(flush=False)
         self.write()

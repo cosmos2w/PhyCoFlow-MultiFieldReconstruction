@@ -46,7 +46,7 @@ def main():
         locked_ledger,
         spent,
     )
-    from phycoflow_reconstruction.training.native_amortization import run_native_amortization
+    from phycoflow_reconstruction.training.native_student_training import run_native_amortization
     from phycoflow_reconstruction.training.scalable_fitting import _digest
     from phycoflow_reconstruction.training.source import load_source_model, source_checkpoint_path
     from phycoflow_reconstruction.utils.reproducibility import seed_everything

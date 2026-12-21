@@ -1,0 +1,11 @@
+# Match the base Voronoi-CNN data, observations, and convolutional decoder.
+defaults:
+  - voronoi_cnn.yaml
+
+model:
+  embedding: mlp
+  embedding_sensor_capacity: 256
+  embedding_hidden_dim: 128
+
+output:
+  experiment_name: CNN_MLP_Embedding_Temperature_256

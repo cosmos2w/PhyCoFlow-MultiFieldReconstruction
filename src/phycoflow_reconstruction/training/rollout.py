@@ -14,6 +14,22 @@ from ..coherence.observation import (
 from ..contracts import ObservationBatch
 
 
+def configure_rollout_execution(model, settings):
+    """Apply the case's optional execution settings to the native adapter."""
+    for key, attribute in (
+        ("context_cache", "rollout_context_cache"),
+        ("checkpointing", "rollout_checkpointing"),
+        ("native_endpoint_reuse", "rollout_native_endpoint_reuse"),
+    ):
+        if key not in settings:
+            continue
+        if key == "context_cache" and not hasattr(model, attribute):
+            raise ValueError("rollout_execution requires a compatible CQ model")
+        if key == "native_endpoint_reuse" and settings[key] and not model.capabilities.structured_grid_required:
+            raise ValueError("native endpoint reuse requires a structured-grid model")
+        setattr(model, attribute, settings[key])
+
+
 def subset_query_batch(
     batch: ObservationBatch,
     point_count: int,
@@ -110,6 +126,7 @@ def differentiable_rf_rollout(
     solver: str,
     generator: torch.Generator,
     observation_config: dict,
+    step_observer=None,
 ) -> torch.Tensor:
     """Integrate a clean endpoint without entering a no-grad sampling path."""
     if not getattr(model.capabilities, "differentiable_rollout", False):
@@ -120,11 +137,17 @@ def differentiable_rf_rollout(
     if mode not in MODES:
         raise ValueError(f"unknown observation consistency mode {mode!r}")
     state = model.sample_source(batch, generator=generator)
+    if step_observer is not None:
+        step_observer(0, state.detach())
+    guide_strength = (
+        float(observation_config.get("strength", 1.0))
+        if mode in {"endpoint", "endpoint_smooth"} else 0.0
+    )
     num_fields = state.shape[-1]
     value_map = mask_map = None
-    if mode == "endpoint":
+    if guide_strength and mode == "endpoint":
         value_map, mask_map = pointwise_maps(batch, num_fields)
-    elif mode == "endpoint_smooth":
+    elif guide_strength:
         value_map, mask_map = smooth_maps(
             batch,
             num_fields,
@@ -150,10 +173,16 @@ def differentiable_rf_rollout(
                 batch.query_coords, condition, cache_level=cache_level
             )
 
+    limit_velocity = getattr(model, "_limit_rollout_velocity", None)
+
     def evaluate(value, time):
         if condition is None:
-            return model.velocity(batch, value, time)
-        return model.model.forward_query_chunk(time, value, batch.query_coords, condition, query)
+            learned = model.velocity(batch, value, time)
+        else:
+            learned = model.model.forward_query_chunk(
+                time, value, batch.query_coords, condition, query
+            )
+        return limit_velocity(learned) if limit_velocity is not None else learned
 
     def velocity(value, time):
         if getattr(model, "rollout_checkpointing", False) and torch.is_grad_enabled():
@@ -169,28 +198,28 @@ def differentiable_rf_rollout(
         time0 = times[step].expand(state.shape[0])
         delta = times[step + 1] - times[step]
         velocity0 = velocity(state, time0)
-        if mode in {"endpoint", "endpoint_smooth"}:
+        if guide_strength:
             velocity0 = guide_endpoint_velocity(
                 state,
                 velocity0,
                 time0,
                 value_map,
                 mask_map,
-                strength=float(observation_config.get("strength", 1.0)),
+                strength=guide_strength,
                 schedule_power=float(observation_config.get("schedule_power", 2.0)),
             )
         if solver == "heun":
             euler_state = state + delta * velocity0
             time1 = times[step + 1].expand(state.shape[0])
             velocity1 = velocity(euler_state, time1)
-            if mode in {"endpoint", "endpoint_smooth"} and step + 1 < steps:
+            if guide_strength and step + 1 < steps:
                 velocity1 = guide_endpoint_velocity(
                     euler_state,
                     velocity1,
                     time1,
                     value_map,
                     mask_map,
-                    strength=float(observation_config.get("strength", 1.0)),
+                    strength=guide_strength,
                     schedule_power=float(observation_config.get("schedule_power", 2.0)),
                 )
             state = state + 0.5 * delta * (velocity0 + velocity1)
@@ -198,6 +227,8 @@ def differentiable_rf_rollout(
             state = state + delta * velocity0
         if mode == "hard":
             state = clamp_observations(state, batch)
+        if step_observer is not None:
+            step_observer(step + 1, state.detach())
 
     if bool(observation_config.get("final_clamp", True)) and mode != "none":
         state = clamp_observations(state, batch)
@@ -243,12 +274,17 @@ def differentiable_reconstruction(
     solver: str,
     generator: torch.Generator,
     observation_config: dict,
+    step_observer=None,
 ) -> torch.Tensor:
     """Dispatch one common coherence path without inspecting model names."""
     wrapper = getattr(model, "reconstruct_with_observation_config", None)
     if wrapper is not None:
         return wrapper(batch, steps=steps, solver=solver, generator=generator,
                        observation_config=observation_config)
+    native_observer = (
+        {"step_observer": step_observer}
+        if step_observer is not None and getattr(model, "supports_native_step_observer", False) else {}
+    )
     if observation_config.get("mode") == "native":
         expected_solver = getattr(model, "native_solver", None)
         if expected_solver is not None and solver != expected_solver:
@@ -256,7 +292,7 @@ def differentiable_reconstruction(
         native = getattr(model, "differentiable_reconstruct", None)
         if native is None:
             raise ValueError("native observation mode requires differentiable_reconstruct")
-        return native(batch, steps=steps, generator=generator)
+        return native(batch, steps=steps, generator=generator, **native_observer)
     if hasattr(model, "sample_source") and hasattr(model, "velocity"):
         return differentiable_rf_rollout(
             model,
@@ -265,6 +301,7 @@ def differentiable_reconstruction(
             solver=solver,
             generator=generator,
             observation_config=observation_config,
+            step_observer=step_observer,
         )
     native = getattr(model, "differentiable_reconstruct", None)
     if native is None:
@@ -272,5 +309,5 @@ def differentiable_reconstruction(
             "post-training source declares differentiable rollout but exposes neither "
             "flow hooks nor differentiable_reconstruct"
         )
-    prediction = native(batch, steps=steps, generator=generator)
+    prediction = native(batch, steps=steps, generator=generator, **native_observer)
     return _endpoint_consistency(prediction, batch, observation_config)

@@ -144,6 +144,9 @@ def build_pointcloud_model(
             ),
             enhanced_head_norm=bool(_get(resolved, "enhanced_head_norm", enhanced)),
         )
-    return PointCloudFFM(backbone, prior, sigma_min=float(_get(resolved, "sigma_min", 1.0e-4))).to(
-        torch.device(device)
-    )
+    return PointCloudFFM(
+        backbone,
+        prior,
+        sigma_min=float(_get(resolved, "sigma_min", 1.0e-4)),
+        rollout_velocity_limit=resolved.get("rollout_velocity_limit"),
+    ).to(torch.device(device))

@@ -2,7 +2,7 @@
 
 PhyCoFlow reconstructs coupled physical fields from sparse measurements. It provides shared dataset and sensor interfaces, deterministic and generative reconstruction models, and **field-constrained State–Scale–Shape (SSS) post-training**. The post-training question is practical: can the reconstructed state become more physically coherent while preserving acceptable error in every field?
 
-> **🔴 Recommended post-training entry point:** compose `configs/defaults/field_constrained_sss.yaml` with a complete case profile and your pretrained source. It combines State, Scale and Shape family gradients with ConFIG and supplies per-field member-MSE feedback. Paired TRAIN references provide supervision; the source model's native regression, flow or diffusion loss is absent from this route.
+> **🔴 Recommended post-training entry point:** compose `configs/defaults/field_constrained_sss.yaml` with a complete case profile and your pretrained source. It combines State, Scale and Shape family gradients with ConFIG and supplies per-field member-MSE feedback against the frozen SOURCE on the same training batch. Paired TRAIN references provide supervision; the source model's native regression, flow or diffusion loss is absent from this route.
 
 ```text
 dataset + field/geometry contract → sensors → base training → pretrained source
@@ -16,7 +16,8 @@ Start with [installation](#1-install-and-run-a-first-case) for a new checkout, [
 
 | Guide | Contents |
 |---|---|
-| [Manuscript and methods index](UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/README.md) | Original collaborator PDF, revised four-page method, four chapters and their evidence |
+| [Application study for collaborators](UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/README.md) | The combustion evidence and a protocol for applying the same comparison to another physical system |
+| [Manuscript and methods index](UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/README.md) | Original collaborator PDF, revised method editions and four chapters with evidence |
 | [Mathematical and implementation reference](ModelExplain.md) | Model objectives, conditional scoring, field risks and code correspondence |
 | [Configuration](docs/configuration.md) and [model guide](docs/models.md) | Composition, registered architectures and compatibility |
 | [SSS profile guide](docs/Scalable_Anchored_Coherence.md) | Frozen representations, fitting, sampling and fidelity feedback |
@@ -222,6 +223,7 @@ The new run saves the fully resolved configuration. Keep model architecture, fie
 | `deeponet` | Deterministic branch/trunk operator; masked MSE | Sparse observations with a coordinate trunk |
 | `senseiver` | Deterministic latent attention; masked MSE | Variable sparse sensor tokens and point queries |
 | `mimonet` | Deterministic multiplicative branch/trunk operator; masked MSE | Fixed-capacity sensor-value/location branches |
+| `voronoi_cnn` | Deterministic CNN with Voronoi or learned MLP inputs and masked field MSE | Point measurements on complete two-dimensional snapshot grids |
 | `geofno` | Deterministic grid operator; masked MSE | Supported structured-grid observation raster |
 | `gl_rbf_cq` | Point-cloud conditional flow; velocity MSE | GL-RBF local geometry and cached query attention |
 | `pointcloud_ffm` | Point-cloud rectified flow; velocity MSE | GL-RBF or supported FNO backbone |
@@ -256,6 +258,21 @@ python cases/turbulent_combustion/run.py train-base \
 ```
 
 Some preserved source profiles record an older plotting interval. The explicit override above gives a new fit first/every-ten-epoch curves without altering that profile's historical definition. Training-loss and fixed-validation-loss curves describe their labeled objectives; a flow velocity loss or EDM denoising loss is not a reconstructed-field error. Use held-out field measurements to select a useful source.
+
+The Voronoi-CNN combustion profile reconstructs five fields from 256 temperature points.
+Install the `plot` extra to retain the loss figures.
+
+```bash
+python cases/turbulent_combustion/run.py validate --config configs/base/voronoi_cnn.yaml
+python cases/turbulent_combustion/run.py train-base \
+  --config configs/base/voronoi_cnn.yaml --override runtime.device=cuda
+```
+
+For another structured snapshot case, compose its dataset and sensor settings with the shared architecture fragment. [Voronoi-CNN configuration and resume](docs/configuration.md#voronoi-cnn-on-a-new-case).
+
+Use `configs/base/voronoi_cnn_mlp_embedding.yaml` in the same combustion command
+to train the CNN with learned MLP inputs and the same random temperature sensors.
+[MLP embedding settings](docs/configuration.md#optional-mlp-embedding-for-voronoi-cnn).
 
 DiffusionPDE's current source profile uses conditional EDM, complete targets, EMA evaluation and 32-step Heun reconstruction:
 
@@ -305,103 +322,54 @@ For genuine J1, `R=0` and `S=d(X,Y)`. Copying a deterministic prediction does no
 
 The trainer resolves deterministic versus conditional execution from the model's capabilities. All families reuse the conditioned reconstruction endpoints. Structured-grid models may still generate a full native grid before gathering score sites; a smaller score support does not automatically reduce their model work.
 
-### 4.3 Fidelity feedback and the separate assessment allowance
+### 4.3 Paired SOURCE feedback and field allowances
 
-For each field `c`, the profile measures physically weighted **member MSE**, averaged over the sampled TRAIN conditions and actual members. It calibrates a frozen reference risk from the matching source law. Its final TRAIN feedback target is
+The controller compares each live batch with the frozen pretrained SOURCE on the same conditions, observations, member draws and physical quadrature. A difficult batch can raise both risks without creating evidence of model deterioration. The difference from the matched SOURCE drives the PI response. A fixed TRAIN calibration supplies positive per-field scales, and the three fresh State, Scale and Shape gradients still go through ConFIG. The controller commits after each successful AdamW action.
 
-$$
-r_c^{\mathrm{child}}\le1.03\,r_c^{\mathrm{source}},
-\qquad \text{with zero absolute allowance in the supplied profile.}
-$$
+| Setting | Initial profile |
+|---|---|
+| Model step | AdamW at `2e-6` after 50 reporting epochs of warmup from `2e-7` |
+| PI response | `gamma: 34.86301518854516`, `tau_epochs: 1`, `horizon_epochs: 10` |
+| PI control allowance | Smooth release over 250 reporting epochs to 75% of the declared relative allowance, or +2.25% for the supplied +3% limit |
+| Fixed TRAIN assessment | Per-field physical member-MSE at most +3% against its matched SOURCE |
+| Held-out assessment | Per-field physical pooled-member RMSE at most +5% and lower held-out State, Scale and Shape |
 
-ConFIG combines the fresh State, Scale and Shape family gradients. Lagrangian/PI feedback supplies the per-field risk contribution. The source's native base loss is absent, while paired targets remain essential to both coherence and field risk. PI is adaptive stochastic feedback; it does not project every update onto an exactly feasible set.
-
-Keep training and assessment definitions separate:
-
-| Quantity | Default profile/example allowance | Meaning |
-|---|---|---|
-| TRAIN feedback | `member-MSE ratio ≤ 1.03` per field | Controller target on its frozen matching TRAIN reference law |
-| Matched held-out assessment | `pooled-member RMSE ratio ≤ 1.05` per field | Separate point allowance for evaluating the resulting model |
-
-A 5% RMSE allowance is a member-MSE ratio of `1.05² = 1.1025`. A 3% MSE allowance corresponds to approximately 1.49% RMSE under the same measure. Neither conversion equates different TRAIN and held-out populations. Pool squared errors over declared conditions, members and physical support before taking the square root; averaging per-snapshot relative RMSE is a different statistic. Report physical absolute errors and mark ratios unavailable when the reference risk is zero.
-
-For generators, also report ensemble-mean error and member spread. Reducing member MSE can reduce diversity. The 3% and 5% values are explicit starting allowances for this profile, rather than universal scientific tolerances or confidence guarantees.
+The PI allowance leaves headroom beneath the fixed TRAIN limit. The held-out allowance applies on a separate population and in RMSE units. Pool squared errors over physical support, conditions and members before taking the root. Report physical absolute errors alongside ratios, and report ensemble-mean error and within-condition member dispersion for generators. The MSE of individual members includes both terms. Shrinking member dispersion can improve that MSE while degrading Scale or Shape. [Fidelity equations and tuning controls](docs/Fidelity_Budget_Posttraining.md#allowance-pi-response-and-config-have-different-roles)
 
 ### 4.4 Compose a case configuration
 
-The [portable fragment](configs/defaults/field_constrained_sss.yaml) supplies scalable SSS, factored family-gradient execution, evaluation-mode reconstruction and the 3% member-MSE controller settings. It needs a complete case definition: source, fields, geometry, physical measure, endpoint solver, observation consistency, optimizer, horizon and assessment policy.
+Use the shared [field-constrained fragment](configs/defaults/field_constrained_sss.yaml) with a case profile and a frozen pretrained checkpoint. The [combustion example](cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml) declares native rectilinear area, 4096 score sites, a `32 × 128` Shape raster and an extra 512 rotating fidelity sites. Other datasets should supply their own geometry, units, physical weights and masks, field order, observation protocol, source weight view, and experiment horizon. Keep optimizer and coherence batch sizes consistent. The shared fragment defaults checkpoint selection to reconstruction MSE.
 
-Here is a concrete composition for a complete rectilinear turbulent-combustion dataset. Save it as `cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml` and supply your own completed source at launch:
+With `inherit_base_config: true`, the source's resolved dataset, model and observations are inherited. Set the intended endpoint solver, step count and observation enforcement explicitly in the case profile. The example uses eight-step Euler for FFM. To use an EMA SOURCE, declare `source.weight_view: ema_materialized` and `model.model_ema_eval: false` in the child profile. For an unclamped deterministic source, use a direct endpoint (`rollout.steps: 1`, `evaluation.generation_steps: 1`, `observation_consistency: {mode: none, final_clamp: false}`). Structured models generate on their native grid. A point-query coherence objective can gather score sites from that native output. For Voronoi-CNN, use `evaluation.query_points: null` for the model's native evaluation configuration. Use `observation_consistency: {mode: endpoint, strength: 0.0, final_clamp: true}` for a flow whose native solver clamps observations only after integration.
 
-```yaml
-defaults:
-  - global_distribution_canonical.yaml
-  - ../../../../configs/defaults/field_constrained_sss.yaml
+Tune these settings on your own dataset. Begin with a matched short comparison of the model step size and PI gain, and inspect the fields active in the controller. The PI time constants use reporting epochs, so a different number of updates or cases per epoch can warrant recalibration. Use named per-field gain or allowance overrides only when a matched TRAIN comparison identifies a field-specific problem. If spatial subsampling makes the field-risk feedback noisy, compare it against exact native weighted MSE on a small fixed TRAIN panel. For a complete regular mesh, a rotating complement of `native_points - score_points` evaluates exact native fidelity while leaving the SSS support fixed. Budget the added forward work before using this setting.
 
-source_run: null  # supplied with --override
-source_checkpoint: last.pt
-inherit_base_config: true
-source: {kind: native_run, allow_integration_source: false}
-dataset:
-  physical_measure: native_rectilinear_area
+### 4.5 Check SOURCE, train, and diagnose a rebound
 
-optimization:
-  epochs: 500
-  batch_size: 1
-  train_fraction: 1.0
-  sampling: full_pass
-  lr: 5.0e-5
-
-coherence:
-  compute_budget: {batch_size: 1, point_count: 4096}
-  families:
-    topology:
-      geometry: {grid_shape: [32, 128]}
-
-runtime:
-  device: cuda:0
-  plot_every_steps: 10
-evaluation:
-  external_assessment: true
-  query_points: null
-  preview: {enabled: false}
-checkpointing:
-  enabled: true
-  every_epochs: 10
-  selection_metric: reconstruction_mse
-output:
-  experiment_name: Combustion_FieldConstrained_SSS
-```
-
-The case profile first supplies the complete post-training interface; the later portable fragment supplies the current family definitions and optimization route. Defaults merge recursively: explicitly disable additional inherited families when adapting a different profile. With `inherit_base_config: true`, the supplied source's resolved dataset, model and observations are inherited before validation, while the explicitly selected physical measure is retained. Thus the same machinery can use a deterministic source or a compatible generator with its own calibration.
-
-The `4096` score sites and `32 × 128` Shape raster are **combustion example choices**. For another case, compose its complete profile and choose its own physical measure, field units/floors, topology domain, boundaries and resolution. Keep optimizer and coherence batch caps consistent. The batch size of one is a conservative illustrative setting; determine an affordable batch and complete epoch cost for your model before a substantive fit. Sensor counts and rollout/clamping must match the intended reconstruction law.
-
-`external_assessment: true` disables automatic population assessment in this example. Save recovery checkpoints at the chosen cadence, and assess only the planned review and endpoint using the matched workflow below. This example does not define a separate complete SSS population-assessment CLI or automatically select a checkpoint on a held-out panel.
-
-### 4.5 Validate, launch and understand fitting
+Use the case's `post-train` command for all three operations. Supply the exact checkpoint and configure the device at runtime. A new paired run performs the same bounded SOURCE check automatically before fitting or updating. Use the printed child path as `CHILD_RUN` in the diagnostic or resume command.
 
 ```bash
-python cases/turbulent_combustion/run.py validate \
+python cases/turbulent_combustion/run.py post-train --check-source \
   --config configs/posttrain/field_constrained_sss.yaml \
-  --override 'source_run=runs/<source-experiment>/<source-run-id>'
+  --override 'source_run=runs/<source-experiment>/<source-run-id>' \
+  --override runtime.device=cuda
 
 python cases/turbulent_combustion/run.py post-train \
   --config configs/posttrain/field_constrained_sss.yaml \
   --override 'source_run=runs/<source-experiment>/<source-run-id>' \
-  --override source_checkpoint=last.pt --override runtime.device=cuda:0 \
-  --capture-score-components
+  --override runtime.device=cuda --stop-at-epoch 200 --capture-score-components
+
+python cases/turbulent_combustion/run.py post-train \
+  --diagnose "$CHILD_RUN" --checkpoint epoch_100 --checkpoint epoch_200 --device cuda
 ```
 
-The source stays immutable and the trainer creates a separate child run. Before its first optimizer update, it fits geometry-dependent representations, field scales, State directions and pooled Shape calibration using the declared TRAIN data and source reconstructions. There is no required separate fitting script. A new source needs matching reference risks and fitted artifacts; an FFM calibration cannot simply be reused for Senseiver or diffusion.
+The SOURCE check uses several fixed TRAIN batches, compares SOURCE with its own replay, and records field risk, endpoint extrema, and observation, seed and quadrature identities. Supported flow and Heun adapters also emit individual state-step extrema and conditional member dispersion. Exact zero paired drift gives zero initial PI response, even when the measured SOURCE MSE varies across batches. If a generator produces an invalid endpoint, reproduce the original condition and member seed in the model's native solver and inspect its first unstable step. A tested rollout guard or solver adjustment belongs in the model configuration. Refit the source references if the chosen SOURCE operator changes.
 
-The optional `--capture-score-components` flag records detached sampled attraction, separation and score components in `logs/score_components.jsonl`, with column definitions in `logs/score_component_recording_definitions.json`. It reuses the already computed components without extra reconstruction, persistence pairing or backward passes. These TRAIN action records complement the ordinary epoch history; they are not a held-out assessment. Pass the flag again when resuming a run whose component journal should continue.
+The trainer saves fitted TRAIN artifacts and the check under `artifacts/`, full recovery checkpoints, and actual AdamW products in `logs/epoch_calibrated_pi_updates.jsonl`. For an existing child, `post-train --resume "$CHILD_RUN" --stop-at-epoch 500 --capture-score-components` uses the recorded configuration, moments, controller and random streams. Pass the component flag consistently across resumes. Its sampled scores are intended for diagnosing training behavior.
 
-The default internal coefficient lifecycle probes ordinary training batches at epochs 1, 3, 6, 8 and 10, then freezes the positive coefficients. A declared compatible prefit artifact is an alternative lifecycle. Fitting/calibration identities, query support and random state are saved for recovery. Normal resume restores them instead of fitting again.
+The checkpoint comparison saves native field errors on a fixed TRAIN panel and field errors and SSS on a fixed VALIDATION panel under `evaluation/post_training_diagnostics/`. It uses roughly 10% of each split by default, keeps TEST locked, and caches matching SOURCE and checkpoint predictions. Give it both an early and late checkpoint to check whether the sampled rebound appears on the held-out panel. The same report summarizes the final 25 epochs at each checkpoint from measured AdamW displacements and the separate fidelity and ConFIG directions. Positive family-gradient products with the actual displacement mean first-order ascent. When the composed direction points downhill and the measured AdamW step climbs a family, replay a saved update with its checkpointed moments and inspect the optimizer action before retuning PI. Temporarily use `--diagnostic-phase generate` on the training device and then `--diagnostic-phase score` with the same checkpoint arguments to perform CPU scoring separately.
 
-The PI profile supplies initial response gains and a 10-epoch response horizon. That horizon controls controller behavior, not the total training length. Learning-rate warmup, optional progressive allowance release and the overall training horizon are separate controls. Progressive release is disabled unless explicitly configured. See [the fidelity guide](docs/Fidelity_Budget_Posttraining.md#allowance-pi-response-and-config-have-different-roles).
-
-For a similar pretrained-model repair study, a **100-epoch learning review and provisional 500-epoch endpoint** provide a useful starting design. Choose the actual horizon from prior curves and the scientific question. Forecast fitting, training and required generation/CPU scoring together. Continue for a useful unresolved field/coherence question; retain the source when the measured tradeoff offers no worthwhile benefit. A short smoke establishes execution and cannot establish efficacy.
+Review expected changes around epoch 100 and check their persistence at a planned endpoint. Base continuation on which fixed-panel family or field moved and on what the optimizer actually did. Diagnose finite rollout failures before updating the controller. Investigate unreliable estimates before increasing a field gain, or reduce the step size and add control headroom when genuine violations repeatedly dominate the updates. For a generative model, also check that gains in member MSE preserve useful member variation in the representations used by State, Scale and Shape.
 
 ### 4.6 Other training routes
 

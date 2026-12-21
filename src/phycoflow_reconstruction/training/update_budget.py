@@ -23,12 +23,12 @@ def post_training_steps_per_epoch(config, dataset_length):
     )
 
 
-def resolve_external_policy_settings(config, dataset_length):
-    """Resolve an omitted PI update clock without changing saved configuration.
+def resolve_external_policy_settings(config, dataset_length=None, *, steps_per_epoch=None):
+    """Bind the PI update clock without changing the user configuration.
 
-    The PI response horizon is an explicit gain parameter, independent of the
-    training horizon. Only the backend updates-per-epoch clock is derived here.
-    Explicit predecessor clocks retain their strict consistency check.
+    A fresh trainer derives the clock from its dataset and optimization settings.
+    A checkpoint transition can supply its verified reporting clock directly.
+    An explicit PI clock must agree with the resolved clock in both cases.
     """
     settings = config["optimization"].get("multitask", {}).get("external_policy")
     if settings is None:
@@ -36,7 +36,11 @@ def resolve_external_policy_settings(config, dataset_length):
     settings = deepcopy(settings)
     pi = settings.get("lagrangian", {}).get("epoch_calibrated_pi")
     if pi is not None:
-        resolved = post_training_steps_per_epoch(config, dataset_length)
+        resolved = steps_per_epoch
+        if resolved is None:
+            resolved = post_training_steps_per_epoch(config, dataset_length)
+        if type(resolved) is not int or resolved < 1:
+            raise ValueError("resolved reporting clock must be a positive integer")
         if pi.get("steps_per_epoch", resolved) != resolved:
             raise ValueError("epoch_calibrated_pi steps_per_epoch differs from resolved reporting clock")
         pi["steps_per_epoch"] = resolved

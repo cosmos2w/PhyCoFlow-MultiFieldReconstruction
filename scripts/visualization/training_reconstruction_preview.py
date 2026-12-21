@@ -11,13 +11,13 @@ from pathlib import Path
 def _renderer():
     """Import the project renderer from either an install or this checkout."""
     try:
-        from phycoflow_reconstruction.training.preview import render_preview_payload
+        from phycoflow_reconstruction.training.reconstruction_preview import render_preview_payload
     except ModuleNotFoundError as error:
         if error.name != "phycoflow_reconstruction":
             raise
         project_root = Path(__file__).resolve().parents[2]
         sys.path.insert(0, str(project_root / "src"))
-        from phycoflow_reconstruction.training.preview import render_preview_payload
+        from phycoflow_reconstruction.training.reconstruction_preview import render_preview_payload
 
     return render_preview_payload
 

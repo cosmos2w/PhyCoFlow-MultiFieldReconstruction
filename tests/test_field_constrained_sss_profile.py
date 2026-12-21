@@ -21,7 +21,6 @@ def _configuration(tmp_path):
         _post_config(tmp_path / "fixture.h5", tmp_path / "source"),
         load_config(ROOT / "configs/defaults/field_constrained_sss.yaml"),
     )
-    config["checkpointing"] = {"selection_metric": "reconstruction_mse"}
     config["evaluation"]["preview"] = {"enabled": False}
     config["evaluation"]["query_points"] = config["coherence"]["compute_budget"]["point_count"]
     return config
@@ -32,16 +31,23 @@ def test_portable_policy_derives_only_the_update_clock(tmp_path, epochs, batch_s
     config = _configuration(tmp_path)
     config["optimization"].update(epochs=epochs, batch_size=batch_size)
     validate_config(config)
+    assert config["checkpointing"]["selection_metric"] == "reconstruction_mse"
     original = deepcopy(config)
     resolved = resolve_external_policy_settings(config, length)
-    pi = resolved["lagrangian"]["epoch_calibrated_pi"]
-    assert pi == {"gamma": 11.621005062848388, "tau_epochs": 1.0,
+    lagrangian = resolved["lagrangian"]
+    pi = lagrangian["epoch_calibrated_pi"]
+    assert pi == {"gamma": 34.86301518854516, "tau_epochs": 1.0,
                   "horizon_epochs": 10.0, "steps_per_epoch": clock}
     assert config == original
     multitask = config["optimization"]["multitask"]
     assert multitask["fidelity_budget"]["metric"] == "physical_member_mse_model_units"
     assert multitask["fidelity_budget"]["relative_increase"] == 0.03
-    assert "control_schedule" not in resolved["lagrangian"]
+    assert lagrangian["control_reference"] == "paired_source"
+    assert lagrangian["control_schedule"] == "epoch_smoothstep"
+    assert lagrangian["control_allowance_fraction"] == 0.75
+    assert lagrangian["control_release_epochs"] == 250
+    assert config["optimization"]["lr"] == 2e-6
+    assert config["optimization"]["lr_warmup"] == {"enabled": True, "start_lr": 2e-7, "epochs": 50}
     assert "fast_lagrangian" not in config["optimization"]
 
 

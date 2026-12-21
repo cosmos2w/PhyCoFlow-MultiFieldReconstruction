@@ -14,9 +14,11 @@ from phycoflow_reconstruction.training.monitoring import TrainingMonitor
 from phycoflow_reconstruction.training.multitask import OuterAggregator
 from phycoflow_reconstruction.training.post_training import _scheduled_model_lr
 
-root, mode = Path(sys.argv[1]), sys.argv[2]
-boundary = int(sys.argv[3]) if len(sys.argv) > 3 else None
-split_actions = int(sys.argv[4]) if len(sys.argv) > 4 else 5
+paired_static = "--paired-static" in sys.argv
+arguments = [value for value in sys.argv[1:] if value != "--paired-static"]
+root, mode = Path(arguments[0]), arguments[1]
+boundary = int(arguments[2]) if len(arguments) > 2 else None
+split_actions = int(arguments[3]) if len(arguments) > 3 else 5
 offset = 0 if boundary is None else (boundary - 2) * 4
 final_step = 16 if boundary is None else 12
 (root / "logs").mkdir(parents=True, exist_ok=True)
@@ -24,6 +26,8 @@ config_path = root / "resolved_config.yaml"
 if mode != "resume":
     schedule = ({"control_schedule": "lr_warmup_smoothstep"} if boundary is None else
                 {"control_schedule": "epoch_smoothstep", "control_release_epochs": 100.0})
+    if paired_static:
+        schedule = {"control_reference": "paired_source"}
     mixture = ({} if boundary is None else {"shape_mixture": {
         "version": "ph_location_epoch_smoothstep_v1", "ph_coefficient": 1.0,
         "location_coefficient": 0.2, "ramp_epochs": 100.0,
@@ -105,8 +109,14 @@ for step in range(start, end):
             "shape_effective_location_coefficient": resolved["effective_location_coefficient"],
         }
     risks = output[:, :2].square().mean(dim=0) + torch.tensor([0.6, 1.6])
+    paired_risks = (0.2 * x[:, :2]).square().mean(dim=0) + torch.tensor([0.6, 1.6]) if paired_static else None
     result = policy.update_with_coherence_aggregation(
-        model, optimizer, families, risks, None, OuterAggregator({"method": "torchjd_config"}))
+        model, optimizer, families, risks, None, OuterAggregator({"method": "torchjd_config"}),
+        paired_source_risks=paired_risks,
+    )
+    if paired_static:
+        components.update(field_paired_source_risk=result["field_paired_source_risk"],
+                          field_paired_risk_drift=result["field_paired_risk_drift"])
     monitor.record({
         "step": step + 1, "coherence_loss": result["coherence_value"],
         "fidelity_estimator": {"risk": "member_mse"},
