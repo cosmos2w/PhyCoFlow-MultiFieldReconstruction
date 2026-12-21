@@ -35,9 +35,17 @@ jobs:
       - name: Check current workspace navigation
         run: python tools/docs/check_workspace_layout.py
   cpu-contracts:
+    needs: portable-publications
+    # Keep a failed publication check from turning the required job into a skip.
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Require the publication checks
+        if: needs.portable-publications.result != 'success'
+        run: |
+          echo "::error::The portable-publications job did not pass."
+          exit 1
       - name: Check out repository
         uses: actions/checkout@v4
         with:
@@ -67,18 +75,25 @@ jobs:
               ;;
           esac
 
-          run_full=false
+          # Unknown or empty comparisons take the full path.
+          run_full=true
+          if [[ -s "$RUNNER_TEMP/changed-files" ]]; then
+            run_full=false
+          fi
           while IFS= read -r -d '' path; do
             case "$path" in
               *.md|*.rst|*.adoc|LICENSE|LICENSE.*|NOTICE|NOTICE.*|COPYING|COPYING.*) ;;
               docs/*.png|docs/*.jpg|docs/*.jpeg|docs/*.gif|docs/*.svg|docs/*.webp|docs/*.pdf) ;;
               UpdatePlans/Coherence_Manuscript_Foundation/*.png|UpdatePlans/Coherence_Manuscript_Foundation/*.pdf) ;;
+              UpdatePlans/Coherence_Manuscript_Foundation/*/assets/*.csv|UpdatePlans/Coherence_Manuscript_Foundation/*/assets/*.json) ;;
+              UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/*/evidence/*.csv|UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/*/evidence/*.json) ;;
+              .gitignore|tools/docs/check_workspace_layout.py|tests/test_workspace_layout.py) ;;
               *) run_full=true; break ;;
             esac
           done < "$RUNNER_TEMP/changed-files"
           echo "run_full=$run_full" >> "$GITHUB_OUTPUT"
           if [[ "$run_full" == false ]]; then
-            echo "Documentation-only changes: dependency installation and CPU tests are skipped." >> "$GITHUB_STEP_SUMMARY"
+            echo "Documentation, publication or layout changes: portable publications and workspace layout tests run." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Check repository architecture
         if: steps.changes.outputs.run_full == 'true'
@@ -86,10 +101,14 @@ jobs:
           test ! -d src/phycoflow_pointcloud
           ! git ls-files -z -- '*.py' | xargs -0 grep -nH 'phycoflow_pointcloud'
       - name: Set up Python
-        if: steps.changes.outputs.run_full == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Run workspace layout tests
+        if: steps.changes.outputs.run_full == 'false'
+        run: |
+          python -m pip install 'pytest>=8,<9'
+          python -m pytest tests/test_workspace_layout.py
       - name: Install report rendering dependencies
         if: steps.changes.outputs.run_full == 'true'
         run: |
