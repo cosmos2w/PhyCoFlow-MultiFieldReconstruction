@@ -1,8 +1,8 @@
 # Evaluating multiphysics reconstruction after post-training
 
-Accurate individual fields can still give an inaccurate joint physical estimate. This seven-model study compares field accuracy, State, Scale and Shape, and three physical readouts before and after post-training on matched combustion frames.
+**Across seven models, post-training lowers MAE for 12 of 23 cross-field quantities in every model.** One example uses two unobserved species. The CO fluctuation contrast between methane regimes improves by 9.3–67.0%, with a positive paired interval in each model. The signed velocity–pressure increment improves in only two.
 
-**Epoch 2000 results on VALIDATION.** Lower diagnostic errors by family were State 7/7, Scale 4/7, Shape 7/7. The counts of lower physical MAEs were Hot-zone CO burden 7/7, Methane–temperature segregation 7/7, Speed-weighted temperature excess 7/7. Section 1 groups physical readouts by question and tests additional Senseiver examples. Sections 5–8 examine checkpoint age, the mixed Scale response, what drives the physical gains and the next cross-dataset experiment.
+**At epoch 2000**, State and Shape improve in all seven models and Scale improves in four. Section 4 connects these results to five physical questions, tests the role of each species and follows three quantities across the split boundary. All cross-model summaries give the seven models equal weight. The measurements were selected on this VALIDATION trajectory.
 
 | Step | Question | Evidence |
 |---|---|---|
@@ -47,11 +47,11 @@ In Figure 1a, ⟨·⟩ is the area-weighted average over the full plane (40,300 
 
 **A search over ten field pairs informed the three choices.** The exploratory Senseiver study evaluated 722 candidate rows, including related variants and repeats. The constructions covered products and covariance, conditional means and overlap, spatial centers and widths, and conditional variance. Thirty-five rows met the four working criteria on the same 100 VALIDATION frames.
 
-The screen required at least 40% lower curve mean absolute error (MAE), smaller absolute error on at least 85 of 100 frames, a post-training Pearson correlation of at least 0.75 with the reference trace, and a final MAE no larger than 0.65 times the reference interquartile range (75th minus 25th percentile). The present comparison carries forward the original hot-zone CO burden and two screened additions, methane–temperature segregation and speed-weighted temperature excess. Together they cover three different field pairs and three ways of forming a contribution map.
+The screen required at least 40% lower curve mean absolute error (MAE), smaller absolute error on at least 85 of 100 frames, a post-training Pearson correlation of at least 0.75 with the reference trace, and a final MAE no larger than 0.65 times the reference interquartile range (75th minus 25th percentile). Hot-zone CO burden, methane–temperature segregation and speed-weighted temperature excess illustrate three field pairs and three ways of forming a contribution map.
 
-![Exploratory Senseiver MAE reductions for the original hot-zone CO burden and six alternative readouts](figures/01_senseiver_candidate_screen.png)
+![Exploratory Senseiver MAE reductions for seven physical quantities](figures/01_senseiver_candidate_screen.png)
 
-*Figure 1b. The exploratory Senseiver comparison shows the percentage reduction in physical-unit MAE on 100 matched VALIDATION frames. The first row is the original benchmark, the next four were shortlisted, and the final two are related comparisons. Whiskers show paired 95% block intervals.* [PDF master](figures/01_senseiver_candidate_screen.pdf)
+*Figure 1b. The exploratory Senseiver comparison shows the percentage reduction in physical-unit MAE on 100 matched VALIDATION frames. This single-model example illustrates the screening procedure. Figure 8a compares all seven models. Whiskers show paired 95% block intervals.* [PDF master](figures/01_senseiver_candidate_screen.pdf)
 
 The exploratory figure also compares the along-flow spread of hot CO, the cross-flow spread weighted by temperature excess and absolute pressure departures, the share of temperature variance in methane-poor gas, and temperature excess in backflow. [Candidate MAEs and screening scores](evidence/senseiver_candidate_screen.csv) · [Figure provenance](evidence/README.md)
 
@@ -69,7 +69,7 @@ Here ⟨·⟩ is a normalized area average and A′ = A − ⟨A⟩. A mask I ta
 | **Geometry.** Where is the joint signal? | μₓ(W), σᵧ(W) or displacement relative to a single-field footprint. Examples include hot species extent and the width of a high-shear tracer plume. | Multiplying W by a positive constant leaves these moments unchanged. Show amount separately and compare with the footprint of each factor. |
 | **Spatial change.** At what separation do fields change together? | ⟨ΔᵣA ΔᵣB⟩ over valid site pairs, with ΔᵣA = A(x+r)−A(x). Compare transverse fuel and heat changes or pressure and velocity changes along a flow. | Short separations expose interpolation error. Fix direction and physical distance, test neighboring distances and avoid wraparound across walls. |
 
-Use the dominant operation to assign one family. A width of a gated product is geometry. A fraction of variance inside a mask is allocation. The number of fields is a separate design choice. Spatial change uses two locations and adds a question absent from the original screen.
+Use the dominant operation to assign one family. A width of a gated product is geometry. A fraction of variance inside a mask is allocation. The number of fields is a separate design choice. Spatial change compares two locations at a specified separation.
 
 **Figure 1b decoded.** Use C₊ = max(C,0), B = 1[U₁ < 0] and L = 1[M < F/2]. F ≈ 0.055166 is the median TRAIN 95th percentile of methane. H and E are the hot mask and temperature excess defined above. The table follows the figure order.
 
@@ -83,17 +83,17 @@ Use the dominant operation to assign one family. A width of a gated product is g
 | Temperature variance in methane-poor gas | Allocation | ⟨L T′²⟩/⟨T′²⟩ | 45.5% | 92 |
 | Temperature excess in backflow | Amount | ⟨BE⟩ | 42.8% | 75 |
 
-The first six meet the numerical screen. Backflow excess misses its frame criterion. The 35 passing historical rows contain six repeated or sign-equivalent definitions, leaving 19 amounts, two associations, four allocations and four geometric measures. These 29 formulas include related variants. They do not represent 29 independent mechanisms. [Formula crosswalk](evidence/screen_catalog.csv) · [Notation and audit](evidence/README.md)
+The first six meet the numerical screen. Backflow excess misses its frame criterion. The 35 passing rows contain six repeated or sign-equivalent definitions, leaving 19 amounts, two associations, four allocations and four geometric measures. These 29 formulas include related variants. They do not represent 29 independent mechanisms. [Formula crosswalk](evidence/screen_catalog.csv) · [Notation and audit](evidence/README.md)
 
 **Why keep both amount and geometry?** Hot CO width improves 68.1%, yet the error of its difference from the hot-mask width rises 6.0%. The footprint can improve through temperature recovery alone. This makes width useful for localization, with weaker evidence of CO-specific repair.
 
-### Three further examples from the original screen
+### Three examples with spatial controls
 
 **Temperature in CO-rich gas is the most useful addition for a conditional question.** Ask whether gas with above-average CO is unusually warm. Define R = 1[C > ⟨C⟩]. Compare the conditional temperature ⟨RT⟩/⟨R⟩ with its excess above the plane mean. This contrast equals cov(R,T)/⟨R⟩. It retains a 38.3% error reduction [35.4%, 41.7%], although its post-training correlation is only 0.686. Keep it as a diagnostic alongside the absolute temperature.
 
 ![Three selected Senseiver trajectories and their contrasts with independent-site controls](figures/01_conditional_controls.png)
 
-*Figure 1c. Left panels show additional historical candidates. Right panels subtract a within-state independent-site control from each estimate and the reference before scoring. All panels use Senseiver epochs 4930 and 2000. Reductions compare MAE across frames.* [PDF master](figures/01_conditional_controls.pdf)
+*Figure 1c. Left panels show three physical quantities. Right panels subtract a within-state independent-site control from each estimate and the reference before scoring. All panels use Senseiver epochs 4930 and 2000. Reductions compare MAE across frames.* [PDF master](figures/01_conditional_controls.pdf)
 
 **Hot backflow area** ⟨HB⟩ improves by 43.9%. Removing ⟨H⟩⟨B⟩ leaves a 6.2% reduction [−10.0%, 21.8%]. This supports an area estimate with uncertain improvement in spatial association. Backflow excess in Figure 1b instead weights each site by its temperature above the cut.
 
@@ -101,13 +101,13 @@ The first six meet the numerical screen. Backflow excess misses its frame criter
 
 ### When another field or another scale adds information
 
-The first extension tested a directional width, a pressure-conditioned share, two three-field moments and two increment products. The second extended three existing contributions by a third factor. The same 100 VALIDATION frames were reused. All additions are exploratory. Positive changes below mean lower MAE.
+The examples below test directional width, conditional shares, three-field contributions and increment products on the same 100 VALIDATION frames. Positive changes below mean lower MAE.
 
 ![Identical reference trajectories after adding a methane mask and weak temporal tracking of opposite fuel and temperature increments](figures/01_redundancy.png)
 
 *Figure 1d. The methane gate leaves the two-field reference unchanged on every frame. Opposed transverse increments improve on all 100 frames at 5% of the domain height, yet the predicted series misses the reference peak.* [PDF master](figures/01_redundancy.pdf)
 
-| Additional quantity | Construction | Reduction [95% block interval], % | Better / 100 | Post r |
+| Physical quantity | Construction | Reduction [95% block interval], % | Better / 100 | Post r |
 |---|---|---:|---:|---:|
 | Backflow excess width | σᵧ(BE) | +43.8 [27.0, 55.4] | 79 | 0.822 |
 | Reverse speed squared in low pressure | ⟨1[p′<0] V²⟩/⟨V²⟩ | −5.0 [−12.9, 2.6] | 48 | 0.113 |
@@ -119,11 +119,11 @@ The first extension tested a directional width, a pressure-conditioned share, tw
 | Backflow excess weighted by pressure deficit | ⟨BE max(−p′,0)⟩ | +4.4 [−56.7, 34.5] | 53 | 0.637 |
 | Temperature variance in methane-poor backflow | ⟨LB T′²⟩/⟨T′²⟩ | −9.9 [−28.0, 4.6] | 47 | 0.778 |
 
-V = max(−U₁,0). Increments use 5% of the transverse span. At 2.5% and 10%, opposed methane and heat increments improve by 18.0% and 29.0%, still with weak tracking. The width measures the spread of excess temperature in reverse flow, with no density or heat capacity weighting. It misses the 85-frame criterion. Only the redundant methane gate passes all four numerical checks among these additions. [All effects](evidence/family_summary.csv) · [Per-frame values](evidence/family_traces.csv)
+V = max(−U₁,0). Increments use 5% of the transverse span. At 2.5% and 10%, opposed methane and heat increments improve by 18.0% and 29.0%, still with weak tracking. The width measures the spread of excess temperature in reverse flow, with no density or heat capacity weighting. It misses the 85-frame criterion. Only the redundant methane gate passes all four numerical checks among these examples. [All effects](evidence/family_summary.csv) · [Per-frame values](evidence/family_traces.csv)
 
 **A practical test of the third field.** For the pressure-deficit example, separate BE from G = max(−p′,0). The error of ⟨BE⟩⟨G⟩ falls by 24.2%, while the error of cov(BE,G) rises by 25.4%. Both intervals span zero. The full 4.4% gain gives little evidence of improved pressure coupling.
 
-### A transferable recipe for collaborators
+### Choosing a physical measurement
 
 **Write the physical question as a sentence with a region, an action and a unit.** For example, “How much dissolved tracer crosses the outlet while the valve is open?” fixes a boundary, a time mask, a flow direction and an integral. A joint map on a plane answers a different question. Use the native area, volume, boundary or time measure. State whether the desired quantity is an integral or a normalized mean.
 
@@ -251,7 +251,7 @@ The combustion diagnostic uses a 24 × 96 area-averaged grid and four TRAIN-stan
 | **Scale** | **Spatial alignment.** Low bands capture broad patterns. High bands capture finer ones. Signed alignment is the normalized inner product of the paired field coefficients within a band. | Mean absolute alignment difference over four bands. |
 | **Shape** | **Joint topology.** A sublevel region contains sites where both fields fall below or equal the threshold. Figure 6 counts connected components (H0) as the threshold changes. | Average bottleneck distance for components and holes (H1), based on the thresholds at which features appear and disappear. |
 
-Field RMSE pools squared errors across area, frames and members before taking the root. In Figures 5 and 8, **positive reduction means lower error**. Whiskers show 95% intervals from resampling ten matched 10-frame blocks per split.
+Field RMSE pools squared errors across area, frames and members before taking the root. In Figures 5, 8a and 8d, **positive reduction means lower error**. Whiskers show 95% intervals from resampling ten matched 10-frame blocks per split.
 
 ![State, Scale and Shape error reductions with paired block intervals on TRAIN and VALIDATION](figures/05_coherence_summary.png)
 
@@ -279,7 +279,7 @@ Field RMSE pools squared errors across area, frames and members before taking th
 | MIMONet | +1.70% | +1.01% | +1.66% | +0.68% | −0.43% |
 | MLP-RBF | +0.93% | +1.14% | +0.62% | +0.57% | +1.46% |
 
-Positive field changes indicate deterioration. MLP-RBF gives up 0.57%–1.46% RMSE across all five fields while improving all three physical quantities. 0 of 35 exceed +5% on this panel. This descriptive RMSE check differs from the TRAIN MSE feedback tolerance. Latent FM warrants caution. Its original two-member review recorded CO RMSE up 7.29%, while this four-member panel gives a different estimate. Preserve the original failed retention decision under its own sampling rule.
+Positive field changes indicate deterioration. MLP-RBF gives up 0.57%–1.46% RMSE across all five fields while improving the three physical quantities in Figure 8d. 0 of 35 exceed +5% on this panel. This descriptive RMSE check differs from the TRAIN MSE feedback tolerance. Latent FM warrants caution. Its original two-member review recorded CO RMSE up 7.29%, while this four-member panel gives a different estimate. Preserve the original failed retention decision under its own sampling rule.
 
 ### What the descriptors look like on one frame
 
@@ -299,13 +299,122 @@ Lower VALIDATION scores by family are **State 7/7, Scale 4/7, Shape 7/7**. [Sens
 
 ## 4. Independent physical consequences
 
-All 21 VALIDATION MAEs decrease. Eighteen paired intervals lie above zero. Coverage FFM hot CO and segregation and Latent FM hot CO span zero.
+A physical measurement can sit outside the training objective while still being selected on VALIDATION. We compare 23 measurements spanning five families. Each cell is 100 × (1 − post MAE / pre MAE) for the scalar time series. Twelve measurements improve across all seven models.
+
+![Seven model comparisons for 23 quantities in five families, with seven-model medians](figures/08_cross_model.png)
+
+*Figure 8a. Each cell compares a child with its own parent on 100 VALIDATION frames. Positive values mean lower MAE. A dot marks a paired 95% block interval excluding zero in either direction. Bars give the median of the seven model-specific reductions.* [PDF master](figures/08_cross_model.pdf)
+
+[Definitions](evidence/panel_definitions.csv) · [Absolute MAEs and intervals](evidence/panel_effects.csv) · [Framewise estimates](evidence/panel_traces.csv)
+
+### How consistently does each model improve?
+
+State and Shape errors fall in every model. Scale and the physical measurements separate the models more clearly. The first table combines the common VALIDATION diagnostics in Section 3 with the 23 physical measurements. Positive percentages denote lower error throughout this table.
+
+| Model | State | Scale | Shape | Median MAE drop | Lower MAE | After centering |
+|---|---:|---:|---:|---:|---:|---:|
+| Senseiver | +5.9% | +11.4% | +3.2% | +41.4% | 21/23 | 15/23 |
+| Coverage FFM | +11.4% | +5.7% | +7.9% | +10.2% | 21/23 | 19/23 |
+| GeoFNO | +2.4% | -0.3% | +4.4% | +12.8% | 22/23 | 18/23 |
+| Latent FM | +25.2% | -11.7% | +5.0% | +4.7% | 13/23 | 11/23 |
+| DeepONet | +12.1% | -1.0% | +3.2% | +12.8% | 19/23 | 17/23 |
+| MIMONet | +11.6% | +6.4% | +3.8% | +18.9% | 21/23 | 18/23 |
+| MLP-RBF | +9.1% | +5.4% | +2.1% | +15.9% | 21/23 | 18/23 |
+
+**How to read the counts.** The median weights each row equally, including related variants. The last column counts reductions after removing each series’ time mean. A large gap suggests that removing offsets changes the assessment. These counts depend on the selected rows and their spacing.
+
+| Model | Amount | Association | Allocation | Geometry | Spatial change | Clear gains / losses |
+|---|---:|---:|---:|---:|---:|---:|
+| Senseiver | 5/5 | 3/4 | 3/4 | 5/5 | 5/5 | 19 / 0 |
+| Coverage FFM | 5/5 | 4/4 | 4/4 | 4/5 | 4/5 | 11 / 0 |
+| GeoFNO | 5/5 | 3/4 | 4/4 | 5/5 | 5/5 | 17 / 0 |
+| Latent FM | 3/5 | 2/4 | 3/4 | 3/5 | 2/5 | 9 / 6 |
+| DeepONet | 4/5 | 4/4 | 4/4 | 3/5 | 4/5 | 17 / 2 |
+| MIMONet | 5/5 | 3/4 | 4/4 | 5/5 | 4/5 | 20 / 1 |
+| MLP-RBF | 4/5 | 4/4 | 4/4 | 5/5 | 4/5 | 19 / 1 |
+
+The five family columns count lower MAEs. The final column counts paired intervals entirely above and below zero across all 23 rows. Intervals spanning zero are omitted from both counts.
+
+**GeoFNO and Latent FM.** GeoFNO improves on 22 rows while its small Scale change of −0.3% has an interval spanning zero. Latent FM improves on 13 rows, including a 67.0% drop in CO fluctuation contrast error. Its Scale error rises by 11.7% and its signed pressure–velocity increment error increases more than fivefold. The Scale observer uses four temperature pairs, so these two losses concern different relationships.
+
+**Coverage FFM and MLP-RBF.** Both improve on 21 rows. Only 11 intervals for Coverage FFM lie entirely above zero, compared with 19 for MLP-RBF. Yet Coverage FFM achieves the smaller final speed-weighted temperature error (207 versus 539). Compare absolute errors before drawing a conclusion about suitability for an application.
+
+**Field retention.** None of the 35 field RMSEs rises by more than 5% on this panel. Senseiver gives up 4.81% on temperature and GeoFNO gives up 4.70% on CO. The field, structural and physical results describe distinct tradeoffs.
+
+[Model and family summary](evidence/model_synthesis.csv) · [All panel effects](evidence/panel_effects.csv)
+
+### What changes when temperature leaves the formula?
+
+All models still receive 256 temperature observations. We can ask whether two **unobserved outputs** agree with one another in a physically meaningful way. For example, does the reconstruction place large CO fluctuations on the correct side of a methane threshold?
+
+The table gives one example per family using two unobserved fields. Medians give each of the seven models equal weight. The last column gives the median temporal correlation between the post-trained estimate and the reference. It measures tracking even when a systematic offset remains.
+
+| Family | Measurement | MAE drop | Intervals above zero | Median r |
+|---|---|---:|---:|---:|
+| Amount | CO weighted by absolute axial velocity | 17.9% | 7/7 | 0.70 |
+| Association | Methane departures and CO-rich sites | 12.5% | 6/7 | 0.94 |
+| Allocation | CO fluctuation contrast by methane regime | 24.1% | 7/7 | 0.92 |
+| Geometry | Pressure-weighted shift of the CO center | 9.6% | 4/7 | 0.75 |
+| Spatial change | Magnitude of velocity–pressure increments | 31.1% | 7/7 | 0.33 |
+
+**Amount and geometry.** The mean of C × abs(U) weights CO mass fraction by axial speed, without density or direction. For geometry, compute the streamwise center of positive CO weighted by absolute pressure departure and subtract the center of positive CO alone. This isolates the displacement introduced by pressure weighting.
+
+**Spatial change.** At 5% of the transverse span, averaging abs(ΔU × Δp) gives lower MAE in all seven models. Only two retain a gain after temporal centering. The signed product improves in just two models and worsens by 428% in Latent FM. A closer estimate of magnitude leaves the direction of joint changes unresolved.
+
+**How much does selection matter?**
+
+To compare on equal terms, apply the same 19 operators to all ten field pairs. These are the operators with defined relative comparisons across the entire panel. Every operator–pair–model combination receives equal weight. The table includes failures and gives pooled medians.
+
+| Pair set | Pairs | Lower MAE | Median reduction |
+|---|---:|---:|---:|
+| Includes temperature | 4 | 419/532 (78.8%) | 8.5% |
+| Two unobserved fields | 6 | 571/798 (71.6%) | 4.8% |
+
+Gains extend to unobserved pairs, with smaller typical reductions. Field identity and sensor coverage vary together, so the difference cannot isolate the effect of observing temperature. Related operators and models share a trajectory. These counts describe coverage.
+
+[Matched comparisons](evidence/matched_operators.csv) · [By family](evidence/matched_comparison.csv) · [Eight candidates across six pairs](evidence/shortlist.csv)
+
+### Where does CO fluctuate relative to methane?
+
+**Allocation.** Let M and C be methane and CO mass fractions. A prime subtracts the current area-weighted plane mean. Split each plane at the TRAIN-derived methane mass fraction m₀ = 0.027583. Compare the average squared CO departure in the two regions.
+
+**Q = mean(C′² where M < m₀) − mean(C′² where M ≥ m₀).**
+
+Positive Q places stronger fluctuations in methane-poor gas. Both terms use the same whole-plane CO mean. Each regional average uses its own area denominator.
+
+**Association.** Compute the spatial correlation of abs(M′) with the indicator C′ > 0. Positive values place larger methane departures at CO-rich sites. The two reference curves correlate at 0.945 on this window and provide closely related evidence.
+
+![Reference, parent and child estimates of CO fluctuation contrast and methane association for all seven models](figures/species_curves.png)
+
+*Figure 8b. Left, squared mass fraction. Right, dimensionless spatial correlation. Axes are shared down each column. Curves show all 100 VALIDATION frames without smoothing. DeepONet, MIMONet and MLP-RBF still underestimate the early contrast.* [PDF master](figures/species_curves.pdf)
+
+The contrast improves by 9.3–67.0% across models. Post-training temporal correlations range from 0.757 to 0.951. All seven gains survive removing any one of the ten chronological blocks. For association, every temporal correlation exceeds 0.88 but only four models improve after removing temporal means.
+
+### Which field accounts for the gain?
+
+Hold the reference fixed. Starting from each pretrained pair, replace only methane, only CO, then both with their post-trained predictions. Recompute the region masks and CO departures for every combination. For ensembles, pair corresponding members and average the resulting quantities before scoring.
+
+![MAE changes when swapping methane, CO or both and after removing temporal offsets in each series](figures/joint_replacement.png)
+
+*Figure 8c. Left, each bar uses the original parent as baseline. Right, subtract the separate time means of the reference, parent and child series before recomputing the paired MAE reduction. Spatial centering in Q is unchanged.* [PDF master](figures/joint_replacement.pdf)
+
+**Senseiver and Coverage FFM depend on the pairing.** Replacing methane alone increases MAE by 32.8% and 65.0%, respectively. Replacing CO alone also raises error. Updating both fields lowers error by 24.1% and 36.6%. In MLP-RBF, replacing CO alone already gives 9.29% compared with 9.33% for both. The mixed predictions diagnose compatibility. They do not identify which training term caused a change.
+
+**Temporal bias matters.** The centered contrast improves in all seven models, by 2.5–34.1%. Senseiver falls from 24.1% to 2.5% after centering, so much of its gain concerns the average level. Latent FM retains a 34.1% reduction.
+
+**Threshold sensitivity.** Moving the methane threshold to 80% or 120% of its original value gives median reductions of 24.8% and 24.3%. At both settings all seven paired intervals stay above zero. Dividing Q by the plane CO variance at the original threshold gives a 20.1% median reduction, but only three centered series improve. Amplitude and spatial allocation both merit explicit checks.
+
+[Replacement errors](evidence/joint_replacement.csv) · [Threshold and normalization checks](evidence/thresholds.csv)
+
+### Three quantities across TRAIN and VALIDATION
+
+For these three quantities, all 21 VALIDATION MAEs decrease. Eighteen paired intervals lie above zero. Coverage FFM hot CO and segregation and Latent FM hot CO span zero.
 
 An **independent physical quantity** sits outside the coherence objective. Reserve the primary quantity from checkpoint selection in prospective comparisons. Score its member-averaged estimate in physical units. The bar chart summarizes MAE changes and the traces locate those changes in individual episodes.
 
 ![TRAIN and VALIDATION MAE reductions for the three physical quantities and all seven models](figures/08_physical_summary.png)
 
-*Figure 8. Lower VALIDATION point-estimate MAE by readout. Hot-zone CO burden 7/7, Methane–temperature segregation 7/7, Speed-weighted temperature excess 7/7. Whiskers show paired block intervals.* [PDF master](figures/08_physical_summary.pdf)
+*Figure 8d. Lower VALIDATION point-estimate MAE by readout. Hot-zone CO burden 7/7, Methane–temperature segregation 7/7, Speed-weighted temperature excess 7/7. Whiskers show paired block intervals.* [PDF master](figures/08_physical_summary.pdf)
 
 | Model and split | Hot CO burden | CH₄–T segregation | Speed-weighted excess |
 |---|---:|---:|---:|
@@ -513,6 +622,8 @@ For a product Q = ⟨AB⟩, independently sampling sites from the same area dist
 If loss falls and a qualified outcome stays poor, inspect the contributing maps and signed decomposition on identical conditions. A flat response to broken alignment diagnoses an insensitive measurement. Equal and opposite local errors suggest regional cancellation. Good TRAIN and weak held-out descriptors suggest limited transfer. Better held-out descriptors alongside worse association on a sensitive readout indicate a gap in the supervised relationships. Keep this last result as a failure of the physical claim, even if another quantity improves.
 
 ## 8. What the paper can establish
+
+**What the seven models establish.** The two-species contrast extends the evidence beyond measurements containing temperature. Its centered improvement survives in all seven models. The direction-sensitive increment and the Scale results limit claims about spatial detail. For a prospective study, fix one regional contrast, its threshold and a signed spatial diagnostic before evaluating a new trajectory. Repeat the mixed-field check to distinguish a gain carried by one field from one that depends on the pairing.
 
 **Theory.** Start from a weighted spatial Gram matrix G of field errors. For a linear combination with coefficients c, its squared error is cᵀGc. Per-field MSE identifies the diagonal. Equal marginal errors leave the cross terms free. For a nonlinear product the signed error also contains interactions with the true fields. The matched perturbations and pretrained reversals demonstrate this ambiguity. A shared-site coupling bounds a joint Wasserstein discrepancy from above by the corresponding RMS error. Small field errors still help. Finite projections, bands and filtrations provide partial witnesses of structure. None guarantees an arbitrary physical outcome.
 
