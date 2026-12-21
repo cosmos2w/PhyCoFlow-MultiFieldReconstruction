@@ -14,7 +14,6 @@ import yaml
 from phycoflow_reconstruction.config import load_config
 from phycoflow_reconstruction.training.run_store import file_sha256, load_project_checkpoint
 
-
 CASE = Path(__file__).resolve().parents[1] / "cases" / "turbulent_combustion"
 
 
@@ -34,7 +33,7 @@ def _call(script, *args):
     env = dict(os.environ, CUDA_VISIBLE_DEVICES="", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
     result = subprocess.run(
         [sys.executable, str(CASE / script), *map(str, args)],
-        env=env, capture_output=True, text=True,
+        env=env, capture_output=True, text=True, check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     return Path(result.stdout.strip().splitlines()[-1])

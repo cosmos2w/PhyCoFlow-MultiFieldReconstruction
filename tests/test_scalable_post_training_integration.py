@@ -206,3 +206,4 @@ def test_tiny_scalable_profile_prefit_train_and_resume(tmp_path, deterministic, 
         assert set(diagnostic["panels"]) == {"train", "validation"}
         assert set(diagnostic["endpoints"]["last"]["change_vs_source_percent"]["validation_coherence"]) == {"state", "scale", "shape"}
         assert diagnostic["endpoints"]["last"]["adamw"]["updates"] == 12
+        assert [(row["from"], row["to"]) for row in diagnostic["checkpoint_trajectory"]] == [("epoch_009", "last")]

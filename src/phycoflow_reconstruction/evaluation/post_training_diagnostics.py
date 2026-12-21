@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 from contextlib import ExitStack
+from itertools import pairwise
 from pathlib import Path
 from statistics import median
 from time import perf_counter
@@ -375,6 +376,15 @@ def _relative(candidate, reference):
             for name, value in candidate.items()}
 
 
+def _changes(candidate, reference):
+    coherence = {key: candidate["coherence"][key] for key in ("state", "scale", "shape")}
+    return {
+        "train_member_mse": _relative(candidate["train"]["member_mse_model_units"], reference["train"]["member_mse_model_units"]),
+        "validation_rmse": _relative(candidate["validation"]["rmse_physical"], reference["validation"]["rmse_physical"]),
+        "validation_coherence": _relative(coherence, reference["coherence"]),
+    }
+
+
 def diagnose_post_training(run: Path, *, case_name, checkpoints, phase="all", device_name=None):
     """Read a saved native run and publish a matched two-panel and action comparison."""
     started = perf_counter()
@@ -430,20 +440,26 @@ def diagnose_post_training(run: Path, *, case_name, checkpoints, phase="all", de
             "adamw": _windowed_actions(run, result["global_step"], panels["train"]["field_names"]),
         }
     baseline = results["SOURCE"]
-    for label, entry in results.items():
-        entry["change_vs_source_percent"] = {
-            "train_member_mse": _relative(entry["train"]["member_mse_model_units"], baseline["train"]["member_mse_model_units"]),
-            "validation_rmse": _relative(entry["validation"]["rmse_physical"], baseline["validation"]["rmse_physical"]),
-            "validation_coherence": _relative(
-                {key: entry["coherence"][key] for key in ("state", "scale", "shape")}, baseline["coherence"]
-            ),
-        }
+    for entry in results.values():
+        entry["change_vs_source_percent"] = _changes(entry, baseline)
+    ages = sorted((label for label in results if label != "SOURCE"), key=lambda label: results[label]["global_step"])
+    trajectory = []
+    for early, late in pairwise(ages):
+        before, after = results[early], results[late]
+        if before["global_step"] == after["global_step"]:
+            continue
+        trajectory.append({
+            "from": early, "to": late, "change_percent": _changes(after, before),
+            "validation_coherence_delta": {
+                key: after["coherence"][key] - before["coherence"][key] for key in ("state", "scale", "shape")
+            },
+        })
     report = {
         "schema": "post_training_fixed_diagnostics.v1", "run": str(run), "test_accessed": False,
         "rollout": config["rollout"], "observation_consistency": config["observation_consistency"],
         "panels": {split: {k: panel[k] for k in ("sha256", "population", "sample_ids", "members", "physical_measure")}
                    for split, panel in panels.items()},
-        "validation_observer_sha256s": observer_ids, "endpoints": results,
+        "validation_observer_sha256s": observer_ids, "endpoints": results, "checkpoint_trajectory": trajectory,
         "invocation_seconds": perf_counter() - started,
     }
     name = "comparison-" + "-".join(hashes[label][:12] for label in paths) + ".json"
