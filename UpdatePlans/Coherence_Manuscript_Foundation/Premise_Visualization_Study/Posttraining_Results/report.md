@@ -2,7 +2,7 @@
 
 Accurate individual fields can still give an inaccurate joint physical estimate. This seven-model study compares field accuracy, State, Scale and Shape, and three physical readouts before and after post-training on matched combustion frames.
 
-**Epoch 2000 results on VALIDATION.** Lower diagnostic errors by family were State 7/7, Scale 4/7, Shape 7/7. The counts of lower physical MAEs were Hot-zone CO burden 7/7, Methane–temperature segregation 7/7, Speed-weighted temperature excess 7/7. Sections 5–8 examine checkpoint age, the mixed Scale response, what drives the physical gains and the next cross-dataset experiment.
+**Epoch 2000 results on VALIDATION.** Lower diagnostic errors by family were State 7/7, Scale 4/7, Shape 7/7. The counts of lower physical MAEs were Hot-zone CO burden 7/7, Methane–temperature segregation 7/7, Speed-weighted temperature excess 7/7. Section 1 groups physical readouts by question and tests additional Senseiver examples. Sections 5–8 examine checkpoint age, the mixed Scale response, what drives the physical gains and the next cross-dataset experiment.
 
 | Step | Question | Evidence |
 |---|---|---|
@@ -54,6 +54,95 @@ The screen required at least 40% lower curve mean absolute error (MAE), smaller 
 *Figure 1b. The exploratory Senseiver comparison shows the percentage reduction in physical-unit MAE on 100 matched VALIDATION frames. The first row is the original benchmark, the next four were shortlisted, and the final two are related comparisons. Whiskers show paired 95% block intervals.* [PDF master](figures/01_senseiver_candidate_screen.pdf)
 
 The exploratory figure also compares the along-flow spread of hot CO, the cross-flow spread weighted by temperature excess and absolute pressure departures, the share of temperature variance in methane-poor gas, and temperature excess in backflow. [Candidate MAEs and screening scores](evidence/senseiver_candidate_screen.csv) · [Figure provenance](evidence/README.md)
+
+### Five ways to construct a cross-field quantity
+
+**Choose a question before choosing a field pair.** On a common physical support, define local factors from the available fields. Form their joint contribution map and decide what to retain when reducing it to a number. A change of species, threshold or axis can test robustness without introducing a new mechanism.
+
+Here ⟨·⟩ is a normalized area average and A′ = A − ⟨A⟩. A mask I takes values zero or one. For a nonnegative map W with positive mass, μₓ(W) = ⟨xW⟩/⟨W⟩ and σₓ(W) = √(⟨(x−μₓ)²W⟩/⟨W⟩). All means, masks and centers belong to the state being scored.
+
+| Physical question | Construction and examples | What can fool it? |
+|---|---|---|
+| **Amount.** How much occurs together? | ⟨AB⟩ or ⟨IAB⟩. Integrate a pollutant inside a hot zone, heat excess inside backflow or a concentration times normal speed. | A larger active area or larger marginal mean can explain the gain. Compare with ⟨A⟩⟨B⟩. |
+| **Association.** Do departures coincide? | ⟨A′B′⟩ or ⟨A′B′C′⟩. Examine fuel–temperature segregation, velocity–concentration covariance or modulation by pressure. | The sign depends on orientation. Inspect positive and negative contributions separately. A zero moment permits dependence. |
+| **Allocation.** How concentrated is a quantity within a regime? | ⟨IA⟩/⟨I⟩ gives a conditional mean. ⟨IW⟩/⟨W⟩ gives a share. Intersection over union gives overlap. | The denominator sets the question and units. Report its support. Nested masks can make overlap a ratio of areas. |
+| **Geometry.** Where is the joint signal? | μₓ(W), σᵧ(W) or displacement relative to a single-field footprint. Examples include hot species extent and the width of a high-shear tracer plume. | Multiplying W by a positive constant leaves these moments unchanged. Show amount separately and compare with the footprint of each factor. |
+| **Spatial change.** At what separation do fields change together? | ⟨ΔᵣA ΔᵣB⟩ over valid site pairs, with ΔᵣA = A(x+r)−A(x). Compare transverse fuel and heat changes or pressure and velocity changes along a flow. | Short separations expose interpolation error. Fix direction and physical distance, test neighboring distances and avoid wraparound across walls. |
+
+Use the dominant operation to assign one family. A width of a gated product is geometry. A fraction of variance inside a mask is allocation. The number of fields is a separate design choice. Spatial change uses two locations and adds a question absent from the original screen.
+
+**Figure 1b decoded.** Use C₊ = max(C,0), B = 1[U₁ < 0] and L = 1[M < F/2]. F ≈ 0.055166 is the median TRAIN 95th percentile of methane. H and E are the hot mask and temperature excess defined above. The table follows the figure order.
+
+| Figure 1b quantity | Family | Exact operation | MAE reduction | Frames better |
+|---|---|---|---:|---:|
+| Hot-zone CO burden | Amount | ⟨HC⟩ | 52.8% | 100 |
+| Methane–temperature segregation | Association | −⟨M′T′⟩ | 44.9% | 100 |
+| Hot CO extent | Geometry | σₓ(HC₊) | 68.1% | 87 |
+| Excess / pressure width | Geometry | σᵧ(E abs(p′)) | 49.3% | 90 |
+| Speed-weighted excess | Amount | ⟨E abs(U₁)⟩ | 46.6% | 87 |
+| Temperature variance in methane-poor gas | Allocation | ⟨L T′²⟩/⟨T′²⟩ | 45.5% | 92 |
+| Temperature excess in backflow | Amount | ⟨BE⟩ | 42.8% | 75 |
+
+The first six meet the numerical screen. Backflow excess misses its frame criterion. The 35 passing historical rows contain six repeated or sign-equivalent definitions, leaving 19 amounts, two associations, four allocations and four geometric measures. These 29 formulas include related variants. They do not represent 29 independent mechanisms. [Formula crosswalk](evidence/screen_catalog.csv) · [Notation and audit](evidence/README.md)
+
+**Why keep both amount and geometry?** Hot CO width improves 68.1%, yet the error of its difference from the hot-mask width rises 6.0%. The footprint can improve through temperature recovery alone. This makes width useful for localization, with weaker evidence of CO-specific repair.
+
+### Three further examples from the original screen
+
+**Temperature in CO-rich gas is the most useful addition for a conditional question.** Ask whether gas with above-average CO is unusually warm. Define R = 1[C > ⟨C⟩]. Compare the conditional temperature ⟨RT⟩/⟨R⟩ with its excess above the plane mean. This contrast equals cov(R,T)/⟨R⟩. It retains a 38.3% error reduction [35.4%, 41.7%], although its post-training correlation is only 0.686. Keep it as a diagnostic alongside the absolute temperature.
+
+![Three selected Senseiver trajectories and their contrasts with independent-site controls](figures/01_conditional_controls.png)
+
+*Figure 1c. Left panels show additional historical candidates. Right panels subtract a within-state independent-site control from each estimate and the reference before scoring. All panels use Senseiver epochs 4930 and 2000. Reductions compare MAE across frames.* [PDF master](figures/01_conditional_controls.pdf)
+
+**Hot backflow area** ⟨HB⟩ improves by 43.9%. Removing ⟨H⟩⟨B⟩ leaves a 6.2% reduction [−10.0%, 21.8%]. This supports an area estimate with uncertain improvement in spatial association. Backflow excess in Figure 1b instead weights each site by its temperature above the cut.
+
+**Hot / methane-poor overlap** ⟨HL⟩/⟨H+L−HL⟩ improves by 46.0%. Its control replaces the intersection with ⟨H⟩⟨L⟩ in numerator and denominator. Even the contrast improves by 44.0%. Yet every hot reference site is methane-poor on this panel. The reference overlap reduces to ⟨H⟩/⟨L⟩. The nesting check limits the interpretation of both results.
+
+### When another field or another scale adds information
+
+The first extension tested a directional width, a pressure-conditioned share, two three-field moments and two increment products. The second extended three existing contributions by a third factor. The same 100 VALIDATION frames were reused. All additions are exploratory. Positive changes below mean lower MAE.
+
+![Identical reference trajectories after adding a methane mask and weak temporal tracking of opposite fuel and temperature increments](figures/01_redundancy.png)
+
+*Figure 1d. The methane gate leaves the two-field reference unchanged on every frame. Opposed transverse increments improve on all 100 frames at 5% of the domain height, yet the predicted series misses the reference peak.* [PDF master](figures/01_redundancy.pdf)
+
+| Additional quantity | Construction | Reduction [95% block interval], % | Better / 100 | Post r |
+|---|---|---:|---:|---:|
+| Backflow excess width | σᵧ(BE) | +43.8 [27.0, 55.4] | 79 | 0.822 |
+| Reverse speed squared in low pressure | ⟨1[p′<0] V²⟩/⟨V²⟩ | −5.0 [−12.9, 2.6] | 48 | 0.113 |
+| Thermal modulation of pressure–velocity association | ⟨T′p′U₁′⟩ | −3.0 [−12.0, 3.9] | 49 | 0.609 |
+| Hot contribution to pressure–velocity association | ⟨Hp′U₁′⟩ | +1.1 [−6.9, 8.4] | 52 | 0.391 |
+| Opposed methane and heat increments | −⟨ΔM ΔT⟩ | +22.2 [19.5, 24.7] | 100 | 0.255 |
+| Pressure and velocity increments | ⟨Δp ΔU₁⟩ | +0.5 [−7.1, 9.1] | 47 | −0.009 |
+| Methane-poor speed-weighted excess | ⟨LE abs(U₁)⟩ | +46.6 [31.6, 57.3] | 87 | 0.812 |
+| Backflow excess weighted by pressure deficit | ⟨BE max(−p′,0)⟩ | +4.4 [−56.7, 34.5] | 53 | 0.637 |
+| Temperature variance in methane-poor backflow | ⟨LB T′²⟩/⟨T′²⟩ | −9.9 [−28.0, 4.6] | 47 | 0.778 |
+
+V = max(−U₁,0). Increments use 5% of the transverse span. At 2.5% and 10%, opposed methane and heat increments improve by 18.0% and 29.0%, still with weak tracking. The width measures the spread of excess temperature in reverse flow, with no density or heat capacity weighting. It misses the 85-frame criterion. Only the redundant methane gate passes all four numerical checks among these additions. [All effects](evidence/family_summary.csv) · [Per-frame values](evidence/family_traces.csv)
+
+**A practical test of the third field.** For the pressure-deficit example, separate BE from G = max(−p′,0). The error of ⟨BE⟩⟨G⟩ falls by 24.2%, while the error of cov(BE,G) rises by 25.4%. Both intervals span zero. The full 4.4% gain gives little evidence of improved pressure coupling.
+
+### A transferable recipe for collaborators
+
+**Write the physical question as a sentence with a region, an action and a unit.** For example, “How much dissolved tracer crosses the outlet while the valve is open?” fixes a boundary, a time mask, a flow direction and an integral. A joint map on a plane answers a different question. Use the native area, volume, boundary or time measure. State whether the desired quantity is an integral or a normalized mean.
+
+| Family | Transport through a section | Reaction and diffusion on a domain |
+|---|---|---|
+| Amount | Integrate concentration times outward normal speed over the outlet to obtain outward advective transport. | Integrate k a²b when that rate law is specified. Otherwise name a²b as an interaction proxy. |
+| Association | Compute the covariance of concentration and signed normal velocity to isolate excess transport per area. | Compute cov(a²,b) to measure co-location beyond the independent-site product. |
+| Allocation | Find the share of positive outward transport crossing a designated hot region. | Find the share of reaction activity within an inhibitor-rich region. |
+| Geometry | Measure the transverse center and width of outward tracer transport. | Locate a reactive strip by the centroid of its nonnegative rate and compare its width with the reactant footprint. |
+| Spatial change | Compare velocity and concentration increments at a physical mixing distance. | Measure opposed reactant increments normal to a front identified independently of the model. |
+
+**Decide when two candidates are the same evidence.**
+
+1. **Simplify the algebra.** Store the support, factors, centering, denominator and reduction. Merge sign reversals, unit conversions and equivalent products. Keep positive clipping explicit. A threshold sweep or another coordinate is a sensitivity analysis unless a different mechanism is specified.
+2. **Remove one field.** On TRAIN truth, compare a three-field product ⟨ABG⟩ with the two-field series and with ⟨AB⟩⟨G⟩. Repeat for each factor. Check whether the new gate ever changes the active support. The residual cov(AB,G) can change simply because G covers a different fraction of the plane. A centered third moment probes a different question from a gated pair.
+3. **Break alignment deliberately.** Preserve marginals with a measure-preserving rearrangement or boundary-valid relative shift. Pair it with a joint shift. A footprint location should respond to joint translation. A full-domain covariance should stay fixed under a shared measure-preserving shift. Require these expected responses above measurement noise.
+4. **Lock one primary and one complementary outcome.** For this combustion panel use segregation for signed coupling and hot CO for application burden. Add variance allocation or width only when the claim requires it. Confirm roles on a fresh panel. Keep unsupported cases, small denominators, near-zero baselines and failures visible.
+
+For the manuscript, separate the intervention from its independent consequences. State, Scale and Shape describe the training and assessment framework. These five questions describe downstream measurements. A width does not establish topology. A fixed-lag increment does not validate every spectral band. Reuse an optimized physical term only as an internal diagnostic.
 
 ### Equal field error allows different physical errors
 
