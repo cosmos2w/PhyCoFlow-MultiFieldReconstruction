@@ -85,3 +85,23 @@ The superseded epoch-1000 checkpoints have SHA-256 hashes `ef5da09a9baae2b562600
 | Absolute and relative readout effects with paired intervals | [CSV](physical_summary.csv) |
 
 [Bundle data and source hashes](manifest.csv)
+
+## Seven-model panel
+
+[Panel definitions](panel_definitions.csv) give chart order and provenance. [Panel summary](panel_summary.csv) gives the median reduction, smallest gain, direction counts and tracking diagnostics across the same seven models for every row. Selection used the VALIDATION trajectory. The evidence combines single-model and multi-model screening, so model counts describe consistency on shared data. [Paired results](panel_effects.csv) contain 161 records. [Traces](panel_traces.csv) contain 16,100 scalar estimates keyed by measurement, model and frame. The CO fluctuation contrast uses methane-poor minus methane-rich throughout the panel, regardless of the internal key.
+
+Pre and post are time-series MAEs. Reduction is 100 × (1 − post / pre). The lo and hi columns are paired 95% percentile endpoints from 10,000 resamples of ten consecutive ten-frame blocks. Better counts frames with smaller error. Stable requires improvement after omitting each block in turn. Temporal Pearson correlations compare each estimate with the reference. Centered gain removes each time series’ own mean first. The intervals are descriptive and unadjusted for screening or multiple comparisons.
+
+[Mixed-field replacements](joint_replacement.csv) hold one species at the parent and take the other from the child. The last column subtracts both single-field gains from the joint gain in percentage points. [Threshold sensitivity](thresholds.csv) multiplies 0.0551659986376762 by cut. Normalized divides the contrast by whole-plane CO variance. The standard cut is 0.5.
+
+[Eight candidates](shortlist.csv) and [model effects](shortlist_effects.csv) cover all six unobserved pairs. Five enter the main chart. Wins and clear count positive reductions and positive lower endpoints. The exploratory benchmark requires seven gains, five or more positive lower endpoints, median gain at least 10% and all temporal correlations at least 0.75. Selection uses this same validation panel.
+
+[Matched operators](matched_operators.csv) and [family totals](matched_comparison.csv) restrict the comparison to 19 operators defined on all ten field pairs. An ordered pair uses its first and second fields as listed. All spatial means use normalized native area weights. High means above the current spatial mean. Departures subtract that mean. For a pair, compute the following quantities.
+
+- Amount uses the mean product of absolute departures.
+- Association uses covariance, correlation, covariance of absolute departures and covariance of high indicators.
+- Allocation uses each field’s conditional mean and share of squared departures in the other field’s high region.
+- Geometry uses the product of absolute departures as weight for the center and standard deviation on both axes.
+- Spatial change uses a 5% displacement on each axis, linear interpolation and valid origins. Average the signed increment product, the product divided by both RMS increments and the absolute product.
+
+[Model synthesis](model_synthesis.csv) joins the 23-row counts and medians with VALIDATION coherence reductions and the largest signed field RMSE change. Positive RMSE change indicates deterioration.
