@@ -704,3 +704,5 @@ git diff --check
 ```
 
 Run focused tests for the behavior being changed. The optional `scripts/smoke/models.py --device cpu` exercises registered models with tiny synthetic inputs; it establishes execution, rather than model quality. For documentation changes, validate affected commands/configuration, render the Markdown and check links and image decoding. [Benchmarks](benchmarks/README.md) describe the repository's retained reproducibility fixtures and their claim boundaries.
+
+<!-- Temporary documentation-only CI validation. -->
