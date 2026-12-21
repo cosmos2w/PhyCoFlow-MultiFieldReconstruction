@@ -19,3 +19,7 @@ This collection develops a general post-training method for systems with a varia
 | [Post-training strategy](../03_Posttraining/POSTTRAINING_STRATEGY.md) | How do relation scores and per-field feedback update the existing backbone? | [Matched outcomes and the unresolved DiffusionPDE improvement question](../03_Posttraining/POSTTRAINING_EVIDENCE.md#3-why-native-diffusionpde-still-needs-improvement) |
 
 **For a collaborator on remote main**, start from the shared field-constrained profile and the new-case guide. Compare the dataset's own pretrained model with its post-trained descendant on matched observations. Report the native field errors, complete relation scores, an unoptimized physical task and training cost per system. The five-field combustion series is the local development example. It exposes both measurable gains and a stochastic failure worth testing elsewhere. [Shared field-constrained profile](../../../configs/defaults/field_constrained_sss.yaml) · [Case integration](../../../docs/Scalable_Anchored_Coherence.md) · [Multi-system comparison design](MANUSCRIPT_EVIDENCE.md#how-collaborators-can-establish-cross-system-validity)
+
+## Combustion evidence
+
+[Manuscript background](../Premise_Visualization_Study/Manuscript_Background/report.md) · [Latest post-training results](../Premise_Visualization_Study/Posttraining_Results/report.md)

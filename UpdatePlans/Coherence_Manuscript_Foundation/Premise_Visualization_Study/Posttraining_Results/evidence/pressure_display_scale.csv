@@ -1,0 +1,9 @@
+model,pressure_clipped_fraction,displayed_min,displayed_max
+Reference,0.0003225806451612903,100,132
+GeoFNO,0.0,100,132
+DeepONet,0.0,100,132
+Latent FM,0.0,100,132
+MLP-RBF,0.0,100,132
+Coverage FFM,0.0,100,132
+Senseiver,0.0,100,132
+MIMONet,0.0,100,132

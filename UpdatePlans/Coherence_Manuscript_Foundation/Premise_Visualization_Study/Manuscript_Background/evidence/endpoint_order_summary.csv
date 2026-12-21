@@ -1,0 +1,13 @@
+query,constituent_fields,grouping,eligible,incomparable,reversed,concordant,query_ties_eligible,opposite_field_orders,component_ties_only,field_ties_any,comparisons,reversal_pct
+hot_co,CO+T,pooled_endpoints,11,4,0,11,0,4,0,0,15,0.0
+hot_co,CO+T,within_frame,1163,337,306,857,0,337,0,0,1500,26.31126397248495
+co_carriage,CO+U1,pooled_endpoints,13,2,3,10,0,2,0,0,15,23.076923076923077
+co_carriage,CO+U1,within_frame,975,525,393,582,0,525,0,0,1500,40.30769230769231
+oxygen_demand,CH4+CO,pooled_endpoints,13,2,0,13,0,2,0,0,15,0.0
+oxygen_demand,CH4+CO,within_frame,1193,307,14,1179,0,307,0,0,1500,1.173512154233026
+hot_methane_moment,CH4+T,pooled_endpoints,13,2,4,9,0,2,0,0,15,30.76923076923077
+hot_methane_moment,CH4+T,within_frame,1448,52,657,791,0,52,0,0,1500,45.37292817679558
+pressure_velocity,p+U1,pooled_endpoints,11,4,0,11,0,4,0,0,15,0.0
+pressure_velocity,p+U1,within_frame,930,570,351,579,0,570,0,0,1500,37.74193548387097
+hot_co_carriage,CO+U1+T,pooled_endpoints,9,6,0,9,0,6,0,0,15,0.0
+hot_co_carriage,CO+U1+T,within_frame,766,734,253,513,0,734,0,0,1500,33.02872062663185
