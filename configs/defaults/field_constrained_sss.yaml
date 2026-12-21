@@ -26,5 +26,8 @@ optimization:
       metric: physical_member_mse_model_units
       relative_increase: 0.03
       absolute_allowance: 0.0
+checkpointing:
+  # Use the supported reconstruction criterion unless the case selects another.
+  selection_metric: reconstruction_mse
 # Select physical support in the case profile. For a large regular grid, an
 # optional rotating_complement adds sampled fidelity sites to the SSS support.

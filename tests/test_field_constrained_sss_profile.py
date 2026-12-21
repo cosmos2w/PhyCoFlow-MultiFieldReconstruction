@@ -21,7 +21,6 @@ def _configuration(tmp_path):
         _post_config(tmp_path / "fixture.h5", tmp_path / "source"),
         load_config(ROOT / "configs/defaults/field_constrained_sss.yaml"),
     )
-    config["checkpointing"] = {"selection_metric": "reconstruction_mse"}
     config["evaluation"]["preview"] = {"enabled": False}
     config["evaluation"]["query_points"] = config["coherence"]["compute_budget"]["point_count"]
     return config
@@ -32,6 +31,7 @@ def test_portable_policy_derives_only_the_update_clock(tmp_path, epochs, batch_s
     config = _configuration(tmp_path)
     config["optimization"].update(epochs=epochs, batch_size=batch_size)
     validate_config(config)
+    assert config["checkpointing"]["selection_metric"] == "reconstruction_mse"
     original = deepcopy(config)
     resolved = resolve_external_policy_settings(config, length)
     lagrangian = resolved["lagrangian"]
