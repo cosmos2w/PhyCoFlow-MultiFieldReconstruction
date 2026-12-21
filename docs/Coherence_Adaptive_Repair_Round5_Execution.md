@@ -2,7 +2,7 @@
 
 Publication navigation updated on 23 November 2026: report links open the ordinary-file report library. Campaign, assessment and operations links require local DATA2 storage. Scientific decisions and original campaign evidence are unchanged.
 
-Status: both formal routes rejected at the substantive 100-epoch review, 2026-11-23; terminal cached-task assessment and final report verification are complete. Optional context reuse and grouped queries are rejected for this round. Retain SOURCE/C8. The executable protocol is `UpdatePlans/Coherence_Adaptive_Repair/Round_5/WORKPLAN.md`, supported by its `DESIGN_REVIEW.md` and `evidence/HISTORY_AUDIT.md`.
+Status: both formal routes rejected at the substantive 100-epoch review, 2026-11-23; terminal cached-task assessment and final report verification are complete. Optional context reuse and grouped queries are rejected for this round. Retain SOURCE/C8. The executable protocol is `UpdatePlans/_Plans/Coherence_Adaptive_Repair/_bk/Legacy_Source_Contracts/Round_5/WORKPLAN.md`, supported by its `DESIGN_REVIEW.md` and `evidence/HISTORY_AUDIT.md`.
 
 Round 3 and Round 4 remain closed. SOURCE/C8 is unchanged and remains accepted. TEST is locked. New payloads belong to the verified DATA2 campaign exposed at `cases/turbulent_combustion/runs/coherence_adaptive_repair/round_5/`; its `README.md` and `operations/` receipts identify the physical storage and immutable attempts. No historical run is moved or modified.
 

@@ -1,0 +1,106 @@
+{
+  "archived_readouts_sha256": {
+    "coherence_adaptive_repair/round_12/assessment/FFM_Epoch2000_TRAIN800_R12_v1/score/assessment.json": "35d8dddb1e2f388517b6334f40572dc6323d5497f21c75bf9646c90ed7d215eb",
+    "coherence_adaptive_repair/round_12/assessment/FFM_Epoch2000_TRAIN800_R12_v1/plan.json": "780e5ae5c0f1124ae0b51b4964feab0cbcea91ed603cb11465aed77c1a00114f",
+    "coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1500_Selected03_Last1000_Through1500_v1_TRAIN800/train_spec.json": "6c64a197307bfaf8ddf05f2a06502b1273d7bf030b28b4100367c1b3b29f061e",
+    "coherence_adaptive_repair/round_12/assessment/Senseiver_Epoch500_TRAIN800_R12_v1/score/assessment.json": "f4602dc916116e1b3b4952d90283dd29b1133d2b034e7c9082a7c1933cd6680e",
+    "coherence_adaptive_repair/round_12/assessment/Senseiver_Epoch500_TRAIN800_R12_v1/plan.json": "0e114d702eb9a8b8b0cac13bb3b91673f7c0ee0b82ff679ceaaeca65493218f8",
+    "coherence_adaptive_repair/round_12/assessment/Senseiver_Epoch2000_TRAIN800_R12_v1/score/assessment.json": "de551dab611ea62fadeabf75c360cd2a1b25f8bd9224e512f66cc0be3700646a",
+    "coherence_adaptive_repair/round_12/assessment/Senseiver_Epoch2000_TRAIN800_R12_v1/plan.json": "7ea08f18f71d0c86135104296466f823220562946e27d1dd129ec70db89b7968",
+    "coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch500_Terminal_TRAIN800_v1/member_mse_summary.json": "6a1cf6b420f4f9b903eb28348dfd590b6f330da4b6a953ee3d6dc0c8497c9e3e",
+    "coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch500_Terminal_TRAIN800_v1/state_readout.json": "ae9ac8a173e5f0e046893674ed259ed81f3331dd82e555f2f3726de439b959ca",
+    "coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch500_Terminal_TRAIN800_v1/train_spec.json": "aad4b98ab06893d8f73dd345e907fe68b11956ba7320dbd2c2721f669e9c5f79",
+    "coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/member_mse_summary.json": "209aabd02013bb6a866eebc1fea0547659c9da2e80c98321ab0576b4c6b69ed9",
+    "coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/state_readout.json": "9a481c2c29bc8054d2ac9798dfece7a0e6f95f3545916df65cd9e530e11894a5",
+    "coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1000_Terminal_TRAIN800_v1/train_spec.json": "67e83e2183a4850734addf4879c5b06d9f691f1908e1ab2972f05717364e44e7",
+    "coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1500_Selected03_Last1000_Through1500_v1_TRAIN800/member_mse_summary.json": "a20d23b4095d350cd10fab58db5c30c2819355baed2762bd04aaebd8c0c7fe83",
+    "coherence_adaptive_repair/round_11/assessment/Progressive100_MemberMSE03_BaseShape_Epoch1500_Selected03_Last1000_Through1500_v1_TRAIN800/state_readout.json": "ae4e5be24f9cec1a1fa53226bbceeaf330c5acab11ee79f34689413b8ae3f4b9"
+  },
+  "endpoints": [
+    {
+      "backbone": "FFM",
+      "epoch": 2000,
+      "conditions": 800,
+      "members": 4,
+      "source_checkpoint": "2d1da713538f6e9613560f3a7eb4a9df2a95d1ad1f56dd11a1a8a4f9ef65050c",
+      "repaired_checkpoint": "bb66bfcad47f1bcf5c716b8de4d9250773f049879d2ac2e436ab29c7f0e50619",
+      "native_source_receipt": "53c2062421c1d63ce0d81dc33c0af735527e8dd5ee8a221d6c436e89148ffbdd",
+      "native_child_receipt": "3588ec7fb7d42ff2a9e291ff066034e86430c0edcc9e04fc7064bf90fe95bf41",
+      "observation_manifest": "53c2062421c1d63ce0d81dc33c0af735527e8dd5ee8a221d6c436e89148ffbdd"
+    },
+    {
+      "backbone": "Senseiver",
+      "epoch": 500,
+      "conditions": 800,
+      "members": 1,
+      "source_checkpoint": "d587a1a8d087fa0f45a09e0f6392520ffae8b5b12dacb19f7c2c3d747a3307da",
+      "repaired_checkpoint": "5bbaa4822750b7e12521f8bda6919e08936619155515404c5246054be6cbf55c",
+      "native_source_receipt": "02b3c431df2364d41427a5fb8e474b2e73e8c0f2855764ae86cdbda7f3e8f441",
+      "native_child_receipt": "e5da1f270d4f2ddf20a30a592ee9df35ba943ac869b67c5b82de8048e625307d",
+      "observation_manifest": "53c2062421c1d63ce0d81dc33c0af735527e8dd5ee8a221d6c436e89148ffbdd"
+    },
+    {
+      "backbone": "Senseiver",
+      "epoch": 2000,
+      "conditions": 800,
+      "members": 1,
+      "source_checkpoint": "d587a1a8d087fa0f45a09e0f6392520ffae8b5b12dacb19f7c2c3d747a3307da",
+      "repaired_checkpoint": "08499524b4df7464bf3115045821ca253417f8cb95942775bd4d4dc6af146969",
+      "native_source_receipt": "02b3c431df2364d41427a5fb8e474b2e73e8c0f2855764ae86cdbda7f3e8f441",
+      "native_child_receipt": "7d092a2e40fe6256c68cbe3321d50fcd887acb4099255a3199647290d8bef7f5",
+      "observation_manifest": "53c2062421c1d63ce0d81dc33c0af735527e8dd5ee8a221d6c436e89148ffbdd"
+    },
+    {
+      "backbone": "FFM",
+      "epoch": 500,
+      "source_checkpoint": "2d1da713538f6e9613560f3a7eb4a9df2a95d1ad1f56dd11a1a8a4f9ef65050c",
+      "repaired_checkpoint": "7320fd49e188d4a8dfd4f0934005de5367d5a5440aece64c6d9707bdba709975"
+    },
+    {
+      "backbone": "FFM",
+      "epoch": 1000,
+      "source_checkpoint": "2d1da713538f6e9613560f3a7eb4a9df2a95d1ad1f56dd11a1a8a4f9ef65050c",
+      "repaired_checkpoint": "e73c2b9ae2ab154425a360aa7996250083e362ecde83d49840bfe0cef9510dfa"
+    },
+    {
+      "backbone": "FFM",
+      "epoch": 1500,
+      "source_checkpoint": "2d1da713538f6e9613560f3a7eb4a9df2a95d1ad1f56dd11a1a8a4f9ef65050c",
+      "repaired_checkpoint": "f62502d67ab28c2c8ffea12cf8530956dbe82dcff26bec2e59c82e4d5dc125f8"
+    }
+  ],
+  "observer_sha256": {
+    "core": "5bec44a8706e0e202222c857021f5514185962e9c7246a05c084fec0f63a4326",
+    "core_config": "af2a4d05b4723fc157a9367f1bb02e12026c9b26c9af5d11e01bb72145ef2b92",
+    "core_manifest": "eb69d00de4c47836c47cf75f453492a82c1dcd2fb0e5043c306ea39b06a11389",
+    "expanded_bank": "3a5b24400635d79e159b5da1d2d3f71a82752e9ffd183866ba0c596fc865ebf8",
+    "prefit": "aa84f5db1762c7918e3a54c7f4df3c246629050549aae1d5988e114b99abc466",
+    "assessment_contract": "0b78105e67dea43f2af418d0f161dda55740d8cc04455abf16c730dce915bfc5"
+  },
+  "sample_ids_first_four": [
+    "trajectory_000000:6351",
+    "trajectory_000000:1958",
+    "trajectory_000000:1306",
+    "trajectory_000000:2783"
+  ],
+  "sample_ids_sorted_min_max": [
+    5,
+    7977
+  ],
+  "sample_ids_sha256_utf8_lf_terminated": "1d1b252723cb17b5985f8095d732224ddb120b41fc7c7eeb570900c196341cf5",
+  "sample_counts_by_contiguous_800_frame_window": [
+    93,
+    83,
+    71,
+    85,
+    64,
+    79,
+    83,
+    81,
+    69,
+    92
+  ],
+  "source_directory_base": "cases/turbulent_combustion/runs",
+  "member_endpoint_rule": "R12 matched independent J4 FFM ensemble and J1 deterministic Senseiver, native five fields and frozen complete observer.",
+  "scope": "Previously scored random TRAIN800 of 8000. No new inference or training."
+}
