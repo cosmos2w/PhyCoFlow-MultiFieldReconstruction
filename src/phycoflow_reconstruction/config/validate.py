@@ -881,10 +881,11 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
         lagrangian = multitask["external_policy"].get("lagrangian", {})
         if lagrangian.get("control_reference") == "paired_source" and (
             not has_coherence_aggregation
-            or multitask.get("fidelity_budget", {}).get("reference_law") != "training_selected_complement_v1"
+            or multitask.get("fidelity_budget", {}).get("metric") != "physical_member_mse_model_units"
+            or optimization.get("model_mode", "eval") != "eval"
             or any(optimization.get(key) for key in ("fast_lagrangian", "execution_strategy", "lpc_ordered", "direct_supervision"))
         ):
-            raise ValueError("paired_source control requires fresh three-family ConFIG and the rotating-complement fidelity law")
+            raise ValueError("paired_source control requires fresh three-family ConFIG and eval-mode physical member MSE")
         if lagrangian.get("control_schedule") is not None:
             if multitask.get("fidelity_budget", {}).get("metric") != "physical_member_mse_model_units":
                 raise ValueError("fidelity control_schedule requires physical_member_mse_model_units")

@@ -160,7 +160,7 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
 
     for command in ("validate", "build-manifest", "train-base", "post-train", "train-direct"):
         subparser = subparsers.add_parser(command)
-        subparser.add_argument("--config", type=Path, required=True)
+        subparser.add_argument("--config", type=Path, required=command != "post-train")
         subparser.add_argument("--override", action="append", default=[])
         if command == "build-manifest":
             subparser.add_argument("--output", type=Path, required=True)
@@ -173,6 +173,13 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
             subparser.add_argument("--max-steps", type=int)
             subparser.add_argument("--resume", type=Path)
         if command == "post-train":
+            diagnostic = subparser.add_mutually_exclusive_group()
+            diagnostic.add_argument("--check-source", action="store_true", help="run only the paired SOURCE self-check")
+            diagnostic.add_argument("--diagnose", type=Path, metavar="RUN", help="compare checkpoints on fixed TRAIN and validation panels")
+            subparser.add_argument("--checkpoint", action="append", default=[], help="checkpoint name in the diagnosed run; repeat for a rebound comparison")
+            subparser.add_argument("--diagnostic-phase", choices=("all", "generate", "score"), default="all")
+            subparser.add_argument("--device", help="runtime device for diagnostic generation")
+            subparser.add_argument("--stop-at-epoch", type=int, help="save and stop at this reporting epoch within the configured horizon")
             subparser.add_argument(
                 "--capture-score-components", action="store_true",
                 help="record detached coherence score components during post-training",
@@ -406,6 +413,31 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
         print(run_dir)
         return 0
 
+    if args.command == "post-train":
+        if args.diagnose is not None:
+            if args.config or args.resume or args.override or args.max_steps is not None or args.stop_at_epoch is not None or args.capture_score_components:
+                parser.error("--diagnose reads the recorded run and accepts only diagnostic options")
+            from .evaluation.post_training_diagnostics import diagnose_post_training
+
+            print(diagnose_post_training(
+                (case_dir / args.diagnose).resolve(),
+                case_name=case_name,
+                checkpoints=args.checkpoint or ["last"],
+                phase=args.diagnostic_phase,
+                device_name=args.device,
+            ))
+            return 0
+        if args.checkpoint or args.device or args.diagnostic_phase != "all":
+            parser.error("--checkpoint, --diagnostic-phase and --device require --diagnose")
+        if args.config is None:
+            if args.resume is None:
+                parser.error("post-train requires --config, --resume or --diagnose")
+            args.config = (case_dir / args.resume).resolve() / "resolved_config.yaml"
+        if args.check_source and (args.resume or args.max_steps is not None or args.stop_at_epoch is not None or args.capture_score_components):
+            parser.error("--check-source accepts only a fresh configuration and overrides")
+        if args.resume is not None:
+            args.resume = (case_dir / args.resume).resolve()
+
     config_path = (
         args.config.resolve() if args.config.is_absolute() else (case_dir / args.config).resolve()
     )
@@ -468,9 +500,15 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
         return 0
 
     if args.command == "post-train":
+        if args.check_source:
+            from .training.source_preflight import preflight_post_training_source
+
+            report = preflight_post_training_source(config)
+            print(json.dumps(report, indent=2, allow_nan=False))
+            return int(not report["passed"])
         if "physics" in config and "coherence" not in config:
-            if args.capture_score_components:
-                parser.error("--capture-score-components is unsupported for physics-only post-training")
+            if args.capture_score_components or args.stop_at_epoch is not None:
+                parser.error("--capture-score-components and --stop-at-epoch require coherence post-training")
             from .training.physics_post_training import run_physics_post_training
 
             run_dir = run_physics_post_training(
@@ -487,6 +525,7 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
                 case_dir=case_dir,
                 max_steps=args.max_steps,
                 resume=args.resume,
+                stop_at_epoch=args.stop_at_epoch,
                 capture_score_components=args.capture_score_components,
             )
         print(run_dir)

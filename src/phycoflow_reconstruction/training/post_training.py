@@ -285,6 +285,33 @@ def _selected_coherence_batch(model, batch, config, *, generator):
     return subset_query_batch(batch, count, generator=generator, indices=indices)
 
 
+def _rollout_coherence_members(
+    model, model_batch, complete, selected, config, generator, draw_count, *, rollout_seed,
+):
+    """Generate the selected members and retain reusable native-grid endpoints."""
+    members, native_members = [], []
+    structured = model.capabilities.structured_grid_required
+    keep_native = structured and not model.training and (
+        not torch.is_grad_enabled() or getattr(model, "rollout_native_endpoint_reuse", False)
+    )
+    for draw in range(draw_count):
+        member_generator = generator if draw == 0 else torch.Generator(
+            device=model_batch.query_coords.device
+        ).manual_seed(_conditional_draw_seed(rollout_seed, draw))
+        with torch.autograd.profiler.record_function("endpoint_forward"):
+            value = differentiable_reconstruction(
+                model, model_batch, steps=int(config["rollout"]["steps"]),
+                solver=config["rollout"]["solver"], generator=member_generator,
+                observation_config=dict(config["observation_consistency"]),
+            )
+        if keep_native:
+            native_members.append(value)
+        if structured:
+            value = _gather_prediction(value, complete, selected)
+        members.append(value)
+    return tuple(members), tuple(native_members)
+
+
 def _coherence_objective(
     model,
     batch: ObservationBatch,
@@ -316,22 +343,7 @@ def _coherence_objective(
     model_batch = complete if model.capabilities.structured_grid_required else selected
     model_batch = _without_target(model_batch)
     initial_generator_state = generator.get_state()
-    with torch.autograd.profiler.record_function("endpoint_forward"):
-        prediction = differentiable_reconstruction(
-            model,
-            model_batch,
-            steps=int(config["rollout"]["steps"]),
-            solver=config["rollout"]["solver"],
-            generator=generator,
-            observation_config=dict(config["observation_consistency"]),
-        )
-    native_members = []
-    if model.capabilities.structured_grid_required:
-        if not model.training and (not torch.is_grad_enabled() or getattr(model, "rollout_native_endpoint_reuse", False)):
-            native_members.append(prediction)
-        prediction = _gather_prediction(prediction, complete, selected)
     families = dict(family) if isinstance(family, Mapping) else {family.family_name: family}
-    conditional_draws = []
     active_families = {
         name: module for name, module in families.items() if family_execution(execution, name)[0]
     }
@@ -339,24 +351,11 @@ def _coherence_objective(
         (1 if not model.capabilities.generative else _conditional_draw_count(families))
         if scalable_runtime is not None else _conditional_draw_count(active_families)
     )
-    for draw in range(1, draw_count):
-        draw_generator = torch.Generator(device=prediction.device).manual_seed(
-            _conditional_draw_seed(generator.initial_seed(), draw)
-        )
-        with torch.autograd.profiler.record_function("endpoint_forward"):
-            value = differentiable_reconstruction(
-                model,
-                model_batch,
-                steps=int(config["rollout"]["steps"]),
-                solver=config["rollout"]["solver"],
-                generator=draw_generator,
-                observation_config=dict(config["observation_consistency"]),
-            )
-        if model.capabilities.structured_grid_required:
-            if not model.training and (not torch.is_grad_enabled() or getattr(model, "rollout_native_endpoint_reuse", False)):
-                native_members.append(value)
-            value = _gather_prediction(value, complete, selected)
-        conditional_draws.append(value)
+    members, native_members = _rollout_coherence_members(
+        model, model_batch, complete, selected, config, generator, draw_count,
+        rollout_seed=generator.initial_seed(),
+    )
+    prediction, *conditional_draws = members
     live_probe_endpoints = None
     if endpoint_boundary is not None:
         live_probe_endpoints = (prediction, *conditional_draws)
@@ -2160,6 +2159,7 @@ def run_post_training(
     case_dir: str | Path,
     max_steps: int | None = None,
     execution_end_epoch: int | None = None,
+    stop_at_epoch: int | None = None,
     resume: str | Path | None = None,
     initial_model_checkpoint: str | Path | None = None,
     scalable_artifacts=None,
@@ -2192,6 +2192,11 @@ def run_post_training(
         raise ValueError("run_post_training accepts only stage=post_training")
     if max_steps is not None and max_steps < 0:
         raise ValueError("max_steps must be non-negative")
+    if stop_at_epoch is not None and (
+        type(stop_at_epoch) is not int or not 0 < stop_at_epoch <= int(config["optimization"].get("epochs", 1))
+        or max_steps is not None or execution_end_epoch is not None
+    ):
+        raise ValueError("stop_at_epoch requires one positive milestone within the configured horizon")
     if execution_end_epoch is not None:
         if (isinstance(execution_end_epoch, bool) or not isinstance(execution_end_epoch, int)
                 or execution_end_epoch <= 0):
@@ -2318,6 +2323,15 @@ def run_post_training(
         )
         start_step = 0
         checkpoint = None
+        if paired_source_control:
+            from .source_preflight import check_paired_source
+
+            receipt = check_paired_source(
+                source_for_fit, train_dataset, config, device, source_hashes_before,
+            )
+            store.write_json("artifacts/source_self_check.json", receipt)
+            if not receipt["passed"]:
+                raise ValueError("paired SOURCE self-check failed; see artifacts/source_self_check.json")
     else:
         store = RunStore.resume(resume, config)
         config = store.config
@@ -2980,6 +2994,8 @@ def run_post_training(
     final_step = (
         min(execution_steps, start_step + max_steps) if max_steps is not None else execution_steps
     )
+    if stop_at_epoch is not None:
+        final_step = origin_step + stop_at_epoch * steps_per_epoch
     # A preemption can leave the terminal checkpoint intact but interrupt
     # reporting. Resuming that checkpoint must finish evaluation without
     # replaying an optimizer update or changing the configured training budget.
@@ -3483,6 +3499,7 @@ def run_post_training(
                     if loss_value > 0:
                         dispersion_loss = penalty
                     del penalty, ratios
+                field_complement = None
                 if fidelity_settings.get("rotating_complement") is not None:
                     if scalable_runtime is None:
                         raise ValueError("rotating complement requires scalable physical fidelity")
@@ -3492,14 +3509,6 @@ def run_post_training(
                         device=device, endpoint_boundary=endpoint_boundary,
                         capture_endpoints=record_member_diagnostics)
                     risks = field_risks.mean(dim=0)
-                    if paired_source_control:
-                        from .fidelity_quadrature import paired_source_field_risks
-
-                        paired_source_risks = paired_source_field_risks(
-                            source_anchor_model, endpoint_context, train_dataset, config,
-                            absolute_step=global_step, rollout_seed=seed + 1_000_003 + global_step,
-                            device=device, complement=field_complement,
-                        )
                     if record_member_diagnostics:
                         with torch.no_grad():
                             row["field_member_mse"] = dict(zip(train_dataset.field_names,
@@ -3539,6 +3548,14 @@ def run_post_training(
                                 dict(zip(train_dataset.field_names, (float(value) for value in signed.cpu()))))
                             row["fidelity_estimator"] = {"risk": "member_mse", "units": "model_field_units_squared",
                                 "estimator": "selected_or_native_support", "members": len(endpoint_context["members"])}
+                if paired_source_control:
+                    from .fidelity_quadrature import paired_source_field_risks
+
+                    paired_source_risks = paired_source_field_risks(
+                        source_anchor_model, endpoint_context, train_dataset, config,
+                        absolute_step=global_step, rollout_seed=seed + 1_000_003 + global_step,
+                        device=device, complement=field_complement,
+                    )
                 if coherence_aggregator is not None:
                     # This mapping defines three separate parameter gradients.
                     # Keep A/B/T order explicit rather than the alphabetical
@@ -3720,6 +3737,9 @@ def run_post_training(
                     "action_family_products": gradient["action_family_products"],
                     "action_constraint_product": gradient["action_constraint_product"],
                     "action_displacement_norm": gradient["action_displacement_norm"]}
+                if paired_source_control:
+                    for key in ("coherence_direction_norm", "constraint_gradient_norm", "gradient_clip_coefficient"):
+                        pi_record[key] = gradient[key]
                 for key in ("fidelity_control_epoch", "fidelity_control_fraction", "field_control_upper_bound",
                             "field_control_violation", "field_measured_risk_drift"):
                     if key in gradient:
