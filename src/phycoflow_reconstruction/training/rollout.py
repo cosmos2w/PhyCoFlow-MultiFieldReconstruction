@@ -139,11 +139,15 @@ def differentiable_rf_rollout(
     state = model.sample_source(batch, generator=generator)
     if step_observer is not None:
         step_observer(0, state.detach())
+    guide_strength = (
+        float(observation_config.get("strength", 1.0))
+        if mode in {"endpoint", "endpoint_smooth"} else 0.0
+    )
     num_fields = state.shape[-1]
     value_map = mask_map = None
-    if mode == "endpoint":
+    if guide_strength and mode == "endpoint":
         value_map, mask_map = pointwise_maps(batch, num_fields)
-    elif mode == "endpoint_smooth":
+    elif guide_strength:
         value_map, mask_map = smooth_maps(
             batch,
             num_fields,
@@ -194,28 +198,28 @@ def differentiable_rf_rollout(
         time0 = times[step].expand(state.shape[0])
         delta = times[step + 1] - times[step]
         velocity0 = velocity(state, time0)
-        if mode in {"endpoint", "endpoint_smooth"}:
+        if guide_strength:
             velocity0 = guide_endpoint_velocity(
                 state,
                 velocity0,
                 time0,
                 value_map,
                 mask_map,
-                strength=float(observation_config.get("strength", 1.0)),
+                strength=guide_strength,
                 schedule_power=float(observation_config.get("schedule_power", 2.0)),
             )
         if solver == "heun":
             euler_state = state + delta * velocity0
             time1 = times[step + 1].expand(state.shape[0])
             velocity1 = velocity(euler_state, time1)
-            if mode in {"endpoint", "endpoint_smooth"} and step + 1 < steps:
+            if guide_strength and step + 1 < steps:
                 velocity1 = guide_endpoint_velocity(
                     euler_state,
                     velocity1,
                     time1,
                     value_map,
                     mask_map,
-                    strength=float(observation_config.get("strength", 1.0)),
+                    strength=guide_strength,
                     schedule_power=float(observation_config.get("schedule_power", 2.0)),
                 )
             state = state + 0.5 * delta * (velocity0 + velocity1)

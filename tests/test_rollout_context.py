@@ -70,6 +70,33 @@ def test_shared_rollout_values_gradients_updates_and_reload(cache, checkpointed)
         optimized = restored
 
 
+@pytest.mark.parametrize("mode", ["endpoint", "endpoint_smooth"])
+def test_zero_strength_rollout_applies_only_native_final_observation_clamp(mode):
+    from phycoflow_reconstruction.training.rollout import differentiable_rf_rollout
+
+    torch.manual_seed(217)
+    field = sample()
+    protocol = SensorProtocol(name="random_uniform", field_counts={"phi": 8, "vx": 6, "vy": 6})
+    batch = replace(build_observation_batch([field], protocol), target_fields=None)
+    settings = {
+        "name": "pointcloud_ffm", "backbone": "gl_rbf_enh", "hidden_dim": 16,
+        "latent_dim": 8, "num_latents": 4, "heads": 2, "latent_blocks": 1,
+    }
+    model = build_model(settings, DataSpec(field.field_names, ("dimensionless",) * 3, 3, (8, 8))).eval()
+    with torch.no_grad():
+        native = model.reconstruct(batch, steps=4, generator=torch.Generator().manual_seed(103)).prediction
+        unclamped = differentiable_rf_rollout(
+            model, batch, steps=4, solver="euler", generator=torch.Generator().manual_seed(103),
+            observation_config={"mode": "none"},
+        )
+        endpoint = differentiable_rf_rollout(
+            model, batch, steps=4, solver="euler", generator=torch.Generator().manual_seed(103),
+            observation_config={"mode": mode, "strength": 0.0, "final_clamp": True},
+        )
+    assert not torch.equal(native, unclamped)
+    assert torch.equal(endpoint, native)
+
+
 def test_shared_rollout_rejects_training_dropout_mode():
     field = sample()
     model = build_model(
