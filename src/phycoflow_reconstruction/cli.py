@@ -434,11 +434,9 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
         if args.config is None:
             if args.resume is None:
                 parser.error("post-train requires --config, --resume or --diagnose")
-            args.config = (case_dir / args.resume).resolve() / "resolved_config.yaml"
+            args.config = args.resume.resolve() / "resolved_config.yaml"
         if args.check_source and (args.resume or args.max_steps is not None or args.stop_at_epoch is not None or args.capture_score_components):
             parser.error("--check-source accepts only a fresh configuration and overrides")
-        if args.resume is not None:
-            args.resume = (case_dir / args.resume).resolve()
 
     config_path = (
         args.config.resolve() if args.config.is_absolute() else (case_dir / args.config).resolve()
@@ -510,8 +508,10 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
             print(json.dumps(report, indent=2, allow_nan=False))
             return int(not report["passed"])
         if "physics" in config and "coherence" not in config:
-            if args.capture_score_components or args.stop_at_epoch is not None:
-                parser.error("--capture-score-components and --stop-at-epoch require coherence post-training")
+            if args.capture_score_components:
+                parser.error("--capture-score-components is unsupported for physics-only post-training")
+            if args.stop_at_epoch is not None:
+                parser.error("--stop-at-epoch requires coherence post-training")
             from .training.physics_post_training import run_physics_post_training
 
             run_dir = run_physics_post_training(
@@ -523,13 +523,14 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
         else:
             from .training.post_training import run_post_training
 
+            milestone = {"stop_at_epoch": args.stop_at_epoch} if args.stop_at_epoch is not None else {}
             run_dir = run_post_training(
                 config,
                 case_dir=case_dir,
                 max_steps=args.max_steps,
                 resume=args.resume,
-                stop_at_epoch=args.stop_at_epoch,
                 capture_score_components=args.capture_score_components,
+                **milestone,
             )
         print(run_dir)
         return 0

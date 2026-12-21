@@ -26,6 +26,28 @@ def test_posttrain_forwards_optional_capture(tmp_path, monkeypatch, enabled):
     assert config == {"stage": "post_training", "coherence": {"families": {}}}
 
 
+def test_posttrain_can_resume_its_saved_config_to_a_reporting_epoch(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    case_dir = tmp_path / "case"
+    resume = Path("case/runs/attempt")
+    config = {"stage": "post_training", "coherence": {"families": {}}}
+
+    def load(path, *_args, **_kwargs):
+        assert path == tmp_path / resume / "resolved_config.yaml"
+        return config
+
+    def train(cfg, **kwargs):
+        assert cfg == config
+        assert kwargs["stop_at_epoch"] == 200
+        assert kwargs["resume"] == resume
+        return tmp_path / resume
+
+    monkeypatch.setattr(cli, "_load_case_config", load)
+    monkeypatch.setattr(post_training, "run_post_training", train)
+    monkeypatch.setattr(sys, "argv", ["run.py", "post-train", "--resume", str(resume), "--stop-at-epoch", "200"])
+    assert cli.run_case_cli("case", case_dir) == 0
+
+
 @pytest.mark.parametrize("enabled", [False, True])
 def test_physics_only_rejects_explicit_capture(tmp_path, monkeypatch, capsys, enabled):
     config = {"stage": "post_training", "physics": {}}
