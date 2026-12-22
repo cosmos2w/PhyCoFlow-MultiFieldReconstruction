@@ -311,7 +311,8 @@ def test_saved_config_fresh_process_recovery_and_append(tmp_path, paired_static)
         assert {"field_paired_source_risk", "field_paired_risk_drift"} <= columns
 
 
-def test_scheduled_actual_scalable_trainer_resume(tmp_path, monkeypatch):
+@pytest.mark.parametrize("sampling", ["full_pass", "random_epoch_subset"])
+def test_scheduled_actual_scalable_trainer_resume(tmp_path, monkeypatch, sampling):
     """Exercise the actual trainer's policy construction, saved clock and journal."""
     from helpers.coherence import _base_config, _post_config, _write_fixture
 
@@ -340,7 +341,7 @@ def test_scheduled_actual_scalable_trainer_resume(tmp_path, monkeypatch):
     config["coherence"]["families"]["topology"]["geometry"]["grid_shape"] = [4, 4]
     config["coherence"]["families"]["topology"]["persistence"]["projections"] = 4
     config["optimization"].update(
-        epochs=12, steps_per_epoch=1, sampling="full_pass", lr=0.001,
+        epochs=12, steps_per_epoch=1, sampling=sampling, lr=0.001,
         lr_warmup={"enabled": True, "start_lr": 0.0001, "epochs": 2},
         multitask={"family_scalarization": {"method": "none"}, "outer_aggregation": None,
                    "coherence_aggregation": {"method": "torchjd_config"},
@@ -349,6 +350,8 @@ def test_scheduled_actual_scalable_trainer_resume(tmp_path, monkeypatch):
                                        "relative_increase": 0.1,
                                        "calibration_batches": 2, "calibration_draws": 2}},
     )
+    if sampling == "random_epoch_subset":
+        config["optimization"]["train_fraction"] = 0.5
     config["optimization"]["multitask"]["external_policy"]["lagrangian"]["epoch_calibrated_pi"]["steps_per_epoch"] = 1
     config["objectives"]["data_retention"] = {"enabled": False, "weight": 0.0}
     config["evaluation"].update(query_points=16, batch_size=1, preview={"enabled": False})
@@ -363,12 +366,42 @@ def test_scheduled_actual_scalable_trainer_resume(tmp_path, monkeypatch):
     assert first["global_step"] == 1
     assert first["external_policy"]["epoch_calibrated_pi"]["epoch"] == 1.0
     assert first["external_policy"]["epoch_calibrated_pi"]["filter_kind"] == "normalized_measured_risk_drift_v1"
-    run_post_training(load_config(run / "resolved_config.yaml"), case_dir=tmp_path / "case",
-                      resume=run, max_steps=1, budget_stop_requested=lambda step, _run: step >= 2,
-                      capture_score_components=True)
+    resume_code = """
+import sys
+from pathlib import Path
+from phycoflow_reconstruction.config import load_config
+from phycoflow_reconstruction.training.monitoring import TrainingMonitor
+from phycoflow_reconstruction.training.post_training import run_post_training
+
+case_dir, run = map(Path, sys.argv[1:])
+TrainingMonitor._plot = lambda self: None
+run_post_training(
+    load_config(run / "resolved_config.yaml"), case_dir=case_dir,
+    resume=run, max_steps=1, budget_stop_requested=lambda step, _run: step >= 2,
+    capture_score_components=True,
+)
+"""
+    subprocess.run(
+        [sys.executable, "-c", resume_code, str(tmp_path / "case"), str(run)],
+        check=True, capture_output=True, text=True,
+    )
     second = load_project_checkpoint(run / "checkpoints/last.pt")
     assert second["global_step"] == 2
     assert second["external_policy"]["epoch_calibrated_pi"]["epoch"] == 2.0
+    if sampling == "random_epoch_subset":
+        manifest = json.loads((run / "run_manifest.json").read_text())
+        assert manifest["epoch_definition"] == "random_subset_without_replacement"
+        assert manifest["reporting_epoch_batch_sizes"] == [1]
+        assert (first["samples_seen"], second["samples_seen"]) == (1, 2)
+        continuous = run_post_training(
+            config, case_dir=tmp_path / "continuous", max_steps=2,
+            budget_stop_requested=lambda step, _run: step >= 2, capture_score_components=True,
+        )
+        expected = load_project_checkpoint(continuous / "checkpoints/last.pt")
+        for key in ("model", "optimizer", "external_policy"):
+            assert _equal(second[key], expected[key]), key
+        for name in ("metrics/training_coupling.jsonl", "logs/recording_definitions.json"):
+            assert (run / name).read_bytes() == (continuous / name).read_bytes()
     actions = [json.loads(line) for line in (run / "logs/epoch_calibrated_pi_updates.jsonl").read_text().splitlines()]
     assert [row["step"] for row in actions] == [1, 2]
     assert [row["fidelity_control_epoch"] for row in actions] == [0.0, 1.0]

@@ -119,6 +119,7 @@ from .topology_constraints import (
 from .topology_selection import fidelity_eligibility, topology_selection_report
 from .update_budget import (
     post_training_steps_per_epoch,
+    random_epoch_batch_sizes,
     resolve_external_policy_settings,
     sample_exposure,
 )
@@ -2230,6 +2231,7 @@ def run_post_training(
         subset_manifest = apply_training_subset(
             train_dataset, config["optimization"]["training_subset"]
         )
+    epoch_batch_sizes = random_epoch_batch_sizes(config, len(train_dataset))
     direct_settings = config["optimization"].get("direct_supervision")
     direct_safeguarded = direct_settings is not None and direct_settings["mode"] == "safeguarded"
     constrained = config["optimization"].get("gradient_balance") in {
@@ -2998,16 +3000,20 @@ def run_post_training(
     index_generator = torch.Generator(device="cpu").manual_seed(seed + 17)
     if checkpoint is not None:
         index_generator.set_state(checkpoint["rng_state"]["index_generator"])
-    sampled_indices = iter_unique_batch_indices(
-        len(train_dataset),
-        final_step - start_step,
-        batch_size,
-        # Prefetch may request future batches. Keep its cursor separate from the
-        # completed-update cursor serialized in recovery checkpoints.
-        generator=torch.Generator(device="cpu").set_state(index_generator.get_state()),
-    )
     full_pass = config["optimization"].get("sampling") == "full_pass"
-    if full_pass:
+    if epoch_batch_sizes is not None:
+        from ..data.topology_subset import iter_shuffled_epoch_indices
+
+        sampled_indices = iter_shuffled_epoch_indices(
+            len(train_dataset), final_step - start_step, epoch_batch_sizes,
+            seed=seed + 17, start_step=start_step,
+        )
+        epoch_recording = {
+            "epoch_definition": "random_subset_without_replacement",
+            "samples_per_reporting_epoch": sum(epoch_batch_sizes),
+            "reporting_epoch_batch_sizes": list(epoch_batch_sizes),
+        }
+    elif full_pass:
         from ..data.topology_subset import iter_full_pass_indices
 
         sampled_indices = iter_full_pass_indices(
@@ -3017,6 +3023,23 @@ def run_post_training(
             seed=seed + 17,
             start_step=start_step,
         )
+        epoch_recording = {
+            "epoch_definition": (
+                "fixed_updates_continuous_subset_passes"
+                if "steps_per_epoch" in config["optimization"] else "full_subset_pass"
+            ),
+            "batches_per_dataset_pass": math.ceil(len(train_dataset) / batch_size),
+        }
+    else:
+        sampled_indices = iter_unique_batch_indices(
+            len(train_dataset), final_step - start_step, batch_size,
+            # Prefetch has its own cursor. Recovery records completed updates only.
+            generator=torch.Generator(device="cpu").set_state(index_generator.get_state()),
+        )
+        epoch_recording = {
+            "epoch_definition": "fractional_random_batches",
+            "batches_per_dataset_pass": math.ceil(len(train_dataset) / batch_size),
+        }
     query_points = (
         None
         if model.capabilities.structured_grid_required
@@ -3033,15 +3056,8 @@ def run_post_training(
     store.update_manifest(
         training_data_strategy=batch_source.strategy,
         training_dataset_logical_bytes=dataset_field_bytes(train_dataset),
-        epoch_definition=(
-            "fixed_updates_continuous_subset_passes"
-            if "steps_per_epoch" in config["optimization"]
-            else "full_subset_pass"
-            if full_pass
-            else "fractional_random_batches"
-        ),
         steps_per_epoch=steps_per_epoch,
-        batches_per_dataset_pass=math.ceil(len(train_dataset) / batch_size),
+        **epoch_recording,
     )
     if initial_model_checkpoint is not None:
         initial_path = Path(initial_model_checkpoint).resolve(strict=True)
@@ -3238,7 +3254,7 @@ def run_post_training(
         if direct_settings is not None:
             step_started = perf_counter()
         global_step = start_step + offset
-        if not full_pass:
+        if not full_pass and epoch_batch_sizes is None:
             torch.randperm(len(train_dataset), generator=index_generator)
         epoch = (global_step - origin_step) // steps_per_epoch + 1
         if scalable_runtime is not None and (direct_settings is None or direct_safeguarded):
@@ -4049,7 +4065,10 @@ def run_post_training(
                     "completed_updates": global_step + 1,
                     "reporting_epoch": (global_step + 1 - origin_step) / steps_per_epoch,
                     "absolute_reporting_epoch": (global_step + 1) / steps_per_epoch,
-                    **sample_exposure(global_step + 1, len(train_dataset), batch_size),
+                    **sample_exposure(
+                        global_step + 1, len(train_dataset), batch_size,
+                        epoch_batch_sizes=epoch_batch_sizes,
+                    ),
                     "last_update_seconds": row["update_seconds"],
                     "optimizer_lr": row["optimizer_lr"],
                     "update_mode": row.get("update_mode"),
@@ -4214,9 +4233,17 @@ def run_post_training(
         segment_steps=final_step - start_step,
         reporting_epoch=(final_step-origin_step)/steps_per_epoch,
         absolute_reporting_epoch=final_step/steps_per_epoch,
-        phase_samples_seen=(final_step-origin_step)*batch_size,
+        phase_samples_seen=(
+            (final_step-origin_step)*batch_size if epoch_batch_sizes is None
+            else sample_exposure(
+                final_step-origin_step, len(train_dataset), batch_size,
+                epoch_batch_sizes=epoch_batch_sizes,
+            )["samples_seen"]
+        ),
         steps_per_epoch=steps_per_epoch,
-        **sample_exposure(final_step, len(train_dataset), batch_size),
+        **sample_exposure(
+            final_step, len(train_dataset), batch_size, epoch_batch_sizes=epoch_batch_sizes,
+        ),
         source_immutable_verified=True,
         coherence_target_use=(
             next(iter({family.target_use for family in families.values()}))
@@ -4266,7 +4293,8 @@ def _post_checkpoint_payload(
         "optimizer": optimizer.state_dict(),
         "global_step": int(global_step),
         **sample_exposure(
-            global_step, len(train_dataset), int(config["optimization"]["batch_size"])
+            global_step, len(train_dataset), int(config["optimization"]["batch_size"]),
+            epoch_batch_sizes=random_epoch_batch_sizes(config, len(train_dataset)),
         ),
         "source_run": str(config["source_run"]),
         "source_checkpoint": str(source_checkpoint_path(config)),

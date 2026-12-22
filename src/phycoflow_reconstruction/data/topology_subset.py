@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from hashlib import sha256
+from itertools import accumulate
 from typing import Any
 
 import numpy as np
@@ -143,7 +144,20 @@ def iter_full_pass_indices(dataset_size, num_batches, batch_size, *, seed, start
     """
     if not 1 <= batch_size <= dataset_size or num_batches < 0 or start_step < 0:
         raise ValueError("invalid full-pass sampler dimensions")
-    steps = math.ceil(dataset_size / batch_size)
+    complete, remainder = divmod(dataset_size, batch_size)
+    batch_sizes = (batch_size,) * complete + ((remainder,) if remainder else ())
+    yield from iter_shuffled_epoch_indices(
+        dataset_size, num_batches, batch_sizes, seed=seed, start_step=start_step
+    )
+
+
+def iter_shuffled_epoch_indices(dataset_size, num_batches, batch_sizes, *, seed, start_step=0):
+    """Draw one uniform subset per epoch, with exact offset-based recovery."""
+    if (not batch_sizes or min(batch_sizes) < 1 or sum(batch_sizes) > dataset_size
+            or num_batches < 0 or start_step < 0):
+        raise ValueError("invalid shuffled epoch sampler dimensions")
+    boundaries = tuple(accumulate(batch_sizes, initial=0))
+    steps = len(batch_sizes)
     current, order = None, None
     for step in range(start_step, start_step + num_batches):
         epoch, offset = divmod(step, steps)
@@ -152,4 +166,4 @@ def iter_full_pass_indices(dataset_size, num_batches, batch_size, *, seed, start
                 dataset_size, generator=torch.Generator().manual_seed(seed + epoch)
             )
             current = epoch
-        yield order[offset * batch_size : (offset + 1) * batch_size].tolist()
+        yield order[boundaries[offset]:boundaries[offset + 1]].tolist()

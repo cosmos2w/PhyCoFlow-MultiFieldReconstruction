@@ -1731,15 +1731,16 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     from ..training.lpc_ordered import validate_lpc_ordered
 
     validate_lpc_ordered(config)
-    if "steps_per_epoch" in optimization:
+    if "steps_per_epoch" in optimization or optimization.get("sampling") == "random_epoch_subset":
         from ..training.update_budget import post_training_steps_per_epoch
 
-        post_training_steps_per_epoch(config, 1)
+        post_training_steps_per_epoch(config)
     if optimization.get("sampling", "independent_batches") not in {
         "independent_batches",
         "full_pass",
+        "random_epoch_subset",
     }:
-        raise ValueError("optimization.sampling must be independent_batches or full_pass")
+        raise ValueError("optimization.sampling must be independent_batches, full_pass or random_epoch_subset")
     if (
         optimization.get("sampling") == "full_pass"
         and float(optimization.get("train_fraction", 1.0)) != 1.0
