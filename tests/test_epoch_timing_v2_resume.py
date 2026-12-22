@@ -7,6 +7,28 @@ import sys
 import pytest
 
 
+def test_recovery_archives_epoch_timings_beyond_the_checkpoint(tmp_path):
+    from phycoflow_reconstruction.training.run_store import RunStore
+
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    timing = logs / "epoch_timing.jsonl"
+    saved_epoch = {"step": 12, "epoch": 1, "wall_seconds": 11.0}
+    interrupted_epoch = {"step": 24, "epoch": 2, "wall_seconds": 29.0}
+    original_timing = "".join(json.dumps(row) + "\n" for row in (saved_epoch, interrupted_epoch))
+    timing.write_text(original_timing)
+
+    RunStore(tmp_path, {}).recover_metric_histories(12)
+
+    assert timing.read_text() == json.dumps(saved_epoch) + "\n"
+    archived, = (logs / "recovery").glob("epoch_timing.*.jsonl")
+    assert archived.read_text() == original_timing
+    replayed_epoch = {"step": 24, "epoch": 2, "wall_seconds": 18.0}
+    with timing.open("a") as stream:
+        stream.write(json.dumps(replayed_epoch) + "\n")
+    assert [json.loads(line) for line in timing.read_text().splitlines()] == [saved_epoch, replayed_epoch]
+
+
 @pytest.mark.parametrize("enabled", [False, True])
 @pytest.mark.parametrize("recording_profile", ["common_prefit", "member_mse"])
 def test_partial_epoch_timing_preserves_full_scientific_history(tmp_path, enabled, recording_profile):

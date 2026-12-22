@@ -405,6 +405,7 @@ class RunStore:
 
         for name in (
             "history",
+            "epoch_timing",
             "validation_history",
             "topology_validation",
             "lr_warmup_updates",
