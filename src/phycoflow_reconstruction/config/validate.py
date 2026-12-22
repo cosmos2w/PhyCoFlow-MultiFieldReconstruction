@@ -809,6 +809,7 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
             "fidelity_budget",
             "coherence_aggregation",
             "member_dispersion_floor",
+            "paired_data_mse_weight",
         },
         "optimization.multitask",
     )
@@ -827,6 +828,19 @@ def _validate_multitask(optimization: Mapping[str, Any]) -> None:
         raise ValueError("optimization.multitask.fidelity_budget requires external_policy")
     if has_coherence_aggregation and not has_external_policy:
         raise ValueError("optimization.multitask.coherence_aggregation requires external_policy")
+
+    if "paired_data_mse_weight" in multitask:
+        label = "optimization.multitask.paired_data_mse_weight"
+        _method_parameter(multitask["paired_data_mse_weight"], label)
+        if (
+            multitask.get("coherence_aggregation", {}).get("family_vjp") != "factored"
+            or multitask.get("external_policy", {}).get("method") != "lagrangian"
+            or multitask.get("external_policy", {}).get("lagrangian", {}).get("control_reference")
+            != "paired_source"
+            or multitask.get("fidelity_budget", {}).get("metric") != "physical_member_mse_model_units"
+            or any(optimization.get(key) for key in ("lpc_ordered", "fast_lagrangian", "direct_supervision"))
+        ):
+            raise ValueError(f"{label} requires factored ConFIG and paired SOURCE member-MSE PI")
 
     if "member_dispersion_floor" in multitask:
         floor = multitask["member_dispersion_floor"]

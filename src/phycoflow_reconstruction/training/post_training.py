@@ -3616,6 +3616,7 @@ def run_post_training(
                                 endpoint_boundary=endpoint_boundary,
                                 paired_source_risks=paired_source_risks,
                                 member_dispersion_penalty=dispersion_loss,
+                                paired_data_mse_weight=(multitask or {}).get("paired_data_mse_weight"),
                             )
                         finally:
                             policy.force_periodic_refresh = False

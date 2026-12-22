@@ -500,6 +500,10 @@ class TrainingMonitor:
                     units, meaning = "model_field_units_squared", "Frozen SOURCE member MSE on the live action's conditions, observations, member streams and quadrature."
                 elif self._member_mse_recording and key == "field_paired_risk_drift":
                     units, meaning = "normalized_field_risk", "Live minus same-batch SOURCE member MSE divided by the frozen positive field scale for the last accepted batch."
+                elif key == "paired_data_mse_weight":
+                    units, meaning = "dimensionless", "Weight of the supervised field MSE gradient added to ConFIG and PI feedback."
+                elif key == "paired_data_mse_unit":
+                    units, meaning = "model_field_units_squared", "Mean frozen positive SOURCE field scale used to normalize the supervised field MSE."
                 elif self._member_mse_recording and key == "fidelity_control_epoch":
                     units, meaning = "reporting_epochs", "Mean absolute pre-action reporting age used by the fidelity-control schedule over accepted updates in this epoch."
                 elif self._member_mse_recording and key == "fidelity_control_fraction":

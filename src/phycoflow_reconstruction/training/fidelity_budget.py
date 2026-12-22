@@ -546,6 +546,7 @@ class ExternalPolicy:
         *,
         paired_source_risks: Tensor | None = None,
         member_dispersion_penalty: Tensor | None = None,
+        paired_data_mse_weight: float | None = None,
     ) -> dict[str, Any]:
         """Apply internal ConFIG over ordered families with one external budget policy.
 
@@ -565,6 +566,14 @@ class ExternalPolicy:
             aggregator.family_vjp != "joint_selected_family_field" or self.method != "lagrangian"
         ):
             raise ValueError("member dispersion requires the joint selected Lagrangian route")
+        if paired_data_mse_weight is not None and (
+            not math.isfinite(paired_data_mse_weight)
+            or paired_data_mse_weight <= 0
+            or aggregator.family_vjp != "factored"
+            or not self.paired_source_control
+            or getattr(self, "periodic_config", None) is not None
+        ):
+            raise ValueError("paired data MSE requires a positive weight and fresh factored paired SOURCE control")
 
         ordered_losses = {name: family_losses[name] for name in family_names}
         coherence_value = reduce_primary(ordered_losses)
@@ -749,6 +758,20 @@ class ExternalPolicy:
             constraint_norm = torch.linalg.vector_norm(constraint_gradient.detach().to(torch.float64))
             direction = config_direction + constraint_gradient
 
+        data_diagnostics: dict[str, Any] = {}
+        if paired_data_mse_weight is not None:
+            unit = sum(self.reference.denominators) / len(self.reference.denominators)
+            data_loss = risks.mean() * (paired_data_mse_weight / unit)
+            data_gradient = endpoint_boundary.rows(
+                [data_loss], parameters, chunk_size=1, include_complement=True
+            )[0]
+            direction = direction + data_gradient
+            data_diagnostics = {
+                "paired_data_mse_weight": paired_data_mse_weight,
+                "paired_data_mse_unit": unit,
+                "paired_data_grad_norm": float(torch.linalg.vector_norm(data_gradient.double()).cpu()),
+            }
+
         direction_norm = torch.linalg.vector_norm(direction.detach().to(torch.float64))
         # Keep all direction checks before assignment/clipping/model action,
         # while copying their flags and already-computed norms together.
@@ -817,6 +840,7 @@ class ExternalPolicy:
         field_risk = dict(zip(self.reference.field_names, observed[:fields]))
         field_violation = dict(zip(self.reference.field_names, observed[fields : 2 * fields]))
         diagnostics: dict[str, Any] = {
+            **data_diagnostics,
             "optimization_route": "external_policy",
             "policy": self.method,
             "phase": phase,

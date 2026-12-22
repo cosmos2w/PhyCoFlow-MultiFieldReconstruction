@@ -11,7 +11,7 @@ from phycoflow_reconstruction.training.fidelity_budget import (
     extended_log_barrier,
     extended_log_barrier_derivative,
 )
-from phycoflow_reconstruction.training.multitask import OuterAggregator
+from phycoflow_reconstruction.training.multitask import EndpointBoundary, OuterAggregator
 
 
 @pytest.mark.parametrize("updates", [0, 760, 2280, 3800, 4900, 38000])
@@ -142,6 +142,59 @@ def test_lagrangian_uses_ordered_individual_config_rows_and_steps_dual_after_mod
     assert result["coherence_value"] == pytest.approx(sum(float(value.detach()) for value in _family_losses(_TwoParameterModel()).values()))
     assert "optimized_scalar" not in result
     assert result["policy_state"]["completed_updates"] == 1
+
+
+def test_paired_data_mse_adds_selected_and_complement_gradients():
+    pytest.importorskip("torchjd")
+    pytest.importorskip("cooper")
+
+    reference = _reference()
+    weight = 1.25
+    lr = 0.001
+    directions = []
+    reports = []
+    for data_weight in (None, weight):
+        model = _TwoParameterModel()
+        optimizer = torch.optim.SGD(model.parameters(), lr=lr)
+        boundary = EndpointBoundary()
+        x, y = boundary.leaf(torch.stack((model.x, model.y)))
+        complement = boundary.leaf(model.x + model.y, complement=True)
+        families = {
+            "state": x.square() + 0.1 * y,
+            "scale": y.square() + 0.2 * x,
+            "shape": (x - y).square() + 0.1 * x * y,
+        }
+        risks = torch.stack((x.square(), y.square(), complement.square()))
+        policy = ExternalPolicy(
+            {
+                "method": "lagrangian",
+                "lagrangian": {
+                    "control_reference": "paired_source",
+                    "epoch_calibrated_pi": {
+                        "gamma": 3.0, "tau_epochs": 1.0, "horizon_epochs": 10.0, "steps_per_epoch": 4,
+                    },
+                },
+            },
+            reference,
+            "cpu",
+        )
+        reports.append(policy.update_with_coherence_aggregation(
+            model, optimizer, families, risks, None,
+            OuterAggregator({"method": "torchjd_config", "family_vjp": "factored"}),
+            boundary,
+            paired_source_risks=risks.detach(),
+            paired_data_mse_weight=data_weight,
+        ))
+        original = torch.tensor([0.8, 0.4], dtype=torch.float64)
+        directions.append((original - torch.stack((model.x.detach(), model.y.detach()))) / lr)
+
+    unit = sum(reference.denominators) / len(reference.denominators)
+    expected = _risk_gradient_rows().mean(dim=0) * (weight / unit)
+    torch.testing.assert_close(directions[1] - directions[0], expected)
+    assert reports[0]["multipliers_after"] == reports[1]["multipliers_after"]
+    assert "paired_data_mse_weight" not in reports[0]
+    assert reports[1]["paired_data_mse_unit"] == pytest.approx(unit)
+    assert reports[1]["paired_data_grad_norm"] == pytest.approx(float(expected.norm()))
 
 
 def test_rectify_repair_skips_family_gradients_and_config(monkeypatch):
