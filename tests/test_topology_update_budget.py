@@ -1,12 +1,18 @@
 """Reporting boundaries preserve full-pass sampling and exact recovery."""
 
 import math
+from pathlib import Path
 
 import pytest
 
-from phycoflow_reconstruction.data.topology_subset import iter_full_pass_indices
+from phycoflow_reconstruction.config import load_config, validate_config
+from phycoflow_reconstruction.data.topology_subset import (
+    iter_full_pass_indices,
+    iter_shuffled_epoch_indices,
+)
 from phycoflow_reconstruction.training.update_budget import (
     post_training_steps_per_epoch,
+    random_epoch_batch_sizes,
     sample_exposure,
 )
 
@@ -47,3 +53,36 @@ def test_reporting_epochs_preserve_coverage_and_recovery(size, batch_size, repor
 def test_invalid_budgets_are_rejected(value):
     with pytest.raises(ValueError, match="positive integer"):
         post_training_steps_per_epoch({"optimization": {"steps_per_epoch": value}}, 11)
+
+
+def test_combustion_epoch_subset_matches_budget_and_mid_epoch_resume(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    config = load_config(root / "cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml")
+    config["source_run"] = str(tmp_path / "source")
+    validate_config(config)
+    size = 8000
+    assert config["optimization"]["batch_size"] == config["coherence"]["compute_budget"]["batch_size"] == 67
+    steps = post_training_steps_per_epoch(config, size)
+    assert steps == 12
+    batches = random_epoch_batch_sizes(config, size)
+    assert batches == (67,) * 8 + (66,) * 4
+    stream = list(iter_shuffled_epoch_indices(size, 2 * steps, batches, seed=59))
+    first, second = [
+        {frame for batch in stream[start:start + steps] for frame in batch}
+        for start in (0, steps)
+    ]
+    assert len(first) == len(second) == 800
+    assert first & second and first != second
+    assert list(iter_shuffled_epoch_indices(size, 7, batches, seed=59, start_step=9)) == stream[9:16]
+    assert sample_exposure(steps + 9, size, 67, epoch_batch_sizes=batches) == {
+        "samples_seen": 1402,
+        "dataset_passes": 1402 / 8000,
+        "samples_per_reporting_epoch": 800,
+    }
+    config["optimization"]["batch_size"] = 66
+    with pytest.raises(ValueError, match="cannot distribute 800 TRAIN frames"):
+        random_epoch_batch_sizes(config, size)
+    config["optimization"]["batch_size"] = 67
+    del config["optimization"]["steps_per_epoch"]
+    with pytest.raises(ValueError, match="requires explicit"):
+        validate_config(config)

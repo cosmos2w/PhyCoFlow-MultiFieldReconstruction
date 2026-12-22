@@ -15,17 +15,18 @@ dataset:
 rollout: {steps: 8, solver: euler}
 optimization:
   epochs: 500
-  batch_size: 4
-  train_fraction: 1.0
-  sampling: full_pass
-  # Set steps_per_epoch to a budgeted reporting clock if a full pass is too costly.
+  # Draw 800 of 8000 TRAIN frames anew each epoch, without replacement within an epoch.
+  batch_size: 67
+  train_fraction: 0.10
+  sampling: random_epoch_subset
+  steps_per_epoch: 12
   multitask:
     fidelity_budget:
       reference_law: training_selected_complement_v1
       rotating_complement: {points: 512, seed: 20261125}
 
 coherence:
-  compute_budget: {batch_size: 4, point_count: 4096}
+  compute_budget: {batch_size: 67, point_count: 4096}
   families:
     topology:
       geometry: {grid_shape: [32, 128]}
