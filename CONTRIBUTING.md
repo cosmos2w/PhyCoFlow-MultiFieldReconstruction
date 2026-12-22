@@ -33,6 +33,18 @@ External code requires a pinned upstream revision, license note, and attribution
 
 ## Required checks
 
+GitHub chooses checks from the changed paths. Keep documentation and parameter-only updates in separate PRs when they can stand on their own. Merge these updates after their applicable lightweight checks and the normal review requirements are satisfied.
+
+| Changed area | GitHub checks |
+| --- | --- |
+| Ordinary README and documentation text or assets | Change classification |
+| Shared, case and benchmark parameter files | YAML/JSON syntax and shared YAML defaults composition |
+| Manuscript bundles, layout metadata and publication checkers | Publication scope, links, previews and checker tests |
+| CI rules and standalone analysis helpers | CI routing tests or script syntax, as applicable |
+| Shared runtime source, case entry points, training/data/qualification launchers, runtime tests or dependencies | Full CPU suite |
+
+Mixed changes receive all applicable checks. Manual workflow dispatch and unavailable comparisons run the full suite. The required GitHub status is `cpu-contracts` on every route.
+
 The complete CPU suite includes report generation and rendered-PDF checks. In addition to the Python extras in CI, Ubuntu/Debian environments need these system tools and fonts:
 
 ```bash
@@ -44,7 +56,7 @@ sudo apt-get install --yes --no-install-recommends \
 
 Poppler supplies `pdfinfo`, `pdftoppm`, `pdftotext` and `pdfimages`; Pandoc uses the TeX packages for its `pdflatex` path, while other report exporters use LibreOffice Writer. CI installs these explicitly rather than relying on the runner image. History-dependent compatibility fixtures also require a Git checkout with the historical commits, as provided by CI's full-depth checkout.
 
-Run these from the repository root before opening a PR:
+For runtime changes, run these from the repository root before opening a PR:
 
 ```bash
 ruff check src tests scripts cases benchmarks tools
@@ -65,4 +77,4 @@ Cloud CI is intentionally CPU-oriented and does not run long training or require
 
 Under `UpdatePlans/`, Git shares only the four [manuscript chapters](UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/README.md). Keep the plan and report libraries local. To reproduce the public link check in Bash, install the `docs` extra and run `python tools/docs/check_markdown_links.py UpdatePlans/Coherence_Manuscript_Foundation/{00_Overall,01_Theory,02_Computation,03_Posttraining} --portable` from the checkout root. For a local report, supply its own bundle path instead. Validate figure decoding, rendered pages and PDF links as described in [experiment artifact organization](docs/Experiment_Artifacts.md), and check the selected publication again in a clean Git export. Review the outgoing tracked files, including previously tracked files beneath ignored directories, and keep machine-specific file and directory aliases and raw campaign payloads out of Git.
 
-Also run `python tools/docs/check_workspace_layout.py`. Never create root review/report aliases or put generated report workspaces in the current reading libraries. Use a unique task-owned temporary directory for small scratch and DATA2 cache storage for large/resumable work. Promote unique results and job/report verification evidence before cleaning confirmed disposable files; preserve unknown or pre-existing material. The location and deletion rules are defined in [the temporary-file lifecycle](docs/Experiment_Artifacts.md#temporary-files-and-cleanup).
+For changes to publication scope or navigation, also run `python tools/docs/check_workspace_layout.py`. Never create root review/report aliases or put generated report workspaces in the current reading libraries. Use a unique task-owned temporary directory for small scratch and DATA2 cache storage for large/resumable work. Promote unique results and job/report verification evidence before cleaning confirmed disposable files; preserve unknown or pre-existing material. The location and deletion rules are defined in [the temporary-file lifecycle](docs/Experiment_Artifacts.md#temporary-files-and-cleanup).
