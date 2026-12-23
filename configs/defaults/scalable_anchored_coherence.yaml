@@ -6,6 +6,8 @@ defaults:
   - ../coherence/scalable_shape.yaml
 coherence:
   scalable_anchored_coherence: {enabled: true}
+  # SOURCE fidelity and C0 use fixed TRAIN panels and a separate batch size.
+  source_calibration: {batch_size: 1}
   compute_budget: {query_policy: fixed_shared}
   schedule: {start_epoch: 1, every_n_steps: 1, weight_warmup_epochs: 0}
 runtime:

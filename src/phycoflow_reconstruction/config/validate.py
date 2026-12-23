@@ -1081,6 +1081,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             "families",
             "frozen_family_artifacts",
             "scalable_anchored_coherence",
+            "source_calibration",
         },
         "coherence",
     )
@@ -1094,6 +1095,40 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     )
     if not isinstance(scalable.get("enabled", False), bool):
         raise TypeError("coherence.scalable_anchored_coherence.enabled must be boolean")
+    source_calibration = coherence.get("source_calibration")
+    if "source_calibration" in coherence:
+        if not isinstance(source_calibration, Mapping) or not scalable.get("enabled", False):
+            raise ValueError("coherence.source_calibration requires enabled scalable coherence")
+        _reject_unknown(
+            source_calibration, {"batch_size", "prefit_artifact", "fidelity_artifact"},
+            "coherence.source_calibration",
+        )
+        batch_size = source_calibration.get("batch_size", 1)
+        if type(batch_size) is not int or batch_size < 1:
+            raise ValueError("coherence.source_calibration.batch_size must be a positive integer")
+        for key in ("prefit_artifact", "fidelity_artifact"):
+            artifact = source_calibration.get(key)
+            if artifact is None:
+                continue
+            if (
+                not isinstance(artifact, Mapping) or set(artifact) != {"path", "sha256"}
+                or not isinstance(artifact["path"], str) or not Path(artifact["path"]).is_absolute()
+                or not isinstance(artifact["sha256"], str) or len(artifact["sha256"]) != 64
+                or any(char not in "0123456789abcdef" for char in artifact["sha256"])
+            ):
+                raise ValueError(f"source_calibration.{key} requires an absolute path and lowercase SHA-256")
+        if source_calibration.get("prefit_artifact") is not None and (
+            scalable.get("common_core") is not None or scalable.get("save_source_panel", False)
+        ):
+            raise ValueError("prefit_artifact reuses fitted values only and cannot supply SOURCE panel tensors")
+        if source_calibration.get("fidelity_artifact") is not None:
+            multitask = config["optimization"].get("multitask", {})
+            if (
+                multitask.get("external_policy") is None
+                or multitask.get("fidelity_budget", {}).get("reference_artifact") is not None
+                or config["optimization"].get("lpc_ordered") is not None
+            ):
+                raise ValueError("fidelity_artifact requires a scalable external policy with no other reference declaration")
     if "reference_seed" in scalable:
         reference_seed = scalable["reference_seed"]
         if isinstance(reference_seed, bool) or not isinstance(reference_seed, int) or reference_seed < 0:

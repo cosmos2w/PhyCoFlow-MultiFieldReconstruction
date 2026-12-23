@@ -21,6 +21,7 @@ from .common import sensor_protocol_from_config
 from .rollout import differentiable_reconstruction
 from .run_store import checkpoint_model_state, file_sha256
 from .scalable_fitting import _digest, fit_scalable_artifacts, validate_scalable_artifacts
+from .source_calibration import archived_config, read_calibration_artifact, source_model_contract
 
 
 def _reference_seed(config):
@@ -31,6 +32,8 @@ def _reference_seed(config):
         if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
             raise ValueError("coherence.scalable_anchored_coherence.reference_seed must be a nonnegative integer")
         return seed
+    if "source_calibration" in config["coherence"]:
+        return 42
     return int(config["runtime"].get("seed", 42))
 
 
@@ -69,7 +72,9 @@ def _load_common_core(declaration, *, provenance, model, config, batch, indexes,
     for key in ("rollout", "observations", "observation_consistency"):
         if parent_config[key] != config[key]:
             raise ValueError(f"common SOURCE {key} contract differs")
-    if parent_config["coherence"]["families"] != config["coherence"]["families"] or parent_config["coherence"]["compute_budget"] != config["coherence"]["compute_budget"] or _reference_seed(parent_config) != _reference_seed(config):
+    parent_support = {k: v for k, v in parent_config["coherence"]["compute_budget"].items() if k != "batch_size"}
+    support = {k: v for k, v in config["coherence"]["compute_budget"].items() if k != "batch_size"}
+    if parent_config["coherence"]["families"] != config["coherence"]["families"] or parent_support != support or _reference_seed(parent_config) != _reference_seed(config):
         raise ValueError("common core family, support or seed configuration differs")
     parent_settings = parent_config["coherence"].get("scalable_anchored_coherence", {})
     current_settings = config["coherence"].get("scalable_anchored_coherence", {})
@@ -94,6 +99,93 @@ def _core_body_digest(artifacts):
     body = {k: deepcopy(artifacts[k]) for k in ("state_bank", "shape_artifact", "priorities", "units", "active")}
     body["shape_artifact"]["provenance"].pop("config_sha256", None)
     return _digest(body)
+
+
+def _prefit_coherence_contract(config):
+    coherence = config["coherence"]
+    settings = coherence.get("scalable_anchored_coherence", {})
+    return {
+        "families": {
+            name: {key: value for key, value in family.items() if key != "weight"}
+            for name, family in coherence["families"].items()
+        },
+        "frozen_family_artifacts": {
+            name: item["sha256"] for name, item in coherence.get("frozen_family_artifacts", {}).items()
+        },
+        "settings": {key: settings[key] for key in (
+            "source_members", "source_sensor_count", "source_sensor_field",
+            "candidate_count", "field_floor", "shape_batches", "adaptive", "common_core",
+        ) if key in settings},
+    }
+
+
+def _prefit_config_sha256(config, *, seed, indexes, source_rollout):
+    coherence = config["coherence"]
+    settings = coherence.get("scalable_anchored_coherence", {})
+    identity = {
+        "seed": seed,
+        "sample_indices": indexes,
+        "rollout": source_rollout,
+        "observations": config["observations"],
+        "observation_consistency": config["observation_consistency"],
+    }
+    if "source_calibration" in coherence:
+        identity.update(
+            coherence=_prefit_coherence_contract(config),
+            source=source_model_contract(config),
+            # The observation stream is reseeded per prefit chunk. Query
+            # selection, which can use the observation seed, is bound by support.
+            observations={k: v for k, v in config["observations"].items() if k != "seed"},
+            observation_field_order=list(config["observations"]["fields"]),
+            calibration_protocol=1,
+        )
+    else:
+        # Preserve the byte-level binding of existing run/resume artifacts.
+        fit_config = dict(coherence)
+        if "scale_additive_mode" in settings:
+            fit_config["scalable_anchored_coherence"] = {
+                key: value for key, value in settings.items() if key != "scale_additive_mode"
+            }
+        identity["coherence"] = fit_config
+    return _digest(identity)
+
+
+def _reuse_prefit(declaration, config, provenance, *, seed, indexes, source_rollout):
+    path = read_calibration_artifact(declaration)
+    artifacts = torch.load(path, map_location="cpu", weights_only=True)
+    old = artifacts["provenance"]
+    validate_scalable_artifacts(artifacts, old)
+    if old == provenance:
+        return artifacts
+    if any(old[key] != value for key, value in provenance.items() if key != "config_sha256"):
+        return None
+    parent = archived_config(path)
+    if "source_calibration" in parent["coherence"]:
+        return None
+    parent_observations = {k: v for k, v in parent["observations"].items() if k != "seed"}
+    observations = {k: v for k, v in config["observations"].items() if k != "seed"}
+    if (
+        _prefit_coherence_contract(parent) != _prefit_coherence_contract(config)
+        or source_model_contract(parent) != source_model_contract(config)
+        or _reference_seed(parent) != _reference_seed(config)
+        or parent_observations != observations
+        or list(parent["observations"]["fields"]) != list(config["observations"]["fields"])
+        or old["config_sha256"] != _prefit_config_sha256(
+            parent, seed=seed, indexes=indexes, source_rollout=source_rollout,
+        )
+        or any(parent[key] != config[key] for key in ("rollout", "observation_consistency"))
+    ):
+        return None
+    # The old digest included the training cap. Retain the fitted values and
+    # give the checked, run-local copy the calibration-only identity.
+    artifacts["provenance"] = provenance
+    artifacts["shape_artifact"]["provenance"] = provenance
+    if "adaptive_bank" in artifacts:
+        # Adaptive imports have a separate common_core path with a frozen bank.
+        return None
+    artifacts["sha256"] = _digest({key: value for key, value in artifacts.items() if key != "sha256"})
+    validate_scalable_artifacts(artifacts, provenance)
+    return artifacts
 
 
 def attach_position_artifact(artifacts, declaration):
@@ -149,13 +241,16 @@ def prepare_scalable_artifacts(
         :n
     ].tolist()
     samples = [dataset[i] for i in indexes]
+    query_config = config
+    if "source_calibration" not in config["coherence"]:
+        query_config = {**config, "runtime": {**config["runtime"], "seed": reference_seed}}
     query = fixed_query_indices(
         math.prod(dataset.data_spec.logical_shape),
         min(
             int(config["coherence"]["compute_budget"]["point_count"]),
             math.prod(dataset.data_spec.logical_shape),
         ),
-        seed=_coherence_query_seed({**config, "runtime": {**config["runtime"], "seed": reference_seed}}),
+        seed=_coherence_query_seed(query_config),
     )
     protocol = replace(sensor_protocol_from_config(config), seed=seed)
     sensor_count = settings.get("source_sensor_count")
@@ -190,13 +285,6 @@ def prepare_scalable_artifacts(
         raise ValueError("scalable fit requires an explicit physical measure")
     coords = batch.query_coords
     weights = context["generated_weights"]
-    # The additive estimator applies only to training actions. Both modes use
-    # the same fitted observer, SOURCE panel, and calibration definition.
-    coherence_fit_config = dict(config["coherence"])
-    if "scale_additive_mode" in settings:
-        coherence_fit_config["scalable_anchored_coherence"] = {
-            key: value for key, value in settings.items() if key != "scale_additive_mode"
-        }
     source_rollout = dict(config["rollout"])
     if getattr(model, "native_velocity_limit", None) is not None:
         source_rollout["native_velocity_limit"] = model.native_velocity_limit
@@ -219,15 +307,8 @@ def prepare_scalable_artifacts(
                 "dataset_fingerprint": dataset_fingerprint(dataset.path),
             }
         ),
-        "config_sha256": _digest(
-            {
-                "coherence": coherence_fit_config,
-                "seed": seed,
-                "sample_indices": indexes,
-                "rollout": source_rollout,
-                "observations": config["observations"],
-                "observation_consistency": config["observation_consistency"],
-            }
+        "config_sha256": _prefit_config_sha256(
+            config, seed=seed, indexes=indexes, source_rollout=source_rollout,
         ),
         "definition_version": "scalable_anchored_coherence_streamed_v2",
     }
@@ -240,6 +321,15 @@ def prepare_scalable_artifacts(
             if receipt.get("new_provenance") != provenance or receipt.get("core_body_sha256") != _core_body_digest(artifacts) or receipt.get("parent_artifact_sha256") != settings["common_core"]["sha256"] or receipt.get("parent_source_panel_sha256") != settings["common_core"]["source_panel_sha256"]:
                 raise ValueError("common-core resume receipt mismatch")
         return artifacts, provenance, None
+    reuse = config["coherence"].get("source_calibration", {}).get("prefit_artifact")
+    if reuse is not None:
+        artifacts = _reuse_prefit(
+            reuse, config, provenance, seed=seed, indexes=indexes, source_rollout=source_rollout,
+        )
+        if artifacts is not None:
+            return artifacts, provenance, {
+                "sample_count": n, "source_forward_count": 0, "loaded_from": dict(reuse),
+            }
     reference = batch.target_fields
     began = perf_counter()
     was_training = model.training

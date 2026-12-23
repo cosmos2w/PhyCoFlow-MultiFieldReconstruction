@@ -114,6 +114,34 @@ optimization:
 
 The route does not compose with native reconstruction retention, endpoint/source-anchor objectives, component constraints, non-full-model trainable scope, legacy gradient balancing, coherence warm-up or interval rescaling, recurring family-gradient diagnostics, or a non-null outer aggregator. See [configuration composition rules](configuration.md#source-relative-external-fidelity-policies) for the complete boundary.
 
+## Reuse SOURCE calibration
+
+The scalable profile uses reproducible TRAIN-only panels covering about 10% of the split. `coherence.source_calibration.batch_size` sets the batch for field risk and objective-scale measurement and defaults to 1. The observer prefit uses its own existing forward microbatch. Calibration runs in evaluation mode. Set `coherence.scalable_anchored_coherence.reference_seed` for the prefit and `optimization.multitask.fidelity_budget.calibration_seed` for the risk and objective panels. The observation protocol sets its own seed when provided. Each reporting epoch uses the independent training sampler.
+
+For a new attempt, declare either or both archive inputs. Keep the files in the originating run's `artifacts/` directory alongside their provenance. Use the file digests from `sha256sum`.
+
+```yaml
+coherence:
+  source_calibration:
+    batch_size: 1
+    prefit_artifact:
+      path: /absolute/path/to/run/artifacts/scalable_coherence.pt
+      sha256: <prefit-file-sha256>
+    fidelity_artifact:
+      path: /absolute/path/to/run/artifacts/fidelity_budget_reference.json
+      sha256: <fidelity-file-sha256>
+```
+
+| Measurement | When the trainer fits it again |
+|---|---|
+| State, Scale and Shape prefit | The SOURCE, selected TRAIN conditions, support, rollout, observation protocol or observer fitting configuration changes. |
+| Per-field SOURCE risk | The SOURCE, TRAIN population or field-risk protocol changes. The latter includes the calibration batch size, sensor law, member count, seed and fidelity quadrature. Changing the allowed increase alone derives new limits from the saved risks. |
+| Coherence scale $C_0$ | The SOURCE, TRAIN population, coherence scoring protocol or fitted scoring inputs change. A change confined to fidelity quadrature can retain $C_0$. |
+
+With no archive inputs, the trainer measures all required quantities and saves them under the new run. A mismatched scientific binding causes the affected measurement to be recomputed. A wrong file digest raises an error. Check `artifacts/scalable_fit_cost.json` for prefit reuse and `artifacts/fidelity_budget_reference.json` for the component-level receipt. Each attempt saves local calibration copies for resume.
+
+For a historical run, set the calibration batch size to the old coherence batch size to retain its original grouping and random streams. Historical imports use the archived `resolved_config.yaml` and, for fidelity, `artifacts/split_manifest.json`. Existing resolved configurations without `source_calibration` retain their legacy calibration and resume behavior.
+
 ## Checkpoints and interpretation
 
 TRAIN controller risks and fixed validation SOURCE measurements serve different purposes. A successful training update does not certify validation or unseen samples. `last.pt` is the terminal recovery state; `best.pt` follows the configured validation selection rule and can remain a SOURCE fallback when no child checkpoint is eligible; `best_fidelity.pt` tracks aggregate fixed-panel MSE and does not certify that every field meets its guard. Inspect checkpoint selection metadata and its committed update cursor before reporting a checkpoint.
