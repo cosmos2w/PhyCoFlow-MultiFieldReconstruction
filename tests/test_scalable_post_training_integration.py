@@ -79,6 +79,75 @@ def test_native_edm_scalable_preparation_uses_selected_descriptor_support(tmp_pa
     assert receipt["parent_artifact_sha256"] == file_sha256(core_path)
 
 
+def test_source_calibration_reuses_legacy_measurements_independently(tmp_path):
+    pytest.importorskip("gudhi")
+    path = tmp_path / "fixture.h5"
+    _write_fixture(path)
+    base = _base_config(path)
+    base["dataset"]["coordinate_dim"] = 2
+    case_dir = tmp_path / "case"
+    source = run_base_training(base, case_dir=case_dir)
+    legacy = _post_config(path, source)
+    legacy["dataset"].update(coordinate_dim=2, physical_measure="native_rectilinear_area")
+    legacy["coherence"]["families"] = {}
+    legacy = deep_merge(legacy, load_config("configs/defaults/scalable_anchored_coherence.yaml"))
+    legacy["coherence"].pop("source_calibration")
+    legacy["coherence"]["scalable_anchored_coherence"]["reference_seed"] = 9
+    legacy["coherence"]["families"]["multiscale_spectrum"]["bands"]["count"] = 1
+    legacy["coherence"]["families"]["topology"]["geometry"]["grid_shape"] = [4, 4]
+    legacy["optimization"].update(batch_size=1, sampling="full_pass", steps_per_epoch=2)
+    legacy["evaluation"].update(external_assessment=True, preview={"enabled": False})
+    legacy["observation_consistency"] = {"mode": "hard", "final_clamp": True}
+    legacy["checkpointing"] = {"selection_metric": "reconstruction_mse"}
+    legacy["runtime"]["progress"] = False
+    archived = run_post_training(legacy, case_dir=case_dir, max_steps=1) / "artifacts"
+    old_report = json.loads((archived / "fidelity_budget_reference.json").read_text())
+
+    def declaration(name):
+        artifact = archived / name
+        return {"path": str(artifact), "sha256": file_sha256(artifact)}
+
+    fresh = deepcopy(legacy)
+    fresh["coherence"]["compute_budget"]["batch_size"] = 2
+    fresh["coherence"]["source_calibration"] = {
+        "batch_size": 1,
+        "prefit_artifact": declaration("scalable_coherence.pt"),
+        "fidelity_artifact": declaration("fidelity_budget_reference.json"),
+    }
+    fresh["optimization"].update(batch_size=2, sampling="random_epoch_subset", train_fraction=1.0, steps_per_epoch=1)
+    fresh["runtime"]["seed"] = 19
+
+    def prepare(config, name):
+        config["output"]["experiment_name"] = name
+        artifacts = run_post_training(config, case_dir=case_dir, prepare_only=True) / "artifacts"
+        return (
+            json.loads((artifacts / "scalable_fit_cost.json").read_text()),
+            json.loads((artifacts / "fidelity_budget_reference.json").read_text()),
+        )
+
+    prefit, report = prepare(fresh, "reuse_all_source_calibration")
+    assert prefit["source_forward_count"] == 0
+    assert set(report["reused_components"]) == {"risk", "c0"}
+    assert report["reference"] == old_report["reference"]
+    assert report["binding"]["compute_budget"]["batch_size"] == 1
+
+    risk_changed = deepcopy(fresh)
+    budget = risk_changed["optimization"]["multitask"]["fidelity_budget"]
+    budget.update(reference_law="training_selected_complement_v1", rotating_complement={"points": 4, "seed": 25})
+    prefit, report = prepare(risk_changed, "reuse_prefit_and_c0")
+    assert prefit["source_forward_count"] == 0
+    assert set(report["reused_components"]) == {"c0"}
+    assert report["reference"]["c0"] == old_report["reference"]["c0"]
+    assert report["risk_reference_panel"]["support"] == "selected_plus_rotating_complement"
+
+    prefit_changed = deepcopy(fresh)
+    prefit_changed["coherence"]["scalable_anchored_coherence"]["field_floor"] = 10.0
+    prefit, report = prepare(prefit_changed, "reuse_risk_only")
+    assert prefit["source_forward_count"] > 0
+    assert set(report["reused_components"]) == {"risk"}
+    assert report["reference"]["reference_risks"] == old_report["reference"]["reference_risks"]
+
+
 @pytest.mark.parametrize(
     "deterministic,partial_scope,paired",
     [(False, False, False), (True, False, False), (True, True, False), (True, False, True), (False, False, True)],

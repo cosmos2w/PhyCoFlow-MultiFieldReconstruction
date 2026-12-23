@@ -101,6 +101,14 @@ from .source import (
     source_checkpoint_path,
     source_hashes,
 )
+from .source_calibration import (
+    calibration_config,
+    load_fidelity_components,
+    train_split_record,
+)
+from .source_calibration import (
+    fidelity_components as source_fidelity_components,
+)
 from .topology_constraints import (
     ComponentConstrainedAdam,
     RegularizedTopologyAdam,
@@ -1349,6 +1357,7 @@ def _calibrate_fidelity_budget(
     *,
     family_means=None,
     scalable_runtime=None,
+    reused=None,
 ):
     """Measure pooled SOURCE risks and scientific scale on fixed TRAIN draws.
 
@@ -1356,6 +1365,8 @@ def _calibrate_fidelity_budget(
     remains independent; no native loss or scalarizer history is evaluated here.
     """
     settings = config["optimization"]["multitask"].get("fidelity_budget", {})
+    reused = reused or {}
+    cached_coherence = reused.get("c0")
     count = int(settings.get("calibration_batches", 4))
     draws = int(settings.get("calibration_draws", 2)) if model.capabilities.generative else 1
     seed = int(settings.get("calibration_seed", 700103))
@@ -1394,12 +1405,18 @@ def _calibrate_fidelity_budget(
         post_training_mode(model, config)
         risk_reference, risk_receipt = (None, None)
         if scalable:
-            risk_reference, risk_receipt = _fit_source_physical_risk(model, dataset, config, device, seed=seed + 271828, families=families)
-        source = build_training_batch_source(
-            dataset, indices, config, query_points=query_points, device=device, start_step=0
-        )
+            if "risk" in reused:
+                risk_receipt = reused["risk"]
+                key = "source_mean_risk" if settings.get("metric") == "physical_mean_risk_model_units" else "source_member_mse"
+                risk_reference = risk_receipt[key]
+            else:
+                risk_reference, risk_receipt = _fit_source_physical_risk(model, dataset, config, device, seed=seed + 271828, families=families)
+        if cached_coherence is None:
+            source = build_training_batch_source(
+                dataset, indices, config, query_points=query_points, device=device, start_step=0
+            )
         with torch.no_grad():
-            for index, batch in enumerate(source):
+            for index, batch in enumerate(source if source is not None else ()):
                 for draw in range(draws):
                     endpoint = {}
                     observer = None
@@ -1409,7 +1426,7 @@ def _calibrate_fidelity_budget(
                         observer = ScalableRuntime(
                             scalable_runtime.artifacts,
                             families,
-                            steps_per_epoch=scalable_runtime.steps_per_epoch,
+                            steps_per_epoch=1 if "source_calibration" in config["coherence"] else scalable_runtime.steps_per_epoch,
                             expected_provenance=scalable_runtime.artifacts["provenance"],
                             seed=seed + index * draws + draw,
                             scoring_mode=scalable_runtime.scoring_mode,
@@ -1463,22 +1480,29 @@ def _calibrate_fidelity_budget(
             torch.cuda.set_rng_state_all(cuda_rng)
         random.setstate(python_rng)
         np.random.set_state(numpy_rng)
-    if sums is None or samples == 0:
-        raise ValueError("SOURCE fidelity calibration requires nonempty TRAIN batches")
-    if scalable and samples != limit:
-        raise ValueError("SOURCE coherence panel did not cover its declared population")
-    if family_means is not None:
-        family_means.update({name: total / samples for name, total in family_sums.items()})
+    coherence_receipt = None
+    if cached_coherence is not None:
+        c0, coherence_receipt = cached_coherence
+    else:
+        if sums is None or samples == 0:
+            raise ValueError("SOURCE fidelity calibration requires nonempty TRAIN batches")
+        if scalable and samples != limit:
+            raise ValueError("SOURCE coherence panel did not cover its declared population")
+        if family_means is not None:
+            family_means.update({name: total / samples for name, total in family_sums.items()})
+        c0 = scientific_sum / samples
+        if scalable:
+            coherence_receipt = {"sample_ids": coherence_sample_ids, "sample_indices": chosen, "query_sha256_by_batch": coherence_query_digests, "seed": seed, "sample_count": samples, "support": "coherence_scoring_support", "units": "configured_core_objective"}
     if settings.get("metric") == "physical_mean_risk_model_units":
         if not scalable or risk_reference is None:
             raise ValueError("mean risk requires a scalable generative source with independent members")
         fraction = settings.get("member_allowance_fraction")
         absolute = settings.get("absolute_allowance", 0.0)
         allowance = ([float(fraction) * x for x in risk_receipt["source_member_mse"]] if fraction is not None else (list(absolute) if isinstance(absolute, (list, tuple)) else [float(absolute)] * len(dataset.field_names)))
-        reference = MeanRiskDifferenceBudget.from_reference(dataset.field_names, risk_reference, allowance, settings["mean_risk_scales"], objective_scale=max(scientific_sum / samples, 1e-8))
+        reference = MeanRiskDifferenceBudget.from_reference(dataset.field_names, risk_reference, allowance, settings["mean_risk_scales"], objective_scale=max(c0, 1e-8))
     else:
         reference = FidelityBudget.from_reference(
-            dataset.field_names, risk_reference if scalable else sums / counts, scientific_sum / samples,
+            dataset.field_names, risk_reference if scalable else sums / counts, c0,
             relative_increase=settings.get("relative_increase", 0.05),
             absolute_allowance=settings.get("absolute_allowance", 0.0),
             denominator_floor=settings.get("denominator_floor", 1e-8),
@@ -1494,7 +1518,7 @@ def _calibrate_fidelity_budget(
         else "endpoint_mse_model_units",
         "calibration_seconds": perf_counter() - started,
         "risk_reference_panel": risk_receipt,
-        "coherence_reference_panel": {"sample_ids": coherence_sample_ids, "sample_indices": chosen, "query_sha256_by_batch": coherence_query_digests, "seed": seed, "sample_count": samples, "support": "coherence_scoring_support", "units": "configured_core_objective"} if scalable else None,
+        "coherence_reference_panel": coherence_receipt,
         "reference": reference.state_dict(),
     }
 
@@ -2673,8 +2697,9 @@ def run_post_training(
         if external_settings.get("lagrangian", {}).get("control_schedule") == "lr_warmup_smoothstep":
             schedule_kwargs["model_lr_warmup_epochs"] = config["optimization"]["lr_warmup"]["epochs"]
         declaration = config["optimization"]["multitask"].get("fidelity_budget", {}).get("reference_artifact")
+        reference_config = calibration_config(config)
         reference_binding = _fidelity_reference_binding(
-            config, train_dataset, source_hashes_before, source_metadata, scalable_runtime, family_scales
+            reference_config, train_dataset, source_hashes_before, source_metadata, scalable_runtime, family_scales
         ) if scalable_runtime is not None else None
         if checkpoint is None:
             ordered_means = {} if ordered_settings is not None else None
@@ -2695,10 +2720,27 @@ def run_post_training(
                         store.run_dir / "artifacts" / "source_panel_complement.pt",
                     )
                 else:
+                    settings = config["coherence"].get("source_calibration")
+                    component_bindings, reused = None, {}
+                    if settings is not None and reference_binding is not None:
+                        component_bindings = source_fidelity_components(
+                            reference_config, reference_binding,
+                            members=_conditional_draw_count(families) if model.capabilities.generative else 1,
+                            train_split=train_split_record(train_dataset),
+                        )
+                        if settings.get("fidelity_artifact") is not None:
+                            reused = load_fidelity_components(
+                                settings["fidelity_artifact"], component_bindings, train_dataset,
+                            )
                     reference, reference_report = _calibrate_fidelity_budget(
-                        source_for_fit, train_dataset, families, banks, config, family_scales, device,
-                        family_means=ordered_means, scalable_runtime=scalable_runtime,
+                        source_for_fit, train_dataset, families, banks, reference_config, family_scales, device,
+                        family_means=ordered_means, scalable_runtime=scalable_runtime, reused=reused,
                     )
+                    if component_bindings is not None:
+                        reference_report["component_bindings"] = component_bindings
+                        reference_report["reused_components"] = {
+                            key: dict(settings["fidelity_artifact"]) for key in reused
+                        }
                 if reference_binding is not None:
                     reference_report["binding"] = reference_binding
             store.write_json("artifacts/fidelity_budget_reference.json", reference_report)
@@ -2832,15 +2874,7 @@ def run_post_training(
     calibration_hash = file_sha256(calibration_path)
     store.save_artifact("normalization.pt", train_dataset.normalizer.state_dict())
     store.write_json("artifacts/trainable_parameters.json", {"names": list(trainable_names)})
-    store.write_json(
-        "artifacts/split_manifest.json",
-        {
-            "split": train_dataset.selection.split,
-            "strategy": train_dataset.selection.strategy,
-            "trajectory_indices": list(train_dataset.selection.trajectory_indices),
-            "frame_indices": list(train_dataset.selection.frame_indices),
-        },
-    )
+    store.write_json("artifacts/split_manifest.json", train_split_record(train_dataset))
     store.update_manifest(
         source_kind=source_metadata["kind"],
         source_checkpoint=str(source_checkpoint_path(config)),
