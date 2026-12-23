@@ -103,9 +103,11 @@ from .source import (
 )
 from .source_calibration import (
     calibration_config,
-    fidelity_components as source_fidelity_components,
     load_fidelity_components,
     train_split_record,
+)
+from .source_calibration import (
+    fidelity_components as source_fidelity_components,
 )
 from .topology_constraints import (
     ComponentConstrainedAdam,
