@@ -1,0 +1,16 @@
+{
+  "pid": 3888322,
+  "start_ticks": "352869747",
+  "host": "x3108c0s17b0n0",
+  "allocation": "18037781",
+  "identity": "ef804ed37daa2aafcb374d8759c39e48a2253c43053e8763d4f33ecb764d5c14",
+  "command": [
+    "/home/zituoc/PhyCoFlow/.venv/bin/python",
+    "-u",
+    "-c",
+    "import subprocess,sys\nfrom pathlib import Path\nconfigs=Path('/home/zituoc/PhyCoFlow/docs/canonical-extension-source-v1')\nfor seed in range(142,147):\n for case in ('ks','brusselator'):\n  subprocess.run([sys.executable,'-m','cases.canonical_extension.training','--config',str(configs/f'{case}_seed{seed}.json'),'--output',f'/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/{case}/seed{seed}'],check=True)\n"
+  ],
+  "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+  "log": "6abc1fef46a34c4a8021f58b7cf61f62.log",
+  "result": "6abc1fef46a34c4a8021f58b7cf61f62.result.json"
+}

@@ -1,0 +1,15 @@
+# Tested on CPython 3.11.16, Linux, NVIDIA driver 550.54.15 / H100.
+# Install torch from https://download.pytorch.org/whl/cu124 first, then this file.
+# Install the repository editable after these dependencies.
+torch==2.5.1+cu124
+numpy==2.4.6
+scipy==1.17.1
+h5py==3.16.0
+PyYAML==6.0.3
+matplotlib==3.11.1
+tqdm==4.70.0
+pytest==9.1.1
+ruff==0.16.6
+# These two are used only by the broader pre-existing operator tests.
+neuraloperator==2.0.0
+wrapt==1.17.3

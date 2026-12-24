@@ -1,0 +1,22 @@
+{
+  "identity": {
+    "post_hash": "6e884367514e8589f01273dbb1c21df3896c6cfef2d5c716f732d33e6b13fb96",
+    "teachers": {
+      "B_fourier": {
+        "path": "post_fourier_v1/B_fourier_w0.1/best.pt",
+        "sha256": "417c3da492bfa3894693520e0a23e7218441b3ac03732766eed86e3e03135605",
+        "selected_step": 150,
+        "training_seconds": 105.96597623999696
+      }
+    },
+    "arm": "B_fourier"
+  },
+  "mode": "gkd",
+  "steps": 200,
+  "selected_step": 200,
+  "best_validation_mse": 0.13206191485126814,
+  "seconds": 68.54316893196665,
+  "teacher_counts": {
+    "B_fourier": 200
+  }
+}

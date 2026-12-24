@@ -1,0 +1,16 @@
+{
+  "pid": 3869657,
+  "start_ticks": "352682389",
+  "host": "x3108c0s17b0n0",
+  "allocation": "18037781",
+  "identity": "a9ae362c060b8531aaa569fbdf0071d540419efb7a19bb0baa88c3a9714794fb",
+  "command": [
+    "/home/zituoc/PhyCoFlow/.venv/bin/python",
+    "-u",
+    "-c",
+    "import json, torch\nfrom pathlib import Path\nfrom cases.canonical_extension.audit import audit_case\nfrom cases.canonical_extension.data import generate_dataset\nplan=json.loads(Path('/home/zituoc/PhyCoFlow/docs/ks-numerical-refinement-plan-v2.json').read_text())\nroot=Path('/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v2')\ntorch.set_num_threads(4)\nreport=audit_case(root/'ks_audit.json',seeds=plan['audit_seeds'],device='cuda:0',**plan['settings'])\nprint('KS v2 AUDIT',report['passed'],{k:{p:v[p] for p in ('mean','max')} for k,v in report['comparisons'].items()},flush=True)\nif report['passed']:\n    result=generate_dataset(root/'ks_development256_dt00625.h5',seeds=list(range(70000,70256)),splits={'train':list(range(192)),'validation':list(range(192,224)),'test':list(range(224,256))},batch_size=32,device='cuda:0',**plan['settings'])\n    print('KS v2 DATA COMPLETE',result['sha256'],flush=True)\nelse:\n    print('KS v2 DATA WITHHELD',flush=True)\n"
+  ],
+  "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+  "log": "a29b3c9557ae4f0e9cbb1feaec4f4398.log",
+  "result": "a29b3c9557ae4f0e9cbb1feaec4f4398.result.json"
+}

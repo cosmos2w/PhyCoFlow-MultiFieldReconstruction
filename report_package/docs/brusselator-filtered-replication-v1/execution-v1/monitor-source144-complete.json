@@ -1,0 +1,46 @@
+{
+  "observed_utc": "2026-09-08T19:32:48.166238+00:00",
+  "source_seed": 144,
+  "job": "18158333",
+  "scheduler": "18158333 RUNNING 1:44:15 x3114c0s33b0n0",
+  "source_status_sha256": "a9d945472d48fb0671d022ee470a67f2a9a02a4518ed7d52e493e429466aabde",
+  "execution_receipt_sha256": "513c38277462bd163ff182ab96ad7721bdef38d1aa01e3cf8150f9b68025e539",
+  "training_steps": 5500,
+  "selected_step": 5250,
+  "best_sha256": "8e5e097f888f07bdeeaa758907c68fdf89f4953cd8227cb174423f47d037a37c",
+  "evaluations": {
+    "Frozen8": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed144/validation/Frozen8.json",
+      "sha256": "0c54474be7f9cfd5ce52589b5cf719b884847c5c3a7c4f19fb56064d54a306b3",
+      "authenticated_rows": 192
+    },
+    "Frozen8+Filter": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed144/validation/Frozen8+Filter.json",
+      "sha256": "51941f4fd8af9f3ca4ce310f9be53e768c8f23b058c6864413f98797eadacd3d",
+      "authenticated_rows": 192
+    },
+    "Aligned8": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed144/validation/Aligned8.json",
+      "sha256": "a4b3ca96655da7c64c81ba3680b49668a620434d1dd0102ecc998401dd117cc9",
+      "authenticated_rows": 192
+    },
+    "Filtered8": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed144/validation/Filtered8.json",
+      "sha256": "1c14e16a4949916516791a48019e25bf71dcd384debe9f49a2e5ffd62f33e0c3",
+      "authenticated_rows": 192
+    },
+    "ArchivedData": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed144/validation/ArchivedData.json",
+      "sha256": "eebaf6159c7bd56f6fa0297a08ed07433f1bf744fec7719a608b2e0599484cfc",
+      "authenticated_rows": 192
+    },
+    "ArchivedData+Filter": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed144/validation/ArchivedData+Filter.json",
+      "sha256": "e41e6ac15612ce61c9f9b21573312f7797b004f529e9717f605f083b23c3d918",
+      "authenticated_rows": 192
+    }
+  },
+  "authenticated_rows": 1152,
+  "partial_cohort_contrasts_computed": false,
+  "confirmation_claim": false
+}

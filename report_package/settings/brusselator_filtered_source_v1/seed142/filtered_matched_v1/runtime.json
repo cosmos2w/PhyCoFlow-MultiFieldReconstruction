@@ -1,0 +1,11 @@
+{
+  "job": "18186395",
+  "python": "3.11.16 (main, Sep  1 2026, 14:18:37) [Clang 22.1.3 ]",
+  "torch": "2.5.1+cu124",
+  "cuda": "12.4",
+  "device": "NVIDIA H100 80GB HBM3",
+  "total_device_bytes": 84929478656,
+  "threads": 2,
+  "matmul_tf32": false,
+  "cudnn_benchmark": false
+}

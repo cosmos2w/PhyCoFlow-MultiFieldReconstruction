@@ -1,0 +1,22 @@
+{
+  "date_utc": "2026-09-08",
+  "scope": "Engineering verification of the planned diagnostic summary, before complete production collection",
+  "files": {
+    "summarize.py": "155159c0da5c5636091e3bbe358d1e7e580ee888e03a015b6ca2d63313035d55",
+    "test_summary.py": "96b024d4b4a9707f7b493117ec16cdbf02759069c94fbad0b968b7a6dc4d1b73"
+  },
+  "tests_passed": 8,
+  "test_exit_code": 0,
+  "lint_exit_code": 0,
+  "coverage": [
+    "Exact cancellation produces zero norm/ratio with unavailable direction",
+    "RMS-inactive family remains explicit and its combinations unavailable",
+    "Missing or duplicate paired rows rejected",
+    "Negative norms, asymmetric/non-PSD cosines and false zero-gradient availability rejected",
+    "All 42 combination norms, ratios and MSE/Data/PDE directions agree with explicit synthetic gradient-vector sums"
+  ],
+  "production_summary_complete": false,
+  "production_rows_opened_by_preparation": false,
+  "optimizer_calibration_changed": false,
+  "source_promoted": false
+}

@@ -1,0 +1,11 @@
+{
+  "means": 1650,
+  "contrasts_with_intervals": 385,
+  "screens": 1,
+  "raw_rows": 4608,
+  "scope": "Independent within-IC fsum aggregation and multiplicity-weighted crossed bootstrap; no model or solver rerun.",
+  "cost_sources": 4,
+  "analysis_sha256": "011db697a05c4078bdca5b726182d47f24605e760c99e57d2d7f517fc9d89b19",
+  "authenticated_artifacts": 381,
+  "verifier_sha256": "70cce2acc4cc276f0810437fe0e8aed32b09818c47f064f816c878b2348cbeb2"
+}

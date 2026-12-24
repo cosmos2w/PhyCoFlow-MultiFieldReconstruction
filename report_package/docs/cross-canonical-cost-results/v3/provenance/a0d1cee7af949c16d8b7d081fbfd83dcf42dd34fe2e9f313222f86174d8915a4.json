@@ -1,0 +1,10 @@
+{
+  "post_hash": "6192aac0911c4723a49f0bf6a808ed5ce8cfd9456ed789a479a41b3108ff68b4",
+  "source_hash": "4240a15be059808fa00ede18f072d6a1f6296fba77ef7c47243724eb4008beb8",
+  "arm": "Data",
+  "weight": 0,
+  "steps": 200,
+  "selected_step": 150,
+  "best_validation_mse": 0.13442006210486093,
+  "seconds": 51.96174416877329
+}

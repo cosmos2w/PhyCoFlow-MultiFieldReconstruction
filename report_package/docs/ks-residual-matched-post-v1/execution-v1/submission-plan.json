@@ -1,0 +1,25 @@
+{
+  "submission_argv": [
+    "sbatch",
+    "--parsable",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-v1/execution-v1/run.sh"
+  ],
+  "submission_authorized": false,
+  "job_submitted": false,
+  "release_sha256": "9f29466e397dbf39a26384e8b38a9e6174d3fa258323b44a21a1d1bd1f48dce4",
+  "shell_sha256": "4691745dbfe073c85bfea651c29b8df67043ea77774ce4c22d37247d3fd59d52",
+  "driver_sha256": "9b3d37307c94b078d662499c4b4b4a0505806c12bdd42b12ea162316f9570240",
+  "resources": {
+    "account": "cnteef",
+    "partition": "gpu-h100",
+    "h100": 1,
+    "cpus": 12,
+    "memory_gib": 125,
+    "maximum_hours": 8
+  },
+  "variant": "inactive_none",
+  "candidate_count": 49,
+  "optimizer_updates": 14700,
+  "predecessor": "18104837; already completed, independently checked by driver",
+  "resume_policy": "Fresh submission only; later allocations require separate authorization and explicit --resume"
+}

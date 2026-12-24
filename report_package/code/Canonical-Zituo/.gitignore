@@ -1,0 +1,141 @@
+# Local scientific payloads. Keep catalog documentation and small source
+# fixtures trackable; ignore only payload locations and their caches.
+datasets/**/*.h5
+datasets/**/*.hdf5
+datasets/**/*.pt
+datasets/**/*.pth
+datasets/**/*.npy
+datasets/**/*.npz
+datasets/**/cache
+datasets/**/generated
+datasets/**/manifests
+
+# Local case runs, generated manifests, comparisons, and experiment profiles.
+cases/**/runs/
+cases/**/runs
+cases/**/manifests
+cases/**/comparisons/*.json
+cases/**/comparisons/*.csv
+cases/**/comparisons/*.html
+cases/**/comparisons/*.png
+cases/**/comparisons/*.md
+cases/**/configs/_experiments
+
+# Root-level run/checkpoint directories are local when used by ad-hoc tools.
+runs/
+checkpoints/
+/runs
+/checkpoints
+
+# Benchmark reports and derived output. Protocols, configs, scripts, and
+# deliberately retained tiny fixtures remain source files.
+benchmarks/**/reports
+benchmarks/**/generated
+benchmarks/**/report/*.json
+benchmarks/**/report/*.csv
+benchmarks/**/report/*.html
+benchmarks/**/report/*.png
+benchmarks/**/report/*.svg
+benchmarks/**/report/*.pdf
+benchmarks/**/execution/*.json
+benchmarks/**/comparison/*.json
+benchmarks/**/comparison/*.csv
+benchmarks/**/comparison/*.html
+benchmarks/**/baseline/*.json
+benchmarks/**/baseline/*.csv
+benchmarks/**/runs_summary
+
+# Raw historical exports and machine-local aliases.
+/figures/
+/reports/
+/artifacts/
+/figures
+/reports
+/artifacts
+/_bk
+cases/**/diagnostics/**/.work
+
+# Python, test, editor, and build caches.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.env
+.DS_Store
+
+# Local benchmark/experiment notes may be kept outside the tracked tree.
+local-experiments
+
+# Dated operational reports retained locally; shared method/protocol guides
+# live in docs/Posttraining_*.md and docs/Fidelity_Budget_Posttraining.md.
+/docs/Fidelity_Budget_Formal_Runs_11_13.md
+/docs/Run11_Dense_Implementation_Optimization.md
+/docs/Run11_Epoch100_Review_and_Continuation.md
+/docs/Run11_Sparse_Fidelity_100ep.md
+/docs/Run11_LR_Warmup_20ep.md
+
+# Optional historical source retained only for local compatibility checks.
+LegacyCoherence/
+/LegacyCoherence
+
+# Share the four manuscript chapters and the two selected premise bundles.
+# Local plans, development reports and historical collections stay ignored.
+!/UpdatePlans/
+/UpdatePlans/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/
+/UpdatePlans/Coherence_Manuscript_Foundation/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/
+!/UpdatePlans/Coherence_Manuscript_Foundation/01_Theory/
+!/UpdatePlans/Coherence_Manuscript_Foundation/02_Computation/
+!/UpdatePlans/Coherence_Manuscript_Foundation/03_Posttraining/
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/*.md
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/report.pdf
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/figures/
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/figures/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/figures/*.png
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/figures/*.pdf
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/*.md
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/*.csv
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/test_repair_identity.json
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Manuscript_Background/evidence/train_sss_provenance.json
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/*.md
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/report.pdf
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/figures/
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/evidence/
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/figures/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/figures/*.png
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/figures/*.pdf
+/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/evidence/*
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/evidence/*.md
+!/UpdatePlans/Coherence_Manuscript_Foundation/Premise_Visualization_Study/Posttraining_Results/evidence/*.csv
+UpdatePlans/**/.render/
+UpdatePlans/**/*.preview.html
+UpdatePlans/**/__pycache__/
+
+# Generated Round 2 early-closeout review alias
+/Coherence_Adaptive_Repair_Round2_Early_Closeout_Review
+
+# Generated Round 3 final review alias
+/Coherence_Adaptive_Repair_Round3_Final_Review
+
+# Generated Round 4 final review alias
+/Coherence_Adaptive_Repair_Round4_Final_Review
+
+# Generated Round 5 final review alias
+/Coherence_Adaptive_Repair_Round5_Final_Review

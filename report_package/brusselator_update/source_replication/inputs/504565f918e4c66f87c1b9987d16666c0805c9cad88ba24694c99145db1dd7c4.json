@@ -1,0 +1,14 @@
+{
+  "complete": true,
+  "post_hash": "9639cd61c084b2de3b9f5b4da5ebb1c1c4e4d0eb727ababd51a4a94ebf01db0a",
+  "source_sha256": "9f244a6e6414274298e21b4b37146147501fc7518d1bc6d6ae29ad6fbdadf804",
+  "arm": "Data",
+  "terms": [],
+  "weight": 0,
+  "steps": 5500,
+  "selected_step": 5500,
+  "noop": false,
+  "best_validation_mse": 0.13735631271265447,
+  "best_sha256": "9a5c27f7c6b746e537476cbc0d9f236cf3d35d3a88039069435495e464e7c70b",
+  "seconds": 1431.7090623262338
+}

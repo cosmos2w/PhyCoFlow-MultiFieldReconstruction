@@ -1,0 +1,43 @@
+{
+  "pdf_sha256": "66414a4022926edce9782455dff5e84c47d849234a9d4550a208800db3b279f9",
+  "analysis_sha256": "8a7c390840a402673edf9fa3a4de103866d0808ccfb36b697a84a658244ae939",
+  "source_pdf_sha256": "5d23ba460a760b7f701e63ec374d2e6280cdd439a0ea8491edb9c80f6ef8b541",
+  "source_markdown_sha256": "42f67b9b830f1eea52cb3b30ba3f2d7dd096348aca4ce169184ec19bdeebfb30",
+  "source_report": "docs/canonical-extension-development-results/five-source-v1",
+  "builder_sha256": "9203fcec91742d019030f44e54e231e458660d4c2f8d10115d3118263f5a1ca3",
+  "source_seeds": [
+    142,
+    143,
+    144,
+    145,
+    146
+  ],
+  "cases": [
+    "ks",
+    "brusselator"
+  ],
+  "unchanged_artifacts": {
+    "analysis.json": "8a7c390840a402673edf9fa3a4de103866d0808ccfb36b697a84a658244ae939",
+    "means.csv": "2ac18dcab8d5819a8a50c07df21066960e6154dba4dbdc39c04dfdebac391224",
+    "contrasts.csv": "cc4ac0be808954e9c0235dd17d8f77a079ce9fee701c00570efdef677094e0c4",
+    "source_learning.png": "5f6366b0858e7090470862292379a23f22ec4f6d3476966486bda3f1fe0bc3a6",
+    "selected_contrasts.png": "a3ae0c3fb12562e44af36f0380d5132411bfb8b4c53f8efcad885794917895f8",
+    "physical_characterization.png": "5972f2d4898927f50a31d2cc5d455f0d7b0f8c610d49441cbc599bd86d206471",
+    "supplementary_physics.png": "5ef8d5f01f4344d86dc8bcfaec053e0e30c023ce1873149920ff08cd014578be",
+    "ks_ic70224_fall_reconstruction.png": "698c57d37ff2706ca728885dba1955810a8c7be1494ac0388803ea1277894320",
+    "ks_ic70225_fall_reconstruction.png": "cce8e231e66fc727037b7caecdb995d3d9c270f2922b369fd7f0fb12c5b016c4",
+    "brusselator_ic70224_f120_reconstruction.png": "1f8b62d998ea6ae1fbda3181ddc0ca2b8ef4147c159c16e814f162adf8725b83",
+    "brusselator_ic70225_f120_reconstruction.png": "56289f5f11ec3dc8007918b1bcb1de6b8759ea6dbc0f908327643ebcf36013d7",
+    "source_learning.pdf": "a528d5f4845c732ab6588ddaef4143b3199d8e2736fe6ae4cd072ffe7d18b52c",
+    "ks_ic70225_fall_reconstruction.pdf": "b49e2578b0b3fd97c1d84248a758ae82531c29c68f0cf2c544a3555c25a133b3",
+    "physical_characterization.pdf": "cfdb3e39f3476447bec8766a21ddd7b9bd2381c00e534e3df4e57f0702168558",
+    "supplementary_physics.pdf": "1cbf837024abf6622f3afb1fb3918bf71ff09020593c03442c5a6de21cb04462",
+    "brusselator_ic70224_f120_reconstruction.pdf": "138536393e3d392ee2098f27698de5a5fe7548d54276d9d02bc91e9ea062ccef",
+    "ks_ic70224_fall_reconstruction.pdf": "3cd2c7dcda782db12f0249009639be5ea1e6788d77da9117233a7b84cbda3663",
+    "brusselator_ic70225_f120_reconstruction.pdf": "a33354bdd29551a736efb0b810d17152a3b392b3471c6b28b82825f8ac6cd2dc",
+    "selected_contrasts.pdf": "c83c3ffb4cb2e15adc85d32c9d303818fd390689cf0cd8e5f80d00cbf94ceddd"
+  },
+  "confirmation_claim": false,
+  "outcomes_recomputed": false,
+  "visual_inspection": "pending"
+}

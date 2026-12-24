@@ -1,0 +1,3 @@
+# Add to the preserved canonical requirements for the high-resolution manuscript.
+-r requirements.txt
+reportlab==5.0.1

@@ -1,0 +1,34 @@
+{
+  "prepared_at_utc": "2026-09-08 15:21:59 UTC",
+  "original_plan_sha256": "8473e2b66eec164fb37dd6f76ab0112c650a2c32bbcc8aa75bee8b233b9e6428",
+  "files": {
+    "verify.py": "60fb10d9f28688f474c71eeca3c708b29aa5f850236a4529257a86f24780c8e7",
+    "test_verify.py": "b55f5bf024cb9ff27218073e13a1625777c2b02743c831708bdff720d3bf61ba"
+  },
+  "tests": {
+    "original_analysis_collection": 11,
+    "new_replay_checks": 9,
+    "total_passed": 20,
+    "seconds": 1.88,
+    "exit_code": 0,
+    "lint": "passed"
+  },
+  "full_grid_replay_scope": {
+    "candidate_guards": 49,
+    "means_including_frozen_controls": 765,
+    "contrasts_and_intervals": 150,
+    "fixed_roles": 10
+  },
+  "engineering_cases": [
+    "Known paired effect after averaging two draws",
+    "Reject changed mean, interval, role, safeguard and missing row",
+    "Preserve undefined relative effects for zero controls",
+    "Preserve minimum-MSE candidate when all coherence safeguards fail",
+    "Full 49-candidate grid and ABC versus best single/proper-subset comparisons"
+  ],
+  "method": "Raw IC/draw arithmetic and independent fixed-role selection; direct paired row-index bootstrap rather than the production multiplicity matrix.",
+  "production_verification_complete": false,
+  "new_selection_protocol": false,
+  "new_confirmation_margin": false,
+  "remaining": "After all 49 candidates complete, collect the locked report, authenticate its analysis checksum, run the replay CLI against archived raw rows and visually inspect the actual production PDF."
+}

@@ -1,0 +1,406 @@
+{
+  "config_hash": "14343d6f632fc078d5fa6d546f7f68876588397c00c8f135e2d876f83b951893",
+  "config": {
+    "dataset": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/kolmogorov_scale256.h5",
+    "device": "cuda:0",
+    "seed": 145,
+    "sensors": 32,
+    "sensor_lattice": 64,
+    "batch_size": 4,
+    "model": {
+      "base_channels": 32,
+      "channel_multipliers": [
+        1,
+        2,
+        4,
+        4,
+        4
+      ],
+      "num_res_blocks": 1,
+      "time_embed_dim": 128,
+      "attention_levels": [],
+      "training_timesteps": 1000,
+      "context_bandwidth": 0.35
+    },
+    "native_steps": 24000,
+    "native_lr": 0.0003,
+    "native_validate_every": 2000,
+    "alignment_steps": 1500,
+    "alignment_lr": 5e-05,
+    "alignment_validate_every": 250,
+    "post_steps": 200,
+    "post_lr": 1e-05,
+    "post_validate_every": 50,
+    "native_retention": 0.1,
+    "ema_decay": 0.995,
+    "weight_decay": 0.0001,
+    "warmup_steps": 500,
+    "grad_clip": 1.0,
+    "sampling_steps": 8,
+    "validation_snapshots": 2,
+    "evaluation_snapshots": 3,
+    "evaluation_draws": 2,
+    "calibration_batches": 3,
+    "coherence_grid": 32,
+    "auxiliary_weights": [
+      0.1,
+      1.0
+    ],
+    "arms": [
+      "Data",
+      "PDE",
+      "A",
+      "B",
+      "C",
+      "AB",
+      "AC",
+      "BC",
+      "ABC"
+    ],
+    "component_variants": [
+      "A_self",
+      "B_energy",
+      "C_self"
+    ],
+    "coherence": {
+      "A": {
+        "fields": [
+          "u",
+          "v",
+          "p"
+        ],
+        "target_use": "paired_supervised",
+        "units": "model_units",
+        "components": {
+          "self": {
+            "enabled": true,
+            "weight": 1.0
+          },
+          "mutual": {
+            "enabled": true,
+            "weight": 1.0,
+            "directions": 8,
+            "seed": 1234
+          },
+          "cross": {
+            "enabled": true,
+            "weight": 1.0,
+            "directions": 16,
+            "top_fraction": 0.1,
+            "seed": 1234,
+            "include_axes": true,
+            "qmc": true
+          }
+        }
+      },
+      "B": {
+        "fields": [
+          "u",
+          "v",
+          "p"
+        ],
+        "target_use": "paired_supervised",
+        "units": "model_units",
+        "graph": {
+          "k_neighbors": 16,
+          "num_modes": 96,
+          "exclude_zero": true,
+          "bands": [
+            "low",
+            "mid",
+            "high"
+          ]
+        },
+        "components": {
+          "same_frequency": {
+            "enabled": true,
+            "weight": 1.0
+          },
+          "cross_frequency": {
+            "enabled": true,
+            "weight": 1.0
+          },
+          "band_energy": {
+            "enabled": false,
+            "weight": 0.0
+          }
+        }
+      },
+      "C": {
+        "fields": [
+          "u",
+          "v",
+          "p"
+        ],
+        "target_use": "paired_supervised",
+        "units": "model_units",
+        "geometry": {
+          "grid_shape": [
+            32,
+            32
+          ],
+          "axes": [
+            0,
+            1
+          ],
+          "neighbors": 4,
+          "power": 2.0,
+          "periodic": true,
+          "periods": [
+            6.283185307179586,
+            6.283185307179586
+          ]
+        },
+        "filtration": {
+          "quantiles": [
+            0.1,
+            0.25,
+            0.5,
+            0.75,
+            0.9
+          ],
+          "dimensions": [
+            0,
+            1
+          ],
+          "directions": [
+            "superlevel",
+            "sublevel"
+          ],
+          "sharpness": 12.0,
+          "smoothing_sigma": 0.8
+        },
+        "components": {
+          "self": {
+            "enabled": true,
+            "weight": 1.0
+          },
+          "mutual": {
+            "enabled": true,
+            "weight": 1.0,
+            "pairs": [
+              [
+                "u",
+                "v"
+              ],
+              [
+                "u",
+                "p"
+              ],
+              [
+                "v",
+                "p"
+              ]
+            ],
+            "lines": 1,
+            "theta_min_degrees": 15.0
+          }
+        }
+      }
+    },
+    "cpu_storage": true
+  },
+  "dataset_size": 15353818520,
+  "dataset_mtime_ns": 1788624246000000000,
+  "normalization": "9a94080fcb1e5c7cac0315778de7f194b52406fa90413f2911c8433c1c020f0a",
+  "splits": {
+    "train": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127
+    ],
+    "validation": [
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159
+    ],
+    "test": [
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+    ]
+  }
+}

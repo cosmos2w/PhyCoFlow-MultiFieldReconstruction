@@ -1,0 +1,91 @@
+{
+  "repository": "cosmos2w/PhyCoFlow-MultiFieldReconstruction",
+  "branch": "Canonical(Zituo)",
+  "commit": "2dad8c0d28aa57298ba6992eceb354685c1da375",
+  "commit_url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/2dad8c0d28aa57298ba6992eceb354685c1da375",
+  "commit_date": "2026-12-23T13:10:27Z",
+  "archive_url": "https://codeload.github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/tar.gz/2dad8c0d28aa57298ba6992eceb354685c1da375",
+  "archive_sha256": "26860733caf43b5aa0da714c668e10d1719512aafed909458c8ace1a8266cf1d",
+  "tree_url": "https://api.github.com/repos/cosmos2w/PhyCoFlow-MultiFieldReconstruction/git/trees/2dad8c0d28aa57298ba6992eceb354685c1da375?recursive=1",
+  "verified_files": 1385,
+  "comparison": {
+    "December only": 1037,
+    "unchanged": 249,
+    "different": 99,
+    "September only": 205
+  },
+  "selected_history": [
+    {
+      "sha": "9965149b8bd88b3f25b4812aacca74724a325af0",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/9965149b8bd88b3f25b4812aacca74724a325af0",
+      "title": "Merge pull request #6 from cosmos2w/fix/cross-spectrum-self-spectrum",
+      "date": "2026-09-11T21:32:42Z"
+    },
+    {
+      "sha": "f785c673e2c7d05f18ac846d09b06f522294192c",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/f785c673e2c7d05f18ac846d09b06f522294192c",
+      "title": "Merge pull request #9 from cosmos2w/codex/topology-abc",
+      "date": "2026-09-28T15:24:55Z"
+    },
+    {
+      "sha": "1b29b55e82c0b010d940365663a017d28f13a1e6",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/1b29b55e82c0b010d940365663a017d28f13a1e6",
+      "title": "Merge pull request #10 from cosmos2w/codex/multitask-framework-prep",
+      "date": "2026-10-10T17:09:59Z"
+    },
+    {
+      "sha": "716f48397dbd40301ecd9d72c09a24a405936ca7",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/716f48397dbd40301ecd9d72c09a24a405936ca7",
+      "title": "Merge pull request #11 from cosmos2w/codex/fidelity-budget-posttraining",
+      "date": "2026-10-21T18:27:25Z"
+    },
+    {
+      "sha": "b5bbf8fce710746295853841473596c9832e290a",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/b5bbf8fce710746295853841473596c9832e290a",
+      "title": "Close Round 6 Scale alignment supplement at phase 225",
+      "date": "2026-11-25T21:36:58Z"
+    },
+    {
+      "sha": "f303d464aab2bd970a805de484a41c01a015f4da",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/f303d464aab2bd970a805de484a41c01a015f4da",
+      "title": "Close Round 7 exact executor and matched Scale repair study",
+      "date": "2026-11-26T19:52:10Z"
+    },
+    {
+      "sha": "2a12c803c0facb18dabd4b25e6eb56b9fa665f9a",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/2a12c803c0facb18dabd4b25e6eb56b9fa665f9a",
+      "title": "Merge pull request #18 from cosmos2w/Coherence_Adaptive_Repair",
+      "date": "2026-12-04T06:30:03Z"
+    },
+    {
+      "sha": "72a81c249e000bc4e4f388510daef234ca8f4889",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/72a81c249e000bc4e4f388510daef234ca8f4889",
+      "title": "Publish the revised multi-field method and scope UpdatePlans to four chapters",
+      "date": "2026-12-09T21:00:28Z"
+    },
+    {
+      "sha": "a244ae66505f5a267cfa99ebebc222628a5eded7",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/a244ae66505f5a267cfa99ebebc222628a5eded7",
+      "title": "Report seven-model medians and cross-field outcomes on matched combustion frames",
+      "date": "2026-12-21T22:02:18Z"
+    },
+    {
+      "sha": "f779b44d8e847e9e1b740db80dd7d8ac4559e12b",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/f779b44d8e847e9e1b740db80dd7d8ac4559e12b",
+      "title": "Use paired SOURCE feedback for field-constrained post-training (#27)",
+      "date": "2026-12-21T22:32:03Z"
+    },
+    {
+      "sha": "a6a150d7b94a7aae8ce39f1ddab94d9cbe45134b",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/a6a150d7b94a7aae8ce39f1ddab94d9cbe45134b",
+      "title": "Default combustion post-training to fresh ten-percent TRAIN epochs (#28)",
+      "date": "2026-12-22T18:34:47Z"
+    },
+    {
+      "sha": "2dad8c0d28aa57298ba6992eceb354685c1da375",
+      "url": "https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/commit/2dad8c0d28aa57298ba6992eceb354685c1da375",
+      "title": "Decouple SOURCE calibration from post-training batches (#30)",
+      "date": "2026-12-23T13:10:27Z"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Preserve the exact bytes of the published, hash-bound Round 11 CSV masters.
+UpdatePlans/_Reports/Coherence_Adaptive_Repair/_bk/Round_11/evidence/*.csv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Preserve exact bytes of the separately published Extension1500 CSV masters.
+UpdatePlans/_Reports/Coherence_Adaptive_Repair/_bk/Round_11_Extension1500/evidence/*.csv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

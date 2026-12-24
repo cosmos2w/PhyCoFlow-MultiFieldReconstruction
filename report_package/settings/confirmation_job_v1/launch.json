@@ -1,0 +1,22 @@
+{
+  "pid": 502656,
+  "start_ticks": "338283128",
+  "host": "x3104c0s37b0n0",
+  "allocation": "17959002",
+  "identity": "f0fab01ddbbcbc4e5ac17f1b46bdcb004e31f1a512af4974dff11b81a1f2f3d6",
+  "command": [
+    "/home/zituoc/PhyCoFlow/.venv/bin/python",
+    "-u",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/kolmogorov/confirmation_dataset.py",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/kolmogorov_confirmation256_v1.h5",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/kolmogorov_scale256.h5",
+    "--excluded-datasets",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/kolmogorov_halfdt256.h5",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/kolmogorov_refine512.h5",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/interrupted_home_quota.partial.h5",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/datasets/kolmogorov/kolmogorov_pilot64.h5"
+  ],
+  "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/kolmogorov",
+  "log": "632c5d93631e485f8ad18d514f875a24.log",
+  "result": "632c5d93631e485f8ad18d514f875a24.result.json"
+}

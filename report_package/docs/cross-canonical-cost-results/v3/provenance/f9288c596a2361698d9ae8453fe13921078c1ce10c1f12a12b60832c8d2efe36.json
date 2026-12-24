@@ -1,0 +1,13 @@
+{
+  "post_hash": "a9d88c41c2f60008693c807e50f2f24529b0e3d6608447f44f9cc112f0b40918",
+  "source_hash": "b5fc2ee7bece47c643f85bf90f51bf1e4f5f4df57d830c747450fd35e39d4a80",
+  "arm": "ABC",
+  "weight": 0.1,
+  "steps": 200,
+  "selected_step": 200,
+  "best_validation_mse": 0.13238393794745207,
+  "seconds": 375.91614386765286,
+  "ensemble_size": 16,
+  "optimizer_batch_size": 16,
+  "examples_seen": 3200
+}

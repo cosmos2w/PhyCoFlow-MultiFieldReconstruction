@@ -1,0 +1,92 @@
+{
+  "root": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1",
+  "release": "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-alignment-v1/release.json",
+  "release_sha256": "53d2357be594740e86a89419a8607922d60905cd48172aa935dce3eed61e6245",
+  "imports_receipt": "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-alignment-v1/execution-receipt.json",
+  "files": {
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-alignment-v1/release.json": "53d2357be594740e86a89419a8607922d60905cd48172aa935dce3eed61e6245",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-alignment-v1/execution-receipt.json": "5f5e91adcaaa245311df0e871cb55761252b3ba92ac37fba15f296e17cd9a55d",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-results/analysis.py": "c3cdc10916659a05e3a93b16699240c1c332dd1691486b60f0b51e27f602d54d",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-results/collect.py": "c67505d750dd1d74f3aae44344726b55919739ea9d863ab864f06eb0c94d7884",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-results/report.py": "cd953b2f81161ed47ffb6bb36a9842a977f2c0d66ded6fb9ef5cf5b3921ab5ca",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align8_updates/resolved_config.json": "19ac786a88b452cdac96bda77013e384d705cc86ed7fdbb448d5cd5e036d0132",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align8_updates/sources.json": "4274a91838deb26f6448356d967fac5e37479cc2c7bff668505d10361874912e",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align8_updates/Base/complete.json": "fdf55cded753063f898d484c50b2affaa7002f22004b2e4b685c8bf0607e1138",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align32/resolved_config.json": "ce5984ed331660c7efdcc54ae274d2ba33447d42db1b2d79923e5932f843bd6a",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align32/sources.json": "4274a91838deb26f6448356d967fac5e37479cc2c7bff668505d10361874912e",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align32/Base/complete.json": "2fa65debb88720aee3d01b3d85fa12c6ccc43d22df556590b59c735780f4b3b5",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align8_calls/resolved_config.json": "19ac786a88b452cdac96bda77013e384d705cc86ed7fdbb448d5cd5e036d0132",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align8_calls/sources.json": "4274a91838deb26f6448356d967fac5e37479cc2c7bff668505d10361874912e",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align8_calls/Base/complete.json": "fdf55cded753063f898d484c50b2affaa7002f22004b2e4b685c8bf0607e1138"
+  },
+  "expected": {
+    "case": "brusselator",
+    "source_seed": 142,
+    "dataset_sha256": "009cc2ee6e2723148049de453ab82e36d0881ff031f357460b2d22c11ddea085",
+    "normalization_sha256": "16371718391cf7a051510be78f400640c0c0b085e49d2acfa6ebeb80fe4bdec6",
+    "normalization_source_sha256": "009cc2ee6e2723148049de453ab82e36d0881ff031f357460b2d22c11ddea085",
+    "split": "validation",
+    "trajectory_ids": [
+      "70192",
+      "70193",
+      "70194",
+      "70195",
+      "70196",
+      "70197",
+      "70198",
+      "70199",
+      "70200",
+      "70201",
+      "70202",
+      "70203",
+      "70204",
+      "70205",
+      "70206",
+      "70207",
+      "70208",
+      "70209",
+      "70210",
+      "70211",
+      "70212",
+      "70213",
+      "70214",
+      "70215",
+      "70216",
+      "70217",
+      "70218",
+      "70219",
+      "70220",
+      "70221",
+      "70222",
+      "70223"
+    ],
+    "frames": [
+      1,
+      120,
+      239
+    ],
+    "draws": 2,
+    "batch_size": 4,
+    "sensor_protocol": {
+      "name": "random_uniform",
+      "field_counts": {
+        "u": 128
+      },
+      "field_count_ranges": null,
+      "spatial_downsample_ratio": 1,
+      "temporal_downsample_ratio": 1,
+      "phase": 0,
+      "seed": 42,
+      "shared_locations": false
+    },
+    "source_code_hash": "924ca2c890be69ff32d3d1ec772c7db76ae698d16d3801f6fe3129531867598d",
+    "common_spatial_grids": [
+      64,
+      128
+    ],
+    "device": "cuda",
+    "confirmation_claim": false
+  },
+  "confirmation_claim": false,
+  "scope": "fixed prospective analysis; no alignment outcomes exist yet"
+}

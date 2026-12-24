@@ -1,0 +1,24 @@
+key,family,label,formula,source,seven_positive,seven_clear,seven_median,minimum,fewest_frames,lowest_r,worst_iqr,stable,weakest
+1-124,Amount,Hot-zone CO burden,⟨H C⟩,screen,7,5,34.64712632959408,8.941147556476148,58,0.844819950102694,0.591929943558829,7,FFM
+1-207,Amount,Hot backflow area,⟨H B⟩,screen,5,3,6.443415344225089,-1.0769625770862934,47,0.7948476371609966,0.3483013844788029,4,Latent_FM
+reverse_excess,Amount,Excess in backflow,⟨E B⟩,comparison,5,2,9.180039436156717,-36.9552423597046,30,0.7777789656852161,0.4464621454716097,4,DeepONet
+1-223,Amount,Speed-weighted excess,⟨E abs(U)⟩,screen,7,7,27.562191908599157,16.342146536025158,68,0.7544969986086778,0.5347025477485411,7,GeoFNO
+C-U_species_speed,Amount,Speed-weighted CO,⟨C abs(U)⟩,seven-model exploration,7,7,17.94069043531564,11.07989382679072,68,0.4211688622048526,1.9746065628427045,7,Senseiver
+1-17,Association,Methane–temperature segregation,−⟨M′ T′⟩,screen,7,6,35.19260626306468,7.458462462750437,56,0.8369541925483168,1.0146710884087558,7,FFM
+5-40,Association,Hot mask and positive CO,"cov(H,C₊)",screen,6,5,33.24055352373549,-5.5180265640574655,52,0.7173473565143883,0.9152033718561036,6,Latent_FM
+thermal_pressure_motion,Association,Thermal pressure–velocity moment,⟨T′ p′ U′⟩,comparison,3,1,-2.9554092006123023,-33.92722243195996,32,0.4103102480269958,0.8028518292776007,2,Latent_FM
+M-C_species_in_regime_absdev_corr,Association,CH₄ departures vs CO-rich sites,"corr(abs(M′),1[C′>0])",seven-model exploration,7,6,12.464721006179111,7.440271233575113,68,0.8808589476562605,0.4806155015427035,7,MLP_RBF
+2-53,Allocation,Temperature in CO-rich gas,⟨R T⟩ / ⟨R⟩,screen,6,6,23.655222860893375,-23.713386973918137,42,0.8475987796822243,1.2000614874978732,6,Latent_FM
+4-10,Allocation,Variance in methane-poor gas,"S(L,T′²)",screen,7,6,14.16635349355676,4.669372213535938,59,0.8934865547056693,0.2613074591369288,7,DeepONet
+lean_heat_variance,Allocation,Methane-poor backflow variance,"S(LB,T′²)",comparison,6,4,6.67259702486348,-9.87378423619516,47,0.2288406773708059,1.5758696280276483,6,Senseiver
+M-C_other_in_rich_power_difference,Allocation,CO fluctuations by CH₄ regime,mean(C′² in M<m₀) − mean(C′² in M≥m₀),seven-model exploration,7,7,24.065441523072085,9.329158953411676,71,0.7568183754917377,0.841353455050353,7,MLP_RBF
+3-38,Geometry,Hot CO streamwise width,σₓ(H C₊),screen,7,3,13.532595151886584,2.3463053301492787,55,0.5280838218141564,0.8374162538897824,6,Latent_FM
+3-40,Geometry,Hot CO transverse width,σᵧ(H C₊),screen,5,4,12.756342740941896,-10.29348287415992,36,0.4410115777340931,1.093459874313129,5,DeepONet
+3-39,Geometry,Hot CO transverse center,μᵧ(H C₊),screen,7,6,19.509517197852368,10.207741960324768,64,0.5084563782950156,1.2898760061953296,7,FFM
+backflow_heat_width,Geometry,Backflow excess width,σᵧ(B E),comparison,4,3,1.4931519347055389,-10.590982888672617,31,0.436124860764438,0.9245583468520014,3,Latent_FM
+C-p_excursion_center_x,Geometry,CO center shift with pressure weighting,μₓ(C₊ abs(p′)) − μₓ(C₊),seven-model exploration,7,4,9.585469149841163,0.466714276288227,53,0.6698195380095517,0.6537944540217554,4,GeoFNO
+fuel_heat_increment50,Spatial change,Opposed fuel and heat  ·  5% span,−⟨ΔM ΔT⟩,comparison,6,6,8.64097820096651,-6.637199946610406,43,-0.5161379824507476,2.317669328014455,6,Latent_FM
+fuel_heat_increment25,Spatial change,Opposed fuel and heat  ·  2.5% span,−⟨ΔM ΔT⟩,sensitivity,6,6,5.658488111357873,-19.86682285175008,15,-0.4628297933367771,1.7570144865154265,6,Latent_FM
+fuel_heat_increment100,Spatial change,Opposed fuel and heat  ·  10% span,−⟨ΔM ΔT⟩,sensitivity,7,7,17.115650220871014,12.792492459549344,89,-0.3946512984245557,7.749573209103697,7,GeoFNO
+pressure_velocity_increment50,Spatial change,Pressure and velocity  ·  5% span,⟨Δp ΔU⟩,comparison,2,1,-12.971337008648032,-427.6443240987046,0,-0.2069566851729205,4.9074651918327366,1,Latent_FM
+U-p_abs_increment_y_50,Spatial change,Velocity–pressure magnitude · 5%,⟨abs(ΔU Δp)⟩ at 5% transverse separation,seven-model exploration,7,7,31.14928154209565,19.84701329081451,90,-0.0340889324143941,2.978575343032383,7,Senseiver

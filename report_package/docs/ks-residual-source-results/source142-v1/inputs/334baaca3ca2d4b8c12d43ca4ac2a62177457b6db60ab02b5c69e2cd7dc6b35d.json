@@ -1,0 +1,59 @@
+{
+  "complete": true,
+  "phase": "Native",
+  "means": {
+    "Interpolation": {
+      "normalized_mse": 1.2420330800465295e-06,
+      "temporal_derivative_error": 0.00012252361767699514,
+      "spatial_gradient_error": 7.743276697709965e-06,
+      "curvature_error": 9.867652439508057e-05,
+      "energy_relative_error": 5.673347614663491e-05,
+      "production_relative_error": 0.00011919097552212036,
+      "dissipation_relative_error": 0.00021213981994430367,
+      "energy_balance_rms": 0.0015397517378756935,
+      "target_energy_balance_rms": 0.0005941374271893974,
+      "energy_balance_error": 8.017202015908609e-07,
+      "mean_field_error": 2.9758319557323143e-17,
+      "pde_residual_mse": 0.4566581792610226,
+      "target_pde_residual_mse": 3.6235390437517133e-06,
+      "spectrum_relative_error": 6.05975238083148e-05,
+      "derivative_composite_error": 0.00011060007103603787
+    },
+    "Native/best.pt": {
+      "normalized_mse": 1.0139536622295937e-08,
+      "temporal_derivative_error": 8.136730692172578e-07,
+      "spatial_gradient_error": 1.2929629594278235e-07,
+      "curvature_error": 6.349963276510477e-06,
+      "energy_relative_error": 6.079189259245507e-06,
+      "production_relative_error": 5.497565222109445e-06,
+      "dissipation_relative_error": 9.625404424419824e-06,
+      "energy_balance_rms": 0.0006015551923397222,
+      "target_energy_balance_rms": 0.0005941374271893974,
+      "energy_balance_error": 3.293403277538194e-09,
+      "mean_field_error": 1.0280380593772601e-10,
+      "pde_residual_mse": 0.0557707906961763,
+      "target_pde_residual_mse": 3.6235390437517133e-06,
+      "spectrum_relative_error": 7.6224441671591125e-06,
+      "derivative_composite_error": 3.5818181728638673e-06
+    }
+  },
+  "source_result": {
+    "complete": true,
+    "config_hash": "2d72a7773063dc65c639dc335d4016858662f05d2c462d87ad2b54b5416cfa1c",
+    "source_code_hash": "6d86d3787ed66571fa7c79296d82eb31ad2b156ade5db4473225e20b6f4d5636",
+    "parent_sha256": null,
+    "steps": 8000,
+    "selected_step": 8000,
+    "noop": false,
+    "best_validation_mse": 1.0157149437959346e-08,
+    "best_sha256": "63211ad0a2bb801461c868274f210c8ac63bba2fca454bb5a5738f6bd7c7dd6a",
+    "seconds": 4680.545694171917
+  },
+  "release_hashes": {
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/model.py": "27484f4c02a3afe33deeb634251eb8ec6d811500f07b159f069399df50b707cd",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/training.py": "02afeff9d0e5d53915d9055ed37479c28f52b5cabecc05a81702c8922b7f322e",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/seed142.json": "7fbb78442f8494ddee7faaecb5228c4cb7be631a2d1227d7b36a3753da230ea2",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/protocol.md": "08668baec4a5ac7f6f155ce6ef01bc869983e76ac5658219842c7a89013719d9"
+  },
+  "confirmation_claim": false
+}

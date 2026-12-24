@@ -1,0 +1,16 @@
+{
+  "complete": true,
+  "post_hash": "ebaac122ea8d0c12c8d7c1d3992b0114a79f0b70ad884f3aa3ae2eb494b3e9e5",
+  "source_sha256": "96cfd43898f81aa1fe20f9b50c27010ec9823d5293c3c54634e785fe343fe88f",
+  "arm": "B_SF",
+  "terms": [
+    "B_SF"
+  ],
+  "weight": 1.0,
+  "steps": 300,
+  "selected_step": 250,
+  "noop": false,
+  "best_validation_mse": 7.363765953890553e-09,
+  "best_sha256": "e53c20228e47a3c604011a33baa5fae5a96e793399f187978c0b4fae0c03dbac",
+  "seconds": 127.64702853234485
+}

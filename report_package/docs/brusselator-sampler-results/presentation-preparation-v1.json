@@ -1,0 +1,26 @@
+{
+  "date_utc": "2026-09-08",
+  "original_plan_sha256": "2cc5585e27b0511d5b3b0d4112938e96b70d3490154dd1a9c7acffd338aac8c4",
+  "files": {
+    "verify.py": "9821196b85e0a837c90dc01802a84d1d4e084205860296a7f68c03b787921dd9",
+    "test_verify.py": "b62f7e5ead78e348a40acb48116ccbec8bae763a22ba1d943f590f1f7bce4328",
+    "presentation.py": "65e2de159b8973f16f2123271527952b0b8a7dc4fd18c7299b8f8bb117f7c592",
+    "presentation-engineering-v1/manuscript.pdf": "2db45607395600c70b9e94f776e3731bc5d02555046d8eb4703e8ef3598ec520"
+  },
+  "checks": {
+    "original_analysis_and_collection_tests": 13,
+    "independent_replay_tests": 5,
+    "total_passed": 18,
+    "test_exit_code": 0,
+    "lint": "passed",
+    "synthetic_pages_visually_inspected": [1, 2, 3],
+    "visual_result": "Readable plot, tables, labels and captions; no clipping or unintended page breaks; synthetic fixture label on every page.",
+    "production_boundary_probe": "Rejected incomplete Align8_calls before outcomes; no output directory created."
+  },
+  "numerical_replay_scope": "550 means, 220 differences/ratios/paired intervals and all three screens; math.fsum IC means and multiplicity-weighted bootstrap arithmetic independent of the original analysis implementation.",
+  "engineering_only": true,
+  "production_verification_complete": false,
+  "new_selection": false,
+  "new_confirmation_margin": false,
+  "remaining": "Complete Align8_calls, collect the frozen production report, independently replay raw rows, render the PDF and inspect every production page."
+}

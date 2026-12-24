@@ -1,0 +1,53 @@
+stage: post_training
+required:
+  - case
+  - dataset
+  - model
+  - observations
+  - source_run
+  - source_checkpoint
+  - optimization
+  - runtime
+  - output
+requires_one_of: [coherence, physics]
+forbidden: []
+
+notes:
+  - Exactly one of coherence or physics is allowed.
+  - Source dataset/model/observation sections may be inherited before validation.
+  - Both post-training modes require objectives, rollout, observation_consistency, and trainable.
+  - All data-driven families declare training_reference or paired_supervised target use.
+  - cross_spectrum and topology require a fixed_shared query policy.
+  - Historical topology.strategy=spatial_self_mutual requires paired_supervised targets; components are self, anchor_self, and mutual.
+  - Historical spatial topology supports physical levels, derived anchors and antialias_downsample; exact_betti is evaluation-only.
+  - topology.strategy=cubical_persistence uses exact periodic cubical pairings and self/mutual persistent diagrams; requires the topology extra.
+  - cubical_persistence requires model_mode=eval, paired targets, matching rollout/evaluation steps, and passing production-rollout parity.
+  - Optional objectives.endpoint and objectives.source_anchor reuse the coherence-cadence rollout and are weighted inside data_retention.
+  - checkpointing.selection_metric=topology_with_fidelity requires a multi-sample validation panel and total/per-field source-relative fidelity budgets.
+  - evaluation.native_topology requires all native grid points; max_relative_native_topology_increase optionally guards its component distances.
+  - evaluation.batch_size is a positive inference/scoring batch size for independent scalable coherence scores; it retains the full selected panel and is separate from covariance group_size.
+  - coherence.source_calibration.batch_size is a positive integer that sets the scalable SOURCE fidelity and objective-scale calibration batch independently of training.
+  - coherence.source_calibration.prefit_artifact and fidelity_artifact each accept an absolute path and lowercase SHA-256 and reuse compatible measurements independently.
+  - evaluation.sample_indices, sensor_counts, sensor_seed and members bind matched condition, fixed-sensor and all-member assessment without changing the native training protocol.
+  - checkpointing.save_epoch_zero captures the initialized child; panel_milestones_only separates expensive scientific panels from rolling recovery saves and ten-epoch loss curves.
+  - source.admission=frozen_snapshot verifies a pinned receipt; weight_view=ema_materialized restores auxiliary EMA before selecting live child weights.
+  - physical_mean_risk_model_units requires an explicit absolute allowance and positive independent mean_risk_scales; its signed SOURCE reference is not a ratio denominator.
+  - Adaptive coherence contracts and campaign tools are documented in docs/Adaptive_Coherence_Contracts.md; mutable online allocation remains unqualified.
+  - Cross-frequency coherence requires a coherence ensemble batch of at least three.
+  - Observation consistency is a rollout constraint, not a coherence family.
+  - structured_block_mean sensors require observation_consistency.mode=none and final_clamp=false.
+  - A gl_rbf_cq physical_field_transform keeps the native loss/integrator in source coordinates; rollout.solver must match model.ode_solver.
+  - Historical optimization.gradient_balance=component_constrained minimizes source-calibrated topology with explicit source-relative fidelity bounds and checked projected Adam updates.
+  - Historical component_constrained requires topology-only paired native-grid persistence every update, eval mode, fixed train-only calibration, and retention penalties disabled.
+  - optimization.component_constraints sets calibration_batches, scale_floor, max_corrections, max_active_gradients, proposal_objective, numerical_tolerance, fidelity_numerical_tolerance, minimum_relative_descent, projection_margin, and max_source_anchor_nmse.
+  - checkpointing.validation_every_epochs decouples topology panel selection from recovery saves; source and terminal saves always evaluate.
+  - The current topology recipe is cases/active_emulsion/configs/posttrain/topology.yaml with persistence.distance=sliced_wasserstein.
+  - optimization.gradient_balance=topology_regularized uses one batch-average topology/fidelity gradient per Adam update; validation gates select the best checkpoint.
+  - Data-driven coherence post-training may set optimization.multitask.family_scalarization to fixed_sum, stch, or dwa and outer_aggregation to sum, torchjd_config, upgrad, or cagrad; missing or empty interface blocks default to fixed_sum and sum.
+  - STCH settings use only the selected nested stch.mu key (default 0.1), DWA uses dwa.temperature (default 2.0), and CAGrad uses cagrad.c (default 0.5); inactive keys and redundant multitask weights are invalid.
+  - When optimization.multitask is present, it takes precedence over inherited legacy optimization.gradient_balance=config and its config_* settings; configs without multitask retain historical conditional ConFIG and fallback semantics.
+  - optimization.multitask is limited to coherence post-training and cannot be combined with component_constrained, topology_regularized, or component_constraints policies.
+  - optimization.rollout_execution selects context_cache (none, condition, geometry, static_features) and activation checkpointing for physical CQ models; shared context requires eval mode.
+  - optimization.sampling=full_pass and training_subset select continuous shuffled coverage; steps_per_epoch changes reporting intervals without resetting sampling.
+  - Shared topology optimizer/runtime defaults are in configs/defaults/topology_post_training.yaml; source_run must be explicitly supplied.
+  - training_subset accepts strata_keys and trajectory_key/time_key/frame_key/split_key metadata mappings; default columns are trajectory_id/time/frame/split with no strata.

@@ -1,0 +1,45 @@
+{
+  "files": {
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-v1/design-v1/release.json": "93a5ea5c4c0d49d3d5569273e47d9dd99936c5edbd00f7277c604e36f9381946",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-results/protocol-v1/lock.json": "5fddac946328ddf2e639eafd3fa13b82831a3817533155a52599d7bf22cb0b64",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-v1/prepare_collection.py": "c37a674ab7a1269593ae38a911951d6f234c84a4837ca0bbd42492c5889347ee",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_matched/plan.py": "f2bafde3580d75f6cb32bb3d3716d07c3d9e019110f1b9a31db3e956386bd517",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_matched/execution.py": "3e0575711d5d142aeb0e0b784704a8ca683842c133f381e1e368885e4148940c",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_matched/collection.py": "24e4d34749197057ea92724ee2141641d88718b053211ecd6d2540cf883750b8"
+  },
+  "variants": {
+    "inactive_none": {
+      "sha256": "d64c397d177d88754248010e4057f90ae31365d24d63fad75e9b7b45a0fa95a6",
+      "readiness_probe_missing": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/matched_post_v1/lr2.5e-06/Data/complete.json"
+    },
+    "inactive_A": {
+      "sha256": "4aa215693b48b26a2ad4e7fff65f0de49c52a86039a079edffbd0e4b4d880213",
+      "readiness_probe_missing": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/matched_post_v1/lr1e-05/Data/complete.json"
+    },
+    "inactive_B_SF": {
+      "sha256": "6cd76dc8762a2e1e6c06d2a874d74c8771732a819b82d1e8e306f5fea2c38f91",
+      "readiness_probe_missing": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/matched_post_v1/lr1e-05/Data/complete.json"
+    },
+    "inactive_C": {
+      "sha256": "e1ef1b76e122494d945448dada3e88398418465aa107f326a024547574d3074a",
+      "readiness_probe_missing": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/matched_post_v1/lr1e-05/Data/complete.json"
+    },
+    "inactive_A_B_SF": {
+      "sha256": "920635f01b0c0fb5dd23a981543f3b3359ec57de531ee18b33164f2d1e271d18",
+      "readiness_probe_missing": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/matched_post_v1/lr2e-05/Data/complete.json"
+    },
+    "inactive_A_C": {
+      "sha256": "131301ec63f5b4d55780af799bb7b26901e04fe7d2223d6e7cd2b4b17f269d56",
+      "readiness_probe_missing": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/matched_post_v1/lr2e-05/Data/complete.json"
+    },
+    "inactive_B_SF_C": {
+      "sha256": "c984fde8f085560e3eb539bcda36ad1ee1faa60f825d8c18a1e51c48763ae3a6",
+      "readiness_probe_missing": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/matched_post_v1/lr2e-05/Data/complete.json"
+    }
+  },
+  "source_design_sha256": "93a5ea5c4c0d49d3d5569273e47d9dd99936c5edbd00f7277c604e36f9381946",
+  "chosen_variant": null,
+  "gpu_submission_authorized": false,
+  "confirmation_claim": false,
+  "scope": "Prospective artifact collection locks; execution allocation and readiness remain separate"
+}

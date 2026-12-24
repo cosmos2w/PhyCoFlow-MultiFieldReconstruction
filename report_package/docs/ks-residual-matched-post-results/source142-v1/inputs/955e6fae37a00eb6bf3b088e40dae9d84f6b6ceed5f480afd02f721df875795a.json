@@ -1,0 +1,36 @@
+{
+  "purpose": "Pre-search activity audit on the completed residual Base; no optimization or held-out evaluation",
+  "source_sha256": "96cfd43898f81aa1fe20f9b50c27010ec9823d5293c3c54634e785fe343fe88f",
+  "source_report_sha256": "9ecf3686ed46c01249591334cf5a698b9db705d3f2d97abb1fd746995c2acc5e",
+  "source_config_sha256": "7fbb78442f8494ddee7faaecb5228c4cb7be631a2d1227d7b36a3753da230ea2",
+  "settings_sha256": "7d713e172d8a5446588ab495f18931523b1cc4b1f74993f276923ee3c903dae6",
+  "script_sha256": "ea8bb51cdef031b23c9fe667824194281990de990bbe0caa1f7a9296c156cdaa",
+  "training_batch_seeds": [
+    700000,
+    700001,
+    700002,
+    700003,
+    700004,
+    700005,
+    700006,
+    700007
+  ],
+  "reconstruction_seeds": [
+    800000,
+    800001,
+    800002,
+    800003,
+    800004,
+    800005,
+    800006,
+    800007
+  ],
+  "batch_size": 4,
+  "sampling_steps": 8,
+  "cpu_threads": 2,
+  "device": "cpu",
+  "optimizer_updates": 0,
+  "calibration": "Unchanged CanonicalPost.calibration, eight batches, RMS relative to residual Data objective",
+  "limitation": "CPU local gradients; GPU calibration must be measured separately before a production search",
+  "inactive_policy": "Record inactivity; do not change loss definitions, floors or topology to force activity; no automatic search launch"
+}

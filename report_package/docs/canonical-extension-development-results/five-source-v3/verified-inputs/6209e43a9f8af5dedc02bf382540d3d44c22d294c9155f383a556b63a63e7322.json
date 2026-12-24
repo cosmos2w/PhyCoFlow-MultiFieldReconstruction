@@ -1,0 +1,74 @@
+[
+  {
+    "step": 0,
+    "validation_mse": 4.530810963529675e-05,
+    "interpolation_mse": 0.004510568858976673,
+    "best_validation_mse": 4.530810963529675e-05
+  },
+  {
+    "step": 250,
+    "training_loss": 0.00016018560563679785,
+    "training_mse": 2.9172837457736023e-05,
+    "validation_mse": 2.3897719265256738e-05,
+    "ema_validation_mse": 3.91255046921478e-05,
+    "best_validation_mse": 2.3897719265256738e-05,
+    "gradient_norm": 0.009573103860020638,
+    "lr": 2e-05,
+    "seconds": 93.8654139591381
+  },
+  {
+    "step": 500,
+    "training_loss": 7.44849385228008e-05,
+    "training_mse": 2.420635246380698e-05,
+    "validation_mse": 2.643199561470353e-05,
+    "ema_validation_mse": 3.35338581794701e-05,
+    "best_validation_mse": 2.3897719265256738e-05,
+    "gradient_norm": 0.024563543498516083,
+    "lr": 2e-05,
+    "seconds": 198.8769209641032
+  },
+  {
+    "step": 750,
+    "training_loss": 8.45983304316178e-05,
+    "training_mse": 2.217023393313866e-05,
+    "validation_mse": 2.0688925718800385e-05,
+    "ema_validation_mse": 2.8903726888983105e-05,
+    "best_validation_mse": 2.0688925718800385e-05,
+    "gradient_norm": 0.017847519367933273,
+    "lr": 2e-05,
+    "seconds": 327.58150552306324
+  },
+  {
+    "step": 1000,
+    "training_loss": 8.188437641365454e-05,
+    "training_mse": 2.6307636289857328e-05,
+    "validation_mse": 1.6769416269699942e-05,
+    "ema_validation_mse": 2.5056317498549782e-05,
+    "best_validation_mse": 1.6769416269699942e-05,
+    "gradient_norm": 0.032190702855587006,
+    "lr": 2e-05,
+    "seconds": 423.88437110790983
+  },
+  {
+    "step": 1250,
+    "training_loss": 4.4094864279031754e-05,
+    "training_mse": 1.2875964785052929e-05,
+    "validation_mse": 1.5439176563280366e-05,
+    "ema_validation_mse": 2.2400457828893255e-05,
+    "best_validation_mse": 1.5439176563280366e-05,
+    "gradient_norm": 0.013030563481152058,
+    "lr": 2e-05,
+    "seconds": 521.9136769399047
+  },
+  {
+    "step": 1500,
+    "training_loss": 0.00012159536709077656,
+    "training_mse": 1.8915106920758262e-05,
+    "validation_mse": 1.6007165612067626e-05,
+    "ema_validation_mse": 1.9982100657171145e-05,
+    "best_validation_mse": 1.5439176563280366e-05,
+    "gradient_norm": 0.015528261661529541,
+    "lr": 2e-05,
+    "seconds": 615.5263836090453
+  }
+]

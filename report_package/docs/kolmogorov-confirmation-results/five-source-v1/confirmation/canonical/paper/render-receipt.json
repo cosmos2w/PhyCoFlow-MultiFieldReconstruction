@@ -1,0 +1,24 @@
+{
+  "status": "rendered_confirmation_paper_pending_visual_review",
+  "analysis_path": "/home/zituoc/PhyCoFlow/docs/kolmogorov-confirmation-results/five-source-v1/confirmation/canonical/analysis.json",
+  "analysis_sha256": "3753f763996543645fa76f16c0930a02643abf706d54206604b9ca383fb74751",
+  "renderer_sha256": "2f551993a6fbc81c9cd206551be3efe7c0b4dcf8b03db7106fd585ea1b07b4bd",
+  "artifacts": {
+    "manuscript.md": "0a2736c963d6f80a03654ae83f58f9f0062f595babec9f60ffdb49c60e0baeb9",
+    "means.csv": "09ae123e9d7fe61e3393dd4631d546d5d35bb84f59c5b130187bd403b6b2502b",
+    "source_sensitivity.png": "f4ff1e62f241f96cb229916da662f0f759aa549cdf4faa18bf3d6849c2772f75",
+    "analysis.json": "3753f763996543645fa76f16c0930a02643abf706d54206604b9ca383fb74751",
+    "selected_physics.pdf": "05f225bfc4e4f36226d086e9ea01e29241ff8638797889e3c2f7a8a0ab84f904",
+    "selected_physics.png": "ec8df0fef2195f47933ea72af8dea948058966f7795438593578247174d94318",
+    "source_sensitivity.pdf": "4bdfb2fbe6ef2427212617759779ad377fbcc1436220bc2fae0b91fb41add474",
+    "manuscript.pdf": "90bdc73ac4780f3b047837d07ad93792f2f39bbb88b205ba610a2f2a9343607c",
+    "stopping_sensitivity.png": "c49d1cd5d4f8468f2f39e139cbafeb4f36fbb113ac3f477376a264fcd602a759",
+    "stopping_sensitivity.pdf": "68a8ba7c2543af1e59815050c3ecd668eff333a727e8ffb7744847263c2a879c",
+    "contrasts.csv": "2d88c31dc90ba2db3f34f2090eec8176dda345a76190d22ed457efd597291220",
+    "ordered_checks.png": "f9f5d6197901f26f15c153248abab59a67632a63730cfc210c3beb55318a3e36",
+    "ordered_checks.pdf": "0c303ce94f81c9d0746a101f7e2a8c7c2e4345605c7700300af599a99ccf55c6"
+  },
+  "engineering_only": false,
+  "main_confirmation_evaluated": true,
+  "scientific_goal_complete": false
+}

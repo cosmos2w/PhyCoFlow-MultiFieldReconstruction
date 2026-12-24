@@ -1,0 +1,13 @@
+{
+  "job_id": "18158333",
+  "observed_at_utc": "2026-09-08T18:14:57Z",
+  "scheduler_state": "RUNNING",
+  "elapsed": "00:26:24",
+  "latest_training_checkpoint_observed": {"source_seed": 143, "step": 3250, "budget": 5500},
+  "sstat_batch": {"average_cpu": "00:17:38", "max_rss": "2127636K", "gpu_memory": "14166M", "gpu_utilization": 26},
+  "gpu_snapshot": {"name": "NVIDIA H100 80GB HBM3", "gpu_utilization_percent": 61, "memory_utilization_percent": 31, "memory_used_mib": 14176, "power_watts": 209.45, "temperature_c": 48},
+  "monitoring_note": "First read-only srun monitoring step failed CPU binding before application launch; retry with --cpu-bind=none succeeded. Training batch remained RUNNING. Utilization is a snapshot, not an explanation of changing throughput.",
+  "training_configuration_changed": false,
+  "additional_allocations": 0,
+  "scientific_completion": false
+}

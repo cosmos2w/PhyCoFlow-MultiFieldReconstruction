@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "optimizer_step": 1,
+  "peak_allocated_bytes": 24749809664,
+  "total_device_bytes": 84929478656,
+  "minimum_unallocated_bytes": 15032385536,
+  "scope": "Allocated-memory peak; not total CUDA usage or a guarantee for every batch",
+  "candidate": "PDE_lr2.5e-06_w0.1",
+  "post_hash": "b5327333dae2cc126ef47e5fc2545f908f0a51175cfafe55f832110d99953a1f",
+  "source_sha256": "96cfd43898f81aa1fe20f9b50c27010ec9823d5293c3c54634e785fe343fe88f",
+  "allocation": "18146153",
+  "first_optimizer_checkpoint_sha256": "f0a2bceba231d10366295c2851a39d7335f80ae6e27ee18da0b2e21f7419db50"
+}

@@ -1,0 +1,1374 @@
+{
+  "post_hash": "f89fc7a765ddee0ca6250205866118fe687ea3cb1aa1e971bf160da0b33b9655",
+  "source_sha256": "96cfd43898f81aa1fe20f9b50c27010ec9823d5293c3c54634e785fe343fe88f",
+  "split": "train",
+  "policy": "fixed RMS parameter-gradient norm over predeclared training batches; all-zero families unavailable; outer combination equal mean of calibrated families",
+  "records": [
+    {
+      "sample_ids": [
+        "70024:all",
+        "70129:all",
+        "70085:all",
+        "70118:all"
+      ],
+      "norms": {
+        "Data": 2.3390636931600946e-07,
+        "PDE": 1.6435380941443805,
+        "A": 1.2467707552969907e-07,
+        "B_SF": 1.5627597814976307e-08,
+        "B_SF_lag": 4.698089003059006e-09,
+        "B_SF_band": 2.8551143169529626e-08,
+        "C": 0.0
+      },
+      "raw_losses": {
+        "PDE": 0.029917916283011436,
+        "A": 1.1797000043500816e-09,
+        "B_SF": 4.620882496086942e-11,
+        "B_SF_lag": 1.3582363532493869e-11,
+        "B_SF_band": 7.883528552188324e-11,
+        "C": 0.0
+      },
+      "diagnostics": {
+        "B_SF": {
+          "variant": "single_field_spectrum_v1",
+          "component_weights": {
+            "lag": 0.5,
+            "band": 0.5
+          },
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "lag_steps": [
+            1,
+            4,
+            16
+          ],
+          "fft_normalization": "forward",
+          "wavenumber_units": "radians_per_length",
+          "dtype": "torch.float32",
+          "aggregation": "equal_trajectory_mean_of_active_entry_means",
+          "support_source": "detached_reference_only",
+          "domain_length": 60.0,
+          "logical_shape": [
+            401,
+            256
+          ],
+          "band_edges": [
+            0.05235987755982988,
+            0.47123889803846897,
+            0.890117918517108,
+            1.7278759594743862
+          ],
+          "band_mode_counts": [
+            4,
+            4,
+            8
+          ],
+          "reference_mean_band_energy": [
+            [
+              0.19341802597045898,
+              0.47308146953582764,
+              0.21965692937374115
+            ],
+            [
+              0.07764973491430283,
+              0.6957942247390747,
+              0.23032346367835999
+            ],
+            [
+              0.1050858423113823,
+              0.5682713389396667,
+              0.2629832625389099
+            ],
+            [
+              0.09250395745038986,
+              0.675402045249939,
+              0.23638735711574554
+            ]
+          ],
+          "periodic_axes": [
+            "space"
+          ],
+          "physical_lags": [
+            0.25,
+            1.0,
+            4.0
+          ],
+          "valid_time_pairs": [
+            400,
+            397,
+            385
+          ],
+          "lag_active_counts": [
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ]
+          ],
+          "lag_excluded_counts": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "band_active_pair_counts": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "band_excluded_pair_counts": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C": {
+          "variant": "self_spatial_slice_H0",
+          "periodic_space": true,
+          "periodic_time": false,
+          "slice_count": 17,
+          "quantiles": [
+            0.1,
+            0.25,
+            0.5,
+            0.75,
+            0.9
+          ],
+          "sharpness": 12.0
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70091:all",
+        "70020:all",
+        "70188:all",
+        "70186:all"
+      ],
+      "norms": {
+        "Data": 2.2562695908721562e-07,
+        "PDE": 2.665170954064274,
+        "A": 1.309313317830135e-07,
+        "B_SF": 5.047741211598133e-09,
+        "B_SF_lag": 3.373860360984152e-09,
+        "B_SF_band": 1.1732095768943532e-08,
+        "C": 0.0
+      },
+      "raw_losses": {
+        "PDE": 0.032951876521110535,
+        "A": 1.3541827659224737e-09,
+        "B_SF": 1.1117819338768431e-11,
+        "B_SF_lag": 1.0489841634209185e-11,
+        "B_SF_band": 1.1745797043327677e-11,
+        "C": 0.0
+      },
+      "diagnostics": {
+        "B_SF": {
+          "variant": "single_field_spectrum_v1",
+          "component_weights": {
+            "lag": 0.5,
+            "band": 0.5
+          },
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "lag_steps": [
+            1,
+            4,
+            16
+          ],
+          "fft_normalization": "forward",
+          "wavenumber_units": "radians_per_length",
+          "dtype": "torch.float32",
+          "aggregation": "equal_trajectory_mean_of_active_entry_means",
+          "support_source": "detached_reference_only",
+          "domain_length": 60.0,
+          "logical_shape": [
+            401,
+            256
+          ],
+          "band_edges": [
+            0.05235987755982988,
+            0.47123889803846897,
+            0.890117918517108,
+            1.7278759594743862
+          ],
+          "band_mode_counts": [
+            4,
+            4,
+            8
+          ],
+          "reference_mean_band_energy": [
+            [
+              0.10588496923446655,
+              0.6508015990257263,
+              0.2295120507478714
+            ],
+            [
+              0.11353480070829391,
+              0.6260561943054199,
+              0.23434123396873474
+            ],
+            [
+              0.09316105395555496,
+              0.6737267374992371,
+              0.23350642621517181
+            ],
+            [
+              0.09125934541225433,
+              0.7037531733512878,
+              0.2230307161808014
+            ]
+          ],
+          "periodic_axes": [
+            "space"
+          ],
+          "physical_lags": [
+            0.25,
+            1.0,
+            4.0
+          ],
+          "valid_time_pairs": [
+            400,
+            397,
+            385
+          ],
+          "lag_active_counts": [
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ]
+          ],
+          "lag_excluded_counts": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "band_active_pair_counts": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "band_excluded_pair_counts": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C": {
+          "variant": "self_spatial_slice_H0",
+          "periodic_space": true,
+          "periodic_time": false,
+          "slice_count": 17,
+          "quantiles": [
+            0.1,
+            0.25,
+            0.5,
+            0.75,
+            0.9
+          ],
+          "sharpness": 12.0
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70035:all",
+        "70085:all",
+        "70152:all",
+        "70108:all"
+      ],
+      "norms": {
+        "Data": 3.2476715729736693e-07,
+        "PDE": 1.685455980393959,
+        "A": 1.6279947164371332e-07,
+        "B_SF": 5.2981424296765574e-09,
+        "B_SF_lag": 5.019723146623001e-09,
+        "B_SF_band": 9.705037531980608e-09,
+        "C": 0.0
+      },
+      "raw_losses": {
+        "PDE": 0.03825174644589424,
+        "A": 1.928107895565745e-09,
+        "B_SF": 2.536994919699609e-11,
+        "B_SF_lag": 3.2461831833696664e-11,
+        "B_SF_band": 1.8278066560295514e-11,
+        "C": 0.0
+      },
+      "diagnostics": {
+        "B_SF": {
+          "variant": "single_field_spectrum_v1",
+          "component_weights": {
+            "lag": 0.5,
+            "band": 0.5
+          },
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "lag_steps": [
+            1,
+            4,
+            16
+          ],
+          "fft_normalization": "forward",
+          "wavenumber_units": "radians_per_length",
+          "dtype": "torch.float32",
+          "aggregation": "equal_trajectory_mean_of_active_entry_means",
+          "support_source": "detached_reference_only",
+          "domain_length": 60.0,
+          "logical_shape": [
+            401,
+            256
+          ],
+          "band_edges": [
+            0.05235987755982988,
+            0.47123889803846897,
+            0.890117918517108,
+            1.7278759594743862
+          ],
+          "band_mode_counts": [
+            4,
+            4,
+            8
+          ],
+          "reference_mean_band_energy": [
+            [
+              0.09318148344755173,
+              0.6330828666687012,
+              0.2482215017080307
+            ],
+            [
+              0.1050858423113823,
+              0.5682713389396667,
+              0.2629832625389099
+            ],
+            [
+              0.10791929066181183,
+              0.6037806868553162,
+              0.21362139284610748
+            ],
+            [
+              0.06221006438136101,
+              0.8673444390296936,
+              0.21590298414230347
+            ]
+          ],
+          "periodic_axes": [
+            "space"
+          ],
+          "physical_lags": [
+            0.25,
+            1.0,
+            4.0
+          ],
+          "valid_time_pairs": [
+            400,
+            397,
+            385
+          ],
+          "lag_active_counts": [
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ]
+          ],
+          "lag_excluded_counts": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "band_active_pair_counts": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "band_excluded_pair_counts": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C": {
+          "variant": "self_spatial_slice_H0",
+          "periodic_space": true,
+          "periodic_time": false,
+          "slice_count": 17,
+          "quantiles": [
+            0.1,
+            0.25,
+            0.5,
+            0.75,
+            0.9
+          ],
+          "sharpness": 12.0
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70116:all",
+        "70001:all",
+        "70180:all",
+        "70060:all"
+      ],
+      "norms": {
+        "Data": 4.786316631591701e-07,
+        "PDE": 1.253902593572901,
+        "A": 7.710780035523927e-08,
+        "B_SF": 2.399127193317742e-08,
+        "B_SF_lag": 4.439800361969078e-09,
+        "B_SF_band": 4.922639102978074e-08,
+        "C": 0.0
+      },
+      "raw_losses": {
+        "PDE": 0.03397701680660248,
+        "A": 1.675590999283827e-09,
+        "B_SF": 5.108902537132032e-11,
+        "B_SF_lag": 1.818211380066881e-11,
+        "B_SF_band": 8.399593520724835e-11,
+        "C": 0.0
+      },
+      "diagnostics": {
+        "B_SF": {
+          "variant": "single_field_spectrum_v1",
+          "component_weights": {
+            "lag": 0.5,
+            "band": 0.5
+          },
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "lag_steps": [
+            1,
+            4,
+            16
+          ],
+          "fft_normalization": "forward",
+          "wavenumber_units": "radians_per_length",
+          "dtype": "torch.float32",
+          "aggregation": "equal_trajectory_mean_of_active_entry_means",
+          "support_source": "detached_reference_only",
+          "domain_length": 60.0,
+          "logical_shape": [
+            401,
+            256
+          ],
+          "band_edges": [
+            0.05235987755982988,
+            0.47123889803846897,
+            0.890117918517108,
+            1.7278759594743862
+          ],
+          "band_mode_counts": [
+            4,
+            4,
+            8
+          ],
+          "reference_mean_band_energy": [
+            [
+              0.2322700470685959,
+              0.4455621838569641,
+              0.20605352520942688
+            ],
+            [
+              0.10835353285074234,
+              0.6488564014434814,
+              0.21175742149353027
+            ],
+            [
+              0.10896642506122589,
+              0.6667135953903198,
+              0.20731987059116364
+            ],
+            [
+              0.08845309913158417,
+              0.7483839392662048,
+              0.22999289631843567
+            ]
+          ],
+          "periodic_axes": [
+            "space"
+          ],
+          "physical_lags": [
+            0.25,
+            1.0,
+            4.0
+          ],
+          "valid_time_pairs": [
+            400,
+            397,
+            385
+          ],
+          "lag_active_counts": [
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ]
+          ],
+          "lag_excluded_counts": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "band_active_pair_counts": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "band_excluded_pair_counts": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C": {
+          "variant": "self_spatial_slice_H0",
+          "periodic_space": true,
+          "periodic_time": false,
+          "slice_count": 17,
+          "quantiles": [
+            0.1,
+            0.25,
+            0.5,
+            0.75,
+            0.9
+          ],
+          "sharpness": 12.0
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70083:all",
+        "70163:all",
+        "70130:all",
+        "70068:all"
+      ],
+      "norms": {
+        "Data": 3.3734578759816874e-07,
+        "PDE": 2.3782539777833107,
+        "A": 1.3081181815546466e-07,
+        "B_SF": 4.914903121764395e-09,
+        "B_SF_lag": 4.194474400879892e-09,
+        "B_SF_band": 8.464049925649261e-09,
+        "C": 0.0017414335695236855
+      },
+      "raw_losses": {
+        "PDE": 0.0387585423886776,
+        "A": 1.536551885727988e-09,
+        "B_SF": 1.1087574434964775e-11,
+        "B_SF_lag": 1.347200649648439e-11,
+        "B_SF_band": 8.70314237344516e-12,
+        "C": 0.0058823530562222
+      },
+      "diagnostics": {
+        "B_SF": {
+          "variant": "single_field_spectrum_v1",
+          "component_weights": {
+            "lag": 0.5,
+            "band": 0.5
+          },
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "lag_steps": [
+            1,
+            4,
+            16
+          ],
+          "fft_normalization": "forward",
+          "wavenumber_units": "radians_per_length",
+          "dtype": "torch.float32",
+          "aggregation": "equal_trajectory_mean_of_active_entry_means",
+          "support_source": "detached_reference_only",
+          "domain_length": 60.0,
+          "logical_shape": [
+            401,
+            256
+          ],
+          "band_edges": [
+            0.05235987755982988,
+            0.47123889803846897,
+            0.890117918517108,
+            1.7278759594743862
+          ],
+          "band_mode_counts": [
+            4,
+            4,
+            8
+          ],
+          "reference_mean_band_energy": [
+            [
+              0.10660473257303238,
+              0.5386091470718384,
+              0.26505187153816223
+            ],
+            [
+              0.11782173812389374,
+              0.6366639733314514,
+              0.24465002119541168
+            ],
+            [
+              0.11412155628204346,
+              0.6564564108848572,
+              0.24577312171459198
+            ],
+            [
+              0.09148531407117844,
+              0.6816978454589844,
+              0.2612188756465912
+            ]
+          ],
+          "periodic_axes": [
+            "space"
+          ],
+          "physical_lags": [
+            0.25,
+            1.0,
+            4.0
+          ],
+          "valid_time_pairs": [
+            400,
+            397,
+            385
+          ],
+          "lag_active_counts": [
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ]
+          ],
+          "lag_excluded_counts": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "band_active_pair_counts": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "band_excluded_pair_counts": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C": {
+          "variant": "self_spatial_slice_H0",
+          "periodic_space": true,
+          "periodic_time": false,
+          "slice_count": 17,
+          "quantiles": [
+            0.1,
+            0.25,
+            0.5,
+            0.75,
+            0.9
+          ],
+          "sharpness": 12.0
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70075:all",
+        "70118:all",
+        "70120:all",
+        "70019:all"
+      ],
+      "norms": {
+        "Data": 2.296902544512687e-07,
+        "PDE": 2.105056379841179,
+        "A": 8.108063439689709e-08,
+        "B_SF": 5.538984118583915e-09,
+        "B_SF_lag": 6.459595408341701e-09,
+        "B_SF_band": 9.647283441152467e-09,
+        "C": 0.0
+      },
+      "raw_losses": {
+        "PDE": 0.046273015439510345,
+        "A": 1.8257688694234275e-09,
+        "B_SF": 1.9997893965784108e-11,
+        "B_SF_lag": 1.769700011533537e-11,
+        "B_SF_band": 2.2298787816232846e-11,
+        "C": 0.0
+      },
+      "diagnostics": {
+        "B_SF": {
+          "variant": "single_field_spectrum_v1",
+          "component_weights": {
+            "lag": 0.5,
+            "band": 0.5
+          },
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "lag_steps": [
+            1,
+            4,
+            16
+          ],
+          "fft_normalization": "forward",
+          "wavenumber_units": "radians_per_length",
+          "dtype": "torch.float32",
+          "aggregation": "equal_trajectory_mean_of_active_entry_means",
+          "support_source": "detached_reference_only",
+          "domain_length": 60.0,
+          "logical_shape": [
+            401,
+            256
+          ],
+          "band_edges": [
+            0.05235987755982988,
+            0.47123889803846897,
+            0.890117918517108,
+            1.7278759594743862
+          ],
+          "band_mode_counts": [
+            4,
+            4,
+            8
+          ],
+          "reference_mean_band_energy": [
+            [
+              0.193480983376503,
+              0.5281214714050293,
+              0.24671654403209686
+            ],
+            [
+              0.09250395745038986,
+              0.675402045249939,
+              0.23638735711574554
+            ],
+            [
+              0.08100966364145279,
+              0.7830256223678589,
+              0.23097243905067444
+            ],
+            [
+              0.09972454607486725,
+              0.5884231328964233,
+              0.2654855251312256
+            ]
+          ],
+          "periodic_axes": [
+            "space"
+          ],
+          "physical_lags": [
+            0.25,
+            1.0,
+            4.0
+          ],
+          "valid_time_pairs": [
+            400,
+            397,
+            385
+          ],
+          "lag_active_counts": [
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ]
+          ],
+          "lag_excluded_counts": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "band_active_pair_counts": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "band_excluded_pair_counts": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C": {
+          "variant": "self_spatial_slice_H0",
+          "periodic_space": true,
+          "periodic_time": false,
+          "slice_count": 17,
+          "quantiles": [
+            0.1,
+            0.25,
+            0.5,
+            0.75,
+            0.9
+          ],
+          "sharpness": 12.0
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70020:all",
+        "70184:all",
+        "70004:all",
+        "70167:all"
+      ],
+      "norms": {
+        "Data": 2.812199693540682e-07,
+        "PDE": 1.7019123956008617,
+        "A": 9.968930644786433e-08,
+        "B_SF": 6.6117731437369494e-09,
+        "B_SF_lag": 3.727973944049289e-09,
+        "B_SF_band": 1.1763559177661239e-08,
+        "C": 0.0
+      },
+      "raw_losses": {
+        "PDE": 0.03601962327957153,
+        "A": 1.3063545800662268e-09,
+        "B_SF": 1.5060522273735444e-11,
+        "B_SF_lag": 1.701096555284387e-11,
+        "B_SF_band": 1.3110078127265279e-11,
+        "C": 0.0
+      },
+      "diagnostics": {
+        "B_SF": {
+          "variant": "single_field_spectrum_v1",
+          "component_weights": {
+            "lag": 0.5,
+            "band": 0.5
+          },
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "lag_steps": [
+            1,
+            4,
+            16
+          ],
+          "fft_normalization": "forward",
+          "wavenumber_units": "radians_per_length",
+          "dtype": "torch.float32",
+          "aggregation": "equal_trajectory_mean_of_active_entry_means",
+          "support_source": "detached_reference_only",
+          "domain_length": 60.0,
+          "logical_shape": [
+            401,
+            256
+          ],
+          "band_edges": [
+            0.05235987755982988,
+            0.47123889803846897,
+            0.890117918517108,
+            1.7278759594743862
+          ],
+          "band_mode_counts": [
+            4,
+            4,
+            8
+          ],
+          "reference_mean_band_energy": [
+            [
+              0.11353480070829391,
+              0.6260561943054199,
+              0.23434123396873474
+            ],
+            [
+              0.0802522599697113,
+              0.8327382802963257,
+              0.20855316519737244
+            ],
+            [
+              0.08264190703630447,
+              0.799660861492157,
+              0.20365726947784424
+            ],
+            [
+              0.09370629489421844,
+              0.6630799174308777,
+              0.2582690417766571
+            ]
+          ],
+          "periodic_axes": [
+            "space"
+          ],
+          "physical_lags": [
+            0.25,
+            1.0,
+            4.0
+          ],
+          "valid_time_pairs": [
+            400,
+            397,
+            385
+          ],
+          "lag_active_counts": [
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ]
+          ],
+          "lag_excluded_counts": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "band_active_pair_counts": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "band_excluded_pair_counts": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C": {
+          "variant": "self_spatial_slice_H0",
+          "periodic_space": true,
+          "periodic_time": false,
+          "slice_count": 17,
+          "quantiles": [
+            0.1,
+            0.25,
+            0.5,
+            0.75,
+            0.9
+          ],
+          "sharpness": 12.0
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70080:all",
+        "70083:all",
+        "70143:all",
+        "70007:all"
+      ],
+      "norms": {
+        "Data": 4.139587397410936e-07,
+        "PDE": 2.5848029805664043,
+        "A": 1.897636420940278e-07,
+        "B_SF": 6.018151663310021e-09,
+        "B_SF_lag": 4.630382070528014e-09,
+        "B_SF_band": 1.0365732892579144e-08,
+        "C": 0.0
+      },
+      "raw_losses": {
+        "PDE": 0.039083145558834076,
+        "A": 1.643465252776366e-09,
+        "B_SF": 1.3159529022033212e-11,
+        "B_SF_lag": 1.520151539369241e-11,
+        "B_SF_band": 1.1117542650374013e-11,
+        "C": 0.0
+      },
+      "diagnostics": {
+        "B_SF": {
+          "variant": "single_field_spectrum_v1",
+          "component_weights": {
+            "lag": 0.5,
+            "band": 0.5
+          },
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "lag_steps": [
+            1,
+            4,
+            16
+          ],
+          "fft_normalization": "forward",
+          "wavenumber_units": "radians_per_length",
+          "dtype": "torch.float32",
+          "aggregation": "equal_trajectory_mean_of_active_entry_means",
+          "support_source": "detached_reference_only",
+          "domain_length": 60.0,
+          "logical_shape": [
+            401,
+            256
+          ],
+          "band_edges": [
+            0.05235987755982988,
+            0.47123889803846897,
+            0.890117918517108,
+            1.7278759594743862
+          ],
+          "band_mode_counts": [
+            4,
+            4,
+            8
+          ],
+          "reference_mean_band_energy": [
+            [
+              0.09044485539197922,
+              0.7598740458488464,
+              0.20750227570533752
+            ],
+            [
+              0.10660473257303238,
+              0.5386091470718384,
+              0.26505187153816223
+            ],
+            [
+              0.10879997164011002,
+              0.5784124732017517,
+              0.24880504608154297
+            ],
+            [
+              0.12294613569974899,
+              0.594628095626831,
+              0.24893519282341003
+            ]
+          ],
+          "periodic_axes": [
+            "space"
+          ],
+          "physical_lags": [
+            0.25,
+            1.0,
+            4.0
+          ],
+          "valid_time_pairs": [
+            400,
+            397,
+            385
+          ],
+          "lag_active_counts": [
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ],
+            [
+              16,
+              16,
+              16
+            ]
+          ],
+          "lag_excluded_counts": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "band_active_pair_counts": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "band_excluded_pair_counts": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "C": {
+          "variant": "self_spatial_slice_H0",
+          "periodic_space": true,
+          "periodic_time": false,
+          "slice_count": 17,
+          "quantiles": [
+            0.1,
+            0.25,
+            0.5,
+            0.75,
+            0.9
+          ],
+          "sharpness": 12.0
+        }
+      }
+    }
+  ],
+  "rms_norms": {
+    "Data": 3.2733545341184827e-07,
+    "PDE": 2.057986086356734,
+    "A": 1.2979342547505807e-07,
+    "B_SF": 1.1225658434429472e-08,
+    "B_SF_lag": 4.650573055074116e-09,
+    "B_SF_band": 2.2024915256923023e-08,
+    "C": 0.0006156897429980465
+  },
+  "raw_scales": {
+    "PDE": 1.5905620333484971e-07,
+    "A": 2.5219725283754926,
+    "B_SF": 29.15957717080536,
+    "B_SF_lag": 70.38604695279462,
+    "B_SF_band": 14.862052797635984,
+    "C": 0.0005316564992912133
+  },
+  "scales": {
+    "PDE": 1.5905620333484971e-07,
+    "A": 2.5219725283754926,
+    "B_SF": 29.15957717080536,
+    "B_SF_lag": 70.38604695279462,
+    "B_SF_band": 14.862052797635984,
+    "C": 0.0005316564992912133
+  },
+  "inactive_families": [],
+  "scale_bounds": [
+    1e-12,
+    1000000000000.0
+  ]
+}

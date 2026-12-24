@@ -1,0 +1,16 @@
+{
+  "pid": 3869453,
+  "start_ticks": "352672747",
+  "host": "x3108c0s17b0n0",
+  "allocation": "18037781",
+  "identity": "fbeab5b60744a9dc3de13fdb5777e421881cb3b4e4fcf83a2fbf23046a061be3",
+  "command": [
+    "/home/zituoc/PhyCoFlow/.venv/bin/python",
+    "-u",
+    "-c",
+    "import json, torch\nfrom pathlib import Path\nfrom cases.canonical_extension.audit import audit_case\nfrom cases.canonical_extension.data import generate_dataset\nroot=Path('/home/zituoc/PhyCoFlow')\nplan=json.loads((root/'docs/canonical-extension-numerical-plan-v1.json').read_text())\noutput=Path('/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v1')\noutput.mkdir(parents=True,exist_ok=True)\ntorch.set_num_threads(4)\nfor case, cfg in plan['cases'].items():\n    args={k:v for k,v in cfg.items() if k!='batch_size'}\n    report=audit_case(output/f'{case}_audit.json',case=case,seeds=plan['audit']['seeds'],device='cuda:0',**args)\n    print(case,'AUDIT',report['passed'],{k:{p:v[p] for p in ('mean','max')} for k,v in report['comparisons'].items()},flush=True)\n    if not report['passed']:\n        print(case,'DATA WITHHELD: numerical audit failed',flush=True)\n        continue\n    receipt=generate_dataset(output/f'{case}_development256.h5',case=case,seeds=list(range(70000,70256)),splits={'train':list(range(192)),'validation':list(range(192,224)),'test':list(range(224,256))},device='cuda:0',**cfg)\n    print(case,'DATA COMPLETE',receipt['sha256'],flush=True)\n"
+  ],
+  "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+  "log": "6473e41920cc481f8ed19468a9ee042f.log",
+  "result": "6473e41920cc481f8ed19468a9ee042f.result.json"
+}

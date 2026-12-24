@@ -1,0 +1,28 @@
+{
+  "engineering_only": true,
+  "synthetic_root": "/tmp/scratch/18109192/phycoflow-br-replication-84fao9ap",
+  "verified": {
+    "means": 1650,
+    "contrasts_with_intervals": 385,
+    "screens": 1,
+    "raw_rows": 4608,
+    "scope": "Independent within-IC fsum aggregation and multiplicity-weighted crossed bootstrap; no model or solver rerun.",
+    "cost_sources": 4,
+    "analysis_sha256": "023cd44cdcdd17de89321ef15d4a8a36fc79b71172b568a8e9ee80acdb650191",
+    "authenticated_artifacts": 108,
+    "verifier_sha256": "70cce2acc4cc276f0810437fe0e8aed32b09818c47f064f816c878b2348cbeb2"
+  },
+  "real_incomplete_boundary": "[Errno 2] No such file or directory: '/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed143/source_status.json'",
+  "real_report_created": false,
+  "new_model_runs": 0,
+  "gpu_submissions": 0,
+  "files": {
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/collect_replication.py": "d1eab4f246a25a82fafd7c2bf14a6f97b4489896e389b47edbbb8b15ac21bee5",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/verify_replication.py": "70cce2acc4cc276f0810437fe0e8aed32b09818c47f064f816c878b2348cbeb2",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/frozen_analysis.py": "22eb2aebe16883c735cd102ac38ca6a42f41de52cd6c8ce692f09313bc49bc97",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/engineering_artifacts.py": "1b20c44b07d5f9ff53f05426b42e3573d69d12a777e0910628075c4a431cb1bc",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/engineering_check.py": "7c07701b287ccd10e2770b4053dca51a6f98980f76bfec548c408d7d9405641b"
+  },
+  "synthetic_report_receipt_sha256": "e5771167000e7e4c658384f16b713fcf09f24bab34c70bfae7266e50238391b4",
+  "synthetic_verification_sha256": "a350702e85217512bd850b4a98c311b7e36847e1d4b164a51dc01ad4e47edc53"
+}

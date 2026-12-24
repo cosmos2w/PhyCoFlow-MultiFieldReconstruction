@@ -1,0 +1,13 @@
+{
+  "snapshot_analysis_sha256": "c39e1c7145d0076fe734afdb072bfd2aae59f392bae1fe87a01a9f48b1aceb06",
+  "renderer_sha256": "922443bdfe789d7bdbe03ed7d0fc26a385b69f38da1f2a227ab2496543c596ff",
+  "artifacts": {
+    "manuscript.pdf": "fbf3c3f79b3e09dc307a1d5441241b067af382c5f7676e827b31c07e2d38353b",
+    "manuscript.md": "7c89f13af635d0d6d112f37dff88d489e628a0bb0eed05fce3fe6ff307da9fa9",
+    "recorded_phase_costs.png": "d227922ff3cdc8fc943c464eb71b684c8e8645245dbf47360608c3740484d9a1",
+    "recorded_phase_costs.pdf": "547051f5b7051dcae10c0014a8537411e55f5301f2eb06f79025eb6400f453b5"
+  },
+  "visual_inspection": "pending",
+  "campaign_complete": false,
+  "confirmation_claim": false
+}

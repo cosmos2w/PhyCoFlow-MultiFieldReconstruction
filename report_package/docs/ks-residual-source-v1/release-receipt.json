@@ -1,0 +1,42 @@
+{
+  "release_hashes": {
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/model.py": "27484f4c02a3afe33deeb634251eb8ec6d811500f07b159f069399df50b707cd",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/training.py": "02afeff9d0e5d53915d9055ed37479c28f52b5cabecc05a81702c8922b7f322e",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/seed142.json": "7fbb78442f8494ddee7faaecb5228c4cb7be631a2d1227d7b36a3753da230ea2",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/protocol.md": "08668baec4a5ac7f6f155ce6ef01bc869983e76ac5658219842c7a89013719d9"
+  },
+  "tests": {
+    "focused_regression": {
+      "passed": 29,
+      "seconds": 101.25
+    },
+    "post_import_cleanup_adapter_regression": {
+      "passed": 8,
+      "seconds": 39.25
+    },
+    "ruff": "passed",
+    "resume_equivalence_scope": "CPU engineering dataset; Native and Base model states exactly match interrupted versus uninterrupted runs"
+  },
+  "production_smoke": {
+    "completed_updates": 1,
+    "peak_allocated_gib": 2.7725677490234375,
+    "residual_scale": 0.0011688251761116306,
+    "effective_native_retention": 1.3661522923123843e-7
+  },
+  "queue": {
+    "directory": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_native_queue_v1",
+    "pid": 3983206,
+    "start_ticks": "354198101",
+    "allocation": "18037781",
+    "identity": "40084665c192c3ddfb8ce917b05e63d88507c1c57983c70cf2ce361afb93f76b",
+    "log": "97a109094abc4c0ca30915ccf9495db9.log"
+  },
+  "interim_result": {
+    "step": 250,
+    "validation_mse": 5.709322825093937e-7,
+    "draws": 1,
+    "full_phase_complete": false,
+    "physics_improvement_established": false
+  },
+  "confirmation_claim": false
+}

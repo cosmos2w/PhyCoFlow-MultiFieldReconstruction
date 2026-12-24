@@ -1,0 +1,18 @@
+{
+  "status": "fixed_before_comparative_stress_summary",
+  "scope": "read-only analysis of the completed five-source development stress matrix; no fresh outcomes, new training or selection",
+  "approval": "kolmogorov-confirmation-approval-v1.json",
+  "conditions": "all 19 in the pinned production stress manifest, separately",
+  "methods": "all 11 frozen selected best.pt methods; retain zero-step selections",
+  "metrics": "all 67 in the pinned completion audit; no outcome-based metric filtering",
+  "contrast": "every non-Data method versus condition-matched Data",
+  "estimand": "equal-source/equal-trajectory means after averaging the fixed frames and diffusion draws; ratio of means minus one and signed difference in original units",
+  "signed_metric_policy": "vorticity_correlation and common64_vorticity_correlation use difference-only mode",
+  "undefined_ratio_policy": "retain absolute-unit differences and mark ratio/interval undefined; do not discard zero-reference bootstrap samples",
+  "uncertainty": {"draws": 20000, "seed": 202709, "two_sided_level": 0.95, "method": "paired crossed source/trajectory percentile bootstrap"},
+  "exports": "all metric means, all source means, all paired contrasts and provenance; original raw caches remain immutable",
+  "figures": "B/ABC seven-metric condition overview; B/ABC/both PDE MSE-vorticity intervals; integral-error intervals; common-support/structure/pressure changes; all-method absolute sensor discrepancies",
+  "claim_policy": "descriptive, selection-conditional, no new confirmatory gates, no robustness winner or recipe selection",
+  "fresh_confirmation_evaluated": false,
+  "scientific_goal_complete": false
+}

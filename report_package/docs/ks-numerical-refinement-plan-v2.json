@@ -1,0 +1,11 @@
+{
+  "status": "fixed_before_second_full_grid_KS_audit",
+  "reason": "The v1 KS dt=0.025 full-window audit failed the unchanged maximum error criterion: mean time-refinement discrepancy 0.004346700871387785, maximum 0.3382351576946463. Spatial refinement was negligible. No KS dataset or training was released from that attempt.",
+  "previous_evidence": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v1/ks_audit.json",
+  "change": "Reduce primary dt fourfold to 0.00625; compare against 0.003125. No change to solver, initial-condition law, physical interval, seeds, resolutions, or acceptance thresholds.",
+  "settings": {"case": "ks", "n": 256, "dt": 0.00625, "burn_in": 50.0, "duration": 100.0, "save_dt": 0.25},
+  "audit_seeds": [92000, 92001, 92002, 92003, 92004, 92005, 92006, 92007, 92008, 92009, 92010, 92011],
+  "mean_tolerance": 0.01,
+  "max_tolerance": 0.05,
+  "release_rule": "Generate a separately labeled dt00625 dataset only if both full-window comparisons pass; otherwise retain failure and withhold KS training."
+}

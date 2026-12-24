@@ -1,0 +1,12 @@
+{
+  "complete": true,
+  "config_hash": "9b224aa9603751fde7ebc814d4e3cf9dc0103431933d40774701b654d2d12003",
+  "source_code_hash": "6d86d3787ed66571fa7c79296d82eb31ad2b156ade5db4473225e20b6f4d5636",
+  "parent_sha256": null,
+  "steps": 8000,
+  "selected_step": 7500,
+  "noop": false,
+  "best_validation_mse": 7.295399727741084e-05,
+  "best_sha256": "910a911de4be54215ba361ae05033aa2eb063290b12d1b579c43c2979859f349",
+  "seconds": 2030.3955698669888
+}

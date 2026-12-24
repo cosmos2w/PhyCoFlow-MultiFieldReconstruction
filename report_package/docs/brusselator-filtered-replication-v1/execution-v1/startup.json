@@ -1,0 +1,14 @@
+{
+  "job_id": "18158333",
+  "observed_at_utc": "2026-09-08T17:49:46Z",
+  "allocation_state": "running",
+  "source_seed": 143,
+  "first_update": 1,
+  "peak_allocated_bytes": 13238375936,
+  "total_device_bytes": 84929478656,
+  "required_headroom_bytes": 15032385536,
+  "memory_threshold_satisfied": true,
+  "optimizer_checkpoint_sha256_at_pilot": "d805b7f1561b1858707c368a497bbe3935a6a75efcdc269cc16cec1344f39c2f",
+  "pilot_path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed143/pilot.json",
+  "scientific_completion": false
+}

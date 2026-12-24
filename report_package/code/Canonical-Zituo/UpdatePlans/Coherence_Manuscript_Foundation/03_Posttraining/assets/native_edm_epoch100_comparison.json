@@ -1,0 +1,449 @@
+{
+  "schema": "car_r13_native_epoch100_terminal_assessment_v1",
+  "created_unix": 1796384550.536781,
+  "scope": "cached-only terminal analysis of the predeclared100-condition VALIDATION development panel; no inference/refit/new evaluation/TEST",
+  "sample_ids": [
+    "trajectory_000000:8000",
+    "trajectory_000000:8001",
+    "trajectory_000000:8002",
+    "trajectory_000000:8003",
+    "trajectory_000000:8004",
+    "trajectory_000000:8005",
+    "trajectory_000000:8006",
+    "trajectory_000000:8007",
+    "trajectory_000000:8008",
+    "trajectory_000000:8009",
+    "trajectory_000000:8010",
+    "trajectory_000000:8011",
+    "trajectory_000000:8012",
+    "trajectory_000000:8013",
+    "trajectory_000000:8014",
+    "trajectory_000000:8015",
+    "trajectory_000000:8016",
+    "trajectory_000000:8017",
+    "trajectory_000000:8018",
+    "trajectory_000000:8019",
+    "trajectory_000000:8020",
+    "trajectory_000000:8021",
+    "trajectory_000000:8022",
+    "trajectory_000000:8023",
+    "trajectory_000000:8024",
+    "trajectory_000000:8025",
+    "trajectory_000000:8026",
+    "trajectory_000000:8027",
+    "trajectory_000000:8028",
+    "trajectory_000000:8029",
+    "trajectory_000000:8030",
+    "trajectory_000000:8031",
+    "trajectory_000000:8032",
+    "trajectory_000000:8033",
+    "trajectory_000000:8034",
+    "trajectory_000000:8035",
+    "trajectory_000000:8036",
+    "trajectory_000000:8037",
+    "trajectory_000000:8038",
+    "trajectory_000000:8039",
+    "trajectory_000000:8040",
+    "trajectory_000000:8041",
+    "trajectory_000000:8042",
+    "trajectory_000000:8043",
+    "trajectory_000000:8044",
+    "trajectory_000000:8045",
+    "trajectory_000000:8046",
+    "trajectory_000000:8047",
+    "trajectory_000000:8048",
+    "trajectory_000000:8049",
+    "trajectory_000000:8050",
+    "trajectory_000000:8051",
+    "trajectory_000000:8052",
+    "trajectory_000000:8053",
+    "trajectory_000000:8054",
+    "trajectory_000000:8055",
+    "trajectory_000000:8056",
+    "trajectory_000000:8057",
+    "trajectory_000000:8058",
+    "trajectory_000000:8059",
+    "trajectory_000000:8060",
+    "trajectory_000000:8061",
+    "trajectory_000000:8062",
+    "trajectory_000000:8063",
+    "trajectory_000000:8064",
+    "trajectory_000000:8065",
+    "trajectory_000000:8066",
+    "trajectory_000000:8067",
+    "trajectory_000000:8068",
+    "trajectory_000000:8069",
+    "trajectory_000000:8070",
+    "trajectory_000000:8071",
+    "trajectory_000000:8072",
+    "trajectory_000000:8073",
+    "trajectory_000000:8074",
+    "trajectory_000000:8075",
+    "trajectory_000000:8076",
+    "trajectory_000000:8077",
+    "trajectory_000000:8078",
+    "trajectory_000000:8079",
+    "trajectory_000000:8080",
+    "trajectory_000000:8081",
+    "trajectory_000000:8082",
+    "trajectory_000000:8083",
+    "trajectory_000000:8084",
+    "trajectory_000000:8085",
+    "trajectory_000000:8086",
+    "trajectory_000000:8087",
+    "trajectory_000000:8088",
+    "trajectory_000000:8089",
+    "trajectory_000000:8090",
+    "trajectory_000000:8091",
+    "trajectory_000000:8092",
+    "trajectory_000000:8093",
+    "trajectory_000000:8094",
+    "trajectory_000000:8095",
+    "trajectory_000000:8096",
+    "trajectory_000000:8097",
+    "trajectory_000000:8098",
+    "trajectory_000000:8099"
+  ],
+  "members": 2,
+  "field_names": [
+    "CH4",
+    "CO",
+    "T",
+    "U_1",
+    "p"
+  ],
+  "field_units": "dataset units (unit metadata unknown); signed risk uses corresponding units squared",
+  "field_results": {
+    "CH4": {
+      "source": {
+        "pooled_member_rmse": 0.00646304307685811,
+        "ensemble_mean_rmse": 0.006346633177213218,
+        "finite_member_rms_spread": 0.0012211359986586238,
+        "signed_mean_risk": 3.878857955888355e-05
+      },
+      "epoch100": {
+        "pooled_member_rmse": 0.006487963509008488,
+        "ensemble_mean_rmse": 0.00641197888122647,
+        "finite_member_rms_spread": 0.0009900491507654993,
+        "signed_mean_risk": 4.0133275852362766e-05
+      },
+      "percent_change": {
+        "pooled_member_rmse": 0.38558356882394396,
+        "ensemble_mean_rmse": 1.029612113834899,
+        "finite_member_rms_spread": -18.92392396481355,
+        "signed_mean_risk": 3.466732499028158
+      },
+      "passes_five_percent_rmse_allowance": true
+    },
+    "CO": {
+      "source": {
+        "pooled_member_rmse": 0.004956214337582638,
+        "ensemble_mean_rmse": 0.004855077880325267,
+        "finite_member_rms_spread": 0.0009961321880333045,
+        "signed_mean_risk": 2.2579501887987674e-05
+      },
+      "epoch100": {
+        "pooled_member_rmse": 0.00494083953816449,
+        "ensemble_mean_rmse": 0.004876351367477082,
+        "finite_member_rms_spread": 0.0007956712152603545,
+        "signed_mean_risk": 2.314570997630172e-05
+      },
+      "percent_change": {
+        "pooled_member_rmse": -0.31021256085640436,
+        "ensemble_mean_rmse": 0.43816984353688415,
+        "finite_member_rms_spread": -20.123932865649728,
+        "signed_mean_risk": 2.507619925022664
+      },
+      "passes_five_percent_rmse_allowance": true
+    },
+    "T": {
+      "source": {
+        "pooled_member_rmse": 195.3114527384087,
+        "ensemble_mean_rmse": 192.08173663780406,
+        "finite_member_rms_spread": 35.37188178473027,
+        "signed_mean_risk": 35644.223528801784
+      },
+      "epoch100": {
+        "pooled_member_rmse": 195.43821178855086,
+        "ensemble_mean_rmse": 193.318363920972,
+        "finite_member_rms_spread": 28.707225536876514,
+        "signed_mean_risk": 36547.88503105628
+      },
+      "percent_change": {
+        "pooled_member_rmse": 0.06490098167051261,
+        "ensemble_mean_rmse": 0.6438026356976101,
+        "finite_member_rms_spread": -18.84167850727928,
+        "signed_mean_risk": 2.535225662930496
+      },
+      "passes_five_percent_rmse_allowance": true
+    },
+    "U_1": {
+      "source": {
+        "pooled_member_rmse": 27.721136603355426,
+        "ensemble_mean_rmse": 27.475251198988023,
+        "finite_member_rms_spread": 3.6840176620639666,
+        "signed_mean_risk": 741.3174423130935
+      },
+      "epoch100": {
+        "pooled_member_rmse": 27.748384475384533,
+        "ensemble_mean_rmse": 27.617595167806932,
+        "finite_member_rms_spread": 2.6909623075934266,
+        "signed_mean_risk": 755.4902847119844
+      },
+      "percent_change": {
+        "pooled_member_rmse": 0.09829276634281126,
+        "ensemble_mean_rmse": 0.5180806820945572,
+        "finite_member_rms_spread": -26.955770725436256,
+        "signed_mean_risk": 1.911845262222367
+      },
+      "passes_five_percent_rmse_allowance": true
+    },
+    "p": {
+      "source": {
+        "pooled_member_rmse": 4453.287106077176,
+        "ensemble_mean_rmse": 4417.839940248007,
+        "finite_member_rms_spread": 560.7640426264063,
+        "signed_mean_risk": 19202853.426147807
+      },
+      "epoch100": {
+        "pooled_member_rmse": 4247.056158417257,
+        "ensemble_mean_rmse": 4221.082928840197,
+        "finite_member_rms_spread": 468.98285747329743,
+        "signed_mean_risk": 17597596.171542317
+      },
+      "percent_change": {
+        "pooled_member_rmse": -4.630982524762118,
+        "ensemble_mean_rmse": -4.453692620578831,
+        "finite_member_rms_spread": -16.36716661133274,
+        "signed_mean_risk": -8.359472516827482
+      },
+      "passes_five_percent_rmse_allowance": true
+    }
+  },
+  "coherence_results": {
+    "own": {
+      "state": {
+        "source": {
+          "attraction": 0.3959319347888231,
+          "separation": 0.02901979772374034,
+          "score": 0.36691213665530087
+        },
+        "epoch100": {
+          "attraction": 0.37416180662810805,
+          "separation": 0.02379870376549661,
+          "score": 0.35036310309544205
+        },
+        "percent_change": {
+          "attraction": -5.498452195407399,
+          "separation": -17.9914898372034,
+          "score": -4.5103532716896595
+        }
+      },
+      "scale": {
+        "source": {
+          "attraction": 1.5619202287250036,
+          "separation": 0.19542240597260957,
+          "score": 1.3664978227523938
+        },
+        "epoch100": {
+          "attraction": 1.5285524949510028,
+          "separation": 0.15973631302725852,
+          "score": 1.3688161819237448
+        },
+        "percent_change": {
+          "attraction": -2.1363276536368936,
+          "separation": -18.26100378190657,
+          "score": 0.1696569970877304
+        }
+      },
+      "shape": {
+        "source": {
+          "attraction": 5.020676796920598,
+          "separation": 1.1276226171990857,
+          "score": 3.893054201006889
+        },
+        "epoch100": {
+          "attraction": 4.997258420810104,
+          "separation": 0.9814705087500625,
+          "score": 4.015787912607193
+        },
+        "percent_change": {
+          "attraction": -0.46643863084072645,
+          "separation": -12.96108345290662,
+          "score": 3.152633003890881
+        }
+      }
+    },
+    "common": {
+      "state": {
+        "source": {
+          "attraction": 0.32845467805862427,
+          "separation": 0.02665758043527603,
+          "score": 0.3017970980890095
+        },
+        "epoch100": {
+          "attraction": 0.31119077682495117,
+          "separation": 0.02205349207855761,
+          "score": 0.2891372855566442
+        },
+        "percent_change": {
+          "attraction": -5.256098447345526,
+          "separation": -17.271216222706474,
+          "score": -4.1948092319401775
+        }
+      },
+      "scale": {
+        "source": {
+          "attraction": 1.6254552097603323,
+          "separation": 0.21755972954648362,
+          "score": 1.4078954802138497
+        },
+        "epoch100": {
+          "attraction": 1.6108761182678482,
+          "separation": 0.17877674080569406,
+          "score": 1.4320993774621533
+        },
+        "percent_change": {
+          "attraction": -0.896923606688238,
+          "separation": -17.826363740033614,
+          "score": 1.7191544108535073
+        }
+      },
+      "shape": {
+        "source": {
+          "attraction": 3.060716546587646,
+          "separation": 0.750410398155218,
+          "score": 2.310306142270565
+        },
+        "epoch100": {
+          "attraction": 3.0387030849419534,
+          "separation": 0.6627807917736936,
+          "score": 2.3759222865104674
+        },
+        "percent_change": {
+          "attraction": -0.7192257535326263,
+          "separation": -11.67755758674851,
+          "score": 2.840149322176644
+        }
+      }
+    }
+  },
+  "cost": {
+    "known_occupied_gpu_seconds": 44774.29098068271,
+    "known_occupied_gpu_hours": 12.43730305018964,
+    "unmeasured_early_jobs": [
+      "operations/DiffusionPDE_Native_Capacity_Attempt1.json",
+      "operations/DiffusionPDE_Native_Capacity_Attempt2.json"
+    ],
+    "unknown_timers_are_not_measured_zero": true,
+    "planning_reserve_for_unmeasured_launch_overhead_seconds": 900,
+    "known_plus_planning_reserve_hours": 12.68730305018964,
+    "whole_authorized_cap_gpu_hours": 24,
+    "learning_gpu_seconds": 40498.475393198896,
+    "child_generation_gpu_seconds": 181.374157324899,
+    "source_generation_gpu_seconds": 180.35344699490815,
+    "source_score_wall_seconds": 21.43722938001156,
+    "child_score_wall_seconds": 19.10996537003666,
+    "source_worker_cpu_seconds": 98.78665324400005,
+    "child_worker_cpu_seconds": 88.52836841099996,
+    "sum_complete_epoch_wall_seconds": 40489.73653094191,
+    "sum_update_seconds": 40448.091053238604,
+    "sum_callback_seconds": 41.645477703306824,
+    "mean_epoch_wall_seconds": 404.8973653094191,
+    "median_epoch_wall_seconds": 404.83738347515464,
+    "peak_allocated_bytes": 8458517504,
+    "peak_reserved_bytes": 13017022464
+  },
+  "exposure": {
+    "reporting_epochs": 100,
+    "attempted_updates": 1200,
+    "accepted_updates": 1200,
+    "attempted_condition_visits": 4800,
+    "accepted_objective_condition_visits": 4800,
+    "train_pass_equivalents": 0.6,
+    "unique_coverage_not_inferred": true
+  },
+  "recording": {
+    "history_rows": 100,
+    "complete_epoch_timing_rows": 100,
+    "ordered_columns": 125,
+    "loss_component_accumulation_order": [
+      "global_distribution",
+      "multiscale_spectrum",
+      "topology"
+    ],
+    "source_immutable_verified": true
+  },
+  "disposition": "Close the declared100-epoch static3% native transfer pilot; preserve child and qualified integration/recovery/reuse, retain SOURCE as native reference, do not promote child as broad SSS repair or infer a cross-architecture ranking; no extension.",
+  "material_limits": [
+    "single matched development panel from one trajectory",
+    "0.6TRAIN-pass exposure, not matched FFM exposure",
+    "native32/J2/operator/static allowance/own16x64 Shape differ from FFM",
+    "separation and finite-member spread both decline"
+  ],
+  "inputs": [
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/assessment/DiffusionPDE_Static3pct_J2_Native32_SOURCE_VALIDATION100/scores/summary.json",
+      "sha256": "989922fe21a5783471526e6055d484cf3b67c465a12f66258c9395293b6bbc80"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/assessment/DiffusionPDE_Static3pct_J2_Native32_B4_Epoch100_VALIDATION100/scores/summary.json",
+      "sha256": "bb3fb9d6baf85108c53a23b2b225cd67c709b427ca6dd2d64d2c9bd480e1058a"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/operations/DiffusionPDE_Static3pct_J2_Native32_B4_Train100_Pilot_Attempt1.json",
+      "sha256": "3739ca7be5c2c3246a20dfd4b9b4eb4eb624c87d8fc21cfe1645f86fcda57ae0"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/operations/DiffusionPDE_Static3pct_J2_Native32_B4_Train100_Measured_Budget_R13.json",
+      "sha256": "e28e71cf610ff66a390ed9042f368afe27b45ead92ca946cbe2036ccc03b5745"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/runs/learning/DiffusionPDE_Static3pct_J2_Native32_B4_Train100_TransferPilot_R13/20261203T233251Z_eccc23cc/logs/history.jsonl",
+      "sha256": "5c9d1a866aa0e6ca1fb7ca83de6fea9c02ff7a0a66e78a5b4eaeb809f6647561"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/runs/learning/DiffusionPDE_Static3pct_J2_Native32_B4_Train100_TransferPilot_R13/20261203T233251Z_eccc23cc/logs/recording_definitions.json",
+      "sha256": "71a32ed88358c80d22d3ed082a05d232a9297156cafb828a09ba09a4dcc1ae49"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/runs/learning/DiffusionPDE_Static3pct_J2_Native32_B4_Train100_TransferPilot_R13/20261203T233251Z_eccc23cc/logs/epoch_timing.jsonl",
+      "sha256": "f6b1ee9a7e9fca3e1fa66b0d581a19a4352385496751594ff67b095d93bd5b8e"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/runs/learning/DiffusionPDE_Static3pct_J2_Native32_B4_Train100_TransferPilot_R13/20261203T233251Z_eccc23cc/logs/epoch_calibrated_pi_updates.jsonl",
+      "sha256": "f170336e57012ee865dfa81f97884f272d1e1335b7d6781d4b6b68c23efbefa8"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/runs/learning/DiffusionPDE_Static3pct_J2_Native32_B4_Train100_TransferPilot_R13/20261203T233251Z_eccc23cc/status.json",
+      "sha256": "58426628a9a1dfec7055df347e0a0812407f9111134dba671cbe94f78f9d8b90"
+    },
+    {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/runs/learning/DiffusionPDE_Static3pct_J2_Native32_B4_Train100_TransferPilot_R13/20261203T233251Z_eccc23cc/run_manifest.json",
+      "sha256": "25c1f90e5f803c78b390b63c5bd11d572e8849158f39bffb1e02413fa9f20333"
+    }
+  ],
+  "figures": {
+    "native_pilot_training.pdf": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/reports/Native_Pilot_Epoch100_Assessment_R13/native_pilot_training.pdf",
+      "sha256": "28e174cd98d8dde8d75a12155523f1ec5d05ad46478226210ba93dbd4bce4723"
+    },
+    "native_pilot_training.png": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/reports/Native_Pilot_Epoch100_Assessment_R13/native_pilot_training.png",
+      "sha256": "00d1437e7db057a7ed591b3fe7fd3b8af219660c99b6bd5c31d36acdfd3c4656"
+    },
+    "native_pilot_validation_ars.pdf": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/reports/Native_Pilot_Epoch100_Assessment_R13/native_pilot_validation_ars.pdf",
+      "sha256": "5434d191f681367581b379d9cff0d03335bb30c3ac5e3f9bf75052e138645268"
+    },
+    "native_pilot_validation_ars.png": {
+      "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/reports/Native_Pilot_Epoch100_Assessment_R13/native_pilot_validation_ars.png",
+      "sha256": "34482b7283fb5bc3a12f7e464cec6d877cd5d666e1bc44916863f17aa9ed1028"
+    }
+  },
+  "analysis_script": {
+    "path": "/data2/wanglz/PhyCoFlow-MultiFieldReconstruction/cases/turbulent_combustion/runs/coherence_adaptive_repair/round_13/operations/analyze_diffusion_native_pilot.py",
+    "sha256": "6b97cd3e2e3844931b38111f289840730c8d12a651ea517b29392d300f62e3f5"
+  },
+  "analysis_wall_seconds": 1.9026496051810682
+}

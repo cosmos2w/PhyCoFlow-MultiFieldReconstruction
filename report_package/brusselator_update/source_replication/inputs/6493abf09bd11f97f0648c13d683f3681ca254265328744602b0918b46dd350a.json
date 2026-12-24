@@ -1,0 +1,62 @@
+{
+  "settings": {
+    "steps": 300,
+    "lr": 2e-05,
+    "validate_every": 50,
+    "checkpoint_every": 50,
+    "calibration_batches": 8,
+    "weights": [
+      0.01,
+      0.1,
+      1
+    ],
+    "arms": {
+      "ks": [
+        "PDE",
+        "B_SF",
+        "A",
+        "C",
+        "A+B_SF",
+        "A+C",
+        "B_SF+C",
+        "A+B_SF+C",
+        "B_SF_lag",
+        "B_SF_band"
+      ],
+      "brusselator": [
+        "PDE",
+        "B",
+        "A",
+        "C",
+        "A+B",
+        "A+C",
+        "B+C",
+        "A+B+C"
+      ]
+    },
+    "baseline_max_interpolation_ratio": 0.5,
+    "development_mse_tolerance": 0.05,
+    "evaluation_draws": 2,
+    "auxiliary": {
+      "ks_lag_steps": [
+        1,
+        4,
+        16
+      ],
+      "ks_band_edges": [
+        0.05235987755982988,
+        0.47123889803846897,
+        0.890117918517108,
+        1.7278759594743862
+      ],
+      "ks_floor": 1e-12,
+      "ks_support_fraction": 1e-08,
+      "ks_spatial_grid": 64,
+      "ks_topology_slices": 17,
+      "brusselator_grid": 32
+    }
+  },
+  "config_hash": "400e20a9008c64c8bb7d253ef47d411624becf27ecb906673ecb30cdd49f5c39",
+  "source_sha256": "60e59e696cbc9af8e13d57f2ec7fa38a58387566ecf6f482effb738d13a88be2",
+  "source_code_hash": "be5c3bba4d54562aaef3e00d42faebe709f085517c7c49a6228e22cb1be0ee61"
+}

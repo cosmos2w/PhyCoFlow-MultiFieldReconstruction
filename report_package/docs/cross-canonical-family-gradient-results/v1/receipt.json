@@ -1,0 +1,28 @@
+{
+  "complete": true,
+  "confirmation_claim": false,
+  "gradient_recomputed": false,
+  "input_manifest_sha256": "996c314469343c85cc3b3c059614e414216a609d3c6f6b2b6dcf12e7010c0505",
+  "builder_sha256": "3f60a9a0b1b7b9801ba1423aa56bdbedad821313350983ce8dd47742913e1009",
+  "artifacts": {
+    "analysis.json": "831c61446b1001b74f7e4293e3cc683ebb793407b637cbe5220119103473b125",
+    "combination_activity.pdf": "4031ac4eebf9b48939f69777c66e9efa85059a9d1f7de876fbd0db1901296390",
+    "combination_activity.png": "72271dfe7cd77b85b42e3a50130eaea40c682b74b3b78c131df1b3fb931a9cfd",
+    "combinations.csv": "0ce443c2c5d8d8858241acba4e7e0268236b1687c444096360b7d691587879da",
+    "manuscript.md": "459fc7addf48dea69b5b29affb8c9f50ce5e3a9645c97fc7f739c5dfcb8b350a",
+    "manuscript.pdf": "e56a511958a8440cc6285149092b97ac258f3b2c837db4c2254db09a016bf1a0",
+    "objectives.csv": "6bb2fba33fecbd444fe8f5164be77189b1917d5a3e42a45d92c1533438a2db63",
+    "pairwise_cosines.csv": "3f3529c4b0a235f6b16567b6dd692d767ae073c7ba2d85b17106bea62945f562",
+    "pairwise_cosines.pdf": "0027991b6bc268bd66f6161d54cedabb057b2e4cf9c12218f73a344c83fdd30f",
+    "pairwise_cosines.png": "6d6aa5c22fae2e3be54f6092a14fce51306bef5ec764121348f5fcf43b43a818"
+  },
+  "visual_inspection": {
+    "status": "passed",
+    "pages": [
+      1,
+      2,
+      3
+    ],
+    "checks": "All pages rendered and inspected; labels, figures, tables and text are readable without clipping. Page 3 re-inspected after correcting the KS A/C range."
+  }
+}

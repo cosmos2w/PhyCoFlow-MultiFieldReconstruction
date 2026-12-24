@@ -1,0 +1,10 @@
+{
+  "post_hash": "4b2d98921a4780471fa1f7390c3b3320a363dd14a82d05e139f3090fcb94f48e",
+  "source_hash": "4240a15be059808fa00ede18f072d6a1f6296fba77ef7c47243724eb4008beb8",
+  "arm": "PDE",
+  "weight": 0.01,
+  "steps": 200,
+  "selected_step": 150,
+  "best_validation_mse": 0.13438533805310726,
+  "seconds": 59.538462046999484
+}

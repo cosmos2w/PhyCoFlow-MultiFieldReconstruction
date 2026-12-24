@@ -1,0 +1,13 @@
+{
+  "time_utc": "2026-09-08T04:12:38.895323+00:00",
+  "argv": [
+    "sbatch",
+    "--test-only",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-alignment-v1/execution-v1/run.sh"
+  ],
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "sbatch: Job 18113604 to start at 2026-09-08T00:02:38 a using 12 processors on nodes x3101c0s21b0n0 in partition gpu-h100\n",
+  "script_sha256": "88c31d95012be48a1270cf03ab760d6925e0fd74ffeea272f5c274c6b6e0172c",
+  "actual_submission_performed": false
+}

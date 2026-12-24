@@ -1,0 +1,27 @@
+{
+  "type": "ks_residual_matched_report_preparation_review_v1",
+  "plan_sha256": "8473e2b66eec164fb37dd6f76ab0112c650a2c32bbcc8aa75bee8b233b9e6428",
+  "engineering_pdf": "engineering-v2/manuscript.pdf",
+  "engineering_pdf_sha256": "90955660f7a125f51ae21a4aadcc66ee4a1a8905b320a42de7d04416077a49a0",
+  "engineering_only": true,
+  "tests": {"passed": 11, "exit_code": 0, "seconds": 1.81},
+  "lint": "passed",
+  "visual_review": {
+    "pages_inspected": [1, 2, 3],
+    "passed": true,
+    "findings": "Readable plot, tables and labels; no clipping or unintended page breaks. Every page identifies synthetic engineering data."
+  },
+  "production_boundary_probe": {
+    "exit_code": 1,
+    "expected_error": "No completed production search allocation; no outcomes opened",
+    "output_directory_created": false
+  },
+  "scheduler_search": {
+    "names": ["phycoflow-ks-post-v1", "phycoflow-sampler-v1"],
+    "active_matching_jobs": 0
+  },
+  "production_results_available": false,
+  "new_gpu_submission": false,
+  "confirmation_claim": false,
+  "remaining_review": "Independently replay actual production numerical results and visually inspect every production page after authorized execution."
+}

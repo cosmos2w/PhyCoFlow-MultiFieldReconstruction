@@ -1,0 +1,22 @@
+{
+  "type": "ks_residual_matched_validation_report_v1",
+  "execution_release": "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-v1/execution-v1/release.json",
+  "execution_release_sha256": "9f29466e397dbf39a26384e8b38a9e6174d3fa258323b44a21a1d1bd1f48dce4",
+  "source_report": "/home/zituoc/PhyCoFlow/docs/ks-residual-source-results/source142-v1/analysis.json",
+  "source_report_sha256": "9ecf3686ed46c01249591334cf5a698b9db705d3f2d97abb1fd746995c2acc5e",
+  "report_files": {
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-results/analysis.py": "dbc7c26d65694e56252f14003a8386a520822a599f9b366d886c78646b4dc9b0",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-results/collect.py": "6eae64a67c9b92d789f165db1c174b176cf6e9074a6d5e9cac321482aa6a02f8",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-results/report.py": "019e080f07024bbdf3ad6f9306bf2835c78b5ea14bce2183ba769f54a24e5b00",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-results/protocol.md": "9cb2cd643aa3d50ba3035503217e5f7a6c2855130ed3355b803f737783bd6c6a"
+  },
+  "selection": "Unchanged sealed search selector; require complete driver and all candidates.",
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 20260908,
+    "unit": "paired validation IC after averaging two draws",
+    "interval": "percentile 2.5% and 97.5%; conditional on selected methods and source"
+  },
+  "new_confirmation_margins": false,
+  "confirmation_claim": false
+}

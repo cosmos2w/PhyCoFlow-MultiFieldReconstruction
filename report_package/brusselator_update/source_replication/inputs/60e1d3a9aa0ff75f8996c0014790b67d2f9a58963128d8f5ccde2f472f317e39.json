@@ -1,0 +1,11 @@
+{
+  "settings": {
+    "steps": 5500,
+    "lr": 2e-05,
+    "validate_every": 250,
+    "checkpoint_every": 250
+  },
+  "config_hash": "9b189ce0c178952151a57a70f86be325ebd187b09ab59388eda365258c91cb20",
+  "source_sha256": "592457ddc8ea1e5039be2b6fc920dc22e15c4f8b623090b3879891d7251b6043",
+  "source_code_hash": "be5c3bba4d54562aaef3e00d42faebe709f085517c7c49a6228e22cb1be0ee61"
+}

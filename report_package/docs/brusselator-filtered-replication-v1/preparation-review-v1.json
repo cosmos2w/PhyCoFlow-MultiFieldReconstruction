@@ -1,0 +1,20 @@
+{
+  "files": {
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/preparation-v1/plan.json": "0181abd18813b75917eb772af5c6330de600d2d0afe58c18acec991bc5c1c304",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/preparation-v1/imports.json": "09cec0957ee64e173b6679ffc8fe617df3940c0d6497a1c847974849497bf073",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/preparation-v1/receipt.json": "b0680bb861f80ca59e3d52f2b5c9636d4fe299c5070e3133a061e82113807821",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/frozen_analysis.py": "22eb2aebe16883c735cd102ac38ca6a42f41de52cd6c8ce692f09313bc49bc97",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/test_frozen_analysis.py": "6f60dac14413d70545de24cf83a127d1325cdc3e97ca84938ce644bf02c646e7",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_filtered/replication.py": "5f08c84cae5673df8da0ad613317e59351a2ec79661203a7cb683e0bba840107",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/tests/test_canonical_filtered_replication.py": "b3151e8e9b6fca4383214a82f2843c686981330cbf2639d44749b4b50c4cd36d",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/review_preparation.py": "d06aa864e9b4be84d27803bc7b210a1db71609a64cc424e743346f9a2f0986a9"
+  },
+  "cpu_pipeline_tests_passed": 2,
+  "analysis_tests_passed": 13,
+  "lint": "passed",
+  "production_base_imports": 4,
+  "new_production_updates": 0,
+  "gpu_submission": false,
+  "execution_ready": false,
+  "remaining": "Complete-cohort collector and independent verifier, allocation identity/resource guards and sealed executable release; then concrete resource review."
+}

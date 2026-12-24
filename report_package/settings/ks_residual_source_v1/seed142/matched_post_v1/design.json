@@ -1,0 +1,853 @@
+{
+  "plan": {
+    "candidates": [
+      {
+        "id": "Data_lr2.5e-06_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 2.5e-06,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr5e-06_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 5e-06,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr1e-05_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 1e-05,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr2e-05_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 2e-05,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr4e-05_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 4e-05,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr8e-05_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 8e-05,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr0.00016_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 0.00016,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "A",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "A",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "A",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B_SF_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "B_SF",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B_SF_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "B_SF",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B_SF_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "B_SF",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "C_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "C",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "C_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "C",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "C_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "C",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B_SF_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "A+B_SF",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B_SF_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "A+B_SF",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B_SF_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "A+B_SF",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+C_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "A+C",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+C_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "A+C",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+C_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "A+C",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B_SF+C_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "B_SF+C",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B_SF+C_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "B_SF+C",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B_SF+C_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "B_SF+C",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B_SF+C_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "A+B_SF+C",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B_SF+C_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "A+B_SF+C",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B_SF+C_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "A+B_SF+C",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2.5e-06_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2.5e-06,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2.5e-06_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2.5e-06,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2.5e-06_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2.5e-06,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr5e-06_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 5e-06,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr5e-06_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 5e-06,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr5e-06_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 5e-06,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr1e-05_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 1e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr1e-05_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 1e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr1e-05_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 1e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2e-05_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2e-05_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2e-05_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr4e-05_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 4e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr4e-05_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 4e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr4e-05_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 4e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr8e-05_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 8e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr8e-05_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 8e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr8e-05_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 8e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr0.00016_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 0.00016,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr0.00016_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 0.00016,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr0.00016_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 0.00016,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      }
+    ],
+    "optimizer_updates": 14700,
+    "inactive_families": [],
+    "unavailable_arms": []
+  },
+  "design_hash": "ae8eabd2cea32db033cb9bec763cffefcb138f91766fe885506c0469fee91438",
+  "source_sha256": "96cfd43898f81aa1fe20f9b50c27010ec9823d5293c3c54634e785fe343fe88f",
+  "post_hashes": {
+    "2.5e-06": "b5327333dae2cc126ef47e5fc2545f908f0a51175cfafe55f832110d99953a1f",
+    "5e-06": "76b86e3e59d77bfb5b59d4e2a90676891637ebd23bc8909bf5fefacfa1913c79",
+    "1e-05": "1b94cbb1219f87bd3984fedc233be641f835e134d977492aeff14d0ce0be47aa",
+    "2e-05": "ebaac122ea8d0c12c8d7c1d3992b0114a79f0b70ad884f3aa3ae2eb494b3e9e5",
+    "4e-05": "2de9e521a1639e86564b72585790777f6c23fb5b725e079f59ed96850a2e7382",
+    "8e-05": "147f8f8abaa53494efec0cfbec06b1b1c28f748130d312620e9fa806466a59fa",
+    "0.00016": "e38196c0dcc2d185fcec7d84c2a5e595e8e1a2fc000170b62e3ec736c31f9366"
+  }
+}

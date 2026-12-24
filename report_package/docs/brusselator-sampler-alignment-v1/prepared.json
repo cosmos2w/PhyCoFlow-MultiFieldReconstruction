@@ -1,0 +1,20 @@
+{
+  "prepared_only": true,
+  "release_sha256": "53d2357be594740e86a89419a8607922d60905cd48172aa935dce3eed61e6245",
+  "arms": {
+    "Align8_updates": {
+      "config_hash": "8801dd2f816a389640cf67b9a512704979e5c4acfb6dc597a8133d03d5056542",
+      "origin_kind": "authenticated_weight_import"
+    },
+    "Align32": {
+      "config_hash": "27272c127949da174aecc98546044214434e0e735cafae7cb98d2f589a4755ae",
+      "origin_kind": "authenticated_weight_import"
+    },
+    "Align8_calls": {
+      "config_hash": "8801dd2f816a389640cf67b9a512704979e5c4acfb6dc597a8133d03d5056542",
+      "origin_kind": "authenticated_weight_import"
+    }
+  },
+  "confirmation_claim": false,
+  "goal_complete": false
+}

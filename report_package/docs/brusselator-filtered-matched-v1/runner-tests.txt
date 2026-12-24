@@ -1,0 +1,10 @@
+.......                                                                  [100%]
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_filtered_matched_run.py::test_bounded_allocation_and_first_optimizer_update
+PASSED tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[04:00:00-08:00:00]
+PASSED tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[Requeue=0-Requeue=1]
+PASSED tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[gpu-h100-cpu]
+PASSED tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[gres/gpu=1-gres/gpu=2]
+PASSED tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[user(123)-user(124)]
+PASSED tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[phycoflow-br-post-v1-other]

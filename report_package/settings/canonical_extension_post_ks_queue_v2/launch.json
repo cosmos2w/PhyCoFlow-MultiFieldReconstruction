@@ -1,0 +1,16 @@
+{
+  "pid": 3922118,
+  "start_ticks": "353143750",
+  "host": "x3108c0s17b0n0",
+  "allocation": "18037781",
+  "identity": "a07ff864bb5fe4101138e292c1d2859bb5f8e719552ac3b3883098315208b930",
+  "command": [
+    "/home/zituoc/PhyCoFlow/.venv/bin/python",
+    "-u",
+    "-c",
+    "import json,time,torch\nfrom pathlib import Path\nfrom cases.canonical_extension.study import run_source\nfrom cases.canonical_extension.training import CanonicalExperiment\nfrom cases.canonical_extension.training_data import CanonicalData\ncase='ks'\ntorch.set_num_threads(1)\ntorch.backends.cudnn.benchmark=False\ntorch.backends.cuda.matmul.allow_tf32=False\nroot=Path('/scratch/zituoc/phycoflow-scaleup.lG3n7e')\nconfigs=Path('/home/zituoc/PhyCoFlow/docs/canonical-extension-source-v1')\nsettings=json.loads((configs/'post_settings.json').read_text())\nfor seed in range(142,147):\n output=root/'canonical_extension_sources_v1'/case/f'seed{seed}'\n while not (output/'Base/complete.json').exists():\n  print(f'Waiting for {case} source {seed}',flush=True);time.sleep(30)\n cfg=json.loads((configs/f'{case}_seed{seed}.json').read_text())\n data=CanonicalData(**cfg['data'])\n try:\n  exp=CanonicalExperiment(cfg['training'],data,output)\n  result=run_source(exp,settings,root/'canonical_extension_selections_v1'/f'{case}.json',screen=seed==142)\n  print('SOURCE_DEVELOPMENT_STATUS',json.dumps(result),flush=True)\n  if result.get('reason')=='baseline_quality_gate_failed': break\n finally: data.close()\n"
+  ],
+  "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+  "log": "f6da8843b84b4605bfa172d5a7d2253c.log",
+  "result": "f6da8843b84b4605bfa172d5a7d2253c.result.json"
+}

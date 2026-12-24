@@ -1,0 +1,27 @@
+{
+  "pdf_sha256": "22eba698969ec48c4d17aa0dc75a5a9f40b7340b546efc96628f2c2fc9e1ff3f",
+  "numerical_verification_sha256": "770fe1dfcba9d9de8814289b7522b4f3b8f2ee65042328a0481ab99f2b9966be",
+  "receipt_sha256": "3f34254e48f412b6a5259c6e8288b7a0abe6d22ed4d5f94a2f0b1d7a977bcfd8",
+  "visually_reviewed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "visual_result": "All pages readable; figures, tables and captions fit without clipping.",
+  "clean_replay": {
+    "manuscript.md": "66797bf41f62cd225f0610a01c451f3a4b868e761c71c56e2ddbd39f4d8af137",
+    "effects.json": "19ba544fb125c32947e752b5b6f01393e165d9097596b0e6da1a425a9789eceb",
+    "effects.csv": "513f544e03860093470c3aa8f83ce3cb04e206d7c2ba6f3b5b36640e26424dbb",
+    "new-evidence.json": "8dfad7d63587496f0f7474c86e6ac17bb2559a5751bf8eb57a26c8a89b43f1d0",
+    "physical_effects.png": "c579841b4841cca28b556edb7a18ecae017606aeb837d6e41617877003f62fe1",
+    "ks_matched_effects.png": "cc1c5f679d390ae5885c00ddab7aa63f6c5312b7877894af8eb7e46848712b4b"
+  },
+  "replay_numerical_verification_sha256": "a7fd33575cbaa71684d6286872dd2457b3cae62df2cccdff3de0fde16494de55",
+  "review_script_sha256": "d0e9ea0478ce54243b4c005ea6fb72459b1e8973b3aba534c0617a6d54a64402",
+  "new_selection": false,
+  "new_confirmation": false,
+  "limits": "Integration of authenticated existing studies; no new model or solver runs, bootstrap draws, source replication or confirmation."
+}

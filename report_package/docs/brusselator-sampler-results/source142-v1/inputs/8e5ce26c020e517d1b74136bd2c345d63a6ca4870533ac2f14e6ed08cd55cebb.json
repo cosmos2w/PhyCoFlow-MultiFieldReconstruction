@@ -1,0 +1,37 @@
+{
+  "state": "complete",
+  "complete": true,
+  "training": {
+    "complete": true,
+    "post_hash": "2fbabb06f35801d370cf64f9bdbb33f512321b31521cfce0e18b0481d3c0145b",
+    "source_sha256": "43a8c87be35b797771825f593760324505775f5f9b265564a41e064e0c297197",
+    "arm": "Data",
+    "terms": [],
+    "weight": 0,
+    "steps": 1500,
+    "selected_step": 1500,
+    "noop": false,
+    "best_validation_mse": 0.17049242660868913,
+    "best_sha256": "e1309e84f53c3d8572cc76a25e32d83a7e1887042174666672508b95b4fe558a",
+    "seconds": 1265.6971189826727
+  },
+  "evaluations": {
+    "Frozen": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align32/validation/Frozen.json",
+      "sha256": "15fb6411803ccef3a985f60db765e3f792df2d6ef29abd571a29ae29971021d2"
+    },
+    "Aligned": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align32/validation/Aligned.json",
+      "sha256": "ddc1314ec888679855513ce42712f4c7c6c3c95b72c19d277c2e1a1171d9e6ef"
+    },
+    "Aligned+Smoothing32": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align32/validation/Aligned+Smoothing32.json",
+      "sha256": "2935e9356361ae37425bd289762a99a01f92e1318e3c23fc53f69743f74bba6b"
+    }
+  },
+  "peak_allocated_bytes": 48017004544,
+  "invocation_seconds": 1298.5437777410261,
+  "allocation": "18146188",
+  "release_sha256": "53d2357be594740e86a89419a8607922d60905cd48172aa935dce3eed61e6245",
+  "confirmation_claim": false
+}

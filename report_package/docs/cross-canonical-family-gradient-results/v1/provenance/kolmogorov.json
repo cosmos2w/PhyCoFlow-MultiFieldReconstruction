@@ -1,0 +1,588 @@
+{
+  "complete": true,
+  "case": "kolmogorov",
+  "protocol": {
+    "status": "prospective_training_only_diagnostic",
+    "cases": [
+      "ks",
+      "brusselator",
+      "kolmogorov"
+    ],
+    "source_seed": 142,
+    "checkpoint": "Base/best.pt",
+    "training_batch_seeds": [
+      700000,
+      700001,
+      700002
+    ],
+    "reconstruction_seeds": [
+      800000,
+      800001,
+      800002
+    ],
+    "batch_size": 4,
+    "sampling_steps": 8,
+    "native_retention": 0.1,
+    "device": "cpu",
+    "cpu_threads": 2,
+    "gradient_updates": 0,
+    "families": {
+      "ks": [
+        "A",
+        "B_SF",
+        "C"
+      ],
+      "brusselator": [
+        "A",
+        "B",
+        "C"
+      ],
+      "kolmogorov": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    "kolmogorov_definitions": "post_family_v1/coherence and assisted_balanced_equal archived settings, applied through unchanged FamilyAuxiliary",
+    "extension_definitions": "canonical-extension-source-v1/post_settings.json auxiliary settings, unchanged CanonicalAuxiliary",
+    "reported_objectives": [
+      "MSE",
+      "Data",
+      "PDE",
+      "applicable three families"
+    ],
+    "reported_diagnostics": [
+      "raw losses",
+      "parameter-gradient norms",
+      "all pairwise cosines with zero-gradient pairs explicitly unavailable",
+      "RMS-calibrated family mean cancellation ratio",
+      "calibrated combinations versus MSE/Data/PDE gradient cosines"
+    ],
+    "diagnostic_calibration": "Three-batch RMS gradient norm relative to Data, scale bounds [1e-12,1e12], all-zero families unavailable; not substituted for any archived optimizer calibration",
+    "interpretation": "Local CPU training-batch evidence, not exact GPU reproduction, loss-derivative validation for topology, trajectory-wide compatibility, performance improvement or a confirmation result",
+    "outputs": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/cross_canonical_family_gradient_audit_v1"
+  },
+  "protocol_sha256": "7a2b25fd452c329553fe849bec0aee30286a6413ae1576e9f6cd2063f93613bb",
+  "definition": {
+    "coherence": {
+      "steps": 200,
+      "validate_every": 50,
+      "lr": 1e-05,
+      "calibration_batches": 3,
+      "coherence_grid": 32,
+      "vorticity_scale": 2.166654538401396,
+      "matrix_sha256": "dc656f1d5e24cf79ba8fe817b0c3e8f5b7fbdc7d1dc64514e0a95cb9334f57e8",
+      "family_regime": "coherence",
+      "pde_beta": 1.0,
+      "pde_component_weights": null,
+      "spectral_factors": {
+        "support": "full",
+        "coherence": "complex",
+        "power": false,
+        "bands": true
+      },
+      "implementation_hashes": {
+        "scale_family.py": "1706c05c74d5e670cf47c5ab19afc48130db1dbe818bf5e48d2158c13b083c7c",
+        "scale_posttrain.py": "45920ee9193b49756ad578ac7d643db86922394adf475d482b408932474fc116",
+        "scale_auxiliary.py": "4231c7a3bf8948302146ae618bab915e8033a03128ea09227715bc372a6b15ad",
+        "scale_mechanism.py": "97bbca50a9e5d0997ae3794a7e017c193a923e398092c6bcd9bc72ff3d74b987",
+        "spectral_mechanism.py": "675e93140472c4ddc11b1a8175e7277b58ca6699fb7716822b0f9ae4478e7ab8",
+        "static_physics.py": "274941d51980177707ec2fd834560cf8987fe98cb8bb233d1e63912798b6e563",
+        "physics.py": "a2a561e9320d191fb6554f9598bdba260ca41a11d1180843538ae0c9e3e684f9"
+      }
+    },
+    "PDE": {
+      "steps": 200,
+      "validate_every": 50,
+      "lr": 1e-05,
+      "calibration_batches": 3,
+      "coherence_grid": 32,
+      "vorticity_scale": 2.166654538401396,
+      "matrix_sha256": "dc656f1d5e24cf79ba8fe817b0c3e8f5b7fbdc7d1dc64514e0a95cb9334f57e8",
+      "pde_balance_mode": "balanced_equal",
+      "component_calibration_sha256": "263cd231371a49358c57c89bd660929f1d0e92f71ee24d7010f4a7669fa04725",
+      "family_regime": "assisted",
+      "pde_beta": 1.0,
+      "pde_component_weights": {
+        "momentum_u": 0.01395010947804177,
+        "momentum_v": 0.008261208503447895,
+        "divergence": 0.11475958848274107,
+        "pressure_gauge": 1.0
+      },
+      "spectral_factors": null,
+      "implementation_hashes": {
+        "scale_family.py": "1706c05c74d5e670cf47c5ab19afc48130db1dbe818bf5e48d2158c13b083c7c",
+        "scale_posttrain.py": "45920ee9193b49756ad578ac7d643db86922394adf475d482b408932474fc116",
+        "scale_auxiliary.py": "4231c7a3bf8948302146ae618bab915e8033a03128ea09227715bc372a6b15ad",
+        "scale_mechanism.py": "97bbca50a9e5d0997ae3794a7e017c193a923e398092c6bcd9bc72ff3d74b987",
+        "spectral_mechanism.py": "675e93140472c4ddc11b1a8175e7277b58ca6699fb7716822b0f9ae4478e7ab8",
+        "static_physics.py": "274941d51980177707ec2fd834560cf8987fe98cb8bb233d1e63912798b6e563",
+        "physics.py": "a2a561e9320d191fb6554f9598bdba260ca41a11d1180843538ae0c9e3e684f9"
+      }
+    }
+  },
+  "source_checkpoint": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/scale256_seed142/Base/best.pt",
+  "source_sha256": "a99e9929bc242f92a6309a7f9da3a9ad6c6e95be9a161d1e59e0452e832fe8d9",
+  "rows": [
+    {
+      "batch_seed": 700000,
+      "noise_seed": 800000,
+      "sample_ids": [
+        "trajectory_16:21",
+        "trajectory_86:15",
+        "trajectory_56:18",
+        "trajectory_78:38"
+      ],
+      "raw_losses": {
+        "MSE": 0.14692585170269012,
+        "Data": 0.1503015160560608,
+        "PDE": 0.34417736530303955,
+        "A": 0.09077349305152893,
+        "B": 0.40213263034820557,
+        "C": 2.004166603088379
+      },
+      "norms": {
+        "MSE": 1.352411813091412,
+        "Data": 1.3645186151690445,
+        "PDE": 32.41893879600223,
+        "A": 2.8940034282037295,
+        "B": 4.317613485795138,
+        "C": 112.03902750238831
+      },
+      "cosines": {
+        "MSE": {
+          "MSE": 1.0,
+          "Data": 0.9998107362846967,
+          "PDE": 0.1855886822569469,
+          "A": 0.27835433001905857,
+          "B": 0.1840525523858856,
+          "C": -0.2982599275645661
+        },
+        "Data": {
+          "MSE": 0.9998107362846967,
+          "Data": 1.0,
+          "PDE": 0.19043914250750207,
+          "A": 0.2818819947281328,
+          "B": 0.18754821581550987,
+          "C": -0.2941985964396024
+        },
+        "PDE": {
+          "MSE": 0.1855886822569469,
+          "Data": 0.19043914250750207,
+          "PDE": 1.0,
+          "A": 0.2415079378798588,
+          "B": 0.7026264098428449,
+          "C": -0.058307435553039154
+        },
+        "A": {
+          "MSE": 0.27835433001905857,
+          "Data": 0.2818819947281328,
+          "PDE": 0.2415079378798588,
+          "A": 1.0,
+          "B": 0.20186364521648403,
+          "C": 0.15026342783940838
+        },
+        "B": {
+          "MSE": 0.1840525523858856,
+          "Data": 0.18754821581550987,
+          "PDE": 0.7026264098428449,
+          "A": 0.20186364521648403,
+          "B": 1.0,
+          "C": -0.1593512934147231
+        },
+        "C": {
+          "MSE": -0.2982599275645661,
+          "Data": -0.2941985964396024,
+          "PDE": -0.058307435553039154,
+          "A": 0.15026342783940838,
+          "B": -0.1593512934147231,
+          "C": 1.0
+        }
+      },
+      "diagnostic_combinations": {
+        "A": {
+          "available": true,
+          "norm": 1.4000271026429623,
+          "cancellation_ratio": 1.0,
+          "cosines": {
+            "MSE": 0.27835433001905857,
+            "Data": 0.2818819947281328,
+            "PDE": 0.24150793787985883
+          }
+        },
+        "B": {
+          "available": true,
+          "norm": 0.5202066983361072,
+          "cancellation_ratio": 1.0,
+          "cosines": {
+            "MSE": 0.1840525523858856,
+            "Data": 0.18754821581550984,
+            "PDE": 0.7026264098428447
+          }
+        },
+        "C": {
+          "available": true,
+          "norm": 0.6606319036352948,
+          "cancellation_ratio": 1.0,
+          "cosines": {
+            "MSE": -0.29825992756456604,
+            "Data": -0.2941985964396024,
+            "PDE": -0.05830743555303916
+          }
+        },
+        "A+B": {
+          "available": true,
+          "norm": 0.7944694591940255,
+          "cancellation_ratio": 0.8274715909999599,
+          "cosines": {
+            "MSE": 0.30551770816601276,
+            "Data": 0.30977041647012754,
+            "PDE": 0.44282924612176544
+          }
+        },
+        "A+C": {
+          "available": true,
+          "norm": 0.8176901096067789,
+          "cancellation_ratio": 0.7936200090509916,
+          "cosines": {
+            "MSE": 0.11780965684680446,
+            "Data": 0.12247026789283039,
+            "PDE": 0.18319770709578054
+          }
+        },
+        "B+C": {
+          "available": true,
+          "norm": 0.3864979144592731,
+          "cancellation_ratio": 0.6546159886948436,
+          "cosines": {
+            "MSE": -0.13104165551556074,
+            "Data": -0.12521819272935794,
+            "PDE": 0.42301808166297195
+          }
+        },
+        "A+B+C": {
+          "available": true,
+          "norm": 0.5896884761426767,
+          "cancellation_ratio": 0.6854542742247667,
+          "cosines": {
+            "MSE": 0.1630289916935818,
+            "Data": 0.16836533397557796,
+            "PDE": 0.37596623648274274
+          }
+        }
+      }
+    },
+    {
+      "batch_seed": 700001,
+      "noise_seed": 800001,
+      "sample_ids": [
+        "trajectory_60:25",
+        "trajectory_13:31",
+        "trajectory_124:39",
+        "trajectory_127:41"
+      ],
+      "raw_losses": {
+        "MSE": 0.11435499042272568,
+        "Data": 0.11695389449596405,
+        "PDE": 0.1379145234823227,
+        "A": 0.06179507449269295,
+        "B": 0.3002529740333557,
+        "C": 1.4708333015441895
+      },
+      "norms": {
+        "MSE": 1.0462805368142334,
+        "Data": 1.0546081596466754,
+        "PDE": 10.573212434409424,
+        "A": 2.45049630082867,
+        "B": 4.413040024916435,
+        "C": 168.42817353213997
+      },
+      "cosines": {
+        "MSE": {
+          "MSE": 1.0,
+          "Data": 0.9996599207681673,
+          "PDE": -0.0813909882561692,
+          "A": 0.4287621121034674,
+          "B": 0.182742732750599,
+          "C": -0.4800359193138999
+        },
+        "Data": {
+          "MSE": 0.9996599207681673,
+          "Data": 1.0,
+          "PDE": -0.08032481911881692,
+          "A": 0.4406733005589012,
+          "B": 0.1837563915792364,
+          "C": -0.4802186259156578
+        },
+        "PDE": {
+          "MSE": -0.0813909882561692,
+          "Data": -0.08032481911881692,
+          "PDE": 1.0,
+          "A": -0.08365265319627094,
+          "B": 0.725298670381036,
+          "C": 0.2159058336862297
+        },
+        "A": {
+          "MSE": 0.4287621121034674,
+          "Data": 0.4406733005589012,
+          "PDE": -0.08365265319627094,
+          "A": 1.0,
+          "B": 0.136344790776739,
+          "C": -0.26044709937227367
+        },
+        "B": {
+          "MSE": 0.182742732750599,
+          "Data": 0.1837563915792364,
+          "PDE": 0.725298670381036,
+          "A": 0.136344790776739,
+          "B": 1.0,
+          "C": 0.030212627299671366
+        },
+        "C": {
+          "MSE": -0.4800359193138999,
+          "Data": -0.4802186259156578,
+          "PDE": 0.2159058336862297,
+          "A": -0.26044709937227367,
+          "B": 0.030212627299671366,
+          "C": 1.0
+        }
+      },
+      "diagnostic_combinations": {
+        "A": {
+          "available": true,
+          "norm": 1.185472416048895,
+          "cancellation_ratio": 1.0,
+          "cosines": {
+            "MSE": 0.4287621121034674,
+            "Data": 0.44067330055890125,
+            "PDE": -0.08365265319627094
+          }
+        },
+        "B": {
+          "available": true,
+          "norm": 0.5317041436292652,
+          "cancellation_ratio": 0.9999999999999998,
+          "cosines": {
+            "MSE": 0.18274273275059902,
+            "Data": 0.1837563915792364,
+            "PDE": 0.725298670381036
+          }
+        },
+        "C": {
+          "available": true,
+          "norm": 0.9931273716561089,
+          "cancellation_ratio": 1.0,
+          "cosines": {
+            "MSE": -0.4800359193138999,
+            "Data": -0.48021862591565784,
+            "PDE": 0.21590583368622973
+          }
+        },
+        "A+B": {
+          "available": true,
+          "norm": 0.6818973539087051,
+          "cancellation_ratio": 0.7942076195548684,
+          "cosines": {
+            "MSE": 0.4439456479018787,
+            "Data": 0.45469459117879635,
+            "PDE": 0.21005829827231176
+          }
+        },
+        "A+C": {
+          "available": true,
+          "norm": 0.6667805126988289,
+          "cancellation_ratio": 0.6121184041803599,
+          "cosines": {
+            "MSE": 0.02365759458767903,
+            "Data": 0.03411001046038518,
+            "PDE": 0.08642580132857045
+          }
+        },
+        "B+C": {
+          "available": true,
+          "norm": 0.5702891426000216,
+          "cancellation_ratio": 0.7480028277003329,
+          "cosines": {
+            "MSE": -0.33278885592718105,
+            "Data": -0.33247540469208053,
+            "PDE": 0.5261070715888437
+          }
+        },
+        "A+B+C": {
+          "available": true,
+          "norm": 0.5016510203875015,
+          "cancellation_ratio": 0.5552709582727955,
+          "cosines": {
+            "MSE": 0.0855268630232167,
+            "Data": 0.09514703085577239,
+            "PDE": 0.3328332302032171
+          }
+        }
+      }
+    },
+    {
+      "batch_seed": 700002,
+      "noise_seed": 800002,
+      "sample_ids": [
+        "trajectory_23:2",
+        "trajectory_57:44",
+        "trajectory_101:27",
+        "trajectory_71:27"
+      ],
+      "raw_losses": {
+        "MSE": 0.04916072264313698,
+        "Data": 0.050489917397499084,
+        "PDE": 0.043083686381578445,
+        "A": 0.022755732759833336,
+        "B": 0.18401706218719482,
+        "C": 1.5041667222976685
+      },
+      "norms": {
+        "MSE": 0.9942826453196904,
+        "Data": 1.0003300659811034,
+        "PDE": 5.762395458012491,
+        "A": 1.6135990250778902,
+        "B": 15.352270920078908,
+        "C": 270.9274099412507
+      },
+      "cosines": {
+        "MSE": {
+          "MSE": 1.0,
+          "Data": 0.9998745790251627,
+          "PDE": -0.02451919672662463,
+          "A": 0.5554802451924996,
+          "B": -0.13161251518426093,
+          "C": -0.3818100869239241
+        },
+        "Data": {
+          "MSE": 0.9998745790251627,
+          "Data": 1.0,
+          "PDE": -0.0246972010058095,
+          "A": 0.5553506299763745,
+          "B": -0.1321201161486307,
+          "C": -0.38042308476524106
+        },
+        "PDE": {
+          "MSE": -0.02451919672662463,
+          "Data": -0.0246972010058095,
+          "PDE": 1.0,
+          "A": -0.07662451281239256,
+          "B": 0.9398179350015914,
+          "C": 0.0923183927493257
+        },
+        "A": {
+          "MSE": 0.5554802451924996,
+          "Data": 0.5553506299763745,
+          "PDE": -0.07662451281239256,
+          "A": 1.0,
+          "B": -0.2405839433371684,
+          "C": -0.7251940324995926
+        },
+        "B": {
+          "MSE": -0.13161251518426093,
+          "Data": -0.1321201161486307,
+          "PDE": 0.9398179350015914,
+          "A": -0.2405839433371684,
+          "B": 1.0,
+          "C": 0.24886754661154717
+        },
+        "C": {
+          "MSE": -0.3818100869239241,
+          "Data": -0.38042308476524106,
+          "PDE": 0.0923183927493257,
+          "A": -0.7251940324995926,
+          "B": 0.24886754661154717,
+          "C": 1.0
+        }
+      },
+      "diagnostic_combinations": {
+        "A": {
+          "available": true,
+          "norm": 0.7806080483150949,
+          "cancellation_ratio": 0.9999999999999999,
+          "cosines": {
+            "MSE": 0.5554802451924996,
+            "Data": 0.5553506299763746,
+            "PDE": -0.07662451281239258
+          }
+        },
+        "B": {
+          "available": true,
+          "norm": 1.849714939415171,
+          "cancellation_ratio": 1.0,
+          "cosines": {
+            "MSE": -0.13161251518426093,
+            "Data": -0.1321201161486307,
+            "PDE": 0.9398179350015914
+          }
+        },
+        "C": {
+          "available": true,
+          "norm": 1.59750842689752,
+          "cancellation_ratio": 0.9999999999999999,
+          "cosines": {
+            "MSE": -0.38181008692392415,
+            "Data": -0.3804230847652411,
+            "PDE": 0.09231839274932571
+          }
+        },
+        "A+B": {
+          "available": true,
+          "norm": 0.9132407720355376,
+          "cancellation_ratio": 0.6943943966543689,
+          "cosines": {
+            "MSE": 0.10411641724181252,
+            "Data": 0.10354696403746787,
+            "PDE": 0.9190246508386638
+          }
+        },
+        "A+C": {
+          "available": true,
+          "norm": 0.5815298068546192,
+          "cancellation_ratio": 0.4890675565439893,
+          "cosines": {
+            "MSE": -0.15161087117088956,
+            "Data": -0.1497927623389732,
+            "PDE": 0.0753750692928988
+          }
+        },
+        "B+C": {
+          "available": true,
+          "norm": 1.364207964339976,
+          "cancellation_ratio": 0.7914821984971607,
+          "cosines": {
+            "MSE": -0.31277872919421773,
+            "Data": -0.31231075415560894,
+            "PDE": 0.6911976525477391
+          }
+        },
+        "A+B+C": {
+          "available": true,
+          "norm": 0.7852931879629889,
+          "cancellation_ratio": 0.5572311979465188,
+          "cosines": {
+            "MSE": -0.1781831818751893,
+            "Data": -0.1776841530255426,
+            "PDE": 0.7751079476505569
+          }
+        }
+      }
+    }
+  ],
+  "diagnostic_rms_norms": {
+    "MSE": 1.1419747009295496,
+    "Data": 1.1510530920917525,
+    "PDE": 19.966518768984336,
+    "A": 2.3793479342432073,
+    "B": 9.55351472631469,
+    "C": 195.21138523877826
+  },
+  "diagnostic_scales": {
+    "A": 0.48376829446672115,
+    "B": 0.1204847770759418,
+    "C": 0.0058964444654896015
+  },
+  "inactive_families": [],
+  "source_model_modified": false,
+  "confirmation_claim": false
+}

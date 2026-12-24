@@ -1,0 +1,591 @@
+{
+  "source_hash": "4c580cbc2d82f36a2686eecd6051fc7e059ea9d2c371469e2cddd02c61b88be8",
+  "config_hash": "14343d6f632fc078d5fa6d546f7f68876588397c00c8f135e2d876f83b951893",
+  "b_definition": "full_complex_p0_b1",
+  "b_factors": {
+    "support": "full",
+    "coherence": "complex",
+    "power": false,
+    "bands": true
+  },
+  "candidates": {
+    "Data": {
+      "regime": "coherence",
+      "arm": "Data",
+      "beta": 1.0,
+      "weight": 0,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/Data/best.pt"
+    },
+    "coherence/A_w0.01": {
+      "regime": "coherence",
+      "arm": "A",
+      "beta": 1.0,
+      "weight": 0.01,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/A_w0.01/best.pt"
+    },
+    "coherence/A_w0.1": {
+      "regime": "coherence",
+      "arm": "A",
+      "beta": 1.0,
+      "weight": 0.1,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/A_w0.1/best.pt"
+    },
+    "coherence/A_w1": {
+      "regime": "coherence",
+      "arm": "A",
+      "beta": 1.0,
+      "weight": 1.0,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/A_w1/best.pt"
+    },
+    "coherence/B_w0.01": {
+      "regime": "coherence",
+      "arm": "B",
+      "beta": 1.0,
+      "weight": 0.01,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/B_w0.01/best.pt"
+    },
+    "coherence/B_w0.1": {
+      "regime": "coherence",
+      "arm": "B",
+      "beta": 1.0,
+      "weight": 0.1,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/B_w0.1/best.pt"
+    },
+    "coherence/B_w1": {
+      "regime": "coherence",
+      "arm": "B",
+      "beta": 1.0,
+      "weight": 1.0,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/B_w1/best.pt"
+    },
+    "coherence/C_w0.01": {
+      "regime": "coherence",
+      "arm": "C",
+      "beta": 1.0,
+      "weight": 0.01,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/C_w0.01/best.pt"
+    },
+    "coherence/C_w0.1": {
+      "regime": "coherence",
+      "arm": "C",
+      "beta": 1.0,
+      "weight": 0.1,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/C_w0.1/best.pt"
+    },
+    "coherence/C_w1": {
+      "regime": "coherence",
+      "arm": "C",
+      "beta": 1.0,
+      "weight": 1.0,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/C_w1/best.pt"
+    },
+    "coherence/AB_w0.01": {
+      "regime": "coherence",
+      "arm": "AB",
+      "beta": 1.0,
+      "weight": 0.01,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/AB_w0.01/best.pt"
+    },
+    "coherence/AB_w0.1": {
+      "regime": "coherence",
+      "arm": "AB",
+      "beta": 1.0,
+      "weight": 0.1,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/AB_w0.1/best.pt"
+    },
+    "coherence/AB_w1": {
+      "regime": "coherence",
+      "arm": "AB",
+      "beta": 1.0,
+      "weight": 1.0,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/AB_w1/best.pt"
+    },
+    "coherence/AC_w0.01": {
+      "regime": "coherence",
+      "arm": "AC",
+      "beta": 1.0,
+      "weight": 0.01,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/AC_w0.01/best.pt"
+    },
+    "coherence/AC_w0.1": {
+      "regime": "coherence",
+      "arm": "AC",
+      "beta": 1.0,
+      "weight": 0.1,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/AC_w0.1/best.pt"
+    },
+    "coherence/AC_w1": {
+      "regime": "coherence",
+      "arm": "AC",
+      "beta": 1.0,
+      "weight": 1.0,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/AC_w1/best.pt"
+    },
+    "coherence/BC_w0.01": {
+      "regime": "coherence",
+      "arm": "BC",
+      "beta": 1.0,
+      "weight": 0.01,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/BC_w0.01/best.pt"
+    },
+    "coherence/BC_w0.1": {
+      "regime": "coherence",
+      "arm": "BC",
+      "beta": 1.0,
+      "weight": 0.1,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/BC_w0.1/best.pt"
+    },
+    "coherence/BC_w1": {
+      "regime": "coherence",
+      "arm": "BC",
+      "beta": 1.0,
+      "weight": 1.0,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/BC_w1/best.pt"
+    },
+    "coherence/ABC_w0.01": {
+      "regime": "coherence",
+      "arm": "ABC",
+      "beta": 1.0,
+      "weight": 0.01,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/ABC_w0.01/best.pt"
+    },
+    "coherence/ABC_w0.1": {
+      "regime": "coherence",
+      "arm": "ABC",
+      "beta": 1.0,
+      "weight": 0.1,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/ABC_w0.1/best.pt"
+    },
+    "coherence/ABC_w1": {
+      "regime": "coherence",
+      "arm": "ABC",
+      "beta": 1.0,
+      "weight": 1.0,
+      "profile": "post_family_v1/coherence",
+      "checkpoint": "post_family_v1/coherence/ABC_w1/best.pt"
+    },
+    "assisted_raw/PDE_w0.001": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.001,
+      "profile": "post_family_v1/assisted_raw",
+      "checkpoint": "post_family_v1/assisted_raw/PDE_w0.001/best.pt"
+    },
+    "assisted_raw/PDE_w0.003": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.003,
+      "profile": "post_family_v1/assisted_raw",
+      "checkpoint": "post_family_v1/assisted_raw/PDE_w0.003/best.pt"
+    },
+    "assisted_raw/PDE_w0.01": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.01,
+      "profile": "post_family_v1/assisted_raw",
+      "checkpoint": "post_family_v1/assisted_raw/PDE_w0.01/best.pt"
+    },
+    "assisted_raw/PDE_w0.03": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.03,
+      "profile": "post_family_v1/assisted_raw",
+      "checkpoint": "post_family_v1/assisted_raw/PDE_w0.03/best.pt"
+    },
+    "assisted_raw/PDE_w0.1": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.1,
+      "profile": "post_family_v1/assisted_raw",
+      "checkpoint": "post_family_v1/assisted_raw/PDE_w0.1/best.pt"
+    },
+    "assisted_raw/PDE_w0.3": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.3,
+      "profile": "post_family_v1/assisted_raw",
+      "checkpoint": "post_family_v1/assisted_raw/PDE_w0.3/best.pt"
+    },
+    "assisted_raw/PDE_w1": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 1.0,
+      "profile": "post_family_v1/assisted_raw",
+      "checkpoint": "post_family_v1/assisted_raw/PDE_w1/best.pt"
+    },
+    "assisted_balanced_equal/PDE_w0.001": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.001,
+      "profile": "post_family_v1/assisted_balanced_equal",
+      "checkpoint": "post_family_v1/assisted_balanced_equal/PDE_w0.001/best.pt"
+    },
+    "assisted_balanced_equal/PDE_w0.003": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.003,
+      "profile": "post_family_v1/assisted_balanced_equal",
+      "checkpoint": "post_family_v1/assisted_balanced_equal/PDE_w0.003/best.pt"
+    },
+    "assisted_balanced_equal/PDE_w0.01": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.01,
+      "profile": "post_family_v1/assisted_balanced_equal",
+      "checkpoint": "post_family_v1/assisted_balanced_equal/PDE_w0.01/best.pt"
+    },
+    "assisted_balanced_equal/PDE_w0.03": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.03,
+      "profile": "post_family_v1/assisted_balanced_equal",
+      "checkpoint": "post_family_v1/assisted_balanced_equal/PDE_w0.03/best.pt"
+    },
+    "assisted_balanced_equal/PDE_w0.1": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.1,
+      "profile": "post_family_v1/assisted_balanced_equal",
+      "checkpoint": "post_family_v1/assisted_balanced_equal/PDE_w0.1/best.pt"
+    },
+    "assisted_balanced_equal/PDE_w0.3": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.3,
+      "profile": "post_family_v1/assisted_balanced_equal",
+      "checkpoint": "post_family_v1/assisted_balanced_equal/PDE_w0.3/best.pt"
+    },
+    "assisted_balanced_equal/PDE_w1": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 1.0,
+      "profile": "post_family_v1/assisted_balanced_equal",
+      "checkpoint": "post_family_v1/assisted_balanced_equal/PDE_w1/best.pt"
+    },
+    "assisted_balanced_primary10/PDE_w0.001": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.001,
+      "profile": "post_family_v1/assisted_balanced_primary10",
+      "checkpoint": "post_family_v1/assisted_balanced_primary10/PDE_w0.001/best.pt"
+    },
+    "assisted_balanced_primary10/PDE_w0.003": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.003,
+      "profile": "post_family_v1/assisted_balanced_primary10",
+      "checkpoint": "post_family_v1/assisted_balanced_primary10/PDE_w0.003/best.pt"
+    },
+    "assisted_balanced_primary10/PDE_w0.01": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.01,
+      "profile": "post_family_v1/assisted_balanced_primary10",
+      "checkpoint": "post_family_v1/assisted_balanced_primary10/PDE_w0.01/best.pt"
+    },
+    "assisted_balanced_primary10/PDE_w0.03": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.03,
+      "profile": "post_family_v1/assisted_balanced_primary10",
+      "checkpoint": "post_family_v1/assisted_balanced_primary10/PDE_w0.03/best.pt"
+    },
+    "assisted_balanced_primary10/PDE_w0.1": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.1,
+      "profile": "post_family_v1/assisted_balanced_primary10",
+      "checkpoint": "post_family_v1/assisted_balanced_primary10/PDE_w0.1/best.pt"
+    },
+    "assisted_balanced_primary10/PDE_w0.3": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.3,
+      "profile": "post_family_v1/assisted_balanced_primary10",
+      "checkpoint": "post_family_v1/assisted_balanced_primary10/PDE_w0.3/best.pt"
+    },
+    "assisted_balanced_primary10/PDE_w1": {
+      "regime": "assisted",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 1.0,
+      "profile": "post_family_v1/assisted_balanced_primary10",
+      "checkpoint": "post_family_v1/assisted_balanced_primary10/PDE_w1/best.pt"
+    },
+    "static_raw/PDE_w0.001": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.001,
+      "profile": "post_family_v1/static_raw",
+      "checkpoint": "post_family_v1/static_raw/PDE_w0.001/best.pt"
+    },
+    "static_raw/PDE_w0.003": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.003,
+      "profile": "post_family_v1/static_raw",
+      "checkpoint": "post_family_v1/static_raw/PDE_w0.003/best.pt"
+    },
+    "static_raw/PDE_w0.01": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.01,
+      "profile": "post_family_v1/static_raw",
+      "checkpoint": "post_family_v1/static_raw/PDE_w0.01/best.pt"
+    },
+    "static_raw/PDE_w0.03": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.03,
+      "profile": "post_family_v1/static_raw",
+      "checkpoint": "post_family_v1/static_raw/PDE_w0.03/best.pt"
+    },
+    "static_raw/PDE_w0.1": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.1,
+      "profile": "post_family_v1/static_raw",
+      "checkpoint": "post_family_v1/static_raw/PDE_w0.1/best.pt"
+    },
+    "static_raw/PDE_w0.3": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 0.3,
+      "profile": "post_family_v1/static_raw",
+      "checkpoint": "post_family_v1/static_raw/PDE_w0.3/best.pt"
+    },
+    "static_raw/PDE_w1": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "raw",
+      "weight": 1.0,
+      "profile": "post_family_v1/static_raw",
+      "checkpoint": "post_family_v1/static_raw/PDE_w1/best.pt"
+    },
+    "static_balanced_equal/PDE_w0.001": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.001,
+      "profile": "post_family_v1/static_balanced_equal",
+      "checkpoint": "post_family_v1/static_balanced_equal/PDE_w0.001/best.pt"
+    },
+    "static_balanced_equal/PDE_w0.003": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.003,
+      "profile": "post_family_v1/static_balanced_equal",
+      "checkpoint": "post_family_v1/static_balanced_equal/PDE_w0.003/best.pt"
+    },
+    "static_balanced_equal/PDE_w0.01": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.01,
+      "profile": "post_family_v1/static_balanced_equal",
+      "checkpoint": "post_family_v1/static_balanced_equal/PDE_w0.01/best.pt"
+    },
+    "static_balanced_equal/PDE_w0.03": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.03,
+      "profile": "post_family_v1/static_balanced_equal",
+      "checkpoint": "post_family_v1/static_balanced_equal/PDE_w0.03/best.pt"
+    },
+    "static_balanced_equal/PDE_w0.1": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.1,
+      "profile": "post_family_v1/static_balanced_equal",
+      "checkpoint": "post_family_v1/static_balanced_equal/PDE_w0.1/best.pt"
+    },
+    "static_balanced_equal/PDE_w0.3": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 0.3,
+      "profile": "post_family_v1/static_balanced_equal",
+      "checkpoint": "post_family_v1/static_balanced_equal/PDE_w0.3/best.pt"
+    },
+    "static_balanced_equal/PDE_w1": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_equal",
+      "weight": 1.0,
+      "profile": "post_family_v1/static_balanced_equal",
+      "checkpoint": "post_family_v1/static_balanced_equal/PDE_w1/best.pt"
+    },
+    "static_balanced_primary10/PDE_w0.001": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.001,
+      "profile": "post_family_v1/static_balanced_primary10",
+      "checkpoint": "post_family_v1/static_balanced_primary10/PDE_w0.001/best.pt"
+    },
+    "static_balanced_primary10/PDE_w0.003": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.003,
+      "profile": "post_family_v1/static_balanced_primary10",
+      "checkpoint": "post_family_v1/static_balanced_primary10/PDE_w0.003/best.pt"
+    },
+    "static_balanced_primary10/PDE_w0.01": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.01,
+      "profile": "post_family_v1/static_balanced_primary10",
+      "checkpoint": "post_family_v1/static_balanced_primary10/PDE_w0.01/best.pt"
+    },
+    "static_balanced_primary10/PDE_w0.03": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.03,
+      "profile": "post_family_v1/static_balanced_primary10",
+      "checkpoint": "post_family_v1/static_balanced_primary10/PDE_w0.03/best.pt"
+    },
+    "static_balanced_primary10/PDE_w0.1": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.1,
+      "profile": "post_family_v1/static_balanced_primary10",
+      "checkpoint": "post_family_v1/static_balanced_primary10/PDE_w0.1/best.pt"
+    },
+    "static_balanced_primary10/PDE_w0.3": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 0.3,
+      "profile": "post_family_v1/static_balanced_primary10",
+      "checkpoint": "post_family_v1/static_balanced_primary10/PDE_w0.3/best.pt"
+    },
+    "static_balanced_primary10/PDE_w1": {
+      "regime": "static",
+      "arm": "PDE",
+      "beta": 1.0,
+      "balance_mode": "balanced_primary10",
+      "weight": 1.0,
+      "profile": "post_family_v1/static_balanced_primary10",
+      "checkpoint": "post_family_v1/static_balanced_primary10/PDE_w1/best.pt"
+    }
+  },
+  "protocol_sha256": "48e80597ef16cc073356c6e5cb1899a13059c4e10772dfd597273e5874461c97",
+  "dns_audit_sha256": "a1aeb2c920db1f101e28e5351d0cc00e8de3afb99cda6371809436e149f4627c",
+  "source_files": {
+    "scale_family_run.py": "dfccca25ba0b100ef3975fe7820a7cc1f37db889c96a6bd7859e2c77cd4b101f",
+    "scale_family.py": "1706c05c74d5e670cf47c5ab19afc48130db1dbe818bf5e48d2158c13b083c7c",
+    "scale_pde_balance.py": "38ec989b8c1d11a075cf345a5e0b7f206b03035397d2575635648575179c64bb",
+    "scale_posttrain.py": "45920ee9193b49756ad578ac7d643db86922394adf475d482b408932474fc116",
+    "scale_auxiliary.py": "4231c7a3bf8948302146ae618bab915e8033a03128ea09227715bc372a6b15ad",
+    "scale_mechanism.py": "97bbca50a9e5d0997ae3794a7e017c193a923e398092c6bcd9bc72ff3d74b987",
+    "spectral_mechanism.py": "675e93140472c4ddc11b1a8175e7277b58ca6699fb7716822b0f9ae4478e7ab8",
+    "static_physics.py": "274941d51980177707ec2fd834560cf8987fe98cb8bb233d1e63912798b6e563",
+    "physics.py": "a2a561e9320d191fb6554f9598bdba260ca41a11d1180843538ae0c9e3e684f9",
+    "fast_topology.py": "376a41c9f4ded7f409a1cf94744c3bb6bc820b39e64d7cb94453b5be4d62a24f",
+    "scale_experiment.py": "f708d77004db033d0a8ad9f7bccd8d2b0ee7d0962042c5de5493060e002e3f40",
+    "scale_model.py": "78f89f606f30985aefcbaf7fe78d966236c8f2bab8b72367ac86aec16e3b3ef3",
+    "scale_data.py": "ad7b74e1bcd1e2f1049e9563a24b79659308e0645eb496a337cc54fd497ac90a",
+    "scale_streaming.py": "b556f627aee89c6be552aa28520597ecbabe3899fb1493b93de98745c764be29"
+  },
+  "checkpoint_selection": "validation MSE including step zero; preserve fixed final step",
+  "strategy_budget": {
+    "coherence": 21,
+    "assisted": 21,
+    "static": 21
+  }
+}

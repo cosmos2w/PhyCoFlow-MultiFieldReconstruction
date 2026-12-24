@@ -1,0 +1,45 @@
+{
+  "job_id": "18158333",
+  "observed_at_utc": "2026-09-08T18:50:50Z",
+  "scheduler_state_observed": "RUNNING",
+  "elapsed_observed": "01:02:17",
+  "completed_source": 143,
+  "source_status_sha256": "eda83e6b508da84d9cf5ca2c2ff2dc4631746f8e53290a03a08b0f6d4692c04a",
+  "execution_receipt_sha256": "564512182725276478159e9c991f3e070b454c154ce4857d240c60efa97a4396",
+  "spent_updates": 5500,
+  "selected_step": 5500,
+  "evaluation_coverage": {
+    "Frozen8": {
+      "rows": 192,
+      "sha256": "f9964b15a645143fc13ac43fe368bbe6ed80ac6090ff9d467f81584be6012af5"
+    },
+    "Frozen8+Filter": {
+      "rows": 192,
+      "sha256": "42b1cde51f03a198c4c5ed029cee3671d7c82825175bf7211bc4fb93b3c57981"
+    },
+    "Aligned8": {
+      "rows": 192,
+      "sha256": "fe3de1a66436ea76eb5901a14b2c4fa219b46e872481fc756cbc4f6a2d79aae9"
+    },
+    "Filtered8": {
+      "rows": 192,
+      "sha256": "2764917cad3ef310931e5ebc41c75b6a3af47befda6e07c69c2f6cb13b9e58f6"
+    },
+    "ArchivedData": {
+      "rows": 192,
+      "sha256": "afe7b1dd76bb10959961e119a945cfcb0ec93e960bfd3f67a3f967a2c3a064fc"
+    },
+    "ArchivedData+Filter": {
+      "rows": 192,
+      "sha256": "dc5081d85bb3477bea5be2a4bd4e26a289dba808480d673b6ff1ccd72c50fe5a"
+    }
+  },
+  "next_source_observed": {
+    "seed": 144,
+    "step": 1000,
+    "budget": 5500
+  },
+  "complete_replication": false,
+  "outcome_contrasts_computed": false,
+  "additional_allocations": 0
+}

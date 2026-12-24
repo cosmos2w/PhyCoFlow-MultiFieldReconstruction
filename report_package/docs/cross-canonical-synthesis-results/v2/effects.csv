@@ -1,0 +1,25 @@
+case,stage,candidate,reference,metric,relative_change,low,high
+kolmogorov,locked confirmation,B,Data,normalized_mse,0.0003207410934946697,-0.0023184909839690875,0.0037123751832615166
+kolmogorov,locked confirmation,B,Data,vorticity_relative_l2,-0.02529987489659158,-0.04293433165566797,-0.01202322137935406
+kolmogorov,locked confirmation,B,Data,enstrophy_relative_error,0.04223955444348393,0.014466323784140362,0.07739754360192161
+kolmogorov,locked confirmation,B,Data,energy_dissipation_absolute_error,0.0028057843904136792,-0.08827399924704459,0.0912019046691878
+kolmogorov,locked confirmation,B,PDE_assisted,normalized_mse,-0.004971149989423496,-0.010907183375621887,0.0013103812234251954
+kolmogorov,locked confirmation,B,PDE_assisted,vorticity_relative_l2,0.019572120620064526,0.00946766910143464,0.030817236022209336
+kolmogorov,locked confirmation,B,PDE_static,normalized_mse,-0.004247641726708218,-0.009552901109248304,0.0010775955708677745
+kolmogorov,locked confirmation,B,PDE_static,vorticity_relative_l2,0.016417682311293147,0.006022043164280405,0.027879249138747238
+kolmogorov,locked confirmation,ABC,B,normalized_mse,-0.000748275193078296,-0.0032009313361365476,0.0010212073012499038
+kolmogorov,locked confirmation,ABC,B,vorticity_relative_l2,0.010403854262621248,0.0022170375190643634,0.01813675034904131
+kolmogorov,locked confirmation,ABC,B,enstrophy_relative_error,-0.05491773115900589,-0.07715374356478273,-0.033359517632651894
+kolmogorov,locked confirmation,ABC,B,energy_dissipation_absolute_error,-0.004328975456728945,-0.08657975011912819,0.09420518998560536
+kolmogorov,locked confirmation,ABC,AB,normalized_mse,0.00019239069589715996,-0.0005082324341810857,0.0009198560507259185
+kolmogorov,locked confirmation,ABC,AB,vorticity_relative_l2,0.00600488535822663,0.0023994982554144616,0.009863457286603948
+kolmogorov,locked confirmation,ABC,AB,enstrophy_relative_error,-0.012029287211771655,-0.02231331405825994,-0.0016180057378206375
+kolmogorov,locked confirmation,ABC,AB,energy_dissipation_absolute_error,0.009182813610463025,-0.02845510446023,0.05458756280671186
+ks,archived development,A+C,Data,normalized_mse,-0.023503127052609818,-0.09267880897988486,0.04560957617318926
+ks,archived development,A+C,Data,derivative_composite_error,0.01957292102606778,-0.042122223087701825,0.10115580433707796
+ks,archived development,A+C,PDE,normalized_mse,0.02833868308455023,-0.04170602530523088,0.09509433939497595
+ks,archived development,A+C,PDE,derivative_composite_error,0.19137026638463484,0.05040985744596778,0.3007262137414834
+brusselator,archived development,B,Data,normalized_mse,0.018438793247935736,-0.016795524030220353,0.06184248804783142
+brusselator,archived development,B,Data,v_gradient_error,1.236859898321581,-0.07683777956783493,2.8218502461420165
+brusselator,archived development,B,PDE,normalized_mse,-0.008248828202608305,-0.03451413192515176,0.013703016274267519
+brusselator,archived development,B,PDE,v_gradient_error,1.322440815884609,-0.0533516387452326,2.9947463029173127

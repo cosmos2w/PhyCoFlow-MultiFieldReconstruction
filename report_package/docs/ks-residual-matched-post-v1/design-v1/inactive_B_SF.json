@@ -1,0 +1,371 @@
+{
+  "candidates": [
+    {
+      "id": "Data_lr1e-05_w0",
+      "strategy": "Data",
+      "arm": "Data",
+      "lr": 1e-05,
+      "weight": 0.0,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "Data_lr2e-05_w0",
+      "strategy": "Data",
+      "arm": "Data",
+      "lr": 2e-05,
+      "weight": 0.0,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "Data_lr4e-05_w0",
+      "strategy": "Data",
+      "arm": "Data",
+      "lr": 4e-05,
+      "weight": 0.0,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "A_lr2e-05_w0.01",
+      "strategy": "coherence",
+      "arm": "A",
+      "lr": 2e-05,
+      "weight": 0.01,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "A_lr2e-05_w0.1",
+      "strategy": "coherence",
+      "arm": "A",
+      "lr": 2e-05,
+      "weight": 0.1,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "A_lr2e-05_w1",
+      "strategy": "coherence",
+      "arm": "A",
+      "lr": 2e-05,
+      "weight": 1.0,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "C_lr2e-05_w0.01",
+      "strategy": "coherence",
+      "arm": "C",
+      "lr": 2e-05,
+      "weight": 0.01,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "C_lr2e-05_w0.1",
+      "strategy": "coherence",
+      "arm": "C",
+      "lr": 2e-05,
+      "weight": 0.1,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "C_lr2e-05_w1",
+      "strategy": "coherence",
+      "arm": "C",
+      "lr": 2e-05,
+      "weight": 1.0,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "A+C_lr2e-05_w0.01",
+      "strategy": "coherence",
+      "arm": "A+C",
+      "lr": 2e-05,
+      "weight": 0.01,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "A+C_lr2e-05_w0.1",
+      "strategy": "coherence",
+      "arm": "A+C",
+      "lr": 2e-05,
+      "weight": 0.1,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "A+C_lr2e-05_w1",
+      "strategy": "coherence",
+      "arm": "A+C",
+      "lr": 2e-05,
+      "weight": 1.0,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "PDE_lr1e-05_w0.01",
+      "strategy": "PDE",
+      "arm": "PDE",
+      "lr": 1e-05,
+      "weight": 0.01,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "PDE_lr1e-05_w0.1",
+      "strategy": "PDE",
+      "arm": "PDE",
+      "lr": 1e-05,
+      "weight": 0.1,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "PDE_lr1e-05_w1",
+      "strategy": "PDE",
+      "arm": "PDE",
+      "lr": 1e-05,
+      "weight": 1.0,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "PDE_lr2e-05_w0.01",
+      "strategy": "PDE",
+      "arm": "PDE",
+      "lr": 2e-05,
+      "weight": 0.01,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "PDE_lr2e-05_w0.1",
+      "strategy": "PDE",
+      "arm": "PDE",
+      "lr": 2e-05,
+      "weight": 0.1,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "PDE_lr2e-05_w1",
+      "strategy": "PDE",
+      "arm": "PDE",
+      "lr": 2e-05,
+      "weight": 1.0,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "PDE_lr4e-05_w0.01",
+      "strategy": "PDE",
+      "arm": "PDE",
+      "lr": 4e-05,
+      "weight": 0.01,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "PDE_lr4e-05_w0.1",
+      "strategy": "PDE",
+      "arm": "PDE",
+      "lr": 4e-05,
+      "weight": 0.1,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "id": "PDE_lr4e-05_w1",
+      "strategy": "PDE",
+      "arm": "PDE",
+      "lr": 4e-05,
+      "weight": 1.0,
+      "steps": 300,
+      "validation_steps": [
+        0,
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    }
+  ],
+  "optimizer_updates": 6300,
+  "inactive_families": [
+    "B_SF"
+  ],
+  "unavailable_arms": [
+    "B_SF",
+    "A+B_SF",
+    "B_SF+C",
+    "A+B_SF+C"
+  ]
+}

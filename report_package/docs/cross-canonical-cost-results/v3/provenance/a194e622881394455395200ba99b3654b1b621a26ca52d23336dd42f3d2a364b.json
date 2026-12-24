@@ -1,0 +1,16 @@
+{
+  "complete": true,
+  "post_hash": "b9f9fc455fbd74ef57123d5d4f2672d10ebccb6d7cd1c943c1783a67bbbb9115",
+  "source_sha256": "8767261d9ac78a3d29a53eb590d65fec442e61980079c310fe00bcdfc600e0c2",
+  "arm": "PDE",
+  "terms": [
+    "PDE"
+  ],
+  "weight": 1,
+  "steps": 300,
+  "selected_step": 0,
+  "noop": true,
+  "best_validation_mse": 1.6889364332044287e-05,
+  "best_sha256": "905d374c78db7115772073d974345a58ae6729dade8f729411b7482cf4881af7",
+  "seconds": 150.33486518496647
+}

@@ -1,0 +1,11 @@
+{
+  "plan": "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-results/plan-v1/plan.json",
+  "plan_sha256": "8473e2b66eec164fb37dd6f76ab0112c650a2c32bbcc8aa75bee8b233b9e6428",
+  "preparation_sha256": "616dfc8b2922755e69395d5d26ba037490d551bf9fec513369e7ecfc00dd0450",
+  "production_results_available": false,
+  "engineering_files": {
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-results/engineering.py": "c440736c711c99a203a69a2af337592ac63657b0299b93b3bac907b6caa13028",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-results/test_analysis.py": "037cfaf21f97cff706f5e1c1ac2c2fb9adfd0c2f060b26e77b7f087410be4d00",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-results/test_collect.py": "281bc97c83782f3529fe456cd766bad9ff6a8c301faad6561e2a93e37fc6f103"
+  }
+}

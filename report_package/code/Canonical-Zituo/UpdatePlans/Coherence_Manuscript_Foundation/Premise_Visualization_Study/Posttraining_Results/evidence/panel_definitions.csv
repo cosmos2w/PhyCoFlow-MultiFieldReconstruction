@@ -1,0 +1,24 @@
+key,family,label,formula,source,chart_label
+1-124,Amount,Hot-zone CO burden,⟨H C⟩,screen,Hot-zone CO burden
+1-207,Amount,Hot backflow area,⟨H B⟩,screen,Hot backflow area
+reverse_excess,Amount,Excess in backflow,⟨E B⟩,comparison,Excess in backflow
+1-223,Amount,Speed-weighted excess,⟨E abs(U)⟩,screen,Speed-weighted excess
+C-U_species_speed,Amount,Speed-weighted CO,⟨C abs(U)⟩,seven-model exploration,Speed-weighted CO
+1-17,Association,Methane–temperature segregation,−⟨M′ T′⟩,screen,Methane–temperature segregation
+5-40,Association,Hot mask and positive CO,"cov(H,C₊)",screen,Hot mask and positive CO
+thermal_pressure_motion,Association,Thermal pressure–velocity moment,⟨T′ p′ U′⟩,comparison,Centered T × pressure × velocity
+M-C_species_in_regime_absdev_corr,Association,CH₄ departures vs CO-rich sites,"corr(abs(M′),1[C′>0])",seven-model exploration,CH₄ departures vs CO-rich sites
+2-53,Allocation,Temperature in CO-rich gas,⟨R T⟩ / ⟨R⟩,screen,Temperature in CO-rich gas
+4-10,Allocation,Variance in methane-poor gas,"S(L,T′²)",screen,Temperature variance share in CH₄-poor gas
+lean_heat_variance,Allocation,Methane-poor backflow variance,"S(LB,T′²)",comparison,Temperature variance share in poor backflow
+M-C_other_in_rich_power_difference,Allocation,CO fluctuations by CH₄ regime,mean(C′² in M<m₀) − mean(C′² in M≥m₀),seven-model exploration,CO fluctuations by CH₄ regime
+3-38,Geometry,Hot CO streamwise width,σₓ(H C₊),screen,Hot CO streamwise width
+3-40,Geometry,Hot CO transverse width,σᵧ(H C₊),screen,Hot CO transverse width
+3-39,Geometry,Hot CO transverse center,μᵧ(H C₊),screen,Hot CO transverse center
+backflow_heat_width,Geometry,Backflow excess width,σᵧ(B E),comparison,Backflow excess width
+C-p_excursion_center_x,Geometry,CO center shift with pressure weighting,μₓ(C₊ abs(p′)) − μₓ(C₊),seven-model exploration,CO center shift with pressure weighting
+fuel_heat_increment50,Spatial change,Opposed fuel and heat  ·  5% span,−⟨ΔM ΔT⟩,comparison,Opposed fuel and heat  ·  5% span
+fuel_heat_increment25,Spatial change,Opposed fuel and heat  ·  2.5% span,−⟨ΔM ΔT⟩,sensitivity,Opposed fuel and heat  ·  2.5% span
+fuel_heat_increment100,Spatial change,Opposed fuel and heat  ·  10% span,−⟨ΔM ΔT⟩,sensitivity,Opposed fuel and heat  ·  10% span
+pressure_velocity_increment50,Spatial change,Pressure and velocity  ·  5% span,⟨Δp ΔU⟩,comparison,Signed velocity–pressure product · 5%
+U-p_abs_increment_y_50,Spatial change,Velocity–pressure magnitude · 5%,⟨abs(ΔU Δp)⟩ at 5% transverse separation,seven-model exploration,Velocity–pressure magnitude · 5%

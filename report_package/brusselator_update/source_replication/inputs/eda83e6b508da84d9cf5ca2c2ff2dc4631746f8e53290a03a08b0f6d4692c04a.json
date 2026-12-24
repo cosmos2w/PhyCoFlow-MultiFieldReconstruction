@@ -1,0 +1,56 @@
+{
+  "complete": true,
+  "source_seed": 143,
+  "training": {
+    "complete": true,
+    "post_hash": "4db9ebbbb6f73697edada3a5bd0e13558fa50655f18c3ee960a52245d9dffc6d",
+    "source_sha256": "dcd3947db96b04352cf087bbed19eb57d9f5a826e069250f2595e1bbad334809",
+    "arm": "Data",
+    "terms": [],
+    "weight": 0,
+    "steps": 5500,
+    "selected_step": 5500,
+    "noop": false,
+    "best_validation_mse": 0.1342277054209262,
+    "best_sha256": "1630229cc69af2840625bc57f39a8941e20c8157fcb6ad306ab3996a00f632f7",
+    "seconds": 2940.9953542170115
+  },
+  "evaluations": {
+    "Frozen8": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed143/validation/Frozen8.json",
+      "sha256": "f9964b15a645143fc13ac43fe368bbe6ed80ac6090ff9d467f81584be6012af5",
+      "evaluation_invocation_seconds": 6.218485739082098
+    },
+    "Frozen8+Filter": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed143/validation/Frozen8+Filter.json",
+      "sha256": "42b1cde51f03a198c4c5ed029cee3671d7c82825175bf7211bc4fb93b3c57981",
+      "evaluation_invocation_seconds": 5.70932009909302
+    },
+    "Aligned8": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed143/validation/Aligned8.json",
+      "sha256": "fe3de1a66436ea76eb5901a14b2c4fa219b46e872481fc756cbc4f6a2d79aae9",
+      "evaluation_invocation_seconds": 5.994317175121978
+    },
+    "Filtered8": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed143/validation/Filtered8.json",
+      "sha256": "2764917cad3ef310931e5ebc41c75b6a3af47befda6e07c69c2f6cb13b9e58f6",
+      "evaluation_invocation_seconds": 6.044720595004037
+    },
+    "ArchivedData": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed143/validation/ArchivedData.json",
+      "sha256": "afe7b1dd76bb10959961e119a945cfcb0ec93e960bfd3f67a3f967a2c3a064fc",
+      "evaluation_invocation_seconds": 5.6351941409520805
+    },
+    "ArchivedData+Filter": {
+      "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed143/validation/ArchivedData+Filter.json",
+      "sha256": "dc5081d85bb3477bea5be2a4bd4e26a289dba808480d673b6ff1ccd72c50fe5a",
+      "evaluation_invocation_seconds": 4.368745908839628
+    }
+  },
+  "training_invocation_seconds_after_pilot": 2940.4809843809344,
+  "total_invocation_seconds": 2979.318231349811,
+  "peak_allocated_bytes": 13312079872,
+  "filtered_config_hash": "3786937fe17b8415aec704898a696985fc10a7377daa47f851609abb2f815769",
+  "filtered_import_sha256": "cae9c7e0e303e0e12d493524c3d501f22f70d0b5f4fd11e4c77d466e4d33473a",
+  "confirmation_claim": false
+}

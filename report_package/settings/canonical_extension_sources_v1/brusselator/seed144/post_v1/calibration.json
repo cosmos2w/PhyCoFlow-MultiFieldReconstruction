@@ -1,0 +1,360 @@
+{
+  "post_hash": "efc404bc1ca282029437aa9512a7f9772224d69b5d4e7b7f4170e14a980fc579",
+  "source_sha256": "26795c1084e38185ff6cb2d1ce4bc69665e84404caf0d214388ebf9661185575",
+  "split": "train",
+  "policy": "fixed RMS parameter-gradient norm over predeclared training batches; all-zero families unavailable; outer combination equal mean of calibrated families",
+  "records": [
+    {
+      "sample_ids": [
+        "70024:82",
+        "70129:60",
+        "70085:73",
+        "70118:154"
+      ],
+      "norms": {
+        "Data": 2.6519573550603575,
+        "PDE": 27540.845699182886,
+        "A": 7.110297935993616,
+        "B": 43.7678066300339,
+        "C": 794.6143819263335
+      },
+      "raw_losses": {
+        "PDE": 235.4578094482422,
+        "A": 0.06874453276395798,
+        "B": 0.4386498034000397,
+        "C": 4.387500286102295
+      },
+      "diagnostics": {
+        "B": {
+          "variant": "same_mode_complex_plus_cross_band_energy",
+          "component_weights": [
+            0.5,
+            0.5
+          ],
+          "log_power_matching": false,
+          "active_same_modes": 432,
+          "mode_radius_band_edges": [
+            0,
+            4,
+            12,
+            "resolved_max"
+          ],
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "ensemble_size": 4
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70091:101",
+        "70020:125",
+        "70188:156",
+        "70186:164"
+      ],
+      "norms": {
+        "Data": 2.5474538092304884,
+        "PDE": 48538.39009946124,
+        "A": 11.196299599486963,
+        "B": 6.852858230280571,
+        "C": 391.1784072592058
+      },
+      "raw_losses": {
+        "PDE": 382.2788391113281,
+        "A": 0.23426097631454468,
+        "B": 0.2606302797794342,
+        "C": 2.7250001430511475
+      },
+      "diagnostics": {
+        "B": {
+          "variant": "same_mode_complex_plus_cross_band_energy",
+          "component_weights": [
+            0.5,
+            0.5
+          ],
+          "log_power_matching": false,
+          "active_same_modes": 468,
+          "mode_radius_band_edges": [
+            0,
+            4,
+            12,
+            "resolved_max"
+          ],
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "ensemble_size": 4
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70035:8",
+        "70085:177",
+        "70152:110",
+        "70108:109"
+      ],
+      "norms": {
+        "Data": 1.9721471448509467,
+        "PDE": 22876.553646780154,
+        "A": 7.756015445626634,
+        "B": 10.340066388002963,
+        "C": 2368.7330291054423
+      },
+      "raw_losses": {
+        "PDE": 350.986083984375,
+        "A": 0.07146187871694565,
+        "B": 0.28379884362220764,
+        "C": 10.556251525878906
+      },
+      "diagnostics": {
+        "B": {
+          "variant": "same_mode_complex_plus_cross_band_energy",
+          "component_weights": [
+            0.5,
+            0.5
+          ],
+          "log_power_matching": false,
+          "active_same_modes": 512,
+          "mode_radius_band_edges": [
+            0,
+            4,
+            12,
+            "resolved_max"
+          ],
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "ensemble_size": 4
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70116:119",
+        "70001:49",
+        "70180:64",
+        "70060:123"
+      ],
+      "norms": {
+        "Data": 8.093359173752877,
+        "PDE": 77248.05634114222,
+        "A": 13.49017153380386,
+        "B": 132.17739080431252,
+        "C": 751.2122346970392
+      },
+      "raw_losses": {
+        "PDE": 404.494384765625,
+        "A": 0.21382257342338562,
+        "B": 0.2911264896392822,
+        "C": 3.472916603088379
+      },
+      "diagnostics": {
+        "B": {
+          "variant": "same_mode_complex_plus_cross_band_energy",
+          "component_weights": [
+            0.5,
+            0.5
+          ],
+          "log_power_matching": false,
+          "active_same_modes": 352,
+          "mode_radius_band_edges": [
+            0,
+            4,
+            12,
+            "resolved_max"
+          ],
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "ensemble_size": 4
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70083:194",
+        "70163:177",
+        "70130:121",
+        "70068:16"
+      ],
+      "norms": {
+        "Data": 4.351757423348746,
+        "PDE": 8220.063163799332,
+        "A": 9.953178958100391,
+        "B": 92.20202222968862,
+        "C": 469.75007909987147
+      },
+      "raw_losses": {
+        "PDE": 100.28409576416016,
+        "A": 0.1288236528635025,
+        "B": 0.4558461904525757,
+        "C": 4.0958333015441895
+      },
+      "diagnostics": {
+        "B": {
+          "variant": "same_mode_complex_plus_cross_band_energy",
+          "component_weights": [
+            0.5,
+            0.5
+          ],
+          "log_power_matching": false,
+          "active_same_modes": 734,
+          "mode_radius_band_edges": [
+            0,
+            4,
+            12,
+            "resolved_max"
+          ],
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "ensemble_size": 4
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70075:20",
+        "70118:24",
+        "70120:146",
+        "70019:69"
+      ],
+      "norms": {
+        "Data": 0.8868625745710536,
+        "PDE": 20288.743082720437,
+        "A": 2.515131923746697,
+        "B": 16.94988599225893,
+        "C": 1537.1457087243143
+      },
+      "raw_losses": {
+        "PDE": 140.15667724609375,
+        "A": 0.03126802667975426,
+        "B": 0.39184898138046265,
+        "C": 9.610416412353516
+      },
+      "diagnostics": {
+        "B": {
+          "variant": "same_mode_complex_plus_cross_band_energy",
+          "component_weights": [
+            0.5,
+            0.5
+          ],
+          "log_power_matching": false,
+          "active_same_modes": 474,
+          "mode_radius_band_edges": [
+            0,
+            4,
+            12,
+            "resolved_max"
+          ],
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "ensemble_size": 4
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70020:144",
+        "70184:149",
+        "70004:218",
+        "70167:154"
+      ],
+      "norms": {
+        "Data": 2.719011747087801,
+        "PDE": 21297.529914117003,
+        "A": 3.579870313440913,
+        "B": 15.031001009558807,
+        "C": 238.89126772763146
+      },
+      "raw_losses": {
+        "PDE": 141.8586883544922,
+        "A": 0.14433197677135468,
+        "B": 0.30096501111984253,
+        "C": 1.9708333015441895
+      },
+      "diagnostics": {
+        "B": {
+          "variant": "same_mode_complex_plus_cross_band_energy",
+          "component_weights": [
+            0.5,
+            0.5
+          ],
+          "log_power_matching": false,
+          "active_same_modes": 638,
+          "mode_radius_band_edges": [
+            0,
+            4,
+            12,
+            "resolved_max"
+          ],
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "ensemble_size": 4
+        }
+      }
+    },
+    {
+      "sample_ids": [
+        "70080:140",
+        "70083:127",
+        "70143:214",
+        "70007:43"
+      ],
+      "norms": {
+        "Data": 4.536662552092974,
+        "PDE": 18378.64136226111,
+        "A": 5.641265882317274,
+        "B": 123.82935820517739,
+        "C": 532.9254905160419
+      },
+      "raw_losses": {
+        "PDE": 118.43324279785156,
+        "A": 0.16366899013519287,
+        "B": 0.49704688787460327,
+        "C": 5.043750762939453
+      },
+      "diagnostics": {
+        "B": {
+          "variant": "same_mode_complex_plus_cross_band_energy",
+          "component_weights": [
+            0.5,
+            0.5
+          ],
+          "log_power_matching": false,
+          "active_same_modes": 866,
+          "mode_radius_band_edges": [
+            0,
+            4,
+            12,
+            "resolved_max"
+          ],
+          "floor": 1e-12,
+          "support_fraction": 1e-08,
+          "ensemble_size": 4
+        }
+      }
+    }
+  ],
+  "rms_norms": {
+    "Data": 4.040619935259705,
+    "PDE": 36870.77803554392,
+    "A": 8.42678005858549,
+    "B": 74.06797102925351,
+    "C": 1111.5422410948768
+  },
+  "raw_scales": {
+    "PDE": 0.0001095886810786714,
+    "A": 0.4794974957419215,
+    "B": 0.054552863796739376,
+    "C": 0.0036351474427815415
+  },
+  "scales": {
+    "PDE": 0.0001095886810786714,
+    "A": 0.4794974957419215,
+    "B": 0.054552863796739376,
+    "C": 0.0036351474427815415
+  },
+  "inactive_families": [],
+  "scale_bounds": [
+    1e-12,
+    1000000000000.0
+  ]
+}

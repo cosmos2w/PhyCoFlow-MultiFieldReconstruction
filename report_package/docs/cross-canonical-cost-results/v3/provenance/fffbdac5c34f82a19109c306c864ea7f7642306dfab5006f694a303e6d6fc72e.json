@@ -1,0 +1,9 @@
+{
+  "config_hash": "9f41ec425b0d1dd6c460e86180554fe5c129dc8142ed9782f115282d90733c17",
+  "source_hash": "ba84ccf2a04682ce64d034c2ab777fd4b45a6478374c88b9224b51d74aa6c9b3",
+  "steps": 1500,
+  "best_validation_mse": 0.13372957333922386,
+  "selected_step": 1500,
+  "seconds": 1002.183096982073,
+  "source_code_hash": "4a615390534aee69dd9c602f9cb924a4d07053781fa0fb3d7775ab6cd907bb5a"
+}

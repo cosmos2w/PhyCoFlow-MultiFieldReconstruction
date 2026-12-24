@@ -1,0 +1,16 @@
+{
+  "pid": 3945790,
+  "start_ticks": "353488763",
+  "host": "x3108c0s17b0n0",
+  "allocation": "18037781",
+  "identity": "4d41dd874b74a49bfd34c03e51e86544a14e83f8713f2078c4b9f974c5890e65",
+  "command": [
+    "/home/zituoc/PhyCoFlow/.venv/bin/python",
+    "-u",
+    "-c",
+    "import json,time,torch\nfrom pathlib import Path\nfrom cases.canonical_extension.training import CanonicalExperiment\nfrom cases.canonical_extension.training_data import CanonicalData\nfrom cases.canonical_extension.supplement_study import run_supplement_source\n\ntorch.set_num_threads(1)\ntorch.backends.cudnn.benchmark = False\ntorch.backends.cuda.matmul.allow_tf32 = False\nroot = Path('/scratch/zituoc/phycoflow-scaleup.lG3n7e')\nconfigs = Path('/home/zituoc/PhyCoFlow/docs/canonical-extension-source-v1')\nsettings = json.loads((configs/'supplement_settings.json').read_text())\npending = [(case,seed) for seed in range(142,147) for case in ('ks','brusselator')]\nwhile pending:\n    ready = False\n    for case,seed in pending.copy():\n        output = root/'canonical_extension_sources_v1'/case/f'seed{seed}'\n        status = output/'development_v1/status.json'\n        selection = root/'canonical_extension_selections_v1'/f'{case}.json'\n        filter_path = root/'canonical_extension_supplement_selections_v1'/f'{case}.json'\n        if not status.exists() or (seed != 142 and not filter_path.exists()):\n            continue\n        main = json.loads(status.read_text())\n        if main.get('reason'):\n            raise RuntimeError(f'Primary study did not release {case} source {seed}: {main}')\n        cfg = json.loads((configs/f'{case}_seed{seed}.json').read_text())\n        data = CanonicalData(**cfg['data'])\n        try:\n            exp = CanonicalExperiment(cfg['training'],data,output)\n            print('supplement start',case,seed,flush=True)\n            result = run_supplement_source(exp,settings,selection,filter_path,screen=seed==142)\n            print('supplement completed',case,seed,result,flush=True)\n        finally:\n            data.close()\n        pending.remove((case,seed))\n        ready = True\n    if pending and not ready:\n        time.sleep(30)\n"
+  ],
+  "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+  "log": "c3941cb061e34611a34676bd3aaf2215.log",
+  "result": "c3941cb061e34611a34676bd3aaf2215.result.json"
+}

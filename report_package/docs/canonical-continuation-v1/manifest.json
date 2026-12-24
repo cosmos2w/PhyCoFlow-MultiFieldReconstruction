@@ -1,0 +1,88 @@
+{
+  "predecessor_allocation": "18037781",
+  "resource_cap": {
+    "account": "cnteef",
+    "partition": "gpu-h100",
+    "gpus": 1,
+    "cpus": 12,
+    "memory": "125G",
+    "walltime": "08:00:00",
+    "automatic_resubmissions": 0
+  },
+  "legacy": {
+    "canonical_extension_sources_queue_v1": {
+      "command": [
+        "/home/zituoc/PhyCoFlow/.venv/bin/python",
+        "-u",
+        "-c",
+        "import subprocess,sys\nfrom pathlib import Path\nconfigs=Path('/home/zituoc/PhyCoFlow/docs/canonical-extension-source-v1')\nfor seed in range(142,147):\n for case in ('ks','brusselator'):\n  subprocess.run([sys.executable,'-m','cases.canonical_extension.training','--config',str(configs/f'{case}_seed{seed}.json'),'--output',f'/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/{case}/seed{seed}'],check=True)\n"
+      ],
+      "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+      "original_identity": "ef804ed37daa2aafcb374d8759c39e48a2253c43053e8763d4f33ecb764d5c14"
+    },
+    "canonical_extension_post_ks_queue_v2": {
+      "command": [
+        "/home/zituoc/PhyCoFlow/.venv/bin/python",
+        "-u",
+        "-c",
+        "import json,time,torch\nfrom pathlib import Path\nfrom cases.canonical_extension.study import run_source\nfrom cases.canonical_extension.training import CanonicalExperiment\nfrom cases.canonical_extension.training_data import CanonicalData\ncase='ks'\ntorch.set_num_threads(1)\ntorch.backends.cudnn.benchmark=False\ntorch.backends.cuda.matmul.allow_tf32=False\nroot=Path('/scratch/zituoc/phycoflow-scaleup.lG3n7e')\nconfigs=Path('/home/zituoc/PhyCoFlow/docs/canonical-extension-source-v1')\nsettings=json.loads((configs/'post_settings.json').read_text())\nfor seed in range(142,147):\n output=root/'canonical_extension_sources_v1'/case/f'seed{seed}'\n while not (output/'Base/complete.json').exists():\n  print(f'Waiting for {case} source {seed}',flush=True);time.sleep(30)\n cfg=json.loads((configs/f'{case}_seed{seed}.json').read_text())\n data=CanonicalData(**cfg['data'])\n try:\n  exp=CanonicalExperiment(cfg['training'],data,output)\n  result=run_source(exp,settings,root/'canonical_extension_selections_v1'/f'{case}.json',screen=seed==142)\n  print('SOURCE_DEVELOPMENT_STATUS',json.dumps(result),flush=True)\n  if result.get('reason')=='baseline_quality_gate_failed': break\n finally: data.close()\n"
+      ],
+      "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+      "original_identity": "a07ff864bb5fe4101138e292c1d2859bb5f8e719552ac3b3883098315208b930"
+    },
+    "canonical_extension_post_brusselator_queue_v2": {
+      "command": [
+        "/home/zituoc/PhyCoFlow/.venv/bin/python",
+        "-u",
+        "-c",
+        "import json,time,torch\nfrom pathlib import Path\nfrom cases.canonical_extension.study import run_source\nfrom cases.canonical_extension.training import CanonicalExperiment\nfrom cases.canonical_extension.training_data import CanonicalData\ncase='brusselator'\ntorch.set_num_threads(1)\ntorch.backends.cudnn.benchmark=False\ntorch.backends.cuda.matmul.allow_tf32=False\nroot=Path('/scratch/zituoc/phycoflow-scaleup.lG3n7e')\nconfigs=Path('/home/zituoc/PhyCoFlow/docs/canonical-extension-source-v1')\nsettings=json.loads((configs/'post_settings.json').read_text())\nfor seed in range(142,147):\n output=root/'canonical_extension_sources_v1'/case/f'seed{seed}'\n while not (output/'Base/complete.json').exists():\n  print(f'Waiting for {case} source {seed}',flush=True);time.sleep(30)\n cfg=json.loads((configs/f'{case}_seed{seed}.json').read_text())\n data=CanonicalData(**cfg['data'])\n try:\n  exp=CanonicalExperiment(cfg['training'],data,output)\n  result=run_source(exp,settings,root/'canonical_extension_selections_v1'/f'{case}.json',screen=seed==142)\n  print('SOURCE_DEVELOPMENT_STATUS',json.dumps(result),flush=True)\n  if result.get('reason')=='baseline_quality_gate_failed': break\n finally: data.close()\n"
+      ],
+      "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+      "original_identity": "63420c89891fc3ca106cf964e00c11450774f44e2245c32482bb49817096fd43"
+    },
+    "canonical_extension_supplement_queue_v1": {
+      "command": [
+        "/home/zituoc/PhyCoFlow/.venv/bin/python",
+        "-u",
+        "-c",
+        "import json,time,torch\nfrom pathlib import Path\nfrom cases.canonical_extension.training import CanonicalExperiment\nfrom cases.canonical_extension.training_data import CanonicalData\nfrom cases.canonical_extension.supplement_study import run_supplement_source\n\ntorch.set_num_threads(1)\ntorch.backends.cudnn.benchmark = False\ntorch.backends.cuda.matmul.allow_tf32 = False\nroot = Path('/scratch/zituoc/phycoflow-scaleup.lG3n7e')\nconfigs = Path('/home/zituoc/PhyCoFlow/docs/canonical-extension-source-v1')\nsettings = json.loads((configs/'supplement_settings.json').read_text())\npending = [(case,seed) for seed in range(142,147) for case in ('ks','brusselator')]\nwhile pending:\n    ready = False\n    for case,seed in pending.copy():\n        output = root/'canonical_extension_sources_v1'/case/f'seed{seed}'\n        status = output/'development_v1/status.json'\n        selection = root/'canonical_extension_selections_v1'/f'{case}.json'\n        filter_path = root/'canonical_extension_supplement_selections_v1'/f'{case}.json'\n        if not status.exists() or (seed != 142 and not filter_path.exists()):\n            continue\n        main = json.loads(status.read_text())\n        if main.get('reason'):\n            raise RuntimeError(f'Primary study did not release {case} source {seed}: {main}')\n        cfg = json.loads((configs/f'{case}_seed{seed}.json').read_text())\n        data = CanonicalData(**cfg['data'])\n        try:\n            exp = CanonicalExperiment(cfg['training'],data,output)\n            print('supplement start',case,seed,flush=True)\n            result = run_supplement_source(exp,settings,selection,filter_path,screen=seed==142)\n            print('supplement completed',case,seed,result,flush=True)\n        finally:\n            data.close()\n        pending.remove((case,seed))\n        ready = True\n    if pending and not ready:\n        time.sleep(30)\n"
+      ],
+      "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+      "original_identity": "4d41dd874b74a49bfd34c03e51e86544a14e83f8713f2078c4b9f974c5890e65"
+    },
+    "canonical_extension_report_queue_v1": {
+      "command": [
+        "/home/zituoc/PhyCoFlow/.venv/bin/python",
+        "-u",
+        "-c",
+        "EXPECTED_CODE = {'/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/development_report.py': '60739ff349dcdfd995b47a2a1cd2cdeb7082db427ab2fb0505eb8358b162f803', '/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/supplement_report.py': '183ddefd3335f8dac30a4a0500229e8225f31ce45d627fdd5b60e79c77fced09', '/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/data_report.py': '58a8bf91a3d1f9d4f48fe2d629a01ee8666b46046873921a4b86e3e731c78a1e'}\nimport json,time,torch\nfrom pathlib import Path\nfrom cases.canonical_extension.data import file_sha256\nfrom cases.canonical_extension.development_report import build_development_report\n\ntorch.set_num_threads(1)\nroot=Path('/scratch/zituoc/phycoflow-scaleup.lG3n7e')\nsources=root/'canonical_extension_sources_v1'\nselections=root/'canonical_extension_selections_v1'\nreports=Path('/home/zituoc/PhyCoFlow/docs/canonical-extension-development-results')\npending=[(('ks',),(142,),reports/'ks/source142-v1'),(('brusselator',),(142,),reports/'brusselator/source142-v1'),(('ks','brusselator'),tuple(range(142,147)),reports/'five-source-v1')]\nwhile pending:\n    ready=False\n    for cases,seeds,output in pending.copy():\n        if not all((sources/case/f'seed{seed}/supplement_v1/status.json').exists()\n                   for case in cases for seed in seeds):\n            continue\n        if any(file_sha256(Path(path)) != digest for path,digest in EXPECTED_CODE.items()):\n            raise RuntimeError('Report implementation changed after queue registration')\n        receipt=output/'receipt.json'\n        if receipt.exists():\n            record=json.loads(receipt.read_text())\n            if file_sha256(output/'manuscript.pdf') != record['pdf_sha256'] or file_sha256(output/'analysis.json') != record['analysis_sha256']:\n                raise RuntimeError('Existing report receipt does not authenticate artifacts')\n        else:\n            print('building development report',cases,seeds,str(output),flush=True)\n            result=build_development_report(sources,selections,output,cases=cases,seeds=seeds,bootstrap_draws=20000,require_supplement=True)\n            print('report rendered; visual inspection still required',str(output/'manuscript.pdf'),result['pdf_sha256'],flush=True)\n        pending.remove((cases,seeds,output))\n        ready=True\n    if pending and not ready:\n        time.sleep(30)\n"
+      ],
+      "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+      "original_identity": "df04d4c779ee11ee72cd6b1a2cd92c44028d527d4fe709e2ba9dd4ca8c841585"
+    }
+  },
+  "residual_native": {
+    "command": [
+      "/home/zituoc/PhyCoFlow/.venv/bin/python",
+      "-u",
+      "-c",
+      "EXPECTED_FILES = {\"/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/model.py\":\"27484f4c02a3afe33deeb634251eb8ec6d811500f07b159f069399df50b707cd\",\"/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/training.py\":\"02afeff9d0e5d53915d9055ed37479c28f52b5cabecc05a81702c8922b7f322e\",\"/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/seed142.json\":\"7fbb78442f8494ddee7faaecb5228c4cb7be631a2d1227d7b36a3753da230ea2\",\"/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/protocol.md\":\"08668baec4a5ac7f6f155ce6ef01bc869983e76ac5658219842c7a89013719d9\"}\n\nimport json, torch\nfrom pathlib import Path\nfrom cases.canonical_extension.data import file_sha256\nfrom cases.canonical_extension.training import write_json\nfrom cases.canonical_extension.training_data import CanonicalData\nfrom cases.canonical_extension.evaluation import evaluate_checkpoint\nfrom cases.canonical_extension.analysis import evaluation_means\nfrom cases.canonical_residual.training import ResidualExperiment\n\ndef verify():\n    for path,digest in EXPECTED_FILES.items():\n        if file_sha256(path)!=digest: raise RuntimeError('release identity changed: '+path)\nverify()\ntorch.set_num_threads(2)\ntorch.backends.cudnn.benchmark=False\ntorch.backends.cuda.matmul.allow_tf32=False\ncfg=json.loads(Path('/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/seed142.json').read_text())\nphase='Native'\nfree,total=torch.cuda.mem_get_info()\nif free < 14*1024**3:\n    raise RuntimeError('insufficient verified GPU headroom; preserve existing jobs')\ndata=CanonicalData(**cfg['data'])\ntry:\n    exp=ResidualExperiment(cfg['training'],data,cfg['output'])\n    print('residual calibration',exp.cfg['residual_scale'],'effective native retention',exp.cfg['native_retention'],flush=True)\n    smoke=exp.train_phase(phase,max_updates=1)\n    print('one-step/resume smoke',smoke,'peak allocated GiB',torch.cuda.max_memory_allocated()/1024**3,flush=True)\n    result=exp.train_phase(phase)\n    assert result['complete']\n    means={}\n    for label in ['Interpolation',f'{phase}/best.pt']:\n        record=evaluate_checkpoint(exp,label,exp.output/'validation_v1'/f'{label.replace(\"/\",\"_\")}.json',split='validation',draws=cfg['validation_draws'],batch_size=4)\n        means[label]=evaluation_means(record)\n    verify()\n    write_json(exp.output/f'{phase}_validation_receipt.json',{'complete':True,'phase':phase,'means':means,'source_result':result,'release_hashes':EXPECTED_FILES,'confirmation_claim':False})\n    print('residual source phase complete',phase,means,flush=True)\nfinally:\n    data.close()\n"
+    ],
+    "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main"
+  },
+  "residual_base": {
+    "command": [
+      "/home/zituoc/PhyCoFlow/.venv/bin/python",
+      "-u",
+      "-c",
+      "EXPECTED_FILES = {\"/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/model.py\":\"27484f4c02a3afe33deeb634251eb8ec6d811500f07b159f069399df50b707cd\",\"/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/training.py\":\"02afeff9d0e5d53915d9055ed37479c28f52b5cabecc05a81702c8922b7f322e\",\"/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/seed142.json\":\"7fbb78442f8494ddee7faaecb5228c4cb7be631a2d1227d7b36a3753da230ea2\",\"/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/protocol.md\":\"08668baec4a5ac7f6f155ce6ef01bc869983e76ac5658219842c7a89013719d9\"}\n\nimport json, torch\nfrom pathlib import Path\nfrom cases.canonical_extension.data import file_sha256\nfrom cases.canonical_extension.training import write_json\nfrom cases.canonical_extension.training_data import CanonicalData\nfrom cases.canonical_extension.evaluation import evaluate_checkpoint\nfrom cases.canonical_extension.analysis import evaluation_means\nfrom cases.canonical_residual.training import ResidualExperiment\n\ndef verify():\n    for path,digest in EXPECTED_FILES.items():\n        if file_sha256(path)!=digest: raise RuntimeError('release identity changed: '+path)\nverify()\ntorch.set_num_threads(2)\ntorch.backends.cudnn.benchmark=False\ntorch.backends.cuda.matmul.allow_tf32=False\ncfg=json.loads(Path('/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/seed142.json').read_text())\nphase='Base'\nfree,total=torch.cuda.mem_get_info()\nif free < 14*1024**3:\n    raise RuntimeError('insufficient verified GPU headroom; preserve existing jobs')\ndata=CanonicalData(**cfg['data'])\ntry:\n    exp=ResidualExperiment(cfg['training'],data,cfg['output'])\n    print('residual calibration',exp.cfg['residual_scale'],'effective native retention',exp.cfg['native_retention'],flush=True)\n    smoke=exp.train_phase(phase,max_updates=1)\n    print('one-step/resume smoke',smoke,'peak allocated GiB',torch.cuda.max_memory_allocated()/1024**3,flush=True)\n    result=exp.train_phase(phase)\n    assert result['complete']\n    means={}\n    for label in ['Interpolation',f'{phase}/best.pt']:\n        record=evaluate_checkpoint(exp,label,exp.output/'validation_v1'/f'{label.replace(\"/\",\"_\")}.json',split='validation',draws=cfg['validation_draws'],batch_size=4)\n        means[label]=evaluation_means(record)\n    verify()\n    write_json(exp.output/f'{phase}_validation_receipt.json',{'complete':True,'phase':phase,'means':means,'source_result':result,'release_hashes':EXPECTED_FILES,'confirmation_claim':False})\n    print('residual source phase complete',phase,means,flush=True)\nfinally:\n    data.close()\n"
+    ],
+    "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main"
+  },
+  "release_hashes": {
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/model.py": "27484f4c02a3afe33deeb634251eb8ec6d811500f07b159f069399df50b707cd",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/training.py": "02afeff9d0e5d53915d9055ed37479c28f52b5cabecc05a81702c8922b7f322e",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/seed142.json": "7fbb78442f8494ddee7faaecb5228c4cb7be631a2d1227d7b36a3753da230ea2",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/protocol.md": "08668baec4a5ac7f6f155ce6ef01bc869983e76ac5658219842c7a89013719d9"
+  }
+}

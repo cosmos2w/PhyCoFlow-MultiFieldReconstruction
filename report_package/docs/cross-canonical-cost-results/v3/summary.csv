@@ -1,0 +1,13 @@
+case,category,completed_runs,executed_updates,selected_zero_runs,recorded_phase_seconds
+brusselator,direct_posttraining,61,18300,16,17533.75083803991
+brusselator,source_acquisition,13,56000,0,13441.821890413761
+kolmogorov,direct_posttraining,260,52000,42,27034.885618228232
+kolmogorov,ensemble_posttraining,35,7000,0,11528.497022712138
+kolmogorov,mechanism_ablation,139,27800,0,8459.711414546822
+kolmogorov,source_acquisition,10,127500,0,15260.497242238955
+kolmogorov,specialist_student,20,4000,1,2554.713961755042
+ks,component_ablation,14,4200,1,4975.786976009142
+ks,direct_posttraining,61,18300,1,20528.253047432285
+ks,source_acquisition,10,47500,0,18356.419853901956
+ks_residual,direct_posttraining,49,14700,1,6658.328572399449
+ks_residual,source_acquisition,2,9500,0,5288.388955993112

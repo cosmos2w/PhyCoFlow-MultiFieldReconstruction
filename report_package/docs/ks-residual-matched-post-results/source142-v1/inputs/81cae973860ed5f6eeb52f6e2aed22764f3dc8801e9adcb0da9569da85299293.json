@@ -1,0 +1,32 @@
+{
+  "settings": {
+    "steps": 300,
+    "lr": 1e-05,
+    "validate_every": 50,
+    "checkpoint_every": 50,
+    "calibration_batches": 8,
+    "auxiliary": {
+      "ks_lag_steps": [
+        1,
+        4,
+        16
+      ],
+      "ks_band_edges": [
+        0.05235987755982988,
+        0.47123889803846897,
+        0.890117918517108,
+        1.7278759594743862
+      ],
+      "ks_floor": 1e-12,
+      "ks_support_fraction": 1e-08,
+      "ks_spatial_grid": 64,
+      "ks_topology_slices": 17,
+      "brusselator_grid": 32
+    },
+    "matched_design_hash": "ae8eabd2cea32db033cb9bec763cffefcb138f91766fe885506c0469fee91438",
+    "matched_execution_sha256": "3e0575711d5d142aeb0e0b784704a8ca683842c133f381e1e368885e4148940c"
+  },
+  "config_hash": "2d72a7773063dc65c639dc335d4016858662f05d2c462d87ad2b54b5416cfa1c",
+  "source_sha256": "96cfd43898f81aa1fe20f9b50c27010ec9823d5293c3c54634e785fe343fe88f",
+  "source_code_hash": "be5c3bba4d54562aaef3e00d42faebe709f085517c7c49a6228e22cb1be0ee61"
+}

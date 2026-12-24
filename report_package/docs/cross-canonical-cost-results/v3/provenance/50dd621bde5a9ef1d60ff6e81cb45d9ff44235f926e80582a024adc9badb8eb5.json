@@ -1,0 +1,10 @@
+{
+  "post_hash": "92387d3212bc1bef3f56765211698f859ffd412923b8674e7d4e82e6c5eb5039",
+  "source_hash": "8169e855ed66de908746969120bf211217c5640aaa012e31dd1a407131e72028",
+  "arm": "AC",
+  "weight": 1.0,
+  "steps": 200,
+  "selected_step": 0,
+  "best_validation_mse": 0.13641383747259775,
+  "seconds": 79.73496521217749
+}

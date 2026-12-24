@@ -1,0 +1,25 @@
+{
+  "observed_utc": "2026-09-08T19:31:48.495319+00:00",
+  "job_id": "18158333",
+  "scheduler": "18158333 RUNNING 1:43:16 x3114c0s33b0n0",
+  "release_files_authenticated": 326,
+  "sources": {
+    "143": {
+      "source_status_exists": true,
+      "complete": true,
+      "source_status_sha256": "eda83e6b508da84d9cf5ca2c2ff2dc4631746f8e53290a03a08b0f6d4692c04a"
+    },
+    "144": {
+      "source_status_exists": true,
+      "complete": true,
+      "source_status_sha256": "a9d945472d48fb0671d022ee470a67f2a9a02a4518ed7d52e493e429466aabde"
+    },
+    "145": {
+      "source_status_exists": false
+    },
+    "146": {
+      "source_status_exists": false
+    }
+  },
+  "confirmation_claim": false
+}

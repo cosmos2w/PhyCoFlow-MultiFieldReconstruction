@@ -1,0 +1,45 @@
+{
+  "study": "canonical_extension_source_v1",
+  "selection": "development validation MSE only; no confirmatory claim",
+  "data": {
+    "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v1/brusselator_development256.h5",
+    "case": "brusselator",
+    "device": "cuda",
+    "engineering_only": false,
+    "sensors": 128,
+    "temporal_ratio": 4,
+    "spatial_ratio": 4,
+    "audit_path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v1/brusselator_audit.json",
+    "audit_sha256": "50ab8eedf37106fbe324dcaf7009d398b0354a9ee8ab14c9d3d926249bede0e7"
+  },
+  "training": {
+    "seed": 145,
+    "model": {
+      "base_channels": 32,
+      "channel_multipliers": [
+        1,
+        2,
+        4,
+        4
+      ],
+      "num_res_blocks": 1,
+      "time_embed_dim": 128,
+      "attention_levels": [],
+      "training_timesteps": 1000
+    },
+    "sampling_steps": 8,
+    "batch_size": 4,
+    "validation_limit": 32,
+    "native_steps": 8000,
+    "alignment_steps": 1500,
+    "native_lr": 0.0002,
+    "alignment_lr": 0.00002,
+    "validate_every": 250,
+    "checkpoint_every": 250,
+    "warmup_steps": 500,
+    "weight_decay": 0.000001,
+    "grad_clip": 1,
+    "ema_decay": 0.999,
+    "native_retention": 0.1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "analysis_sha256": "c39e1c7145d0076fe734afdb072bfd2aae59f392bae1fe87a01a9f48b1aceb06",
+  "collector_sha256": "232f986056059362876fbc21395621a4dc788659448afcf1130a07457c6191f3",
+  "artifacts": {
+    "summary.csv": "372d8f5b8a7afee9f49489633b0364a35e3235ccb0f49d5608e4dcbf757673d1",
+    "phases.csv": "6a18e290a24327ac9d5599f57b6e771b09f4aee56cc7e8c1ccf3bbd0a24bd8f0",
+    "teacher_routes.csv": "7e14f8ae20e304c80bef42b71431a4bec937bef22333b102f62dd796e1384d2d"
+  },
+  "completed_phase_count": 674,
+  "pending_declared_phase_count": 0,
+  "campaign_complete": true
+}

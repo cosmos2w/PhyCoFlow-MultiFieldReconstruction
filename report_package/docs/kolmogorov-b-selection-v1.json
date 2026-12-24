@@ -1,0 +1,28 @@
+{
+  "status": "frozen_before_stage2_training_and_fresh_confirmation",
+  "label": "B_relF_v1",
+  "b_definition": "full_complex_p0_b1",
+  "factors": {"coherence": "complex", "support": "full", "power": false, "bands": true},
+  "raw_component_weights": {"same_mode_complex": 0.5, "cross_band": 0.5, "log_modal_power": 0.0},
+  "cross_band_radial_edges": [0, 4, 12, "infinity"],
+  "reference_information": "paired dense training fields; no PDE or temporal labels",
+  "calibration": "three training-only batches; fixed per-family parameter-gradient scale",
+  "selection_evidence": "exploratory three-source development validation; not fresh confirmation",
+  "source_seeds": [142, 143, 144],
+  "implementation_sha256": "675e93140472c4ddc11b1a8175e7277b58ca6699fb7716822b0f9ae4478e7ab8",
+  "evidence_sha256": {
+    "kolmogorov-mechanism-results/fixed-three-seed/validation_rows.csv": "dbd56c0c0f512a319efc9a4f49e87c6a502f071ecbf77bea70b1eb05ef088b16",
+    "kolmogorov-mechanism-results/fixed-three-seed/validation_summary.json": "9dc2f627fdfb71423fc7a86afca9c455bb503e33ef90c568b005ba4609331e1f",
+    "kolmogorov-mechanism-results/gradient-three-seed/validation_rows.csv": "8d177c2b8031108fddf8e14d89fc426eadef009a301af8168d164ba0936e23f2",
+    "kolmogorov-mechanism-results/gradient-three-seed/validation_summary.json": "3914b573dfc3a06418f6eee15fa30648bf7adeefa16bb8f500b75a14f9cdd102",
+    "kolmogorov-mechanism-results/gradient-three-seed/factor_contrasts.json": "8344a14046ad317c369fce1a66d98cf410b618c12e4595ca0ad8851cf7776853"
+  },
+  "retained_controls": ["historical_graph_B", "historical_B_F_star", "power_only", "sensor_preserving_Data_filter"],
+  "limits": [
+    "This does not redefine historical B or B_F*.",
+    "No explicit power loss does not mean energy-independent: cross-band energy relationships remain.",
+    "The selection is a declared development trade-off, not a prespecified optimum or isolated phase superiority claim.",
+    "Common-support vorticity improvement and uniform enstrophy/dissipation benefits are not established.",
+    "Fresh confirmation, additional source seeds and robustness gates remain open."
+  ]
+}

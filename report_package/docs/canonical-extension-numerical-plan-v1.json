@@ -1,0 +1,31 @@
+{
+  "status": "fixed_before_full_grid_audits_and_generation",
+  "scope": "Versioned canonical datasets; no training released unless its numerical audit passes",
+  "cases": {
+    "ks": {"n": 256, "dt": 0.025, "burn_in": 50.0, "duration": 100.0, "save_dt": 0.25, "batch_size": 32},
+    "brusselator": {"n": 256, "dt": 0.01, "burn_in": 0.0, "duration": 12.0, "save_dt": 0.05, "batch_size": 8}
+  },
+  "audit": {
+    "seeds": [92000, 92001, 92002, 92003, 92004, 92005, 92006, 92007, 92008, 92009, 92010, 92011],
+    "comparisons": ["primary versus half timestep", "half timestep versus twice spatial grid at half timestep"],
+    "initial_condition": "identical continuous Fourier fields across resolutions",
+    "error": "RMS field difference divided by reference spatial fluctuation RMS, floored at 1e-4 reference total RMS and 1e-12 absolute; every field/trajectory/saved frame",
+    "mean_tolerance": 0.01,
+    "max_tolerance": 0.05,
+    "additional_requirements": ["all finite", "nonnegative Brusselator concentrations", "complete saved frame coverage"],
+    "chaotic_KS_policy": "This attempt tests the full saved window pathwise; a failed late-time audit is retained and does not permit retrospective threshold relaxation. A statistical replacement would require a separately declared protocol."
+  },
+  "development_dataset": {
+    "trajectories_per_case": 256,
+    "seed_start": 70000,
+    "train_indices": [0, 191],
+    "validation_indices": [192, 223],
+    "development_test_indices": [224, 255],
+    "index_range_convention": "inclusive",
+    "normalization": "training trajectories only",
+    "independence_unit": "initial-condition trajectory, never adjacent frames"
+  },
+  "confirmation": "Separate new initial conditions, fixed method/metric/margin lock before release; these development datasets are not confirmation",
+  "sources": ["datagen/ks/viz.ipynb", "datagen/brusselator/viz.ipynb", "https://people.maths.ox.ac.uk/trefethen/fourth-order.pdf"],
+  "not_claimed": ["historical dataset checksum reproduction", "512-grid reconstruction from a 512-grid numerical audit", "forecasting", "physics improvement before controlled evaluation"]
+}

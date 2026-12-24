@@ -1,0 +1,24 @@
+{
+  "date_utc": "2026-09-08",
+  "engineering_only": true,
+  "files": {
+    "code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_filtered/endpoint.py": "f4ec7321a417a512cdf491070aa87943f624f21a54c67f67659a1c6e179782ea",
+    "code/PhyCoFlow-MultiFieldReconstruction-main/tests/test_canonical_filtered_endpoint.py": "8f1955b5654dd4aa062f8652d5b2f6ebf91093cb3a560714c8a5fe39eb0df72c",
+    "code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/supplement.py": "5a765e4bc4dedbf43b5acb90eab0be795dce1e935236aa806134a84da7ae1079"
+  },
+  "checks": {
+    "new_behavior_tests_passed": 5,
+    "existing_supplement_regressions_passed": 4,
+    "final_test_exit_code": 0,
+    "lint_exit_code": 0,
+    "device": "cpu",
+    "threads": 2,
+    "production_grid_analytic_check": true,
+    "production_weight_gradient_audit": false,
+    "production_training_integration": false
+  },
+  "source_promoted": false,
+  "new_gpu_submission": false,
+  "new_confirmation_margin": false,
+  "remaining": "Production-source training-only gradient audit; authenticated source/sampler import and replication protocol; source competitiveness; fair post-training and fresh confirmation."
+}

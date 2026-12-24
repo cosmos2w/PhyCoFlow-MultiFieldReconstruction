@@ -1,0 +1,17 @@
+{
+  "complete": true,
+  "post_hash": "f5071794c93209ab952f2ff28bf8684df02324fb5e6aaff66dacda92449ededc",
+  "source_sha256": "60e59e696cbc9af8e13d57f2ec7fa38a58387566ecf6f482effb738d13a88be2",
+  "arm": "B+C",
+  "terms": [
+    "B",
+    "C"
+  ],
+  "weight": 1,
+  "steps": 300,
+  "selected_step": 0,
+  "noop": true,
+  "best_validation_mse": 0.1757582490487645,
+  "best_sha256": "5feb8c71caacd3826add7f59ef3b4da902751fcd789837abdd9b31c751a469b9",
+  "seconds": 315.2013422390446
+}

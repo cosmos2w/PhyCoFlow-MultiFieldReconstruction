@@ -1,0 +1,104 @@
+{
+  "stage": "Prospective design only; execution release pending",
+  "files": {
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/model.py": "27484f4c02a3afe33deeb634251eb8ec6d811500f07b159f069399df50b707cd",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/training.py": "02afeff9d0e5d53915d9055ed37479c28f52b5cabecc05a81702c8922b7f322e",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/seed142.json": "7fbb78442f8494ddee7faaecb5228c4cb7be631a2d1227d7b36a3753da230ea2",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/protocol.md": "08668baec4a5ac7f6f155ce6ef01bc869983e76ac5658219842c7a89013719d9",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v2/ks_development256_dt00625.h5": "5f04ca3577db173c2ec41a8861c4fa7f3156649bdbe7da43917b249740f14b12",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v2/ks_audit.json": "d4aa3141d46a481fdd971476ba5bdddab02d058c5564286e2921dc5a3c27c38d",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/resolved_config.json": "ce0920809ad2bc2d346a3bf226becde5c87e5cdd5c4de28343a8b7ae55ea66f0",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/sources.json": "4274a91838deb26f6448356d967fac5e37479cc2c7bff668505d10361874912e",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/residual_calibration.json": "080e8abf418a9bb1b77e9267572e4c368b2b2bf8f1772f702470c88801953a7d",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/residual_calibration.sha256.json": "b070d2419022187bbeeadfe886ec564f1adf9d96b3d85a35e07216f1c0e00d2b",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/residual_calibration.sources.json": "b13fda0aa1dd918e8d99be2470100c81ce13d96ce59e568aef3310c76708bffd",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/evaluation.py": "222e6a9207eb319435f27a444c661985d5837c4fc35a00b26a4c51a61c8c068c",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/metrics.py": "cd079bbe28c4045fd682681016deedb823a7fc1879fe0ee07dccbeade70fafa4",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/ks/physics.py": "2933490e471dc26c1eb14859991475132ac79a79151c6dd0f66d1d3463fa756d",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/Native/complete.json": "712e80dc2a5552683c2fd95c0036910740d2bef20814d6b8fb4e25377b1969d4",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/Native/best.pt": "63211ad0a2bb801461c868274f210c8ac63bba2fca454bb5a5738f6bd7c7dd6a",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/Base/complete.json": "1a0ae4261c6c657bb3d32d5dd1caa5fddb14976cee9a12b8f25929ce7f3351c5",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/Base/best.pt": "96cfd43898f81aa1fe20f9b50c27010ec9823d5293c3c54634e785fe343fe88f",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/validation_v1/Interpolation.sha256.json": "92dcf906a6e4dc29b57ed01adb3acc8ab1af9086186246ccd961b61a2b6ba26e",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/validation_v1/Interpolation.json": "c0155d9e7c606da8b2a92cfabdfae9c1c7dd81821af2e3c3175c6a367ed8ae77",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/validation_v1/Native_best.pt.sha256.json": "ea963fd306dd24d1ef8963a018c801060de568b4cca259f175275a68e0b87c3f",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/validation_v1/Native_best.pt.json": "1b1af1864ee8750b1e99bce009b6521c919e65701a1ab15fe9c1b6265dee00c4",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/validation_v1/Base_best.pt.sha256.json": "d63035b9fc4dec706eb829c5659104cff26a048fcc931aae539a6ec8717e7f33",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/validation_v1/Base_best.pt.json": "57b00861a2c29ea69b87943413b6ae02f31874c2ad2659d7a7f756d2798d3c1d",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/Native_validation_receipt.json": "334baaca3ca2d4b8c12d43ca4ac2a62177457b6db60ab02b5c69e2cd7dc6b35d",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/Base_validation_receipt.json": "7b59e88d65fd4c367b98a85ac40a7402bd36990c0d34a22871cecf75b629649c",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-results/source142-v1/analysis.json": "9ecf3686ed46c01249591334cf5a698b9db705d3f2d97abb1fd746995c2acc5e",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-results/source142-v1/review-receipt.json": "a8d699d16deb443eda9d02f8a44dc77caf789154a566006a31957df6eeb3ee53",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-v1/protocol.md": "fa41573294738036db19ad44622ad83b16da750c5fcd1c4ee2eaa1a72fe4398e",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-matched-post-v1/prepare.py": "ff52f021e33dd56917d85848ccc0596296c5e176311bcbb762f04516d5f7f674",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_matched/plan.py": "f2bafde3580d75f6cb32bb3d3716d07c3d9e019110f1b9a31db3e956386bd517",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/tests/test_canonical_matched_plan.py": "33c8a4cf7a500e3617f41aa4076666e5facc1507c015cef3d20f73b70d0289cd",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/tests/test_residual_post_integration.py": "939069a819a5ac55af4f9eb51891d1925ae1a0f85ec7dc0d16a36fd6d308f90e",
+    "/home/zituoc/PhyCoFlow/docs/canonical-extension-source-v1/post_settings.json": "7d713e172d8a5446588ab495f18931523b1cc4b1f74993f276923ee3c903dae6"
+  },
+  "variants": {
+    "inactive_none": {
+      "sha256": "3583202688d929402b15a4998e57c6a7e8ac8bcfe25c4637f9707ebe3bbb7961",
+      "inactive_families": [],
+      "candidates": 49,
+      "optimizer_updates": 14700
+    },
+    "inactive_A": {
+      "sha256": "983c6930edb35700321a868e8ab09e658c6bb0115e24753d9ed1da5f99ad36ee",
+      "inactive_families": [
+        "A"
+      ],
+      "candidates": 21,
+      "optimizer_updates": 6300
+    },
+    "inactive_B_SF": {
+      "sha256": "ba84c48e9e19775f31091f42c4c2cdff71be1067254b68aa16013f1d4f950fad",
+      "inactive_families": [
+        "B_SF"
+      ],
+      "candidates": 21,
+      "optimizer_updates": 6300
+    },
+    "inactive_C": {
+      "sha256": "4ef7cd8152e6086d62efaffac0c42091dbc7b1292f7c0a2e58545526faca4330",
+      "inactive_families": [
+        "C"
+      ],
+      "candidates": 21,
+      "optimizer_updates": 6300
+    },
+    "inactive_A_B_SF": {
+      "sha256": "653abc2c3e8e45021a5ba4f4ad6b1ab6a4265e17d070c3a9434362178ca62c90",
+      "inactive_families": [
+        "A",
+        "B_SF"
+      ],
+      "candidates": 7,
+      "optimizer_updates": 2100
+    },
+    "inactive_A_C": {
+      "sha256": "7a70d9609ca3534dee97d29ba137e54822107140f5df9e2f813f50c23154ca38",
+      "inactive_families": [
+        "A",
+        "C"
+      ],
+      "candidates": 7,
+      "optimizer_updates": 2100
+    },
+    "inactive_B_SF_C": {
+      "sha256": "663d94d7ce18beca5d0e750ccde3ff987d16b280c07e11048d50b91f562739ea",
+      "inactive_families": [
+        "B_SF",
+        "C"
+      ],
+      "candidates": 7,
+      "optimizer_updates": 2100
+    }
+  },
+  "source_checkpoint_sha256": "96cfd43898f81aa1fe20f9b50c27010ec9823d5293c3c54634e785fe343fe88f",
+  "selection_data": "Validation only; complete artifacts and exact coverage must be authenticated before select_search_means",
+  "cpu_activity_result_used_to_choose_variant": false,
+  "production_calibration_required": true,
+  "gpu_submission_authorized": false,
+  "confirmation_claim": false
+}

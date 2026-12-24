@@ -1,0 +1,16 @@
+{
+  "complete": true,
+  "source_sha256": "96cfd43898f81aa1fe20f9b50c27010ec9823d5293c3c54634e785fe343fe88f",
+  "design_hash": "ae8eabd2cea32db033cb9bec763cffefcb138f91766fe885506c0469fee91438",
+  "inactive_families": [],
+  "device": "cuda",
+  "calibrations": {
+    "2.5e-06": "dec5a7bb073dc18ddadf53e95b28252a9fcd575aa2382ecbd4e09eedea8ba6d7",
+    "5e-06": "ad285daeb07106c97a9c47d658ab45b0918f362d509045e0df534d8dd01b7801",
+    "1e-05": "8341a5ee959355a8573fa3c77c119c5e6af8eabf5de9a90fe6108d5716783e98",
+    "2e-05": "ad3da92a8253305fe12e81474e19d610046500c8a826c02d7c84a249a62af6ac",
+    "4e-05": "92614b8edac3fffc30891975c2e6c7d3daf61933c759a5a905c8b86f6ec22573",
+    "8e-05": "d8a265e9c1ad9871fa3b32c0ef30a26be085fd8f5fd60171c1920d4ace7c3779",
+    "0.00016": "7e8455933ebb57c9b1a6bb9619bc509d44bcf3dfd47c2b94a3d5833a12927df8"
+  }
+}

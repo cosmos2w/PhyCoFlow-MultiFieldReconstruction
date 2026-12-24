@@ -1,0 +1,47 @@
+{
+  "study": "brusselator_sampler_alignment_v1",
+  "source_config": "/home/zituoc/PhyCoFlow/docs/canonical-extension-source-v1/brusselator_seed142.json",
+  "source_output": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/brusselator/seed142",
+  "source_sha256": "46a7b3cf25b32b7898d65ba98865b653f64e3698846b66259d9d3af705eb7ed4",
+  "output": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1",
+  "excluded_allocations": [
+    "18037781",
+    "18037809",
+    "18104837",
+    "18109192"
+  ],
+  "control_selection": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_supplement_selections_v1/brusselator.json",
+  "archived_smoothing_validation": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/brusselator/seed142/supplement_v1/Data+Smoothing_g32_validation.json",
+  "arms": {
+    "Align8_updates": {
+      "sampling_steps": 8,
+      "post": {
+        "steps": 1500,
+        "lr": 2e-05,
+        "validate_every": 250,
+        "checkpoint_every": 250
+      },
+      "training_batch_forward_calls": 13500
+    },
+    "Align32": {
+      "sampling_steps": 32,
+      "post": {
+        "steps": 1500,
+        "lr": 2e-05,
+        "validate_every": 250,
+        "checkpoint_every": 250
+      },
+      "training_batch_forward_calls": 49500
+    },
+    "Align8_calls": {
+      "sampling_steps": 8,
+      "post": {
+        "steps": 5500,
+        "lr": 2e-05,
+        "validate_every": 250,
+        "checkpoint_every": 250
+      },
+      "training_batch_forward_calls": 49500
+    }
+  }
+}

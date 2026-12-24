@@ -1,0 +1,45 @@
+{
+  "status": "seven_page_confirmation_report_visually_reviewed_all_pages",
+  "pdf_sha256": "90bdc73ac4780f3b047837d07ad93792f2f39bbb88b205ba610a2f2a9343607c",
+  "analysis_sha256": "3753f763996543645fa76f16c0930a02643abf706d54206604b9ca383fb74751",
+  "render_receipt_sha256": "2a2e065eaf0fe1eda30e8a7930d9ef3d94aba80f9a200d3e7bd68fa13cca9d6a",
+  "independent_audit_sha256": "f3e7183bffa5ef071d2ecd1feb0ad8ffebf63200917542c64c51b5bd30493e5c",
+  "review_images": {
+    "/scratch/zituoc/phycoflow-confirmation-review.0Pxdng/page-1.png": "f3c1a11c2bf0737ce9491af4f644ef6fbee28099c4fd03e01f3d041442bbaae1",
+    "/scratch/zituoc/phycoflow-confirmation-review.0Pxdng/page-2.png": "162437b443c7089a41ba56f97215ec0b995c6fd5b0104c3a6e2e697b98240535",
+    "/scratch/zituoc/phycoflow-confirmation-review.0Pxdng/page-3.png": "fd2768074a976f179e7b1e45e6bcb0f14659a03f48a9493e1af11c05a0a40cde",
+    "/scratch/zituoc/phycoflow-confirmation-review.0Pxdng/page-4.png": "9d3063525697b2f2a3a10bfc8119cfc915096e178fd71b25ed331d831f160fd0",
+    "/scratch/zituoc/phycoflow-confirmation-review.0Pxdng/page-5.png": "6f9dcfdde5a4544a52c7f767705d3efbd79cb3a1773e98f693ebf1786c1bdded",
+    "/scratch/zituoc/phycoflow-confirmation-review.0Pxdng/page-6.png": "6380c464decf5e17ff7188c45ee8f75f73e1123c83d6e4a67ac18f7898a992d9",
+    "/scratch/zituoc/phycoflow-confirmation-review.0Pxdng/page-7.png": "a7fa24d1b3744d9f8a01f5f461aecb5a7e830c228147fd0dd8578db342d13dcb"
+  },
+  "checks": [
+    "all seven pages inspected",
+    "four scientific figures present",
+    "all sixteen primary checks visible",
+    "every selected/final checkpoint retained",
+    "unfavorable enstrophy and final-checkpoint behavior visible",
+    "source cohorts and leave-one-out sensitivities retained",
+    "no observed clipping or overlap",
+    "analysis copied byte-for-byte",
+    "independent direct NumPy audit reproduces all 36 effects/intervals exactly"
+  ],
+  "archived_sources": {
+    "scale_report.py": "6fd4fe8681e10f043c908d34d04e9e2adc78ef33ed482b2f596380bfdf6f162a",
+    "confirmation_report.py": "2f551993a6fbc81c9cd206551be3efe7c0b4dcf8b03db7106fd585ea1b07b4bd",
+    "test_kolmogorov_confirmation_report.py": "f0d2d81e29553bf7bbd33a7769927d48b785eb37188df1390788b18d4b46530a"
+  },
+  "regression": {
+    "passed": 83,
+    "seconds": 38.68,
+    "exit_code": 0,
+    "tool_output_chunk": "8a85be"
+  },
+  "ordered_gates": {
+    "usefulness": true,
+    "pde_comparability": true,
+    "abc_increment": false
+  },
+  "main_confirmation_evaluated": true,
+  "scientific_goal_complete": false
+}

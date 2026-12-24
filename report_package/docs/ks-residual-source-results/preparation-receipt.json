@@ -1,0 +1,38 @@
+{
+  "state": "prepared; production outcomes unavailable",
+  "tests": {
+    "passed": 16,
+    "seconds": 0.12,
+    "lint": "passed"
+  },
+  "report_lock_sha256": "5fddac946328ddf2e639eafd3fa13b82831a3817533155a52599d7bf22cb0b64",
+  "report_code": {
+    "analyze.py": "0d9afa13fb5ddd9f0b3d961099cbf572012397e7a9d69e463e3990f057c19fee",
+    "report.py": "b86a0083b0c78de17331b831f32b4bc1eac9d80280683b768d8496e0d351adcb",
+    "engineering.py": "dc731072c1d4b74f0bd21e0a969174576791b834d7405fa811e96f60ccb8ed86",
+    "prepare.py": "78588ca665dc509c9fff1b1ce9260c743e796184a5b13e77a5007c39679ab054",
+    "test_analyze.py": "0b9b66c7cadde4aec40e622d6f55a8acf5f65332a1c16eca1bc0a328a0716fa0"
+  },
+  "production_guard": {
+    "argv": [
+      "/home/zituoc/PhyCoFlow/.venv/bin/python",
+      "docs/ks-residual-source-results/report.py",
+      "--lock",
+      "docs/ks-residual-source-results/protocol-v1/lock.json",
+      "--lock-sha256",
+      "5fddac946328ddf2e639eafd3fa13b82831a3817533155a52599d7bf22cb0b64",
+      "--output",
+      "docs/ks-residual-source-results/source142-v1"
+    ],
+    "exit_code": 1,
+    "reason": "Native/complete.json absent",
+    "created_output": false
+  },
+  "engineering_visual_inspection": {
+    "pages": 2,
+    "status": "passed",
+    "scientific_results": false
+  },
+  "gpu_worker_launched": false,
+  "confirmation_claim": false
+}

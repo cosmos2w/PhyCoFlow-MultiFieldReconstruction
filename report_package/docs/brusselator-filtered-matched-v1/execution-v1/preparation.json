@@ -1,0 +1,11 @@
+{
+  "release_sha256": "92b6c96001da847aa0175eac6d3e0f407eb1e9afc850697a54912ff369078ba6",
+  "files": 359,
+  "source_preserved": true,
+  "source_config_hash": "e0a805fb8e7f48abaf70e5dd13fd088bf3cbe913aa714750857f334815a31b7f",
+  "candidates": 49,
+  "maximum_updates": 14700,
+  "run_script_sha256": "be00ae47b14a6c56a57b76dbbb289fd6a08d8b591d52167efe2913c05162b26e",
+  "job_submitted": false,
+  "confirmation_claim": false
+}

@@ -1,0 +1,16 @@
+{
+  "collection_receipt_sha256": "4c916e81354a9d484f9b848daf232ab241384aa57329444eca43662a7d9152f4",
+  "confirmation_claim": false,
+  "artifacts": {
+    "present_audit.py": "4cedadb8322321ed2d9c335509d96162096ee2bfe1ffedfe5be043b3eb19019c",
+    "collection-receipt.json": "4c916e81354a9d484f9b848daf232ab241384aa57329444eca43662a7d9152f4",
+    "pairwise.csv": "571df8995f3bea550c600717247f4393a069d16a90fe3824e1d6668a176dbf43",
+    "objectives.csv": "55cfabb3859f46c5f39663e0d9cc0b1a883d94187f44cddb0fbc5f4bfb3e6568",
+    "gradient_cosines.png": "b37127ecd67f29220abc76dc4e6504f6d6a0bde6efe384bf1dfe55f297d94a68",
+    "gradient_cosines.pdf": "69f51242312a6073dc1da57abb4085e2ffaddce2c50267cc030acae697371bce",
+    "manuscript.pdf": "a866396322cedb56bd7bf3310549bd16b58d703392a07decb0cb689b0fba4fff",
+    "summary.json": "abaf08a17c21d409455643b2ae5108e61fd9f4f03f9fb856f19dd59f20c707f1",
+    "analysis.json": "e63e2898d09ad23fa2d3dc4593b19f71aaf9ff7da3ce09437eee96eebfa0c89f",
+    "combinations.csv": "7f292b7c30dcd429f946dafd09b8319b6267eb10bd61d8bd2342427bc306b383"
+  }
+}

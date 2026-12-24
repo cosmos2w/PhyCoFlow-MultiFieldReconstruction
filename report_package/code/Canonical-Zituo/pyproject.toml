@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phycoflow-reconstruction"
+version = "0.1.0"
+description = "Sparse multi-field physical-state reconstruction research framework"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "torch>=2.1",
+  "h5py>=3.9",
+  "PyYAML>=6.0",
+  "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+operator = ["neuraloperator==2.0.0", "wrapt>=1.16,<2"]
+keops = ["pykeops==2.3"]
+legacy = ["pykeops==2.3"]
+posttrain = ["conflictfree==0.1.8"]
+posttrain_constraints = ["cooper-optim==1.0.1"]
+multitask = ["torchjd[cagrad,quadprog-projector]==0.17.1"]
+topology = ["gudhi>=3.13,<4"]
+plot = ["matplotlib>=3.7"]
+docs = ["mistune>=3.3,<4"]
+dev = ["pytest>=8", "ruff==0.16.3", "mistune>=3.3,<4"]
+all = [
+  "gudhi>=3.13,<4",
+  "matplotlib>=3.7",
+  "conflictfree==0.1.8",
+  "cooper-optim==1.0.1",
+  "torchjd[cagrad,quadprog-projector]==0.17.1",
+  "neuraloperator==2.0.0",
+  "pykeops==2.3",
+  "pytest>=8",
+  "ruff==0.16.3",
+  "mistune>=3.3,<4",
+  "wrapt>=1.16,<2",
+]
+
+[project.scripts]
+phycoflow-reconstruct = "phycoflow_reconstruction.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"phycoflow_reconstruction.models.operators" = ["MIMONET_UPSTREAM_LICENSE.txt", "MIMONET_UPSTREAM.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+# These qualified observers are byte-hashed by existing scientific artifacts.
+# Retain their exact source identity for style-only differences; functional
+# changes still require value/gradient qualification and an explicit new identity.
+[tool.ruff.lint.per-file-ignores]
+"src/phycoflow_reconstruction/coherence/positional_shape.py" = ["I001"]
+"src/phycoflow_reconstruction/coherence/query_runtime.py" = ["I001", "C408"]
+"src/phycoflow_reconstruction/coherence/scale_compute.py" = ["I001"]
+"src/phycoflow_reconstruction/coherence/shape_compute.py" = ["I001", "RUF059"]

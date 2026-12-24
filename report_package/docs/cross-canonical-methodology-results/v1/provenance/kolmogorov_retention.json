@@ -1,0 +1,99 @@
+{
+  "complete": true,
+  "case": "kolmogorov",
+  "protocol_sha256": "69a8f42506ef611904e739d820ad8dc79955f6e29a720b3af2cf200bd1eca4f5",
+  "protocol": {
+    "status": "prospective_training_only_gradient_audit",
+    "cases": [
+      "ks",
+      "brusselator",
+      "kolmogorov"
+    ],
+    "source_seed": 142,
+    "checkpoint": "Base/best.pt",
+    "training_batch_seeds": [
+      700000,
+      700001,
+      700002
+    ],
+    "reconstruction_seeds": [
+      800000,
+      800001,
+      800002
+    ],
+    "batch_size": 4,
+    "sampling_steps": 8,
+    "native_retention": 0.1,
+    "device": "cpu",
+    "metrics": [
+      "endpoint_MSE",
+      "native_loss",
+      "MSE_parameter_gradient_norm",
+      "native_parameter_gradient_norm",
+      "MSE_native_gradient_cosine",
+      "weighted_native_to_MSE_gradient_ratio",
+      "retention_to_MSE_gradient_cosine"
+    ],
+    "gradient_updates": 0,
+    "purpose": "Determine whether native retention is disproportionately strong or conflicts with endpoint accuracy before changing its coefficient",
+    "interpretation": "Three fixed training batches, diagnostic CPU execution; not a performance claim, whole-training gradient guarantee or GPU numerical-reproduction claim",
+    "outputs": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/cross_canonical_retention_audit_v1"
+  },
+  "source_checkpoint": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/scale256_seed142/Base/best.pt",
+  "source_sha256": "a99e9929bc242f92a6309a7f9da3a9ad6c6e95be9a161d1e59e0452e832fe8d9",
+  "rows": [
+    {
+      "sample_ids": [
+        "trajectory_16:21",
+        "trajectory_86:15",
+        "trajectory_56:18",
+        "trajectory_78:38"
+      ],
+      "batch_seed": 700000,
+      "noise_seed": 800000,
+      "endpoint_MSE": 0.14692585170269012,
+      "native_loss": 0.03375660255551338,
+      "MSE_parameter_gradient_norm": 1.352411813091412,
+      "native_parameter_gradient_norm": 0.29070698152606284,
+      "MSE_native_gradient_cosine": 0.40757675879451266,
+      "weighted_native_to_MSE_gradient_ratio": 0.021495448258585525,
+      "retention_to_MSE_gradient_cosine": 0.9998107363208589
+    },
+    {
+      "sample_ids": [
+        "trajectory_60:25",
+        "trajectory_13:31",
+        "trajectory_124:39",
+        "trajectory_127:41"
+      ],
+      "batch_seed": 700001,
+      "noise_seed": 800001,
+      "endpoint_MSE": 0.11435499042272568,
+      "native_loss": 0.025989005342125893,
+      "MSE_parameter_gradient_norm": 1.0462805368142334,
+      "native_parameter_gradient_norm": 0.28632969334449465,
+      "MSE_native_gradient_cosine": 0.278314445668833,
+      "weighted_native_to_MSE_gradient_ratio": 0.027366435986310653,
+      "retention_to_MSE_gradient_cosine": 0.9996599207832786
+    },
+    {
+      "sample_ids": [
+        "trajectory_23:2",
+        "trajectory_57:44",
+        "trajectory_101:27",
+        "trajectory_71:27"
+      ],
+      "batch_seed": 700002,
+      "noise_seed": 800002,
+      "endpoint_MSE": 0.04916072264313698,
+      "native_loss": 0.013291936367750168,
+      "MSE_parameter_gradient_norm": 0.9942826453196904,
+      "native_parameter_gradient_norm": 0.1691334761461943,
+      "MSE_native_gradient_cosine": 0.3501351992977177,
+      "weighted_native_to_MSE_gradient_ratio": 0.017010603266821887,
+      "retention_to_MSE_gradient_cosine": 0.9998745790691431
+    }
+  ],
+  "source_model_modified": false,
+  "confirmation_claim": false
+}

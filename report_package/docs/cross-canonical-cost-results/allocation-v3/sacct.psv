@@ -1,0 +1,5 @@
+JobIDRaw|JobName|Account|Partition|State|ExitCode|Start|End|ElapsedRaw|TimelimitRaw|AllocCPUS|ReqMem|AllocTRES|NodeList
+18037781|bash|cnteef|gpu-h100|COMPLETED|0:0|2026-09-07T00:26:16|2026-09-07T20:49:43|73407|1440|12|125G|billing=256,cpu=12,gres/gpu:h100=1,gres/gpu=1,mem=125G,node=1|x3108c0s17b0n0
+18104837|phycoflow-resume-v1|cnteef|gpu-h100|COMPLETED|0:0|2026-09-07T20:49:45|2026-09-08T00:44:20|14075|480|12|125G|billing=256,cpu=12,gres/gpu:h100=1,gres/gpu=1,mem=125G,node=1|x3101c0s33b0n0
+18146153|phycoflow-ks-post-v1|cnteef|gpu-h100|COMPLETED|0:0|2026-09-08T08:38:00|2026-09-08T10:35:02|7022|480|12|125G|billing=256,cpu=12,gres/gpu:h100=1,gres/gpu=1,mem=125G,node=1|x3101c0s33b0n0
+18146188|phycoflow-sampler-v1|cnteef|gpu-h100|COMPLETED|0:0|2026-09-08T08:38:18|2026-09-08T09:40:21|3723|480|12|125G|billing=256,cpu=12,gres/gpu:h100=1,gres/gpu=1,mem=125G,node=1|x3112c0s33b0n0

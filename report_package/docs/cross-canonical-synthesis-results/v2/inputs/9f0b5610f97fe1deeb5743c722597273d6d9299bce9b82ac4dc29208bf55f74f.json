@@ -1,0 +1,46 @@
+{
+  "state": "prepared; not submitted; additional allocation authorization required",
+  "submit_argv": [
+    "sbatch",
+    "--parsable",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-alignment-v1/execution-v1/run.sh"
+  ],
+  "resources": {
+    "account": "cnteef",
+    "partition": "gpu-h100",
+    "H100_GPUs": 1,
+    "CPUs": 12,
+    "memory": "125G",
+    "maximum_walltime": "08:00:00",
+    "dependency": "afterok:18104837",
+    "automatic_resubmissions": 0
+  },
+  "files": {
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-alignment-v1/execution-v1/launch.py": "9bc9b58728f0cbb608458a5334347c5d877188519e9af482921edef7936630c7",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-alignment-v1/execution-v1/run.sh": "88c31d95012be48a1270cf03ab760d6925e0fd74ffeea272f5c274c6b6e0172c",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-alignment-v1/execution-v1/test_launch.py": "3cf1c5bad644c6e67f6056a86904e4625f91350af103b16c94979927257ba4d8"
+  },
+  "checks": {
+    "bash_syntax": "passed",
+    "release_validation": {
+      "verified_inputs": 232,
+      "workers_launched": 0,
+      "command": [
+        "/home/zituoc/PhyCoFlow/.venv/bin/python",
+        "-u",
+        "-m",
+        "cases.canonical_sampler.run",
+        "--release",
+        "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-alignment-v1/release.json",
+        "--release-sha256",
+        "53d2357be594740e86a89419a8607922d60905cd48172aa935dce3eed61e6245"
+      ],
+      "predecessor": "18104837"
+    },
+    "wrong_allocation_rejected": true,
+    "pilot_gate_tests": 6
+  },
+  "maximum_updates": 8500,
+  "training_batch_forward_calls": 112500,
+  "new_confirmation_thresholds": false
+}

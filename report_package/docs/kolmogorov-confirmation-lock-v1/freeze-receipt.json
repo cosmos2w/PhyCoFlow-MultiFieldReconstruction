@@ -1,0 +1,116 @@
+{
+  "status": "frozen_and_preflight_passed_before_fresh_outcomes",
+  "frozen_at_utc": "2026-09-07T07:35:16.081542+00:00",
+  "lock_sha256": "6d53de5e4b77c7183eecdc2ab2151750f706f6f44525cf3c1fcaaaa478c7d9e8",
+  "analysis_sha256": "a45ccb48775e4d4887bb6499f827c71d817d814c594a90d5c0182cbe0ee893d6",
+  "implementation_sha256": {
+    "confirmation_run.py": "f1679dc648e664facfe16322d56fa5068bffb56652ea610f2f235873c0407503",
+    "confirmation_decisions.py": "080ae9fccbe6f8d810102191b1204fd1c7f6fa256e0afe387e061aaf263b2a5b",
+    "confirmation_statistics.py": "719f730cd6860d8bdd21f2f9fb917053a6852b9d34d925a0881fa6a38a79181f",
+    "analyze_canonical.py": "c253b88783de1c2fe4b6d3d1b351d7ee529b9471e8564420808f7367a17a5b3e"
+  },
+  "archived_files": {
+    "test_kolmogorov_confirmation_run.py": "e9287a0ea0ef0531ebcaf3c562caf07f189ffde7217afc8b91518cd06eb7247e",
+    "confirmation_run.py": "f1679dc648e664facfe16322d56fa5068bffb56652ea610f2f235873c0407503",
+    "test_kolmogorov_confirmation_decisions.py": "77f213eac27a6b55efe7ae21989060cb7ada52db3c47fa66e125be2b48201eb3",
+    "test_kolmogorov_heldout_evaluate.py": "b24960bd7afa86804e7c2285f5e8fc8c134cff596d41f53b26eabae2c5ec35f9",
+    "test_kolmogorov_confirmation_statistics.py": "87b917a472ca11296b997db2c83290ecbed30ce96f2d7dee410839157481d468",
+    "confirmation_decisions.py": "080ae9fccbe6f8d810102191b1204fd1c7f6fa256e0afe387e061aaf263b2a5b",
+    "analyze_canonical.py": "c253b88783de1c2fe4b6d3d1b351d7ee529b9471e8564420808f7367a17a5b3e",
+    "confirmation_statistics.py": "719f730cd6860d8bdd21f2f9fb917053a6852b9d34d925a0881fa6a38a79181f"
+  },
+  "engineering_receipt": {
+    "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/confirmation_pipeline_engineering_v1/completion-receipt.json",
+    "sha256": "19f1f69ddd67bb8aa9c13a9fa0f49d20fbcb587753fe925d1940d73bdb9f789d"
+  },
+  "source_models": 5,
+  "checkpoints": 105,
+  "primary_rows": 40320,
+  "regime_rows": 20160,
+  "all_declared_rows": 786240,
+  "tasks": [
+    {
+      "dataset": "confirmation",
+      "condition": "canonical"
+    },
+    {
+      "dataset": "Re30",
+      "condition": "canonical"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n16_on_reference_noise00"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n16_on_reference_noise01"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n16_on_reference_noise05"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n16_off_reference_noise00"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n16_off_reference_noise01"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n16_off_reference_noise05"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n32_on_reference_noise00"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n32_on_reference_noise01"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n32_on_reference_noise05"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n32_off_reference_noise00"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n32_off_reference_noise01"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n32_off_reference_noise05"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n64_on_reference_noise00"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n64_on_reference_noise01"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n64_on_reference_noise05"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n64_off_reference_noise00"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n64_off_reference_noise01"
+    },
+    {
+      "dataset": "confirmation",
+      "condition": "n64_off_reference_noise05"
+    }
+  ],
+  "primary_and_Re30_all_source_preflights_passed": true,
+  "fresh_outcomes_opened_before_freeze": false,
+  "scientific_goal_complete": false
+}

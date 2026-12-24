@@ -1,0 +1,37 @@
+{
+  "complete": true,
+  "case": "brusselator",
+  "source_seed": 146,
+  "selected_filter_grid": 32,
+  "filter_selection_sha256": "1e7c179345d8b75daab77db7eda2cf9743901d3b31760fd1a6bee1d128639b0d",
+  "main_selection_sha256": "49c6c60e652cda998f7874858a4d97f4596401fdeaf0d03a93ef50338d9f8cc4",
+  "evaluations": {
+    "Base": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/brusselator/seed146/supplement_v1/Base_test.json",
+      "sha256": "a0fd270e62cd7f976a6099867fe0b6239228275567b88292496af3727551eaac"
+    },
+    "Data": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/brusselator/seed146/supplement_v1/Data_test.json",
+      "sha256": "221aebf7c698683eb623ad8ca278db04435dd898ece6b2b2a85860c8deb66d2e"
+    },
+    "PDE": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/brusselator/seed146/supplement_v1/PDE_test.json",
+      "sha256": "b1213231e8e6ca02c5c19a305fc064d9f4fa0f565d37b0cc3c38675d6bb8f527"
+    },
+    "B": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/brusselator/seed146/supplement_v1/B_test.json",
+      "sha256": "7f4912366ec4f4f3a57eb921fa5b9b5f1f72768c7250088840f6029334e3d9b6"
+    },
+    "A+B+C": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/brusselator/seed146/supplement_v1/A+B+C_test.json",
+      "sha256": "47168604f6a2bf6d9bc85e6c97e0714b7e3ec106cae8566ec589562454dca1c2"
+    },
+    "Data+Smoothing": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/brusselator/seed146/supplement_v1/Data+Smoothing_test.json",
+      "sha256": "37159a89061874f1e4a44a429705ee4721fe9aaa8665d4af1a8db5e539ced364"
+    }
+  },
+  "unavailable_roles": [],
+  "confirmation_claim": false,
+  "scope": "supplementary development sensitivities, not replacement primary endpoints"
+}

@@ -1,0 +1,8 @@
+{
+  "artifact_root": "/scratch/zituoc/phycoflow-scaleup.lG3n7e",
+  "primary_dataset": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/kolmogorov_scale256.h5",
+  "reason": "Home filesystem user quota is 50 GiB and was exhausted by expanded DNS generation; scratch has no reported user block limit.",
+  "preserved_failed_dataset": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/interrupted_home_quota.partial.h5",
+  "retention": "Scratch retention is not guaranteed; preserve final scientific artifacts separately before site cleanup.",
+  "reports": "docs/kolmogorov-scaleup-results"
+}

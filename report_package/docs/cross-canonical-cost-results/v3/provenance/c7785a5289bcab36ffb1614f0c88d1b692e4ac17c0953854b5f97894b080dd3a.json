@@ -1,0 +1,10 @@
+{
+  "post_hash": "b7601011c0c8902b447dde48a85126b4e80cf1cf12d49a33ec812355a7333130",
+  "source_hash": "a99e9929bc242f92a6309a7f9da3a9ad6c6e95be9a161d1e59e0452e832fe8d9",
+  "arm": "B_energy",
+  "weight": 1.0,
+  "steps": 200,
+  "selected_step": 0,
+  "best_validation_mse": 0.13519968278706074,
+  "seconds": 138.8262250770349
+}

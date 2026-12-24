@@ -1,0 +1,30 @@
+{
+  "date_utc": "2026-09-08",
+  "process_exit_code": 0,
+  "completed_rows": 6,
+  "seconds": 1093.8124676649459,
+  "gradient_updates": 0,
+  "source_model_modified": false,
+  "audit_sha256": "e63e2898d09ad23fa2d3dc4593b19f71aaf9ff7da3ce09437eee96eebfa0c89f",
+  "collection_receipt_sha256": "4c916e81354a9d484f9b848daf232ab241384aa57329444eca43662a7d9152f4",
+  "summary_sha256": "abaf08a17c21d409455643b2ae5108e61fd9f4f03f9fb856f19dd59f20c707f1",
+  "pdf_sha256": "a866396322cedb56bd7bf3310549bd16b58d703392a07decb0cb689b0fba4fff",
+  "collector_sha256": "1133130f3a942fa96b0fa2d0fcd46627b16b274d3a76864e53e9e7835fe7c93f",
+  "presentation_sha256": "4cedadb8322321ed2d9c335509d96162096ee2bfe1ffedfe5be043b3eb19019c",
+  "checks": {
+    "authenticated_inputs": 244,
+    "objective_records": 36,
+    "pairwise_cosine_records": 216,
+    "combination_records_independently_reconciled": 42,
+    "training_row_frame_id_records_including_paired_repeats": 24,
+    "unique_training_trajectories": 11,
+    "raw_and_filtered_native_retention_draws_equal": true,
+    "exact_sensors": true,
+    "complete_cohort_boundary_probe": "Rejected incomplete audit before outcome collection and output creation",
+    "lint": "passed",
+    "visually_reviewed_pages": [1, 2],
+    "visual_result": "Both pages readable; figures, tables and captions fit without clipping."
+  },
+  "interpretation": "All objectives active in both variants; local gradient conflicts persist. No performance or source-promotion conclusion.",
+  "remaining": "Filtered-source identity/integration, independent-source validation, fair matched post-training, replication and fresh confirmation. KS matched search is still running."
+}

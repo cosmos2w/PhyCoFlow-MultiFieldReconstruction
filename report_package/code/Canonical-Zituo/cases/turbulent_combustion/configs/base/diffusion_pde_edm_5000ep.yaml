@@ -1,0 +1,3 @@
+# Existing EDM launch paths resolve to the canonical source profile.
+defaults:
+  - diffusion_pde_5000ep.yaml

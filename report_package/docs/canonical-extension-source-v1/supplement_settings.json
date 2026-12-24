@@ -1,0 +1,7 @@
+{
+  "common_grids": {"ks": [32, 64], "brusselator": [64, 128]},
+  "smooth_grids": {"ks": [16, 32, 64], "brusselator": [32, 64, 128]},
+  "mse_tolerance": 0.05,
+  "draws": 2,
+  "include_fourier_cubic": true
+}

@@ -1,0 +1,198 @@
+{
+  "Data_lr2.5e-06_w0": {
+    "training_invocation_seconds": 85.7958072219044,
+    "evaluation_invocation_seconds": 3.5842032679356635
+  },
+  "Data_lr5e-06_w0": {
+    "training_invocation_seconds": 84.62724054791033,
+    "evaluation_invocation_seconds": 3.5165771380998194
+  },
+  "Data_lr1e-05_w0": {
+    "training_invocation_seconds": 84.46246643085033,
+    "evaluation_invocation_seconds": 3.5095410919748247
+  },
+  "Data_lr2e-05_w0": {
+    "training_invocation_seconds": 84.61827570386231,
+    "evaluation_invocation_seconds": 3.508010982070118
+  },
+  "Data_lr4e-05_w0": {
+    "training_invocation_seconds": 84.63217760389671,
+    "evaluation_invocation_seconds": 3.5154100907966495
+  },
+  "Data_lr8e-05_w0": {
+    "training_invocation_seconds": 83.96090631606057,
+    "evaluation_invocation_seconds": 3.373961914796382
+  },
+  "Data_lr0.00016_w0": {
+    "training_invocation_seconds": 83.59331642696634,
+    "evaluation_invocation_seconds": 3.4149809991940856
+  },
+  "A_lr2e-05_w0.01": {
+    "training_invocation_seconds": 87.27094503538683,
+    "evaluation_invocation_seconds": 3.5419555781409144
+  },
+  "A_lr2e-05_w0.1": {
+    "training_invocation_seconds": 87.06169035239145,
+    "evaluation_invocation_seconds": 3.528136051725596
+  },
+  "A_lr2e-05_w1": {
+    "training_invocation_seconds": 87.13715013070032,
+    "evaluation_invocation_seconds": 3.512651749420911
+  },
+  "B_lr2e-05_w0.01": {
+    "training_invocation_seconds": 86.62898783897981,
+    "evaluation_invocation_seconds": 3.5101840728893876
+  },
+  "B_lr2e-05_w0.1": {
+    "training_invocation_seconds": 85.42832784168422,
+    "evaluation_invocation_seconds": 3.4018402686342597
+  },
+  "B_lr2e-05_w1": {
+    "training_invocation_seconds": 85.23420361615717,
+    "evaluation_invocation_seconds": 3.372629242017865
+  },
+  "C_lr2e-05_w0.01": {
+    "training_invocation_seconds": 112.96098908782005,
+    "evaluation_invocation_seconds": 3.6433624057099223
+  },
+  "C_lr2e-05_w0.1": {
+    "training_invocation_seconds": 112.6081724120304,
+    "evaluation_invocation_seconds": 3.544354298617691
+  },
+  "C_lr2e-05_w1": {
+    "training_invocation_seconds": 112.62967144884169,
+    "evaluation_invocation_seconds": 3.3611100292764604
+  },
+  "A+B_lr2e-05_w0.01": {
+    "training_invocation_seconds": 88.00907695712522,
+    "evaluation_invocation_seconds": 3.513913562055677
+  },
+  "A+B_lr2e-05_w0.1": {
+    "training_invocation_seconds": 88.23044854216278,
+    "evaluation_invocation_seconds": 3.5329427858814597
+  },
+  "A+B_lr2e-05_w1": {
+    "training_invocation_seconds": 88.22161241527647,
+    "evaluation_invocation_seconds": 3.507760148961097
+  },
+  "A+C_lr2e-05_w0.01": {
+    "training_invocation_seconds": 115.16189271165058,
+    "evaluation_invocation_seconds": 3.521241550799459
+  },
+  "A+C_lr2e-05_w0.1": {
+    "training_invocation_seconds": 114.46222959412262,
+    "evaluation_invocation_seconds": 3.502367554232478
+  },
+  "A+C_lr2e-05_w1": {
+    "training_invocation_seconds": 114.7747720987536,
+    "evaluation_invocation_seconds": 3.509003610815853
+  },
+  "B+C_lr2e-05_w0.01": {
+    "training_invocation_seconds": 113.07565492624417,
+    "evaluation_invocation_seconds": 3.3741371911019087
+  },
+  "B+C_lr2e-05_w0.1": {
+    "training_invocation_seconds": 121.0777723849751,
+    "evaluation_invocation_seconds": 3.3771409718319774
+  },
+  "B+C_lr2e-05_w1": {
+    "training_invocation_seconds": 133.58941409597173,
+    "evaluation_invocation_seconds": 3.370181374717504
+  },
+  "A+B+C_lr2e-05_w0.01": {
+    "training_invocation_seconds": 116.44409013586119,
+    "evaluation_invocation_seconds": 3.3788204612210393
+  },
+  "A+B+C_lr2e-05_w0.1": {
+    "training_invocation_seconds": 114.57293020514771,
+    "evaluation_invocation_seconds": 3.3775139222852886
+  },
+  "A+B+C_lr2e-05_w1": {
+    "training_invocation_seconds": 114.66122364299372,
+    "evaluation_invocation_seconds": 3.3688032277859747
+  },
+  "PDE_lr2.5e-06_w0.01": {
+    "training_invocation_seconds": 84.41040181787685,
+    "evaluation_invocation_seconds": 3.371959038078785
+  },
+  "PDE_lr2.5e-06_w0.1": {
+    "training_invocation_seconds": 84.64617201313376,
+    "evaluation_invocation_seconds": 3.376053940039128
+  },
+  "PDE_lr2.5e-06_w1": {
+    "training_invocation_seconds": 85.01372205186635,
+    "evaluation_invocation_seconds": 3.3814767226576805
+  },
+  "PDE_lr5e-06_w0.01": {
+    "training_invocation_seconds": 84.81821222882718,
+    "evaluation_invocation_seconds": 3.378721371293068
+  },
+  "PDE_lr5e-06_w0.1": {
+    "training_invocation_seconds": 84.86880542896688,
+    "evaluation_invocation_seconds": 3.3973377267830074
+  },
+  "PDE_lr5e-06_w1": {
+    "training_invocation_seconds": 84.93516651308164,
+    "evaluation_invocation_seconds": 3.37184921419248
+  },
+  "PDE_lr1e-05_w0.01": {
+    "training_invocation_seconds": 84.68926299316809,
+    "evaluation_invocation_seconds": 3.376706928946078
+  },
+  "PDE_lr1e-05_w0.1": {
+    "training_invocation_seconds": 84.75809133891016,
+    "evaluation_invocation_seconds": 3.3638866022229195
+  },
+  "PDE_lr1e-05_w1": {
+    "training_invocation_seconds": 111.01670855516568,
+    "evaluation_invocation_seconds": 3.3768368172459304
+  },
+  "PDE_lr2e-05_w0.01": {
+    "training_invocation_seconds": 91.8663339940831,
+    "evaluation_invocation_seconds": 3.356738976202905
+  },
+  "PDE_lr2e-05_w0.1": {
+    "training_invocation_seconds": 89.60133665287867,
+    "evaluation_invocation_seconds": 3.360278220847249
+  },
+  "PDE_lr2e-05_w1": {
+    "training_invocation_seconds": 103.50858906889334,
+    "evaluation_invocation_seconds": 3.3689017933793366
+  },
+  "PDE_lr4e-05_w0.01": {
+    "training_invocation_seconds": 88.58480567671359,
+    "evaluation_invocation_seconds": 3.3705561500974
+  },
+  "PDE_lr4e-05_w0.1": {
+    "training_invocation_seconds": 84.53300797287375,
+    "evaluation_invocation_seconds": 3.375418266747147
+  },
+  "PDE_lr4e-05_w1": {
+    "training_invocation_seconds": 84.42656178306788,
+    "evaluation_invocation_seconds": 3.383490161038935
+  },
+  "PDE_lr8e-05_w0.01": {
+    "training_invocation_seconds": 84.46353616379201,
+    "evaluation_invocation_seconds": 3.3550457800738513
+  },
+  "PDE_lr8e-05_w0.1": {
+    "training_invocation_seconds": 84.6276306710206,
+    "evaluation_invocation_seconds": 3.3842330309562385
+  },
+  "PDE_lr8e-05_w1": {
+    "training_invocation_seconds": 84.45923996018246,
+    "evaluation_invocation_seconds": 3.358511940110475
+  },
+  "PDE_lr0.00016_w0.01": {
+    "training_invocation_seconds": 84.40219824574888,
+    "evaluation_invocation_seconds": 3.354839662089944
+  },
+  "PDE_lr0.00016_w0.1": {
+    "training_invocation_seconds": 84.69132085796446,
+    "evaluation_invocation_seconds": 3.3788416530005634
+  },
+  "PDE_lr0.00016_w1": {
+    "training_invocation_seconds": 84.25625220313668,
+    "evaluation_invocation_seconds": 3.3535643010400236
+  }
+}

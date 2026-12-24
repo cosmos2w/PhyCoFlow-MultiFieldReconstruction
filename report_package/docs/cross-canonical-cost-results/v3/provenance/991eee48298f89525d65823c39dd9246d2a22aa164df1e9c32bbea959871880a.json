@@ -1,0 +1,22 @@
+{
+  "identity": {
+    "post_hash": "a9d4a07e6965094e41f352c4ce040ca66f4ff304b3e88a2ae6613af7f94f7560",
+    "teachers": {
+      "C": {
+        "path": "post_v1/C_w0.1/best.pt",
+        "sha256": "3178789a5d5ae0026c9d5ff409fff0de8b7bd6519bea9105b1042a3c20272235",
+        "selected_step": 150,
+        "training_seconds": 164.75669271091465
+      }
+    },
+    "arm": "C"
+  },
+  "mode": "gkd",
+  "steps": 200,
+  "selected_step": 200,
+  "best_validation_mse": 0.13401970515648523,
+  "seconds": 68.82892542902846,
+  "teacher_counts": {
+    "C": 200
+  }
+}

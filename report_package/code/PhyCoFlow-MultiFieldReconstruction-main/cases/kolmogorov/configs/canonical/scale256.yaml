@@ -1,0 +1,65 @@
+# Separate high-resolution study; no forecasting.
+dataset: /scratch/zituoc/phycoflow-scaleup.lG3n7e/kolmogorov_scale256.h5
+device: cuda:0
+seed: 142
+sensors: 32
+sensor_lattice: 64
+batch_size: 4
+model:
+  base_channels: 32
+  channel_multipliers: [1, 2, 4, 4, 4]
+  num_res_blocks: 1
+  time_embed_dim: 128
+  attention_levels: []
+  training_timesteps: 1000
+  context_bandwidth: 0.35
+native_steps: 24000
+native_lr: 0.0003
+native_validate_every: 2000
+alignment_steps: 1500
+alignment_lr: 0.00005
+alignment_validate_every: 250
+post_steps: 200
+post_lr: 0.00001
+post_validate_every: 50
+native_retention: 0.1
+ema_decay: 0.995
+weight_decay: 0.0001
+warmup_steps: 500
+grad_clip: 1.0
+sampling_steps: 8
+validation_snapshots: 2
+evaluation_snapshots: 3
+evaluation_draws: 2
+calibration_batches: 3
+coherence_grid: 32
+auxiliary_weights: [0.1, 1.0]
+arms: [Data, PDE, A, B, C, AB, AC, BC, ABC]
+component_variants: [A_self, B_energy, C_self]
+coherence:
+  A:
+    fields: [u, v, p]
+    target_use: paired_supervised
+    units: model_units
+    components:
+      self: {enabled: true, weight: 1.0}
+      mutual: {enabled: true, weight: 1.0, directions: 8, seed: 1234}
+      cross: {enabled: true, weight: 1.0, directions: 16, top_fraction: 0.1, seed: 1234, include_axes: true, qmc: true}
+  B:
+    fields: [u, v, p]
+    target_use: paired_supervised
+    units: model_units
+    graph: {k_neighbors: 16, num_modes: 96, exclude_zero: true, bands: [low, mid, high]}
+    components:
+      same_frequency: {enabled: true, weight: 1.0}
+      cross_frequency: {enabled: true, weight: 1.0}
+      band_energy: {enabled: false, weight: 0.0}
+  C:
+    fields: [u, v, p]
+    target_use: paired_supervised
+    units: model_units
+    geometry: {grid_shape: [32, 32], axes: [0, 1], neighbors: 4, power: 2.0, periodic: true, periods: [6.283185307179586, 6.283185307179586]}
+    filtration: {quantiles: [0.1, 0.25, 0.5, 0.75, 0.9], dimensions: [0, 1], directions: [superlevel, sublevel], sharpness: 12.0, smoothing_sigma: 0.8}
+    components:
+      self: {enabled: true, weight: 1.0}
+      mutual: {enabled: true, weight: 1.0, pairs: [[u, v], [u, p], [v, p]], lines: 1, theta_min_degrees: 15.0}

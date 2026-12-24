@@ -1,0 +1,16 @@
+{
+  "effect_records_exactly_reconciled": 24,
+  "csv_rows": 24,
+  "new_ks_contrasts_and_intervals_exactly_preserved": 150,
+  "new_br_comparisons_and_intervals_exactly_preserved": 220,
+  "new_means_exactly_preserved": 1315,
+  "ks_selection_roles": 10,
+  "br_failed_screens": 3,
+  "cost_rows": 674,
+  "recorded_phase_hours": 42.11695983157522,
+  "authenticated_inputs_and_copies": 28,
+  "authenticated_artifacts": 38,
+  "pdf_sha256": "22eba698969ec48c4d17aa0dc75a5a9f40b7340b546efc96628f2c2fc9e1ff3f",
+  "verification_script_sha256": "ec054518c824444c8e0646c78d7dac7ab2928af6255511e7905cd07171a870c3",
+  "limits": "Reconciles existing effects/intervals; no raw-row bootstrap, model or solver recomputation."
+}

@@ -1,0 +1,45 @@
+{
+  "prepared_only": false,
+  "release_sha256": "53d2357be594740e86a89419a8607922d60905cd48172aa935dce3eed61e6245",
+  "arms": {
+    "Align8_calls": {
+      "state": "complete",
+      "complete": true,
+      "training": {
+        "complete": true,
+        "post_hash": "36b2eaa7c702d3eb28b770affec82901c73fb24f7ad0e29fae3f9dbf8bef061a",
+        "source_sha256": "fe45d5334bbcab0910c0018d892250b742506ee41665c2ee425d1f4af7a8bb18",
+        "arm": "Data",
+        "terms": [],
+        "weight": 0,
+        "steps": 5500,
+        "selected_step": 3250,
+        "noop": false,
+        "best_validation_mse": 0.14836792034717897,
+        "best_sha256": "c7cf52fc6c144fd58ea9e46d8778e730d80edfa6f46834f5a27656df5ea87e15",
+        "seconds": 1907.6157596060075
+      },
+      "evaluations": {
+        "Frozen": {
+          "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align8_calls/validation/Frozen.json",
+          "sha256": "20a9257904d3be3deab95ae3054c85780b4db8ee0740f2f9648380f2a131ee95"
+        },
+        "Aligned": {
+          "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align8_calls/validation/Aligned.json",
+          "sha256": "994062efcec93bcd9541cbf5a732d2c82beb6e92d19652791c23a021696169fa"
+        },
+        "Aligned+Smoothing32": {
+          "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_sampler_alignment_v1/Align8_calls/validation/Aligned+Smoothing32.json",
+          "sha256": "0fdcfab77ee35686f21f5592f20627179b3e10e7165f9108e3d74148053a6d1b"
+        }
+      },
+      "peak_allocated_bytes": 13299045888,
+      "invocation_seconds": 1922.980803838931,
+      "allocation": "18146188",
+      "release_sha256": "53d2357be594740e86a89419a8607922d60905cd48172aa935dce3eed61e6245",
+      "confirmation_claim": false
+    }
+  },
+  "confirmation_claim": false,
+  "goal_complete": false
+}

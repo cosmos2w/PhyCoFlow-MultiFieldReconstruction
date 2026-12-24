@@ -1,0 +1,48 @@
+..........                                                               [100%]
+==================================== PASSES ====================================
+_ test_filtered_search_gates_training_and_preserves_source_through_full_child __
+----------------------------- Captured stdout call -----------------------------
+brusselator DNS 32: 2/6 trajectories; 0.0s
+brusselator DNS 32: 4/6 trajectories; 0.0s
+brusselator DNS 32: 6/6 trajectories; 0.0s
+brusselator source 142 Native {'step': 1, 'training_loss': 1.1437937021255493, 'training_mse': None, 'validation_mse': 1.1376299858093262, 'ema_validation_mse': 1.1452538967132568, 'best_validation_mse': 1.1376299858093262, 'gradient_norm': 1.3066507577896118, 'lr': 0.001, 'seconds': 0.9038710459135473}
+brusselator source 142 Base {'step': 1, 'training_loss': 1.2455500364303589, 'training_mse': 1.137176275253296, 'validation_mse': 1.136355996131897, 'ema_validation_mse': 1.1375023126602173, 'best_validation_mse': 1.136355996131897, 'gradient_norm': 0.9619316458702087, 'lr': 0.0001, 'seconds': 0.9380882494151592}
+brusselator source 142 Data {'step': 1, 'training_mse': 1.1225417852401733, 'training_loss': 1.2332392930984497, 'native_retention_loss': 1.1069755554199219, 'raw_auxiliary': {}, 'validation_mse': 1.1351895332336426, 'best_validation_mse': 1.1351895332336426, 'gradient_norm': 1.0580710172653198, 'seconds': 1.048744228668511}
+brusselator source 142 Data {'step': 2, 'training_mse': 1.1147197484970093, 'training_loss': 1.225710153579712, 'native_retention_loss': 1.1099036931991577, 'raw_auxiliary': {}, 'validation_mse': 1.1341102123260498, 'best_validation_mse': 1.1341102123260498, 'gradient_norm': 1.0117857456207275, 'seconds': 2.03555443091318}
+brusselator source 142 Native {'step': 1, 'training_loss': 1.1096805334091187, 'training_mse': None, 'validation_mse': 1.1365922689437866, 'ema_validation_mse': 1.1451416015625, 'best_validation_mse': 1.1365922689437866, 'gradient_norm': 0.9598493576049805, 'lr': 0.001, 'seconds': 0.3363930629566312}
+brusselator source 142 Base {'step': 1, 'training_loss': 1.2372939586639404, 'training_mse': 1.1279281377792358, 'validation_mse': 1.1353850364685059, 'ema_validation_mse': 1.1364713907241821, 'best_validation_mse': 1.1353850364685059, 'gradient_norm': 0.9323422312736511, 'lr': 0.0001, 'seconds': 0.9925377969630063}
+brusselator source 142 Data {'step': 1, 'training_mse': 1.1209537982940674, 'training_loss': 1.2278140783309937, 'native_retention_loss': 1.068603277206421, 'raw_auxiliary': {}, 'validation_mse': 1.1339857578277588, 'best_validation_mse': 1.1339857578277588, 'gradient_norm': 0.8408215045928955, 'seconds': 1.0647610886953771}
+brusselator source 142 Data {'step': 2, 'training_mse': 1.1073743104934692, 'training_loss': 1.2175383567810059, 'native_retention_loss': 1.1016401052474976, 'raw_auxiliary': {}, 'validation_mse': 1.1328275203704834, 'best_validation_mse': 1.1328275203704834, 'gradient_norm': 0.8020327091217041, 'seconds': 2.0732059399597347}
+brusselator calibration 0 {'Data': 0.561350579077893, 'PDE': 3.5605683437363433, 'A': 2.9096827133969434, 'B': 0.728792843468159, 'C': 20.680558718047276}
+brusselator calibration 1 {'Data': 0.5959929815246554, 'PDE': 4.460454412068737, 'A': 3.3520133028256933, 'B': 3.0988822921560084, 'C': 25.770363440192487}
+brusselator calibration 0 {'Data': 0.561350579077893, 'PDE': 3.5605683437363433, 'A': 2.9096827133969434, 'B': 0.728792843468159, 'C': 20.680558718047276}
+brusselator calibration 1 {'Data': 0.5959929815246554, 'PDE': 4.460454412068737, 'A': 3.3520133028256933, 'B': 3.0988822921560084, 'C': 25.770363440192487}
+brusselator calibration 0 {'Data': 0.561350579077893, 'PDE': 3.5605683437363433, 'A': 2.9096827133969434, 'B': 0.728792843468159, 'C': 20.680558718047276}
+brusselator calibration 1 {'Data': 0.5959929815246554, 'PDE': 4.460454412068737, 'A': 3.3520133028256933, 'B': 3.0988822921560084, 'C': 25.770363440192487}
+brusselator calibration 0 {'Data': 0.561350579077893, 'PDE': 3.5605683437363433, 'A': 2.9096827133969434, 'B': 0.728792843468159, 'C': 20.680558718047276}
+brusselator calibration 1 {'Data': 0.5959929815246554, 'PDE': 4.460454412068737, 'A': 3.3520133028256933, 'B': 3.0988822921560084, 'C': 25.770363440192487}
+brusselator calibration 0 {'Data': 0.561350579077893, 'PDE': 3.5605683437363433, 'A': 2.9096827133969434, 'B': 0.728792843468159, 'C': 20.680558718047276}
+brusselator calibration 1 {'Data': 0.5959929815246554, 'PDE': 4.460454412068737, 'A': 3.3520133028256933, 'B': 3.0988822921560084, 'C': 25.770363440192487}
+brusselator calibration 0 {'Data': 0.561350579077893, 'PDE': 3.5605683437363433, 'A': 2.9096827133969434, 'B': 0.728792843468159, 'C': 20.680558718047276}
+brusselator calibration 1 {'Data': 0.5959929815246554, 'PDE': 4.460454412068737, 'A': 3.3520133028256933, 'B': 3.0988822921560084, 'C': 25.770363440192487}
+brusselator calibration 0 {'Data': 0.561350579077893, 'PDE': 3.5605683437363433, 'A': 2.9096827133969434, 'B': 0.728792843468159, 'C': 20.680558718047276}
+brusselator calibration 1 {'Data': 0.5959929815246554, 'PDE': 4.460454412068737, 'A': 3.3520133028256933, 'B': 3.0988822921560084, 'C': 25.770363440192487}
+brusselator calibration 0 {'Data': 0.561350579077893, 'PDE': 3.5605683437363433, 'A': 2.9096827133969434, 'B': 0.728792843468159, 'C': 20.680558718047276}
+brusselator calibration 1 {'Data': 0.5959929815246554, 'PDE': 4.460454412068737, 'A': 3.3520133028256933, 'B': 3.0988822921560084, 'C': 25.770363440192487}
+brusselator source 142 Data {'step': 50, 'training_mse': 1.0127888917922974, 'training_loss': 1.11982262134552, 'native_retention_loss': 1.070337176322937, 'raw_auxiliary': {}, 'validation_mse': 1.0055925846099854, 'best_validation_mse': 1.0055925846099854, 'gradient_norm': 0.5509677529335022, 'seconds': 38.986207817681134}
+brusselator source 142 Data {'step': 100, 'training_mse': 1.0155060291290283, 'training_loss': 1.1255805492401123, 'native_retention_loss': 1.1007450819015503, 'raw_auxiliary': {}, 'validation_mse': 1.0030626058578491, 'best_validation_mse': 1.0030626058578491, 'gradient_norm': 0.49089789390563965, 'seconds': 65.08177811652422}
+brusselator source 142 Data {'step': 150, 'training_mse': 1.0112890005111694, 'training_loss': 1.1175774335861206, 'native_retention_loss': 1.06288480758667, 'raw_auxiliary': {}, 'validation_mse': 1.0008312463760376, 'best_validation_mse': 1.0008312463760376, 'gradient_norm': 0.5421547293663025, 'seconds': 90.65651561645791}
+brusselator source 142 Data {'step': 200, 'training_mse': 1.0253504514694214, 'training_loss': 1.1292710304260254, 'native_retention_loss': 1.03920578956604, 'raw_auxiliary': {}, 'validation_mse': 0.9989863634109497, 'best_validation_mse': 0.9989863634109497, 'gradient_norm': 0.4718436896800995, 'seconds': 116.03018721239641}
+brusselator source 142 Data {'step': 250, 'training_mse': 0.9844651222229004, 'training_loss': 1.0894337892532349, 'native_retention_loss': 1.0496861934661865, 'raw_auxiliary': {}, 'validation_mse': 0.9979285597801208, 'best_validation_mse': 0.9979285597801208, 'gradient_norm': 0.5264444947242737, 'seconds': 140.9765995168127}
+brusselator source 142 Data {'step': 300, 'training_mse': 1.0073972940444946, 'training_loss': 1.113519549369812, 'native_retention_loss': 1.0612223148345947, 'raw_auxiliary': {}, 'validation_mse': 0.9964720010757446, 'best_validation_mse': 0.9964720010757446, 'gradient_norm': 0.4447758197784424, 'seconds': 167.35016865748912}
+=========================== short test summary info ============================
+PASSED tests/test_filtered_matched.py::test_brusselator_plan_has_equal_budgets_and_native_v_selection
+PASSED tests/test_filtered_matched.py::test_filtered_search_gates_training_and_preserves_source_through_full_child
+PASSED tests/test_filtered_matched.py::test_full_native_report_matches_independent_replay_and_rejects_corruption
+PASSED tests/test_filtered_matched_collection.py::test_complete_report_reconciles_49_candidates_and_9600_native_rows
+PASSED tests/test_filtered_matched_collection.py::test_semantic_artifact_corruption_stops_collection[incomplete]
+PASSED tests/test_filtered_matched_collection.py::test_semantic_artifact_corruption_stops_collection[optimizer]
+PASSED tests/test_filtered_matched_collection.py::test_semantic_artifact_corruption_stops_collection[evaluation]
+PASSED tests/test_filtered_matched_collection.py::test_semantic_artifact_corruption_stops_collection[memory]
+PASSED tests/test_filtered_matched_collection.py::test_semantic_artifact_corruption_stops_collection[receipt]
+PASSED tests/test_filtered_matched_collection.py::test_missing_last_budget_is_checked_before_evaluation

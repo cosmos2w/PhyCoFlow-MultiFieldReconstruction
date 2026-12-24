@@ -1,0 +1,13 @@
+{
+  "engineering_only": false,
+  "training_trajectories": {
+    "ks": 192,
+    "brusselator": 192
+  },
+  "dataset_sha256": {
+    "ks": "5f04ca3577db173c2ec41a8861c4fa7f3156649bdbe7da43917b249740f14b12",
+    "brusselator": "009cc2ee6e2723148049de453ab82e36d0881ff031f357460b2d22c11ddea085"
+  },
+  "pdf_sha256": "3947b83328a85e8a7a1f95b59e7155e321f7a2bafc7c155c401f83abc35965ed",
+  "reconstruction_claim": false
+}

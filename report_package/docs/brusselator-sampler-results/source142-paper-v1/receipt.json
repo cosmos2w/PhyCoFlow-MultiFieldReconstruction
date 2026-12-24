@@ -1,0 +1,16 @@
+{
+  "engineering_only": false,
+  "new_confirmation": false,
+  "visual_review": "pending",
+  "source": "docs/brusselator-sampler-results/source142-v1",
+  "artifacts": {
+    "metrics.csv": "d9d645ff3deaffd57813964bb947255765dcf06ea41cdf341f7e2baa8b6cc6f3",
+    "native_endpoints.png": "c3064a5040b112152d44d3d1efee51710679638ec5e9ab4c0c13e0bf8dcb7e84",
+    "native_endpoints.pdf": "fa66ea6d95fec5b91738c921a3b76df15c72c73ed8c962273b2b021ddd312c86",
+    "independent-verification.json": "967cede95a0b73c71c41a292afe04a624a1233be7468185d08843e0db04151ff",
+    "manuscript.pdf": "51626419caa907f030d0b3a06aebfc1cd0f6dfaa6fa1a4c0bc2c5e1c37544eac",
+    "plan.json": "2cc5585e27b0511d5b3b0d4112938e96b70d3490154dd1a9c7acffd338aac8c4",
+    "presentation.py": "65e2de159b8973f16f2123271527952b0b8a7dc4fd18c7299b8f8bb117f7c592",
+    "analysis.json": "ebf5aef0b770e3c18823e79154510747d7c0c352ea2701c322de865097bcee85"
+  }
+}

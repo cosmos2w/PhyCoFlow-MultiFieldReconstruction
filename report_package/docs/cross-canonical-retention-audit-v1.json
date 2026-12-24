@@ -1,0 +1,17 @@
+{
+  "status": "prospective_training_only_gradient_audit",
+  "cases": ["ks", "brusselator", "kolmogorov"],
+  "source_seed": 142,
+  "checkpoint": "Base/best.pt",
+  "training_batch_seeds": [700000, 700001, 700002],
+  "reconstruction_seeds": [800000, 800001, 800002],
+  "batch_size": 4,
+  "sampling_steps": 8,
+  "native_retention": 0.1,
+  "device": "cpu",
+  "metrics": ["endpoint_MSE", "native_loss", "MSE_parameter_gradient_norm", "native_parameter_gradient_norm", "MSE_native_gradient_cosine", "weighted_native_to_MSE_gradient_ratio", "retention_to_MSE_gradient_cosine"],
+  "gradient_updates": 0,
+  "purpose": "Determine whether native retention is disproportionately strong or conflicts with endpoint accuracy before changing its coefficient",
+  "interpretation": "Three fixed training batches, diagnostic CPU execution; not a performance claim, whole-training gradient guarantee or GPU numerical-reproduction claim",
+  "outputs": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/cross_canonical_retention_audit_v1"
+}

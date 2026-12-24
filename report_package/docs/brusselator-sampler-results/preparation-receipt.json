@@ -1,0 +1,22 @@
+{
+  "state": "analysis prepared; production trial not run",
+  "plan_sha256": "2cc5585e27b0511d5b3b0d4112938e96b70d3490154dd1a9c7acffd338aac8c4",
+  "command": [
+    "/home/zituoc/PhyCoFlow/.venv/bin/python",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-results/report.py",
+    "--plan",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-results/plan.json",
+    "--plan-sha256",
+    "2cc5585e27b0511d5b3b0d4112938e96b70d3490154dd1a9c7acffd338aac8c4",
+    "--output",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-results/source142-v1"
+  ],
+  "checks": {
+    "behavior_tests": 13,
+    "production_guard_exit": 1,
+    "production_guard_reason": "Align32/trial_status.json absent",
+    "production_output_created": false
+  },
+  "figure_visual_review": "pending actual completed outputs",
+  "confirmation_claim": false
+}

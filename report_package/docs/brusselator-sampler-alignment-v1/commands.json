@@ -1,0 +1,22 @@
+{
+  "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+  "prepare": [
+    "/home/zituoc/PhyCoFlow/.venv/bin/python",
+    "-m",
+    "cases.canonical_sampler.run",
+    "--release",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-sampler-alignment-v1/release.json",
+    "--release-sha256",
+    "53d2357be594740e86a89419a8607922d60905cd48172aa935dce3eed61e6245",
+    "--prepare-only"
+  ],
+  "production_first_update_arguments": [
+    "--allocation",
+    "REQUIRES_SEPARATE_PROJECT_JOB",
+    "--arm",
+    "Align32",
+    "--max-updates",
+    "1"
+  ],
+  "production_note": "Remove --prepare-only only within separately recorded phycoflow-sampler-v1 allocation. No allocation is submitted by these commands."
+}

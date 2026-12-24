@@ -1,0 +1,8 @@
+{
+  "prepare_exit": 0,
+  "wrong_allocation_rejected": true,
+  "wrong_release_rejected": true,
+  "pilot_receipt_preserved_on_resume": true,
+  "production_training_started": false,
+  "release_sha256": "53d2357be594740e86a89419a8607922d60905cd48172aa935dce3eed61e6245"
+}

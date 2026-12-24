@@ -1,0 +1,45 @@
+{
+  "complete": true,
+  "case": "ks",
+  "source_seed": 142,
+  "selected_filter_grid": 64,
+  "filter_selection_sha256": "a496d87a0a1f09d2faf010505ecd0286eede82f13d8535dd037d27844dd3e9ef",
+  "main_selection_sha256": "3a30e5fb34deede5fc88b14695ba44fc1f1b838f7fd081a154feaffd9be0a4a0",
+  "evaluations": {
+    "Base": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/ks/seed142/supplement_v1/Base_test.json",
+      "sha256": "f3a765ce758b3835dca79fa2c719798601b5348dfc36d4dc0b31c503de1264b0"
+    },
+    "Data": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/ks/seed142/supplement_v1/Data_test.json",
+      "sha256": "d3dc0db8484ab2b12061cf0c62ca03654a72f876456e84c83de4f0a905785e1f"
+    },
+    "PDE": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/ks/seed142/supplement_v1/PDE_test.json",
+      "sha256": "f41e91648510ecf25f2c6d73a9f4f452c155b5778e7934b91da373041b12726b"
+    },
+    "A+C": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/ks/seed142/supplement_v1/A+C_test.json",
+      "sha256": "083e1cddd97cf5975ee6620ee252ea192768ccfd141b6e4bc0d72f9caa352f44"
+    },
+    "C": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/ks/seed142/supplement_v1/C_test.json",
+      "sha256": "4a01a3a719f23396b56576595a35eb2d380138befd9aa4e663cc3f99c2621c29"
+    },
+    "A+B_SF+C": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/ks/seed142/supplement_v1/A+B_SF+C_test.json",
+      "sha256": "2a6361c67e2ee880e0032fcd5c4aaca07452a8aa93cdb70e4d3162dc524afc73"
+    },
+    "Data+Smoothing": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/ks/seed142/supplement_v1/Data+Smoothing_test.json",
+      "sha256": "eb70be61e1b24fedd9e6c4c2415b6c1ece9d968547ded00a882f0d700705f9ad"
+    },
+    "FourierCubic": {
+      "path": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/ks/seed142/supplement_v1/FourierCubic_test.json",
+      "sha256": "4fd5651edeb56bbe8aa812927fa6d7f288f0739326729c1b859be82d509421a3"
+    }
+  },
+  "unavailable_roles": [],
+  "confirmation_claim": false,
+  "scope": "supplementary development sensitivities, not replacement primary endpoints"
+}

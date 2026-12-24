@@ -1,0 +1,12 @@
+{
+  "state": "complete",
+  "complete": true,
+  "pid": 1161370,
+  "host": "x3101c0s33b0n0",
+  "plan_sha256": "eabc1b7a07482c8e90855767893eb1688309ed5f1af92678025ba363d46120ab",
+  "completed_rows": 6,
+  "gradient_updates": 0,
+  "last_batch_seed": 700002,
+  "last_filtered": true,
+  "seconds": 1093.8124676649459
+}

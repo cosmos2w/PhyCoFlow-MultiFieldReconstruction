@@ -1,0 +1,22 @@
+{
+  "job_id": "18158333",
+  "recorded_at_utc": "2026-09-08T17:48:38Z",
+  "authorization": "User: OK, I approve, can you resume?",
+  "authorized_scope": "One H100 for up to four hours; fixed Brusselator replication on sources 143–146",
+  "command": "sbatch --parsable /home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/execution-v1/run.sh",
+  "release_sha256": "0f4787c979eff51c74eb78c64cd4fb16ca16d80f4024f3a18fba22d2c11eb675",
+  "script_sha256": "88742900aff7a19d54cbacda41c9e08a39aa514ed4cee94660c1d3c10a10f13d",
+  "pre_submission_validation": {"verified_inputs": 326, "prepared_sources": 4, "workers_launched": 0},
+  "observed_scheduler_state": "RUNNING",
+  "node": "x3114c0s33b0n0",
+  "partition": "gpu-h100",
+  "account": "cnteef",
+  "time_limit": "04:00:00",
+  "cpus": 12,
+  "memory": "125G",
+  "gpus": "h100:1",
+  "requeue": false,
+  "restarts": 0,
+  "log_path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/br-filtered-replication-v1-18158333.log",
+  "scientific_completion": false
+}

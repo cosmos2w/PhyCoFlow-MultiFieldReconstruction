@@ -1,0 +1,29 @@
+{
+  "status": "user_approved_analysis_plan_not_yet_locked",
+  "approval_date_local": "2026-09-07",
+  "timezone": "US/Mountain",
+  "user_reply": "Yes I approve.",
+  "approved_scope": [
+    "Implement and test the previously proposed read-only stress report",
+    "Implement and test the ordered confirmation decision layer",
+    "Use the proposed 10% integral-error guardrail before fresh confirmation"
+  ],
+  "integral_guardrail": {
+    "metrics": ["enstrophy_relative_error", "energy_dissipation_absolute_error"],
+    "estimand": "candidate mean error divided by comparator mean error minus one",
+    "upper_bound": "upper endpoint of the two-sided 95% paired crossed-bootstrap interval",
+    "relative_margin": 0.1,
+    "comparison": "strictly below",
+    "comparators": "Data for usefulness; best single and best pair for incremental ABC advantage"
+  },
+  "unchanged_primary_margins": {
+    "normalized_mse": 0.05,
+    "native_vorticity_superiority": 0.0,
+    "native_vorticity_pde_noninferiority": 0.1
+  },
+  "claim_order": ["usefulness", "pde_comparability", "abc_increment"],
+  "uncertainty": {"draws": 20000, "seed": 202709, "two_sided_level": 0.95},
+  "interpretation": "Engineering tolerances, not physical constants; approval does not imply that any claim passes.",
+  "freeze_requirement": "Bind the approved analysis, implementation, exact checkpoints, datasets and conditions before fresh model outcomes are opened.",
+  "fresh_confirmation_evaluated": false
+}

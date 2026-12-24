@@ -1,0 +1,36 @@
+{
+  "identity": {
+    "post_hash": "445ef3e5359f9eafc55698c3dcab32f800baeae93074d7a463ccc6ae050e64ae",
+    "teachers": {
+      "A": {
+        "path": "post_v1/A_w0.1/best.pt",
+        "sha256": "1b87bc4fbaf1fc0eea1575c8a1c8f70381ead1d18a25089ab2d297369d26b6b1",
+        "selected_step": 150,
+        "training_seconds": 74.9859671780141
+      },
+      "B_fourier": {
+        "path": "post_fourier_v1/B_fourier_w0.1/best.pt",
+        "sha256": "e5e48af7b2d8d887b0ccbda1f2a4926a5bd9eadd095081a3cc2887b148b4f9cc",
+        "selected_step": 150,
+        "training_seconds": 152.6012107830029
+      },
+      "C": {
+        "path": "post_v1/C_w0.1/best.pt",
+        "sha256": "81fa062231bd82307c0d910962e3993d96128dfb33f9d07913d69f582a4d96be",
+        "selected_step": 150,
+        "training_seconds": 85.50089573394507
+      }
+    },
+    "arm": "ABC_fourier"
+  },
+  "mode": "gkd",
+  "steps": 200,
+  "selected_step": 200,
+  "best_validation_mse": 0.13563171836237112,
+  "seconds": 70.348244910012,
+  "teacher_counts": {
+    "A": 67,
+    "B_fourier": 67,
+    "C": 66
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "status": "prospective_training_only_diagnostic",
+  "cases": ["ks", "brusselator", "kolmogorov"],
+  "source_seed": 142,
+  "checkpoint": "Base/best.pt",
+  "training_batch_seeds": [700000, 700001, 700002],
+  "reconstruction_seeds": [800000, 800001, 800002],
+  "batch_size": 4,
+  "sampling_steps": 8,
+  "native_retention": 0.1,
+  "device": "cpu",
+  "cpu_threads": 2,
+  "gradient_updates": 0,
+  "families": {"ks": ["A", "B_SF", "C"], "brusselator": ["A", "B", "C"], "kolmogorov": ["A", "B", "C"]},
+  "kolmogorov_definitions": "post_family_v1/coherence and assisted_balanced_equal archived settings, applied through unchanged FamilyAuxiliary",
+  "extension_definitions": "canonical-extension-source-v1/post_settings.json auxiliary settings, unchanged CanonicalAuxiliary",
+  "reported_objectives": ["MSE", "Data", "PDE", "applicable three families"],
+  "reported_diagnostics": ["raw losses", "parameter-gradient norms", "all pairwise cosines with zero-gradient pairs explicitly unavailable", "RMS-calibrated family mean cancellation ratio", "calibrated combinations versus MSE/Data/PDE gradient cosines"],
+  "diagnostic_calibration": "Three-batch RMS gradient norm relative to Data, scale bounds [1e-12,1e12], all-zero families unavailable; not substituted for any archived optimizer calibration",
+  "interpretation": "Local CPU training-batch evidence, not exact GPU reproduction, loss-derivative validation for topology, trajectory-wide compatibility, performance improvement or a confirmation result",
+  "outputs": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/cross_canonical_family_gradient_audit_v1"
+}

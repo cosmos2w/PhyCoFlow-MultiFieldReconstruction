@@ -1,0 +1,21 @@
+{
+  "phase_count": 674,
+  "recorded_phase_hours": 42.11695983157522,
+  "selected_noops": 62,
+  "noop_updates_spent": 14300,
+  "noop_phase_hours": 2.857741283933509,
+  "allocated_h100_hours": 27.28527777777778,
+  "allocation_seconds": 98227,
+  "analysis_sha256": "c39e1c7145d0076fe734afdb072bfd2aae59f392bae1fe87a01a9f48b1aceb06",
+  "pdf_sha256": "fbf3c3f79b3e09dc307a1d5441241b067af382c5f7676e827b31c07e2d38353b",
+  "allocation_analysis_sha256": "3ac9c5d9fde57e561a396048c96f319f03ccdd3a1fe8d9264cd886f38b908035",
+  "allocation_raw_sha256": "1108ea63f77b7b5da567ff952434b83dc719b8f73c34f33561ea2fb9587028ad",
+  "review_script_sha256": "33e5460d60e239c01c81c926a8fee580f9a04ec6fb1688317acf93f038de1e16",
+  "visually_reviewed_pages": [
+    1,
+    2,
+    3
+  ],
+  "visual_result": "All pages inspected; tables, figure and text readable without clipping.",
+  "limits": "Independent CSV/group and scheduler arithmetic; renderer separately reconciles raw phase records. Historical checkpoint observations retained. Allocation and phase times overlap; no full campaign cost claim."
+}

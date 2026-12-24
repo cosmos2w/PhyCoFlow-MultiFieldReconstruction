@@ -1,0 +1,16 @@
+{
+  "complete": true,
+  "post_hash": "b9f9fc455fbd74ef57123d5d4f2672d10ebccb6d7cd1c943c1783a67bbbb9115",
+  "source_sha256": "8767261d9ac78a3d29a53eb590d65fec442e61980079c310fe00bcdfc600e0c2",
+  "arm": "B_SF_band",
+  "terms": [
+    "B_SF_band"
+  ],
+  "weight": 0.01,
+  "steps": 300,
+  "selected_step": 50,
+  "noop": false,
+  "best_validation_mse": 1.6409927642929768e-05,
+  "best_sha256": "de2566cb2b1a23f49b3a391150e4646b9799f8c9fccd846d63b7204f0d5e8258",
+  "seconds": 201.95530392974615
+}

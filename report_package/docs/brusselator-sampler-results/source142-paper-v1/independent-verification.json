@@ -1,0 +1,8 @@
+{
+  "means": 550,
+  "contrasts_and_intervals": 220,
+  "screens": 3,
+  "analysis_sha256": "ebf5aef0b770e3c18823e79154510747d7c0c352ea2701c322de865097bcee85",
+  "verifier_sha256": "9821196b85e0a837c90dc01802a84d1d4e084205860296a7f68c03b787921dd9",
+  "scope": "Independent IC means, multiplicity-weighted paired bootstrap and fixed screens from archived raw rows; no model rerun."
+}

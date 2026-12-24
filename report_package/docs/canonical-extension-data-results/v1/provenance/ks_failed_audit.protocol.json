@@ -1,0 +1,34 @@
+{
+  "config": {
+    "case": "ks",
+    "n": 256,
+    "dt": 0.025,
+    "burn_in": 50.0,
+    "duration": 100.0,
+    "save_dt": 0.25,
+    "seeds": [
+      92000,
+      92001,
+      92002,
+      92003,
+      92004,
+      92005,
+      92006,
+      92007,
+      92008,
+      92009,
+      92010,
+      92011
+    ],
+    "mean_tolerance": 0.01,
+    "max_tolerance": 0.05
+  },
+  "source_sha256": {
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/audit.py": "60f0e6595c00a349e2f2638ea1e02a87c55677d9bc12b590a9dc2007796663a0",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/data.py": "83c872f3d7288d8221d081c8a21da259004cef4f34d33f77cf20aabef35860cf",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/ks/numerics.py": "96b15711f57cf30eadcb288bf3d8e262fb23a00eab7e6ed4358b06a897388279"
+  },
+  "normalization": "per-frame per-field reference spatial RMS fluctuation, floored at 1e-4 reference RMS and 1e-12 absolute",
+  "comparison": "primary vs half-dt; half-dt vs twice-grid half-dt at shared nodes",
+  "criterion": "both comparison means <= mean_tolerance and maxima <= max_tolerance over all recorded trajectory/frame/field cells"
+}

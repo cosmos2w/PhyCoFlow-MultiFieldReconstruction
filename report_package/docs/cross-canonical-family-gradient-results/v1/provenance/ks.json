@@ -1,0 +1,548 @@
+{
+  "complete": true,
+  "case": "ks",
+  "protocol": {
+    "status": "prospective_training_only_diagnostic",
+    "cases": [
+      "ks",
+      "brusselator",
+      "kolmogorov"
+    ],
+    "source_seed": 142,
+    "checkpoint": "Base/best.pt",
+    "training_batch_seeds": [
+      700000,
+      700001,
+      700002
+    ],
+    "reconstruction_seeds": [
+      800000,
+      800001,
+      800002
+    ],
+    "batch_size": 4,
+    "sampling_steps": 8,
+    "native_retention": 0.1,
+    "device": "cpu",
+    "cpu_threads": 2,
+    "gradient_updates": 0,
+    "families": {
+      "ks": [
+        "A",
+        "B_SF",
+        "C"
+      ],
+      "brusselator": [
+        "A",
+        "B",
+        "C"
+      ],
+      "kolmogorov": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    "kolmogorov_definitions": "post_family_v1/coherence and assisted_balanced_equal archived settings, applied through unchanged FamilyAuxiliary",
+    "extension_definitions": "canonical-extension-source-v1/post_settings.json auxiliary settings, unchanged CanonicalAuxiliary",
+    "reported_objectives": [
+      "MSE",
+      "Data",
+      "PDE",
+      "applicable three families"
+    ],
+    "reported_diagnostics": [
+      "raw losses",
+      "parameter-gradient norms",
+      "all pairwise cosines with zero-gradient pairs explicitly unavailable",
+      "RMS-calibrated family mean cancellation ratio",
+      "calibrated combinations versus MSE/Data/PDE gradient cosines"
+    ],
+    "diagnostic_calibration": "Three-batch RMS gradient norm relative to Data, scale bounds [1e-12,1e12], all-zero families unavailable; not substituted for any archived optimizer calibration",
+    "interpretation": "Local CPU training-batch evidence, not exact GPU reproduction, loss-derivative validation for topology, trajectory-wide compatibility, performance improvement or a confirmation result",
+    "outputs": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/cross_canonical_family_gradient_audit_v1"
+  },
+  "protocol_sha256": "7a2b25fd452c329553fe849bec0aee30286a6413ae1576e9f6cd2063f93613bb",
+  "definition": {
+    "ks_lag_steps": [
+      1,
+      4,
+      16
+    ],
+    "ks_band_edges": [
+      0.05235987755982988,
+      0.47123889803846897,
+      0.890117918517108,
+      1.7278759594743862
+    ],
+    "ks_floor": 1e-12,
+    "ks_support_fraction": 1e-08,
+    "ks_spatial_grid": 64,
+    "ks_topology_slices": 17,
+    "brusselator_grid": 32
+  },
+  "source_checkpoint": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/ks/seed142/Base/best.pt",
+  "source_sha256": "4ce8417df4f4ad592014820e543ec87deb5a26d06e6a22495c851b06b7f5faa0",
+  "rows": [
+    {
+      "batch_seed": 700000,
+      "noise_seed": 800000,
+      "sample_ids": [
+        "70024:all",
+        "70129:all",
+        "70085:all",
+        "70118:all"
+      ],
+      "raw_losses": {
+        "MSE": 1.516671272838721e-05,
+        "Data": 7.468229887308553e-05,
+        "PDE": 791.3624877929688,
+        "A": 7.003796781646088e-06,
+        "B_SF": 4.625677973990605e-08,
+        "C": 0.038235291838645935
+      },
+      "norms": {
+        "MSE": 0.01272908800048903,
+        "Data": 0.016285812496407984,
+        "PDE": 498353.3602286075,
+        "A": 0.01107398432888302,
+        "B_SF": 3.615103105846583e-05,
+        "C": 3.0810871439527068
+      },
+      "cosines": {
+        "MSE": {
+          "MSE": 1.0,
+          "Data": 0.9919840845560123,
+          "PDE": 0.7704578062107944,
+          "A": 0.9802076564929076,
+          "B_SF": 0.003324743083803433,
+          "C": 0.9736601208290775
+        },
+        "Data": {
+          "MSE": 0.9919840845560123,
+          "Data": 1.0,
+          "PDE": 0.7738660224937474,
+          "A": 0.9681401899710452,
+          "B_SF": 0.018106174317049722,
+          "C": 0.9641440646892986
+        },
+        "PDE": {
+          "MSE": 0.7704578062107944,
+          "Data": 0.7738660224937474,
+          "PDE": 1.0,
+          "A": 0.6389002084475757,
+          "B_SF": 0.0372659938301206,
+          "C": 0.6670394197240057
+        },
+        "A": {
+          "MSE": 0.9802076564929076,
+          "Data": 0.9681401899710452,
+          "PDE": 0.6389002084475757,
+          "A": 1.0,
+          "B_SF": -0.00949856864264018,
+          "C": 0.9797595298382736
+        },
+        "B_SF": {
+          "MSE": 0.003324743083803433,
+          "Data": 0.018106174317049722,
+          "PDE": 0.0372659938301206,
+          "A": -0.00949856864264018,
+          "B_SF": 1.0,
+          "C": -0.09608261378049622
+        },
+        "C": {
+          "MSE": 0.9736601208290775,
+          "Data": 0.9641440646892986,
+          "PDE": 0.6670394197240057,
+          "A": 0.9797595298382736,
+          "B_SF": -0.09608261378049622,
+          "C": 1.0
+        }
+      },
+      "diagnostic_combinations": {
+        "A": {
+          "available": true,
+          "norm": 0.016923987194153247,
+          "cancellation_ratio": 0.9999999999999998,
+          "cosines": {
+            "MSE": 0.9802076564929079,
+            "Data": 0.9681401899710453,
+            "PDE": 0.6389002084475758
+          }
+        },
+        "B_SF": {
+          "available": true,
+          "norm": 0.014061823643275208,
+          "cancellation_ratio": 1.0000000000000002,
+          "cosines": {
+            "MSE": 0.0033247430838034327,
+            "Data": 0.018106174317049722,
+            "PDE": 0.0372659938301206
+          }
+        },
+        "C": {
+          "available": true,
+          "norm": 0.01728914710533329,
+          "cancellation_ratio": 1.0000000000000002,
+          "cosines": {
+            "MSE": 0.9736601208290772,
+            "Data": 0.9641440646892985,
+            "PDE": 0.6670394197240056
+          }
+        },
+        "A+B_SF": {
+          "available": true,
+          "norm": 0.01095028821145047,
+          "cancellation_ratio": 0.7067937172212626,
+          "cosines": {
+            "MSE": 0.7596043800748973,
+            "Data": 0.7597698656879355,
+            "PDE": 0.5176469587067374
+          }
+        },
+        "A+C": {
+          "available": true,
+          "norm": 0.01701979569986427,
+          "cancellation_ratio": 0.9949275942321192,
+          "cosines": {
+            "MSE": 0.9818794383640567,
+            "Data": 0.9710463428954647,
+            "PDE": 0.6564497598214795
+          }
+        },
+        "B_SF+C": {
+          "available": true,
+          "norm": 0.010605786983747808,
+          "cancellation_ratio": 0.6765842798802997,
+          "cosines": {
+            "MSE": 0.7958157672024547,
+            "Data": 0.7978584908966164,
+            "PDE": 0.5683958439043884
+          }
+        },
+        "A+B_SF+C": {
+          "available": true,
+          "norm": 0.012042466829894781,
+          "cancellation_ratio": 0.7483673115266012,
+          "cosines": {
+            "MSE": 0.9264305314789482,
+            "Data": 0.9219768408738366,
+            "PDE": 0.6330184049204878
+          }
+        }
+      }
+    },
+    {
+      "batch_seed": 700001,
+      "noise_seed": 800001,
+      "sample_ids": [
+        "70091:all",
+        "70020:all",
+        "70188:all",
+        "70186:all"
+      ],
+      "raw_losses": {
+        "MSE": 1.0868769095395692e-05,
+        "Data": 4.876911407336593e-05,
+        "PDE": 679.5740966796875,
+        "A": 3.4402369237795938e-06,
+        "B_SF": 2.217158723283319e-08,
+        "C": 0.03235294297337532
+      },
+      "norms": {
+        "MSE": 0.006685785003587548,
+        "Data": 0.008173106700873498,
+        "PDE": 524840.8905452061,
+        "A": 0.006257458305033509,
+        "B_SF": 3.240350595234461e-05,
+        "C": 1.6851939210732056
+      },
+      "cosines": {
+        "MSE": {
+          "MSE": 1.0,
+          "Data": 0.9943360695858756,
+          "PDE": 0.33623770929282637,
+          "A": 0.9278814524391554,
+          "B_SF": 0.0983640163464111,
+          "C": 0.808561496070468
+        },
+        "Data": {
+          "MSE": 0.9943360695858756,
+          "Data": 1.0,
+          "PDE": 0.3711437656609683,
+          "A": 0.9114855360785099,
+          "B_SF": 0.10993742191563712,
+          "C": 0.7784715230463313
+        },
+        "PDE": {
+          "MSE": 0.33623770929282637,
+          "Data": 0.3711437656609683,
+          "PDE": 1.0,
+          "A": -0.025729481615939725,
+          "B_SF": 0.3345911180760125,
+          "C": -0.1280163273481789
+        },
+        "A": {
+          "MSE": 0.9278814524391554,
+          "Data": 0.9114855360785099,
+          "PDE": -0.025729481615939725,
+          "A": 1.0,
+          "B_SF": -0.02840336941529966,
+          "C": 0.8857763946442736
+        },
+        "B_SF": {
+          "MSE": 0.0983640163464111,
+          "Data": 0.10993742191563712,
+          "PDE": 0.3345911180760125,
+          "A": -0.02840336941529966,
+          "B_SF": 1.0,
+          "C": -0.11795736016385194
+        },
+        "C": {
+          "MSE": 0.808561496070468,
+          "Data": 0.7784715230463313,
+          "PDE": -0.1280163273481789,
+          "A": 0.8857763946442736,
+          "B_SF": -0.11795736016385194,
+          "C": 1.0
+        }
+      },
+      "diagnostic_combinations": {
+        "A": {
+          "available": true,
+          "norm": 0.009563057078392737,
+          "cancellation_ratio": 1.0,
+          "cosines": {
+            "MSE": 0.9278814524391554,
+            "Data": 0.9114855360785099,
+            "PDE": -0.02572948161593973
+          }
+        },
+        "B_SF": {
+          "available": true,
+          "norm": 0.012604132518067804,
+          "cancellation_ratio": 1.0,
+          "cosines": {
+            "MSE": 0.09836401634641109,
+            "Data": 0.10993742191563713,
+            "PDE": 0.3345911180760125
+          }
+        },
+        "C": {
+          "available": true,
+          "norm": 0.009456261456165838,
+          "cancellation_ratio": 1.0000000000000002,
+          "cosines": {
+            "MSE": 0.808561496070468,
+            "Data": 0.7784715230463313,
+            "PDE": -0.1280163273481789
+          }
+        },
+        "A+B_SF": {
+          "available": true,
+          "norm": 0.007801747745879276,
+          "cancellation_ratio": 0.7039004842657176,
+          "cosines": {
+            "MSE": 0.6481353100681015,
+            "Data": 0.64743531649709,
+            "PDE": 0.25450568383253236
+          }
+        },
+        "A+C": {
+          "available": true,
+          "norm": 0.009234119080814944,
+          "cancellation_ratio": 0.9710252303768215,
+          "cosines": {
+            "MSE": 0.8944736394080951,
+            "Data": 0.8705767342311005,
+            "PDE": -0.07887099736343393
+          }
+        },
+        "B_SF+C": {
+          "available": true,
+          "norm": 0.007419010042740429,
+          "cancellation_ratio": 0.6726090251521138,
+          "cosines": {
+            "MSE": 0.598850921893906,
+            "Data": 0.5895056107373973,
+            "PDE": 0.20263316212100976
+          }
+        },
+        "A+B_SF+C": {
+          "available": true,
+          "norm": 0.007187756831880212,
+          "cancellation_ratio": 0.6818759426273867,
+          "cosines": {
+            "MSE": 0.8235831063993009,
+            "Data": 0.8098810569483845,
+            "PDE": 0.12802429152866482
+          }
+        }
+      }
+    },
+    {
+      "batch_seed": 700002,
+      "noise_seed": 800002,
+      "sample_ids": [
+        "70035:all",
+        "70085:all",
+        "70152:all",
+        "70108:all"
+      ],
+      "raw_losses": {
+        "MSE": 1.836784758779686e-05,
+        "Data": 7.025730883469805e-05,
+        "PDE": 1211.974609375,
+        "A": 8.067514499998651e-06,
+        "B_SF": 4.189647029306798e-08,
+        "C": 0.020588235929608345
+      },
+      "norms": {
+        "MSE": 0.006407042323199062,
+        "Data": 0.008693271422087732,
+        "PDE": 1090104.0903229408,
+        "A": 0.003567600547757159,
+        "B_SF": 1.835987069110568e-05,
+        "C": 0.7821915719412955
+      },
+      "cosines": {
+        "MSE": {
+          "MSE": 1.0,
+          "Data": 0.9768018568939143,
+          "PDE": 0.8188155361796144,
+          "A": 0.5113059042446912,
+          "B_SF": -0.03820300043871842,
+          "C": 0.49693969073538635
+        },
+        "Data": {
+          "MSE": 0.9768018568939143,
+          "Data": 1.0,
+          "PDE": 0.9093180717592726,
+          "A": 0.33617703967913803,
+          "B_SF": -0.09400898747905456,
+          "C": 0.3260227321634329
+        },
+        "PDE": {
+          "MSE": 0.8188155361796144,
+          "Data": 0.9093180717592726,
+          "PDE": 1.0,
+          "A": -0.06545490224618095,
+          "B_SF": -0.17803686580883588,
+          "C": -0.04065063860992092
+        },
+        "A": {
+          "MSE": 0.5113059042446912,
+          "Data": 0.33617703967913803,
+          "PDE": -0.06545490224618095,
+          "A": 1.0,
+          "B_SF": 0.20404870729069485,
+          "C": 0.9407726379676593
+        },
+        "B_SF": {
+          "MSE": -0.03820300043871842,
+          "Data": -0.09400898747905456,
+          "PDE": -0.17803686580883588,
+          "A": 0.20404870729069485,
+          "B_SF": 1.0,
+          "C": 0.20739271655365804
+        },
+        "C": {
+          "MSE": 0.49693969073538635,
+          "Data": 0.3260227321634329,
+          "PDE": -0.04065063860992092,
+          "A": 0.9407726379676593,
+          "B_SF": 0.20739271655365804,
+          "C": 1.0
+        }
+      },
+      "diagnostic_combinations": {
+        "A": {
+          "available": true,
+          "norm": 0.00545224051172071,
+          "cancellation_ratio": 1.0000000000000002,
+          "cosines": {
+            "MSE": 0.5113059042446912,
+            "Data": 0.33617703967913803,
+            "PDE": -0.06545490224618095
+          }
+        },
+        "B_SF": {
+          "available": true,
+          "norm": 0.007141518684602123,
+          "cancellation_ratio": 1.0000000000000002,
+          "cosines": {
+            "MSE": -0.03820300043871842,
+            "Data": -0.09400898747905455,
+            "PDE": -0.17803686580883588
+          }
+        },
+        "C": {
+          "available": true,
+          "norm": 0.004389173210627152,
+          "cancellation_ratio": 1.0,
+          "cosines": {
+            "MSE": 0.4969396907353863,
+            "Data": 0.32602273216343286,
+            "PDE": -0.040650638609920915
+          }
+        },
+        "A+B_SF": {
+          "available": true,
+          "norm": 0.0049147334107155554,
+          "cancellation_ratio": 0.7805029990013747,
+          "cosines": {
+            "MSE": 0.2558567386463558,
+            "Data": 0.11817030926990066,
+            "PDE": -0.1656579652813838
+          }
+        },
+        "A+C": {
+          "available": true,
+          "norm": 0.0048481621370368815,
+          "cancellation_ratio": 0.9852572554749295,
+          "cosines": {
+            "MSE": 0.5124536888853842,
+            "Data": 0.33661088724551025,
+            "PDE": -0.05520633887319445
+          }
+        },
+        "B_SF+C": {
+          "available": true,
+          "norm": 0.004562557680546139,
+          "cancellation_ratio": 0.7913762195716735,
+          "cosines": {
+            "MSE": 0.20912907518614665,
+            "Data": 0.08324314503505531,
+            "PDE": -0.15888854445450015
+          }
+        },
+        "A+B_SF+C": {
+          "available": true,
+          "norm": 0.0043958540515378125,
+          "cancellation_ratio": 0.7765185563134341,
+          "cosines": {
+            "MSE": 0.3560999103836777,
+            "Data": 0.19658837212812713,
+            "PDE": -0.13700425796959287
+          }
+        }
+      }
+    }
+  ],
+  "diagnostic_rms_norms": {
+    "MSE": 0.009088079991022196,
+    "Data": 0.01165619048446088,
+    "PDE": 755455.9241010768,
+    "A": 0.0076270721124150195,
+    "B_SF": 2.9966476249235104e-05,
+    "C": 2.077241776608967
+  },
+  "diagnostic_scales": {
+    "A": 1.5282654094075543,
+    "B_SF": 388.9743454490551,
+    "C": 0.005611378808050574
+  },
+  "inactive_families": [],
+  "source_model_modified": false,
+  "confirmation_claim": false
+}

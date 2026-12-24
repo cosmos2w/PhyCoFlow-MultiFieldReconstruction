@@ -1,0 +1,43 @@
+{
+  "observed_utc": "2026-09-09T01:33:52.576239+00:00",
+  "tests_passed": 17,
+  "test_ids": [
+    "tests/test_filtered_matched.py::test_brusselator_plan_has_equal_budgets_and_native_v_selection",
+    "tests/test_filtered_matched.py::test_filtered_search_gates_training_and_preserves_source_through_full_child",
+    "tests/test_filtered_matched.py::test_full_native_report_matches_independent_replay_and_rejects_corruption",
+    "tests/test_filtered_matched_collection.py::test_complete_report_reconciles_49_candidates_and_9600_native_rows",
+    "tests/test_filtered_matched_collection.py::test_semantic_artifact_corruption_stops_collection[incomplete]",
+    "tests/test_filtered_matched_collection.py::test_semantic_artifact_corruption_stops_collection[optimizer]",
+    "tests/test_filtered_matched_collection.py::test_semantic_artifact_corruption_stops_collection[evaluation]",
+    "tests/test_filtered_matched_collection.py::test_semantic_artifact_corruption_stops_collection[memory]",
+    "tests/test_filtered_matched_collection.py::test_semantic_artifact_corruption_stops_collection[receipt]",
+    "tests/test_filtered_matched_collection.py::test_missing_last_budget_is_checked_before_evaluation",
+    "tests/test_filtered_matched_run.py::test_bounded_allocation_and_first_optimizer_update",
+    "tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[04:00:00-08:00:00]",
+    "tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[Requeue=0-Requeue=1]",
+    "tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[gpu-h100-cpu]",
+    "tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[gres/gpu=1-gres/gpu=2]",
+    "tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[user(123)-user(124)]",
+    "tests/test_filtered_matched_run.py::test_unrelated_or_larger_allocation_is_rejected[phycoflow-br-post-v1-other]"
+  ],
+  "logs": {
+    "docs/brusselator-filtered-matched-v1/engineering-tests.txt": "2115a701fe5aceaaf0ff35eb0569af4465b98689faa97ca1fa848b1f7fbfa447",
+    "docs/brusselator-filtered-matched-v1/runner-tests.txt": "75dadc99a0d91d1a6d249f5a69580935262f693cd29242132c14f3cdee76cf26"
+  },
+  "synthetic_report": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/br-filtered-matched-engineering-v1/filtered_matched_v1/report-v1",
+  "synthetic_verification": {
+    "means": 850,
+    "contrasts_and_intervals": 153,
+    "candidates_and_guards": 49,
+    "roles": 9,
+    "analysis_sha256": "365b77ded42c3a1853ec6179ef8d6ef5b1bb7018208b4dbbea5c56d24b1dbd83",
+    "verifier_sha256": "6ef2dfe635eb4dde5d723059b2ac42a517e805bf8e8422d3751a5ef62918b70d",
+    "source_seed": 142,
+    "confirmation_claim": false
+  },
+  "synthetic_figure_visually_checked": true,
+  "actual_cpu_training": "One filtered Data child completed300 updates with all optimizer steps300; PDE and all seven coherence combinations each preserved one actual update; Base bytes unchanged; tampered activity gate rejected.",
+  "lint": "All new modules and tests passed ruff.",
+  "engineering_only": true,
+  "confirmation_claim": false
+}

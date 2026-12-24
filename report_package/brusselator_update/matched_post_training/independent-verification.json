@@ -1,0 +1,10 @@
+{
+  "means": 850,
+  "contrasts_and_intervals": 153,
+  "candidates_and_guards": 49,
+  "roles": 9,
+  "analysis_sha256": "753d0cf611e0291fd759e7b514e985aa63210fc69d418281c267e16db6de718d",
+  "verifier_sha256": "6ef2dfe635eb4dde5d723059b2ac42a517e805bf8e8422d3751a5ef62918b70d",
+  "source_seed": 142,
+  "confirmation_claim": false
+}

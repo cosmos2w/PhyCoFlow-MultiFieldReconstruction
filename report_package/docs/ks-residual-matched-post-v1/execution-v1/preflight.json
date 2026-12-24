@@ -1,0 +1,18 @@
+{
+  "observed_date_utc": "2026-09-08",
+  "release_sha256": "9f29466e397dbf39a26384e8b38a9e6174d3fa258323b44a21a1d1bd1f48dce4",
+  "validate_only": {"exit_code": 0, "verified_inputs": 193, "variant": "inactive_none", "candidates": 49, "maximum_updates": 14700, "workers_launched": 0},
+  "bash_syntax_exit_code": 0,
+  "driver_tests_passed": 10,
+  "scheduler_test_only": {
+    "command": "sbatch --test-only docs/ks-residual-matched-post-v1/execution-v1/run.sh",
+    "exit_code": 0,
+    "stdout": "sbatch: Job 18124531 to start at 2026-09-08T03:33:52 a using 12 processors on nodes x3101c0s33b0n0 in partition gpu-h100",
+    "hypothetical_job_id": "18124531",
+    "job_submitted": false
+  },
+  "workspace_execution_probe": {"exit_code": 1, "allocation": "18109192", "reason": "A separately authorized KS allocation is required", "gpu_worker_launched": false},
+  "squeue_job_name_result": "",
+  "submission_authorized": false,
+  "confirmation_claim": false
+}

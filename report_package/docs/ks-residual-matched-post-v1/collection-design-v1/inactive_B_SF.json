@@ -1,0 +1,522 @@
+{
+  "source_root": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142",
+  "profile": "matched_post_v1",
+  "source_sha256": "96cfd43898f81aa1fe20f9b50c27010ec9823d5293c3c54634e785fe343fe88f",
+  "plan": {
+    "candidates": [
+      {
+        "id": "Data_lr1e-05_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 1e-05,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr2e-05_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 2e-05,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr4e-05_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 4e-05,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "A",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "A",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "A",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "C_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "C",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "C_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "C",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "C_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "C",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+C_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "A+C",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+C_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "A+C",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+C_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "A+C",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr1e-05_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 1e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr1e-05_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 1e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr1e-05_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 1e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2e-05_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2e-05_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2e-05_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr4e-05_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 4e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr4e-05_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 4e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr4e-05_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 4e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      }
+    ],
+    "optimizer_updates": 6300,
+    "inactive_families": [
+      "B_SF"
+    ],
+    "unavailable_arms": [
+      "B_SF",
+      "A+B_SF",
+      "B_SF+C",
+      "A+B_SF+C"
+    ]
+  },
+  "expected_evaluation": {
+    "case": "ks",
+    "source_seed": 142,
+    "config_hash": "2d72a7773063dc65c639dc335d4016858662f05d2c462d87ad2b54b5416cfa1c",
+    "dataset_sha256": "5f04ca3577db173c2ec41a8861c4fa7f3156649bdbe7da43917b249740f14b12",
+    "normalization_sha256": "a97f60338db2e248dc96ae8f477864506023ed9dbf7336725d72864eaf6fd347",
+    "normalization_source_sha256": "5f04ca3577db173c2ec41a8861c4fa7f3156649bdbe7da43917b249740f14b12",
+    "split": "validation",
+    "trajectory_ids": [
+      "70192",
+      "70193",
+      "70194",
+      "70195",
+      "70196",
+      "70197",
+      "70198",
+      "70199",
+      "70200",
+      "70201",
+      "70202",
+      "70203",
+      "70204",
+      "70205",
+      "70206",
+      "70207",
+      "70208",
+      "70209",
+      "70210",
+      "70211",
+      "70212",
+      "70213",
+      "70214",
+      "70215",
+      "70216",
+      "70217",
+      "70218",
+      "70219",
+      "70220",
+      "70221",
+      "70222",
+      "70223"
+    ],
+    "frames": [
+      null
+    ],
+    "draws": 2,
+    "batch_size": 4,
+    "sensor_protocol": {
+      "name": "uniform_spacetime_stride",
+      "field_counts": {
+        "u": 1
+      },
+      "field_count_ranges": null,
+      "spatial_downsample_ratio": 4,
+      "temporal_downsample_ratio": 4,
+      "phase": 0,
+      "seed": 42,
+      "shared_locations": false
+    },
+    "source_code_hash": "9bc8f11da7353f32d9c87b4ae796d9a36dda5cbd58132050069513ab2d1e7b3c",
+    "sampling_steps": 8
+  },
+  "post_source_code_hash": "be5c3bba4d54562aaef3e00d42faebe709f085517c7c49a6228e22cb1be0ee61",
+  "post_settings": {
+    "1e-05": {
+      "steps": 300,
+      "lr": 1e-05,
+      "validate_every": 50,
+      "checkpoint_every": 50,
+      "calibration_batches": 8,
+      "auxiliary": {
+        "ks_lag_steps": [
+          1,
+          4,
+          16
+        ],
+        "ks_band_edges": [
+          0.05235987755982988,
+          0.47123889803846897,
+          0.890117918517108,
+          1.7278759594743862
+        ],
+        "ks_floor": 1e-12,
+        "ks_support_fraction": 1e-08,
+        "ks_spatial_grid": 64,
+        "ks_topology_slices": 17,
+        "brusselator_grid": 32
+      },
+      "matched_design_hash": "f1b7aba0db73a0a059a5a68d5a33e00c80d722caa4cc80e191a96c4e32a4d116",
+      "matched_execution_sha256": "3e0575711d5d142aeb0e0b784704a8ca683842c133f381e1e368885e4148940c"
+    },
+    "2e-05": {
+      "steps": 300,
+      "lr": 2e-05,
+      "validate_every": 50,
+      "checkpoint_every": 50,
+      "calibration_batches": 8,
+      "auxiliary": {
+        "ks_lag_steps": [
+          1,
+          4,
+          16
+        ],
+        "ks_band_edges": [
+          0.05235987755982988,
+          0.47123889803846897,
+          0.890117918517108,
+          1.7278759594743862
+        ],
+        "ks_floor": 1e-12,
+        "ks_support_fraction": 1e-08,
+        "ks_spatial_grid": 64,
+        "ks_topology_slices": 17,
+        "brusselator_grid": 32
+      },
+      "matched_design_hash": "f1b7aba0db73a0a059a5a68d5a33e00c80d722caa4cc80e191a96c4e32a4d116",
+      "matched_execution_sha256": "3e0575711d5d142aeb0e0b784704a8ca683842c133f381e1e368885e4148940c"
+    },
+    "4e-05": {
+      "steps": 300,
+      "lr": 4e-05,
+      "validate_every": 50,
+      "checkpoint_every": 50,
+      "calibration_batches": 8,
+      "auxiliary": {
+        "ks_lag_steps": [
+          1,
+          4,
+          16
+        ],
+        "ks_band_edges": [
+          0.05235987755982988,
+          0.47123889803846897,
+          0.890117918517108,
+          1.7278759594743862
+        ],
+        "ks_floor": 1e-12,
+        "ks_support_fraction": 1e-08,
+        "ks_spatial_grid": 64,
+        "ks_topology_slices": 17,
+        "brusselator_grid": 32
+      },
+      "matched_design_hash": "f1b7aba0db73a0a059a5a68d5a33e00c80d722caa4cc80e191a96c4e32a4d116",
+      "matched_execution_sha256": "3e0575711d5d142aeb0e0b784704a8ca683842c133f381e1e368885e4148940c"
+    }
+  }
+}

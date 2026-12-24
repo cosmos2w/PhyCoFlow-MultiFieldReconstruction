@@ -1,0 +1,27 @@
+{
+  "command": [
+    "sbatch",
+    "--parsable",
+    "/home/zituoc/PhyCoFlow/docs/brusselator-filtered-replication-v1/execution-v1/run.sh"
+  ],
+  "script_sha256": "88742900aff7a19d54cbacda41c9e08a39aa514ed4cee94660c1d3c10a10f13d",
+  "release_sha256": "0f4787c979eff51c74eb78c64cd4fb16ca16d80f4024f3a18fba22d2c11eb675",
+  "launcher_sha256": "2721bfb308ca93644f98302d8c15c185af33e5fdb65313a8a0b8e94a66602982",
+  "sources": [
+    143,
+    144,
+    145,
+    146
+  ],
+  "source142_excluded_from_primary": true,
+  "resources": {
+    "h100": 1,
+    "hours": 4,
+    "cpus": 12,
+    "host_memory_gib": 125,
+    "requeue": false
+  },
+  "maximum_updates": 22000,
+  "submitted": false,
+  "requires_new_resource_authorization": true
+}

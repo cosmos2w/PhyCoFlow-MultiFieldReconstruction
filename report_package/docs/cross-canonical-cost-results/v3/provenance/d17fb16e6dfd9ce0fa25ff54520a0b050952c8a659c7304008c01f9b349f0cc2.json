@@ -1,0 +1,10 @@
+{
+  "post_hash": "4cec887d5e0b4870e531fc35c2242ea6cc4fe84b802a45366aa7bb6d3a35b7a1",
+  "source_hash": "b5fc2ee7bece47c643f85bf90f51bf1e4f5f4df57d830c747450fd35e39d4a80",
+  "arm": "B_fourier",
+  "weight": 0.1,
+  "steps": 200,
+  "selected_step": 150,
+  "best_validation_mse": 0.13108382343004146,
+  "seconds": 58.5652421656996
+}

@@ -1,0 +1,26 @@
+{
+  "status": "prospective_development_audit",
+  "purpose": "Separate inference discretization from native training and eight-step endpoint alignment before further weight tuning",
+  "cases": ["ks", "brusselator", "kolmogorov"],
+  "source_seed": 142,
+  "checkpoints": ["Native/best.pt", "Base/best.pt"],
+  "sampling_steps": [8, 16, 32, 64],
+  "split": "validation",
+  "expected_trajectories_per_case": 32,
+  "draws": 2,
+  "batch_size": 4,
+  "frames": {
+    "ks": "complete 401-frame trajectory",
+    "brusselator": [1, 120, 239],
+    "kolmogorov": "existing scale_evaluate three-snapshot contract"
+  },
+  "sampling": "Existing deterministic DDIM; identical original per-case initial-noise and observation seeds across step counts",
+  "metrics": "All existing native-grid physical metrics, not a selected favorable subset",
+  "gradient_updates": 0,
+  "source_config_policy": "Training config hashes remain original; inference step override is recorded separately in evaluation identity",
+  "selection_policy": "Report every candidate; no automatic replacement of source/sampler and no test/fresh-IC access",
+  "controls": ["Eight-step replay", "Native versus eight-step-aligned Base", "Existing KS observation-only Fourier/cubic validation control"],
+  "preservation": "No edits to frozen scientific modules, source weights, original evaluation identities or confirmation locks",
+  "outputs": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/cross_canonical_sampler_audit_v1",
+  "confirmation_claim": false
+}

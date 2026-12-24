@@ -1,0 +1,1101 @@
+{
+  "source_root": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_source_v1/seed142",
+  "profile": "filtered_matched_v1",
+  "source_sha256": "13e6e1b64cf47c1df96923d10c47cb1b814387ecbcb464dd14df6bef7bb356af",
+  "plan": {
+    "candidates": [
+      {
+        "id": "Data_lr2.5e-06_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 2.5e-06,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr5e-06_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 5e-06,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr1e-05_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 1e-05,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr2e-05_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 2e-05,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr4e-05_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 4e-05,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr8e-05_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 8e-05,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "Data_lr0.00016_w0",
+        "strategy": "Data",
+        "arm": "Data",
+        "lr": 0.00016,
+        "weight": 0.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "A",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "A",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "A",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "B",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "B",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "B",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "C_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "C",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "C_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "C",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "C_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "C",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "A+B",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "A+B",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "A+B",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+C_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "A+C",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+C_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "A+C",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+C_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "A+C",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B+C_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "B+C",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B+C_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "B+C",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "B+C_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "B+C",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B+C_lr2e-05_w0.01",
+        "strategy": "coherence",
+        "arm": "A+B+C",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B+C_lr2e-05_w0.1",
+        "strategy": "coherence",
+        "arm": "A+B+C",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "A+B+C_lr2e-05_w1",
+        "strategy": "coherence",
+        "arm": "A+B+C",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2.5e-06_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2.5e-06,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2.5e-06_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2.5e-06,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2.5e-06_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2.5e-06,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr5e-06_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 5e-06,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr5e-06_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 5e-06,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr5e-06_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 5e-06,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr1e-05_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 1e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr1e-05_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 1e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr1e-05_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 1e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2e-05_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2e-05_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr2e-05_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 2e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr4e-05_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 4e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr4e-05_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 4e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr4e-05_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 4e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr8e-05_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 8e-05,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr8e-05_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 8e-05,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr8e-05_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 8e-05,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr0.00016_w0.01",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 0.00016,
+        "weight": 0.01,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr0.00016_w0.1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 0.00016,
+        "weight": 0.1,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      },
+      {
+        "id": "PDE_lr0.00016_w1",
+        "strategy": "PDE",
+        "arm": "PDE",
+        "lr": 0.00016,
+        "weight": 1.0,
+        "steps": 300,
+        "validation_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ]
+      }
+    ],
+    "optimizer_updates": 14700,
+    "inactive_families": [],
+    "unavailable_arms": []
+  },
+  "expected_evaluation": {
+    "case": "brusselator",
+    "source_seed": 142,
+    "config_hash": "e0a805fb8e7f48abaf70e5dd13fd088bf3cbe913aa714750857f334815a31b7f",
+    "dataset_sha256": "009cc2ee6e2723148049de453ab82e36d0881ff031f357460b2d22c11ddea085",
+    "normalization_sha256": "16371718391cf7a051510be78f400640c0c0b085e49d2acfa6ebeb80fe4bdec6",
+    "normalization_source_sha256": "009cc2ee6e2723148049de453ab82e36d0881ff031f357460b2d22c11ddea085",
+    "split": "validation",
+    "trajectory_ids": [
+      "70192",
+      "70193",
+      "70194",
+      "70195",
+      "70196",
+      "70197",
+      "70198",
+      "70199",
+      "70200",
+      "70201",
+      "70202",
+      "70203",
+      "70204",
+      "70205",
+      "70206",
+      "70207",
+      "70208",
+      "70209",
+      "70210",
+      "70211",
+      "70212",
+      "70213",
+      "70214",
+      "70215",
+      "70216",
+      "70217",
+      "70218",
+      "70219",
+      "70220",
+      "70221",
+      "70222",
+      "70223"
+    ],
+    "frames": [
+      1,
+      120,
+      239
+    ],
+    "draws": 2,
+    "batch_size": 4,
+    "sensor_protocol": {
+      "name": "random_uniform",
+      "field_counts": {
+        "u": 128
+      },
+      "field_count_ranges": null,
+      "spatial_downsample_ratio": 1,
+      "temporal_downsample_ratio": 1,
+      "phase": 0,
+      "seed": 42,
+      "shared_locations": false
+    },
+    "source_code_hash": "9bc8f11da7353f32d9c87b4ae796d9a36dda5cbd58132050069513ab2d1e7b3c",
+    "sampling_steps": 8
+  },
+  "post_source_code_hash": "be5c3bba4d54562aaef3e00d42faebe709f085517c7c49a6228e22cb1be0ee61",
+  "post_settings": {
+    "2.5e-06": {
+      "steps": 300,
+      "lr": 2.5e-06,
+      "validate_every": 50,
+      "checkpoint_every": 50,
+      "calibration_batches": 8,
+      "auxiliary": {
+        "ks_lag_steps": [
+          1,
+          4,
+          16
+        ],
+        "ks_band_edges": [
+          0.05235987755982988,
+          0.47123889803846897,
+          0.890117918517108,
+          1.7278759594743862
+        ],
+        "ks_floor": 1e-12,
+        "ks_support_fraction": 1e-08,
+        "ks_spatial_grid": 64,
+        "ks_topology_slices": 17,
+        "brusselator_grid": 32
+      },
+      "matched_design_hash": "d84798ddac451d1e25952edb4c513a6d402a1dde6993417ce8bd2da6a9122394",
+      "matched_execution_sha256": "99ea39578eb1ede7c87a5294a690fc476b4c747b3f6d94a71bf8bd56b6e22be5"
+    },
+    "5e-06": {
+      "steps": 300,
+      "lr": 5e-06,
+      "validate_every": 50,
+      "checkpoint_every": 50,
+      "calibration_batches": 8,
+      "auxiliary": {
+        "ks_lag_steps": [
+          1,
+          4,
+          16
+        ],
+        "ks_band_edges": [
+          0.05235987755982988,
+          0.47123889803846897,
+          0.890117918517108,
+          1.7278759594743862
+        ],
+        "ks_floor": 1e-12,
+        "ks_support_fraction": 1e-08,
+        "ks_spatial_grid": 64,
+        "ks_topology_slices": 17,
+        "brusselator_grid": 32
+      },
+      "matched_design_hash": "d84798ddac451d1e25952edb4c513a6d402a1dde6993417ce8bd2da6a9122394",
+      "matched_execution_sha256": "99ea39578eb1ede7c87a5294a690fc476b4c747b3f6d94a71bf8bd56b6e22be5"
+    },
+    "1e-05": {
+      "steps": 300,
+      "lr": 1e-05,
+      "validate_every": 50,
+      "checkpoint_every": 50,
+      "calibration_batches": 8,
+      "auxiliary": {
+        "ks_lag_steps": [
+          1,
+          4,
+          16
+        ],
+        "ks_band_edges": [
+          0.05235987755982988,
+          0.47123889803846897,
+          0.890117918517108,
+          1.7278759594743862
+        ],
+        "ks_floor": 1e-12,
+        "ks_support_fraction": 1e-08,
+        "ks_spatial_grid": 64,
+        "ks_topology_slices": 17,
+        "brusselator_grid": 32
+      },
+      "matched_design_hash": "d84798ddac451d1e25952edb4c513a6d402a1dde6993417ce8bd2da6a9122394",
+      "matched_execution_sha256": "99ea39578eb1ede7c87a5294a690fc476b4c747b3f6d94a71bf8bd56b6e22be5"
+    },
+    "2e-05": {
+      "steps": 300,
+      "lr": 2e-05,
+      "validate_every": 50,
+      "checkpoint_every": 50,
+      "calibration_batches": 8,
+      "auxiliary": {
+        "ks_lag_steps": [
+          1,
+          4,
+          16
+        ],
+        "ks_band_edges": [
+          0.05235987755982988,
+          0.47123889803846897,
+          0.890117918517108,
+          1.7278759594743862
+        ],
+        "ks_floor": 1e-12,
+        "ks_support_fraction": 1e-08,
+        "ks_spatial_grid": 64,
+        "ks_topology_slices": 17,
+        "brusselator_grid": 32
+      },
+      "matched_design_hash": "d84798ddac451d1e25952edb4c513a6d402a1dde6993417ce8bd2da6a9122394",
+      "matched_execution_sha256": "99ea39578eb1ede7c87a5294a690fc476b4c747b3f6d94a71bf8bd56b6e22be5"
+    },
+    "4e-05": {
+      "steps": 300,
+      "lr": 4e-05,
+      "validate_every": 50,
+      "checkpoint_every": 50,
+      "calibration_batches": 8,
+      "auxiliary": {
+        "ks_lag_steps": [
+          1,
+          4,
+          16
+        ],
+        "ks_band_edges": [
+          0.05235987755982988,
+          0.47123889803846897,
+          0.890117918517108,
+          1.7278759594743862
+        ],
+        "ks_floor": 1e-12,
+        "ks_support_fraction": 1e-08,
+        "ks_spatial_grid": 64,
+        "ks_topology_slices": 17,
+        "brusselator_grid": 32
+      },
+      "matched_design_hash": "d84798ddac451d1e25952edb4c513a6d402a1dde6993417ce8bd2da6a9122394",
+      "matched_execution_sha256": "99ea39578eb1ede7c87a5294a690fc476b4c747b3f6d94a71bf8bd56b6e22be5"
+    },
+    "8e-05": {
+      "steps": 300,
+      "lr": 8e-05,
+      "validate_every": 50,
+      "checkpoint_every": 50,
+      "calibration_batches": 8,
+      "auxiliary": {
+        "ks_lag_steps": [
+          1,
+          4,
+          16
+        ],
+        "ks_band_edges": [
+          0.05235987755982988,
+          0.47123889803846897,
+          0.890117918517108,
+          1.7278759594743862
+        ],
+        "ks_floor": 1e-12,
+        "ks_support_fraction": 1e-08,
+        "ks_spatial_grid": 64,
+        "ks_topology_slices": 17,
+        "brusselator_grid": 32
+      },
+      "matched_design_hash": "d84798ddac451d1e25952edb4c513a6d402a1dde6993417ce8bd2da6a9122394",
+      "matched_execution_sha256": "99ea39578eb1ede7c87a5294a690fc476b4c747b3f6d94a71bf8bd56b6e22be5"
+    },
+    "0.00016": {
+      "steps": 300,
+      "lr": 0.00016,
+      "validate_every": 50,
+      "checkpoint_every": 50,
+      "calibration_batches": 8,
+      "auxiliary": {
+        "ks_lag_steps": [
+          1,
+          4,
+          16
+        ],
+        "ks_band_edges": [
+          0.05235987755982988,
+          0.47123889803846897,
+          0.890117918517108,
+          1.7278759594743862
+        ],
+        "ks_floor": 1e-12,
+        "ks_support_fraction": 1e-08,
+        "ks_spatial_grid": 64,
+        "ks_topology_slices": 17,
+        "brusselator_grid": 32
+      },
+      "matched_design_hash": "d84798ddac451d1e25952edb4c513a6d402a1dde6993417ce8bd2da6a9122394",
+      "matched_execution_sha256": "99ea39578eb1ede7c87a5294a690fc476b4c747b3f6d94a71bf8bd56b6e22be5"
+    }
+  }
+}

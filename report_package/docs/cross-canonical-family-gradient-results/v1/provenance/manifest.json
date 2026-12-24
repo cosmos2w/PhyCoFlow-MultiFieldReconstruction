@@ -1,0 +1,45 @@
+{
+  "files": {
+    "protocol.json": "7a2b25fd452c329553fe849bec0aee30286a6413ae1576e9f6cd2063f93613bb",
+    "launch.json": "98c7c6849b6c231571dcab973dc232f71fcb9d81f4d20e6269da048a1570df2e",
+    "launch.result.json": "b2acd906db45e82e6de809535286954feceb1301ad0e580f90440970728af3f2",
+    "ks.json": "61e6d93dc17e03839ef17d6eab2d2d06abf62d364adacba632bfca22e346fd8e",
+    "ks.sha256.json": "09c5c349318071e9ae3798f2e7b54eea222d22113e250e61b3b8c2b9f1adea01",
+    "ks_resolved_config.json": "c7383f5149fd209cbbc028bed1006a08fb51e8319fd2d97c7736cfda08272e28",
+    "ks_config.json": "4ee513acfd6a69a8a4023c54444da941dd61c00f8c4f1520615041b7a75108bf",
+    "ks_source_complete.json": "f82ac7d4aa918f94b5fdd21b517ab7a06334837827054aecdffa516fbe924d56",
+    "brusselator.json": "22ed8aa8d291d859f68faeecd80325d4032c8ea6d2f44452ef1b388b81e6d9da",
+    "brusselator.sha256.json": "2483e53c1c0863be7f82ed241d766efd6a32b232b6dc67fbaf093699c697a243",
+    "brusselator_resolved_config.json": "a5628ca19bc7f755bc2886a5ab5bc49e82cba850f16830fc6cab2feb7bb703ac",
+    "brusselator_config.json": "ac1978c64198491289b46a0a3703ce4f4192393587e4a5af97cf519a11db09bb",
+    "brusselator_source_complete.json": "0e0ac695e099ad26bb49e95bbb6f760b50576ebdf7fcdf486f99ddc4492372df",
+    "kolmogorov.json": "5b66e4a6f1037273b03186cb9f62e7cf6c21ef5db16dbaab58d8c12ff5784356",
+    "kolmogorov.sha256.json": "5467697e8b6174ba07629a2c43a54ff594f5daf7145e30691305d4f8d1070509",
+    "kolmogorov_resolved_config.json": "73b4ebaf10ce704abf86ef772e9630f797dbf6b99aa462e5146d9378f818f619",
+    "kolmogorov_source_complete.json": "58fb2570ae45eccb4a708cb3efbbda78cf3aa54cd3d5eee13c3de127186cfb1a"
+  },
+  "checks": {
+    "ks": {
+      "source_sha256": "4ce8417df4f4ad592014820e543ec87deb5a26d06e6a22495c851b06b7f5faa0",
+      "source_current_hash_matches": true,
+      "all_sample_ids_training": true,
+      "rows": 3,
+      "unique_training_trajectories": 11
+    },
+    "brusselator": {
+      "source_sha256": "46a7b3cf25b32b7898d65ba98865b653f64e3698846b66259d9d3af705eb7ed4",
+      "source_current_hash_matches": true,
+      "all_sample_ids_training": true,
+      "rows": 3,
+      "unique_training_trajectories": 11
+    },
+    "kolmogorov": {
+      "source_sha256": "a99e9929bc242f92a6309a7f9da3a9ad6c6e95be9a161d1e59e0452e832fe8d9",
+      "source_current_hash_matches": true,
+      "all_sample_ids_training": true,
+      "rows": 3,
+      "unique_training_trajectories": 12
+    }
+  },
+  "scope": "Authenticated recorded outputs, source checkpoints, protocol and training ID membership. No gradient recomputation; no full dataset rehash in this report audit."
+}

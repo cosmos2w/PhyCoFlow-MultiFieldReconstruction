@@ -1,0 +1,22 @@
+{
+  "identity": {
+    "post_hash": "a9d4a07e6965094e41f352c4ce040ca66f4ff304b3e88a2ae6613af7f94f7560",
+    "teachers": {
+      "Base": {
+        "path": "Base/best.pt",
+        "sha256": "a99e9929bc242f92a6309a7f9da3a9ad6c6e95be9a161d1e59e0452e832fe8d9",
+        "selected_step": 1500,
+        "training_seconds": 829.2311444579391
+      }
+    },
+    "arm": "Base"
+  },
+  "mode": "gkd",
+  "steps": 200,
+  "selected_step": 0,
+  "best_validation_mse": 0.13519968278706074,
+  "seconds": 88.8786198439775,
+  "teacher_counts": {
+    "Base": 200
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "status": "frozen_confirmation_queue_launched",
+  "lock_sha256": "6d53de5e4b77c7183eecdc2ab2151750f706f6f44525cf3c1fcaaaa478c7d9e8",
+  "freeze_receipt_sha256": "901605210f10bf19ad30eeeb15d5d778cdf4cda5acb479c9532b07cd397592ca",
+  "job": {
+    "pid": 3787393,
+    "start_ticks": "347704099",
+    "host": "x3108c0s17b0n0",
+    "allocation": "18037781",
+    "identity": "db6e7399c5b8a63917b78ee2e831feae0f79c1cbcc8b0b24978a85a2d4eb7b50",
+    "command": [
+      "/home/zituoc/PhyCoFlow/.venv/bin/python",
+      "-u",
+      "-c",
+      "\nimport sys,json,torch,datetime\nfrom pathlib import Path\nsys.path.insert(0,'cases/kolmogorov')\nfrom canonical_benchmark import file_sha256,write_json\nfrom confirmation_run import verify_analysis_binding,run_confirmation_cohort,analyze_confirmation_cohort\nroot=Path('/home/zituoc/PhyCoFlow');scratch=Path('/scratch/zituoc/phycoflow-scaleup.lG3n7e');out=scratch/'confirmation_cohort_v1'\nlock=root/'docs/kolmogorov-confirmation-lock-v1/lock.json';digest='6d53de5e4b77c7183eecdc2ab2151750f706f6f44525cf3c1fcaaaa478c7d9e8'\n_,plan=verify_analysis_binding(lock,digest)\ntorch.set_num_threads(4)\ncompleted=[]\nfor task in plan['evaluation_tasks']:\n dataset,condition=task['dataset'],task['condition'];folder=out/dataset/condition\n print('Starting frozen task',dataset,condition,datetime.datetime.now(datetime.timezone.utc).isoformat(),flush=True)\n result=run_confirmation_cohort(lock,lock_sha256=digest,output=folder,dataset_key=dataset,condition_key=condition)\n completion_digest=file_sha256(folder/'complete.json')\n report=root/'docs/kolmogorov-confirmation-results/five-source-v1'/dataset/condition/'analysis.json'\n if report.exists():\n  analysis=json.loads(report.read_text())\n  assert analysis['lock_sha256']==digest and analysis['completion_sha256']==completion_digest\n else:\n  analysis=analyze_confirmation_cohort(lock,lock_sha256=digest,output=folder,completion_sha256=completion_digest,analysis_output=report)\n completed.append({'dataset':dataset,'condition':condition,'rows':result['rows'],'complete_sha256':completion_digest,'analysis_path':str(report),'analysis_sha256':file_sha256(report)})\n write_json(out/'progress.json',{'lock_sha256':digest,'completed_tasks':completed,'scientific_goal_complete':False})\n if analysis['decisions'] is not None:\n  print('CANONICAL_ORDERED_GATES',json.dumps({name:{k:claim[k] for k in ['requirements_passed','passes_ordered_gate']} for name,claim in analysis['decisions']['claims'].items()}),flush=True)\n print('Completed frozen task',dataset,condition,result['rows'],flush=True)\nwrite_json(out/'complete.json',{'status':'all_locked_evaluation_tasks_complete','lock_sha256':digest,'completed_tasks':completed,'rows':sum(x['rows'] for x in completed),'scientific_goal_complete':False})\n"
+    ],
+    "cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+    "log": "1a162ccb59714916859d486dd51d24a4.log",
+    "result": "1a162ccb59714916859d486dd51d24a4.result.json"
+  },
+  "scientific_goal_complete": false
+}

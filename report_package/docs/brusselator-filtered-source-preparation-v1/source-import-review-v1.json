@@ -1,0 +1,26 @@
+{
+  "date_utc": "2026-09-08",
+  "source_import_exit_code": 0,
+  "source_import_receipt_sha256": "992d2549eb6e11fd7a1cef7f8ca5de0913e2d8506beedfbecda77766f0c6f256",
+  "experiment_code_sha256": "f8fa92b5c8d6539d2489964ec9b15a8dd585f05df73df39e965897ec99afb4d0",
+  "integration_tests_sha256": "488587608a097724bfb681599c0fb929d9110770ee105b5553f2b2995828c194",
+  "config_hash": "e0a805fb8e7f48abaf70e5dd13fd088bf3cbe913aa714750857f334815a31b7f",
+  "imported_checkpoint_sha256": "13e6e1b64cf47c1df96923d10c47cb1b814387ecbcb464dd14df6bef7bb356af",
+  "checks": {
+    "source_integration_tests": 4,
+    "endpoint_tests": 5,
+    "total_passed": 9,
+    "test_exit_code": 0,
+    "lint_exit_code": 0,
+    "actual_source_weights_equal": true,
+    "actual_forward_max_difference": 0,
+    "actual_max_sensor_error": 0,
+    "production_check_sample_ids": ["70091:5"],
+    "actual_check_device": "cpu"
+  },
+  "new_source_updates": 0,
+  "source_promoted": false,
+  "new_gpu_allocation": false,
+  "confirmation_claim": false,
+  "remaining": "Prospective independent-source validation protocol and budget, matched post-training, replication and fresh confirmation."
+}

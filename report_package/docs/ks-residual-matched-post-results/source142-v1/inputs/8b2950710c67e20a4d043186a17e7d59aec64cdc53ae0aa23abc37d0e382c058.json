@@ -1,0 +1,85 @@
+[
+  {
+    "step": 0,
+    "validation_mse": 7.491487091518914e-09,
+    "best_validation_mse": 7.491487091518914e-09
+  },
+  {
+    "step": 50,
+    "training_mse": 5.655839352414205e-09,
+    "training_loss": 8.13520095732656e-09,
+    "native_retention_loss": 0.017032422125339508,
+    "raw_auxiliary": {
+      "B_SF": 5.4229877533007453e-11
+    },
+    "validation_mse": 7.486576656478895e-09,
+    "best_validation_mse": 7.486576656478895e-09,
+    "gradient_norm": 4.420578818553622e-07,
+    "seconds": 21.31679210998118
+  },
+  {
+    "step": 100,
+    "training_mse": 3.533955794665644e-09,
+    "training_loss": 4.8857935475155045e-09,
+    "native_retention_loss": 0.008767279796302319,
+    "raw_auxiliary": {
+      "B_SF": 5.4806076343894006e-11
+    },
+    "validation_mse": 7.49069433136934e-09,
+    "best_validation_mse": 7.486576656478895e-09,
+    "gradient_norm": 1.7222035353370302e-07,
+    "seconds": 42.526773610152304
+  },
+  {
+    "step": 150,
+    "training_mse": 4.578455392589831e-09,
+    "training_loss": 6.077653935676608e-09,
+    "native_retention_loss": 0.010210150852799416,
+    "raw_auxiliary": {
+      "B_SF": 3.7109076228558635e-11
+    },
+    "validation_mse": 7.4423643839547724e-09,
+    "best_validation_mse": 7.4423643839547724e-09,
+    "gradient_norm": 3.468272211648582e-07,
+    "seconds": 63.802999041974545
+  },
+  {
+    "step": 200,
+    "training_mse": 4.728935909525944e-09,
+    "training_loss": 7.35298222309666e-09,
+    "native_retention_loss": 0.018602456897497177,
+    "raw_auxiliary": {
+      "B_SF": 2.9402008605572405e-11
+    },
+    "validation_mse": 7.387246609381999e-09,
+    "best_validation_mse": 7.387246609381999e-09,
+    "gradient_norm": 2.2540996269526659e-07,
+    "seconds": 85.12659993721172
+  },
+  {
+    "step": 250,
+    "training_mse": 5.364212629643816e-09,
+    "training_loss": 7.716976391236585e-09,
+    "native_retention_loss": 0.016646169126033783,
+    "raw_auxiliary": {
+      "B_SF": 2.797081836980464e-11
+    },
+    "validation_mse": 7.344367463872034e-09,
+    "best_validation_mse": 7.344367463872034e-09,
+    "gradient_norm": 4.2080316120518546e-07,
+    "seconds": 106.36182998213917
+  },
+  {
+    "step": 300,
+    "training_mse": 3.96328481144792e-09,
+    "training_loss": 5.812704095831123e-09,
+    "native_retention_loss": 0.013270708732306957,
+    "raw_auxiliary": {
+      "B_SF": 1.295993607569601e-11
+    },
+    "validation_mse": 7.416872449539369e-09,
+    "best_validation_mse": 7.344367463872034e-09,
+    "gradient_norm": 2.3296684048546012e-07,
+    "seconds": 127.65331106586382
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "observed_utc": "2026-09-09T01:34:43.478779+00:00",
+  "job_id": "18186395",
+  "submitted": true,
+  "submission_count": 1,
+  "release_sha256": "92b6c96001da847aa0175eac6d3e0f407eb1e9afc850697a54912ff369078ba6",
+  "script_sha256": "be00ae47b14a6c56a57b76dbbb289fd6a08d8b591d52167efe2913c05162b26e",
+  "preflight": {
+    "shell_syntax": "passed",
+    "authenticated_inputs": 359,
+    "scheduler_test_only": "passed; no job submitted by test-only"
+  },
+  "resources": {
+    "h100": 1,
+    "cpus": 12,
+    "memory_gib": 125,
+    "maximum_hours": 4
+  },
+  "candidates": 49,
+  "maximum_updates": 14700,
+  "authorization": "User requested proceeding with the Brusselator test like the previous two cases.",
+  "automatic_resubmission": false,
+  "confirmation_claim": false
+}

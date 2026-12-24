@@ -1,0 +1,27 @@
+{
+  "release_sha256": "0f4787c979eff51c74eb78c64cd4fb16ca16d80f4024f3a18fba22d2c11eb675",
+  "script_sha256": "88742900aff7a19d54cbacda41c9e08a39aa514ed4cee94660c1d3c10a10f13d",
+  "launcher_sha256": "2721bfb308ca93644f98302d8c15c185af33e5fdb65313a8a0b8e94a66602982",
+  "collector_sha256": "d1eab4f246a25a82fafd7c2bf14a6f97b4489896e389b47edbbb8b15ac21bee5",
+  "verifier_sha256": "70cce2acc4cc276f0810437fe0e8aed32b09818c47f064f816c878b2348cbeb2",
+  "engineering_receipt_sha256": "23b9bc999124735a7607df97681c33beef87fba097e094902f069cd09d1803b0",
+  "engineering_tests_passed": 38,
+  "earlier_cpu_pipeline_tests_passed": 2,
+  "lint": "passed",
+  "validate_only": {"exit_code": 0, "verified_inputs": 326, "prepared_sources": 4, "workers_launched": 0},
+  "bash_syntax": {"exit_code": 0},
+  "scheduler_test_only": {
+    "command": ["sbatch", "--test-only", "docs/brusselator-filtered-replication-v1/execution-v1/run.sh"],
+    "exit_code": 0,
+    "output": "sbatch: Job 18155769 to start at 2026-09-08T13:25:16 a using 12 processors on nodes x3101c0s9b0n0 in partition gpu-h100",
+    "meaning": "Admission estimate only; not a submitted job ID."
+  },
+  "matching_named_jobs_in_squeue": [],
+  "synthetic_rows_independently_verified": 4608,
+  "synthetic_means_independently_verified": 1650,
+  "synthetic_contrasts_and_intervals_independently_verified": 385,
+  "real_incomplete_trial_rejected_before_output": true,
+  "submitted": false,
+  "requires_new_resource_authorization": true,
+  "confirmation_claim": false
+}

@@ -1,0 +1,59 @@
+# Case-owned matched experiment, executed by canonical_benchmark.py.
+# This pilot does not establish multi-seed noninferiority or equivalence.
+dataset: datasets/kolmogorov/kolmogorov_pilot64.h5
+device: cuda:0
+seed: 42
+sensors: 32
+batch_size: 8
+model:
+  prediction_type: v
+  backbone: conditional_unet
+  base_channels: 32
+  channel_multipliers: [1, 2, 4]
+  num_res_blocks: 1
+  time_embed_dim: 128
+  attention_levels: []
+  training_timesteps: 1000
+base_steps: 4000
+base_lr: 0.0003
+validate_every: 500
+post_steps: 200
+post_lr: 0.00001
+post_validate_every: 50
+native_retention: 0.1
+sampling_steps: 8
+grad_clip: 1.0
+calibration_batches: 3
+auxiliary_weights: [0.1, 1.0]
+validation_snapshots: 2
+evaluation_snapshots: 3
+evaluation_draws: 2
+forecast_horizon: 0.5
+coherence_stride: 4
+coherence:
+  A:
+    fields: [u, v, p]
+    target_use: paired_supervised
+    units: model_units
+    components:
+      self: {enabled: true, weight: 1.0}
+      mutual: {enabled: true, weight: 1.0, directions: 8, seed: 1234}
+      cross: {enabled: true, weight: 1.0, directions: 16, top_fraction: 0.1, seed: 1234, include_axes: true, qmc: true}
+  B:
+    fields: [u, v, p]
+    target_use: paired_supervised
+    units: model_units
+    graph: {k_neighbors: 16, num_modes: 48, exclude_zero: true, bands: [low, mid, high]}
+    components:
+      same_frequency: {enabled: true, weight: 1.0}
+      cross_frequency: {enabled: true, weight: 1.0}
+      band_energy: {enabled: false, weight: 0.0}
+  C:
+    fields: [u, v, p]
+    target_use: paired_supervised
+    units: model_units
+    geometry: {grid_shape: [16, 16], axes: [0, 1], neighbors: 4, power: 2.0, periodic: true, periods: [6.283185307179586, 6.283185307179586]}
+    filtration: {quantiles: [0.1, 0.25, 0.5, 0.75, 0.9], dimensions: [0, 1], directions: [superlevel, sublevel], sharpness: 12.0, smoothing_sigma: 0.8}
+    components:
+      self: {enabled: true, weight: 1.0}
+      mutual: {enabled: true, weight: 1.0, pairs: [[u, v], [u, p], [v, p]], lines: 3, theta_min_degrees: 15.0}

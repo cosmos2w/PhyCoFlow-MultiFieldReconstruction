@@ -1,0 +1,18 @@
+{
+  "scope": "Library execution and artifact collection preparation; no production search or scheduler submission",
+  "test_command": "/home/zituoc/PhyCoFlow/.venv/bin/python -m pytest tests/test_canonical_matched_execution.py tests/test_canonical_matched_collection.py -q",
+  "test_cwd": "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main",
+  "tests_passed": 21,
+  "lint_passed": true,
+  "files": {
+    "cases/canonical_matched/execution.py": "3e0575711d5d142aeb0e0b784704a8ca683842c133f381e1e368885e4148940c",
+    "cases/canonical_matched/collection.py": "24e4d34749197057ea92724ee2141641d88718b053211ecd6d2540cf883750b8",
+    "tests/test_canonical_matched_execution.py": "242123d9c2d6dbe8d9416494a45843c478be35eea7cc026375ce4ed1cc063cb6",
+    "tests/test_canonical_matched_collection.py": "0564bf6c749c7b7ec263d25b49c903143c5ee3a1b32a78601ae2107beeea5862"
+  },
+  "collection_design_sha256": "e577961788a228524848c2df459a1ed6db8f793a60515f0b5ff2e8b38bcf4570",
+  "production_collection_probes": "All seven design variants rejected at missing matched-child completion records before any evaluation outcome reads",
+  "activity_review_probe": "Rejected the incomplete fixed eight-batch audit before output creation",
+  "production_gpu_execution_verified": false,
+  "confirmation_claim": false
+}

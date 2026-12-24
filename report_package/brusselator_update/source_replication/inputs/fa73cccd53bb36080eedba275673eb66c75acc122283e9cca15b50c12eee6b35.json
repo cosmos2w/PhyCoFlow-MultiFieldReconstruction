@@ -1,0 +1,24 @@
+{
+  "complete": true,
+  "origin_kind": "authenticated_weight_import",
+  "config_hash": "53b194e559d1222f191fcf438e621e0e70b293431d182c83e5e92d8f93a52c4c",
+  "source_code_hash": "6d86d3787ed66571fa7c79296d82eb31ad2b156ade5db4473225e20b6f4d5636",
+  "origin": {
+    "origin_kind": "authenticated_weight_import",
+    "source_checkpoint": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_sources_v1/brusselator/seed145/Base/best.pt",
+    "source_sha256": "098ea41928b957c5ff1f0e5023e0c07bf652fffd07ce0f3fa5b8afa1cdb8672e",
+    "source_config_hash": "c3272bfbecf88d4010706a3b4525ba7ee7e4fcf023d8007db2e56d9de8f75727",
+    "source_complete_sha256": "47b34d3e4757fcb6dda391abb7ce54f787a23a06b051fc4d7963697cffc79a8b",
+    "source_selected_step": 1500,
+    "original_sampling_steps": 8,
+    "sampling_steps": 8,
+    "import_implementation_sha256": "c6df649e6e235a68a73979f95640d57b2ac91aea2dd2aa8bc27c24e4616f0bdb"
+  },
+  "parent_sha256": "098ea41928b957c5ff1f0e5023e0c07bf652fffd07ce0f3fa5b8afa1cdb8672e",
+  "steps": 0,
+  "selected_step": 0,
+  "noop": true,
+  "seconds": 0.0,
+  "best_sha256": "9f244a6e6414274298e21b4b37146147501fc7518d1bc6d6ae29ad6fbdadf804",
+  "policy": "Imported Base is a zero-update initialization, not a newly trained source phase."
+}

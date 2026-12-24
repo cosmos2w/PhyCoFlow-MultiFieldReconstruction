@@ -1,0 +1,10 @@
+# Reusable model defaults; case files should override only case-specific values.
+
+# Model family and architecture settings.
+model:
+  name: senseiver
+  width: 128
+  num_latents: 64
+  heads: 4
+  depth: 3
+  query_points: 4096

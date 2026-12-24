@@ -1,0 +1,21 @@
+{
+  "verified_at_utc": "2026-09-08T06:46:22.628589+00:00",
+  "analysis_sha256": "9ecf3686ed46c01249591334cf5a698b9db705d3f2d97abb1fd746995c2acc5e",
+  "pdf_sha256": "44b951880d336841e72e466ebffd378a3d41c1f7245bfe364da671d078a8a59a",
+  "verifier_sha256": "d90b3b031e6fcaaa38667d757d2bde76546b6e857ca43442658fed31c573490d",
+  "authenticated_report_files": 32,
+  "raw_rows": 192,
+  "independent_means": 45,
+  "independent_contrasts_and_intervals": 30,
+  "arithmetic": "math.fsum IC means and multiplicity-weighted bootstrap; all reported metrics checked",
+  "visual_review": {
+    "pages": 2,
+    "passed": true,
+    "findings": "Both pages inspected; tables, plot, text and margins readable without clipping.",
+    "renders": {
+      "/tmp/phycoflow-ks-residual-final-1.png": "c25753c60c1f376d3db11955eb1bb8449a790a2f2afac1c0d5f63bd570ee2c4d",
+      "/tmp/phycoflow-ks-residual-final-2.png": "0d6a9410831b0040e48caffc0b222887a4e666085c836442b91224f129d99661"
+    }
+  },
+  "confirmation_claim": false
+}

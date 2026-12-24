@@ -1,0 +1,112 @@
+{
+  "source_root": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142",
+  "files": {
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/model.py": "27484f4c02a3afe33deeb634251eb8ec6d811500f07b159f069399df50b707cd",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/training.py": "02afeff9d0e5d53915d9055ed37479c28f52b5cabecc05a81702c8922b7f322e",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/seed142.json": "7fbb78442f8494ddee7faaecb5228c4cb7be631a2d1227d7b36a3753da230ea2",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/protocol.md": "08668baec4a5ac7f6f155ce6ef01bc869983e76ac5658219842c7a89013719d9",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v2/ks_development256_dt00625.h5": "5f04ca3577db173c2ec41a8861c4fa7f3156649bdbe7da43917b249740f14b12",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v2/ks_audit.json": "d4aa3141d46a481fdd971476ba5bdddab02d058c5564286e2921dc5a3c27c38d",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/resolved_config.json": "ce0920809ad2bc2d346a3bf226becde5c87e5cdd5c4de28343a8b7ae55ea66f0",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/sources.json": "4274a91838deb26f6448356d967fac5e37479cc2c7bff668505d10361874912e",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/residual_calibration.json": "080e8abf418a9bb1b77e9267572e4c368b2b2bf8f1772f702470c88801953a7d",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/residual_calibration.sha256.json": "b070d2419022187bbeeadfe886ec564f1adf9d96b3d85a35e07216f1c0e00d2b",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/residual_calibration.sources.json": "b13fda0aa1dd918e8d99be2470100c81ce13d96ce59e568aef3310c76708bffd",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/evaluation.py": "222e6a9207eb319435f27a444c661985d5837c4fc35a00b26a4c51a61c8c068c",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/metrics.py": "cd079bbe28c4045fd682681016deedb823a7fc1879fe0ee07dccbeade70fafa4",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/ks/physics.py": "2933490e471dc26c1eb14859991475132ac79a79151c6dd0f66d1d3463fa756d"
+  },
+  "copies": {
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/model.py": "inputs/27484f4c02a3afe33deeb634251eb8ec6d811500f07b159f069399df50b707cd.py",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/training.py": "inputs/02afeff9d0e5d53915d9055ed37479c28f52b5cabecc05a81702c8922b7f322e.py",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/seed142.json": "inputs/7fbb78442f8494ddee7faaecb5228c4cb7be631a2d1227d7b36a3753da230ea2.json",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/protocol.md": "inputs/08668baec4a5ac7f6f155ce6ef01bc869983e76ac5658219842c7a89013719d9.md",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v2/ks_audit.json": "inputs/d4aa3141d46a481fdd971476ba5bdddab02d058c5564286e2921dc5a3c27c38d.json",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/resolved_config.json": "inputs/ce0920809ad2bc2d346a3bf226becde5c87e5cdd5c4de28343a8b7ae55ea66f0.json",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/sources.json": "inputs/4274a91838deb26f6448356d967fac5e37479cc2c7bff668505d10361874912e.json",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/residual_calibration.json": "inputs/080e8abf418a9bb1b77e9267572e4c368b2b2bf8f1772f702470c88801953a7d.json",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/residual_calibration.sha256.json": "inputs/b070d2419022187bbeeadfe886ec564f1adf9d96b3d85a35e07216f1c0e00d2b.json",
+    "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142/residual_calibration.sources.json": "inputs/b13fda0aa1dd918e8d99be2470100c81ce13d96ce59e568aef3310c76708bffd.json",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/evaluation.py": "inputs/222e6a9207eb319435f27a444c661985d5837c4fc35a00b26a4c51a61c8c068c.py",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_extension/metrics.py": "inputs/cd079bbe28c4045fd682681016deedb823a7fc1879fe0ee07dccbeade70fafa4.py",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/ks/physics.py": "inputs/2933490e471dc26c1eb14859991475132ac79a79151c6dd0f66d1d3463fa756d.py"
+  },
+  "config_hash": "2d72a7773063dc65c639dc335d4016858662f05d2c462d87ad2b54b5416cfa1c",
+  "source_code_hash": "6d86d3787ed66571fa7c79296d82eb31ad2b156ade5db4473225e20b6f4d5636",
+  "expected_evaluation": {
+    "case": "ks",
+    "source_seed": 142,
+    "config_hash": "2d72a7773063dc65c639dc335d4016858662f05d2c462d87ad2b54b5416cfa1c",
+    "dataset_sha256": "5f04ca3577db173c2ec41a8861c4fa7f3156649bdbe7da43917b249740f14b12",
+    "normalization_sha256": "a97f60338db2e248dc96ae8f477864506023ed9dbf7336725d72864eaf6fd347",
+    "normalization_source_sha256": "5f04ca3577db173c2ec41a8861c4fa7f3156649bdbe7da43917b249740f14b12",
+    "split": "validation",
+    "trajectory_ids": [
+      "70192",
+      "70193",
+      "70194",
+      "70195",
+      "70196",
+      "70197",
+      "70198",
+      "70199",
+      "70200",
+      "70201",
+      "70202",
+      "70203",
+      "70204",
+      "70205",
+      "70206",
+      "70207",
+      "70208",
+      "70209",
+      "70210",
+      "70211",
+      "70212",
+      "70213",
+      "70214",
+      "70215",
+      "70216",
+      "70217",
+      "70218",
+      "70219",
+      "70220",
+      "70221",
+      "70222",
+      "70223"
+    ],
+    "frames": [
+      null
+    ],
+    "draws": 2,
+    "batch_size": 4,
+    "sensor_protocol": {
+      "name": "uniform_spacetime_stride",
+      "field_counts": {
+        "u": 1
+      },
+      "field_count_ranges": null,
+      "spatial_downsample_ratio": 4,
+      "temporal_downsample_ratio": 4,
+      "phase": 0,
+      "seed": 42,
+      "shared_locations": false
+    },
+    "source_code_hash": "9bc8f11da7353f32d9c87b4ae796d9a36dda5cbd58132050069513ab2d1e7b3c",
+    "sampling_steps": 8
+  },
+  "phase_steps": {
+    "Native": 8000,
+    "Base": 1500
+  },
+  "release_hashes": {
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/model.py": "27484f4c02a3afe33deeb634251eb8ec6d811500f07b159f069399df50b707cd",
+    "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_residual/training.py": "02afeff9d0e5d53915d9055ed37479c28f52b5cabecc05a81702c8922b7f322e",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/seed142.json": "7fbb78442f8494ddee7faaecb5228c4cb7be631a2d1227d7b36a3753da230ea2",
+    "/home/zituoc/PhyCoFlow/docs/ks-residual-source-v1/protocol.md": "08668baec4a5ac7f6f155ce6ef01bc869983e76ac5658219842c7a89013719d9"
+  },
+  "ratio": 1.05,
+  "confirmation_claim": false,
+  "dataset_copied": false,
+  "scope": "report preparation; no validation outcomes loaded and no model execution"
+}

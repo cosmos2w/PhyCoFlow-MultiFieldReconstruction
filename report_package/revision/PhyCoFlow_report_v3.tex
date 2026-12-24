@@ -1,0 +1,168 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,graphicx,booktabs,tabularx,xcolor,microtype,fancyhdr}
+\usepackage[margin=0.88in,top=0.91in,bottom=0.91in,headheight=15pt]{geometry}
+\usepackage[colorlinks,urlcolor=teal,linkcolor=teal,pdftitle={PhyCoFlow | Reconstructing physical relationships}]{hyperref}
+\definecolor{ink}{HTML}{16344A}
+\definecolor{teal}{HTML}{006963}
+\definecolor{grayblue}{HTML}{465E70}
+\definecolor{pale}{HTML}{EAF5F4}
+\renewcommand{\sfdefault}{lmss}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0.35pt}
+\fancyhead[L]{\sffamily\bfseries\small\color{teal}PhyCoFlow\quad / \quad Research synthesis}
+\fancyhead[R]{\sffamily\small\color{grayblue}23 December 2026\quad\textbullet\quad v3}
+\fancyfoot[L]{\sffamily\footnotesize\color{grayblue}Canonical(Zituo) \quad / \quad 2dad8c0d\quad \textbullet\quad September experiments preserved separately}
+\fancyfoot[R]{\sffamily\bfseries\color{teal}\thepage}
+\newcommand{\heading}[2]{\pdfbookmark[1]{#2}{sec\thepage}{\sffamily\bfseries\color{teal}\small #1}\par
+{\sffamily\bfseries\fontsize{22}{25}\selectfont\color{ink}#2\par}\vspace{3pt}}
+\newcommand{\sub}[1]{\par\vspace{4pt}{\sffamily\bfseries\large\color{teal}#1}\par\nobreak}
+\newcommand{\note}[1]{\par\begingroup\setlength{\fboxsep}{9pt}\colorbox{pale}{\parbox{\dimexpr\linewidth-18pt\relax}{\sffamily\color{ink}#1}}\par\endgroup}
+\newcommand{\src}[1]{\par\vfill{\footnotesize\sffamily\color{grayblue}#1\par}}
+\newcommand{\base}{https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/blob/2dad8c0d28aa57298ba6992eceb354685c1da375}
+\newcommand{\foundation}{code/Canonical-Zituo/UpdatePlans/Coherence_Manuscript_Foundation}
+\newcommand{\chapter}[2]{\href{\base/UpdatePlans/Coherence_Manuscript_Foundation/#1}{#2}}
+\newcommand{\evidence}{Premise_Visualization_Study/Posttraining_Results}
+\newcommand{\E}{\mathbb E}
+\renewcommand{\arraystretch}{1.22}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\begin{document}
+\color{ink}\raggedbottom
+\heading{01 \quad RESEARCH QUESTION}{Physical relationships in sparse reconstruction}
+
+A temperature map and a carbon monoxide (CO) map can each have small errors while placing high CO concentrations on the wrong side of a hot interface. A scientist estimating the amount of CO in hot gas needs their spatial overlap. The question is whether post-training can improve that estimate while keeping each field accurate.
+
+\note{\textbf{Combustion validation.} Across seven models on one combustion validation window, post-training reduced mean absolute error for 12 of 23 cross-field quantities in every model. Only two models improved the signed pressure--velocity increment.}
+
+\sub{Why alignment matters}
+Let $C_i$ and $T_i$ denote CO and temperature at site $i$, and let $w_i$ denote normalized area weights. The hot-zone contribution to mean CO is
+\[
+ Q(C,T)=\sum_i w_i C_i\,\mathbf{1}\{T_i>T_h\}.
+\]
+Moving a CO peak across the threshold contour can change $Q$ even when the size of the field error stays fixed.
+
+\sub{How the terminology changed}
+The September studies grouped objectives by the type of information they used. The December method specifies what an observer measures on a single reconstruction and how to score the distribution of that measurement across possible reconstructions.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}p{.25\linewidth}L L@{}}
+\toprule
+\textbf{September label} & \textbf{December observer} & \textbf{What changed}\\
+\midrule
+A \enspace Distributional & \textbf{State} measures which values occur together. & Weighted quantile functions retain the occupation of selected field projections.\\[3pt]
+B \enspace Spectral & \textbf{Scale} measures signed spatial patterns. & A joint vector retains modal coefficients and means on connected regions.\\[3pt]
+C \enspace Topological & \textbf{Shape} measures how excursion sets connect. & Persistence diagrams retain paired births and deaths, with essential births scored separately.\\
+\bottomrule
+\end{tabularx}}
+
+The September Kolmogorov B result belongs to a specific Fourier loss. Its numerical effect cannot be assigned to December Scale.
+
+\sub{Two kinds of evidence}
+The December application compares multiple backbones on one physical system. The September experiments compare older training objectives on three canonical systems. Testing the current method across systems requires the same backbone architecture, a source trained for each system and a paired comparison within each system.
+
+\src{Reading guide\quad 2\enspace Moments and cumulants \enspace / \enspace 3\enspace Scores and field constraints \enspace / \enspace 4\enspace Combustion \enspace / \enspace 5\enspace Canonical results\\
+Sources\quad \chapter{00_Overall/MANUSCRIPT_GUIDE.md}{Manuscript guide}\quad \chapter{02_Computation/SSS_EVIDENCE.md}{Observer history}\quad \chapter{\evidence/report.md}{Seven-model study}}
+\newpage
+\heading{02 \quad THEORY}{From moments to cross-field dependence}
+Let $Z_{ai}$ be field $a$ at site $i$ on a finite grid. For fixed sparse observations $Y=y$, let $\nu$ denote either the true conditional law or the model's conditional law. For a probe $h$ with one entry per field and site, define the moment-generating function $M_\nu$ and the cumulant-generating function $K_\nu$.
+\[
+ M_\nu(h)=\E_\nu \exp\!\left(\sum_{a,i}h_{ai} Z_{ai}\right),
+ \qquad K_\nu(h)=\log M_\nu(h).
+\]
+When $M_\nu$ is finite near the origin, differentiating $M_\nu$ at zero gives joint moments. Differentiating its logarithm gives joint cumulants. At second order the difference is explicit.
+\[
+ \partial_{ai}\partial_{bj} M_\nu(0)=\E_\nu[Z_{ai}Z_{bj}],\qquad
+ \partial_{ai}\partial_{bj} K_\nu(0)=\operatorname{Cov}_\nu(Z_{ai},Z_{bj}).
+\]
+\sub{Which terms involve more than one field?}
+Subtract the log generating function of each whole field, including its spatial structure. Writing $\nu_a$ for field $a$'s marginal law leaves
+\[
+ K_\nu^\times(h)=K_\nu(h)-\sum_a K_{\nu_a}(h_a)
+ =K^\times_{\rm Local}(h)+K^\times_{\rm Pair}(h)+K^\times_{\rm Collective}(h).
+\]
+Local--Pair--Collective (LPC) groups mixed cumulants by order $n$, site count $s$ and field count $m\ge2$. At one site every mixed order is Local. Across sites, second order is Pair and every higher order is Collective.
+
+\begin{center}\includegraphics[width=.83\linewidth]{\foundation/01_Theory/assets/01_lpc_partition.pdf}\end{center}
+{\small\textbf{Figure 1.} Solid branches partition cumulants. Dashed arrows motivate measurements. A third cumulant of $Z_{ai},Z_{aj},Z_{bj}$ with $a\ne b$ and $i\ne j$ is Collective even though it spans only two sites.}
+
+For the single-field Kuramoto--Sivashinsky (KS) equation the mixed part vanishes. Spatial structure remains in the field marginal. The earlier single-field spectrum therefore addresses a separate question.
+\src{Theory and figure\quad \chapter{01_Theory/LPC_THEORY.md}{Local, Pair and Collective terms, sections 3--5}\quad \chapter{01_Theory/LPC_EVIDENCE.md}{Scope of the expansion}}
+\newpage
+\heading{03 \quad METHOD}{What can one paired reference teach?}
+
+For a fixed observer $\Psi$, the target is the conditional distribution of $\Psi(Z)$ given the sensors. A spatial average within one snapshot and an expectation across possible snapshots are different operations. For example, State uses physical site weights to compute a quantile function for each snapshot. Its score then compares those functions across snapshots.
+
+\sub{From a generating function to a score}
+For a finite Euclidean feature, choose a unit direction $u$ and threshold $t$. Set $H(z)=\mathbf 1\{u^\top\Psi(z)\le t\}$ and $F_q(u,t)=\E_q H(X)$ for a forecast law $q$. Because $H$ is binary,
+\[
+ K_H(\lambda)=\log[1+(e^\lambda-1)F_q(u,t)],\qquad K_H'(0)=F_q(u,t).
+\]
+For a dense reference $z$ and independent predictions $X,X'\sim q$, the binary score satisfies
+\[
+ (F_q-H(z))^2=\E |H(X)-H(z)|-\tfrac12\E |H(X)-H(X')|.
+\]
+One paired truth supplies $H(z)$. Integrating $(F_q-H(z))^2$ over thresholds and averaging over directions gives the energy score up to a positive dimension factor. For $d(x,z)=\|\Psi(x)-\Psi(z)\|_2$ and $J\ge2$ independent members $X_j$ given the same sensors, the unbiased estimate is
+\[
+ \widehat S_d=\underbrace{\frac1J\sum_j d(X_j,z)}_{\text{distance to the reference}}
+ -\underbrace{\frac1{J(J-1)}\sum_{j<k}d(X_j,X_k)}_{\text{half the mean pair distance}} .
+\]
+Members must also be independent of the reference conditional on the sensors. For a deterministic prediction, separation is zero. One stochastic draw cannot estimate it. The score avoids estimating high-order cumulants from an individual snapshot.
+
+\sub{What agreement establishes}
+Under finite first feature moments, zero population excess for the Euclidean score identifies the retained feature law. State has a related result for its weighted quantile functions. Scale retains a joint norm term for the signed coefficients and region means. Shape's projected diagram distances justify a weaker conclusion about scalar projections. Agreement on separate observers can still leave location and joint dependencies unresolved.
+
+The distinction matters for interpretation. A Gaussian field can produce connected regions and holes even though all cumulants above order two vanish. A Shape change therefore cannot by itself isolate a change in Collective dependence.
+
+\sub{How field accuracy enters training}
+The current profile combines the three family gradients using ConFIG. A proportional--integral controller adjusts the weight on each field's error relative to a frozen pretrained model (SOURCE). The profile targets at most $1.03$ times SOURCE's paired member MSE per field. Validation must measure actual field errors and physical quantities separately.
+
+\src{Derivation\quad \chapter{01_Theory/LPC_THEORY.md}{Sections 8.2--8.5}\quad \chapter{02_Computation/SSS_COMPUTATION.md}{Observer definitions}\quad \chapter{03_Posttraining/POSTTRAINING_STRATEGY.md}{Constrained update}\quad \href{\base/configs/defaults/field_constrained_sss.yaml}{Shared profile}}
+\newpage
+\heading{04 \quad DECEMBER APPLICATION}{Which changes reached physical quantities?}
+
+Seven models received the same 256 temperature measurements per frame. Each model's epoch-2000 reconstruction was compared with its own pretrained source on validation frames 8000--8099 of one combustion trajectory. Researchers selected the physical quantities on this window and reserved the test split.
+
+\begin{center}\includegraphics[width=.94\linewidth]{\foundation/\evidence/figures/05_coherence_summary.pdf}\end{center}
+{\small\textbf{Figure 2.} Positive bars indicate lower error after post-training. The validation estimates favor State and Shape in all seven models and Scale in four. Whiskers use ten paired blocks of ten frames.}
+
+\sub{A gain shared by all models and a counterexample}
+The CO fluctuation contrast compares the mean squared departure of CO from its plane mean in two methane regimes. Its mean absolute error fell by 9.3--67.0\% across the seven models. Each paired interval favored post-training. For the signed product of pressure and velocity increments at 5\% separation, only two models improved. A lower observer score alone cannot predict which spatial relationship improves.
+
+\sub{Field retention and cost}
+The largest increase among 35 validation field RMSEs was 4.81\%. The validation RMSE and training MSE target use different measures and splits. An earlier two-member Latent FM assessment recorded a 7.29\% CO RMSE increase and failed its retention check. The four-member comparison here leaves that earlier decision intact.
+
+Recorded times ranged from 5.14 to 97.45 seconds per epoch including callbacks. Devices, exposure, controller settings and rollout policies differed. The times exclude setup, pauses, failed attempts and separate assessments.
+
+\src{Figure and study\quad \chapter{\evidence/report.md}{Post-training results}\quad \chapter{\evidence/evidence/README.md}{Panel and checkpoint definitions}\quad \chapter{\evidence/evidence/panel_effects.csv}{Physical estimates}}
+\newpage
+\heading{05 \quad SEPTEMBER EVIDENCE}{What the canonical studies established}
+
+The original studies compared diffusion models for sparse reconstruction with continued data fitting (Data) and explicit equation supervision (PDE). A, B and C denote the historical objectives on page 1. Each row below uses its own physical endpoint. Negative percentages favor the selected candidate.
+
+\sub{Five-source comparisons with Data}
+{\small
+\begin{tabularx}{\linewidth}{@{}L l r r@{}}
+\toprule
+\textbf{System and objective} & \textbf{Physical error} & \textbf{MSE} & \textbf{Physical change [95\%]}\\
+\midrule
+Kolmogorov B & Vorticity & $+0.03\%$ & $-2.53\%\ [-4.29,-1.20]$\\
+KS A+C & Derivative composite & $-2.35\%$ & $+1.96\%\ [-4.21,+10.12]$\\
+Brusselator B & Gradient of $v$ & $+1.84\%$ & $+123.69\%\ [-7.68,+282.19]$\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{Kolmogorov confirmation.} Across 64 fresh initial conditions, B reduced vorticity error while increasing enstrophy error by 4.22\%. It passed the specified field and integral safeguards and both PDE non-inferiority checks. Combining ABC increased vorticity error by 1.04\% versus B and 0.60\% versus AB. The required incremental benefit failed.
+
+\textbf{KS and Brusselator development.} Each extension used 32 held-out development initial conditions across five sources. Both physical intervals include zero. The original search offered 21 coherence candidates and three PDE candidates. The later searches gave both strategies 21 candidates. Coherence varied the family and weight at one learning rate. PDE varied the rate and weight. The KS derivatives use reconstructed trajectories, while the assisted Kolmogorov and Brusselator controls use paired time-derivative labels.
+
+\sub{Later matched searches on source 142}
+\textbf{KS residual model.} Family A reduced derivative error by 0.76\% versus Data at the same learning rate. Its error was 8.59\% higher than the best Data candidate and 27.41\% higher than selected PDE. The choice of control changes the conclusion.
+
+\textbf{Filtered Brusselator.} Four independent source runs reduced MSE by 22.95\% against the filtered frozen baseline. The $v$-gradient change was $-2.20\%$ with a 95\% interval of $[-9.48,+6.39]\%$. In the separate source-142 comparison, all 21 coherence candidates selected the starting checkpoint. The selected result tied the frozen model and had 1.59\% higher gradient error than best Data (95\% interval $[-1.63,+4.77]\%$). The single-source intervals omit model selection and source variation.
+
+\note{\textbf{Implication.} A direct test of the December method would compare each system's pretrained model with its own post-trained version on matched observations, field errors and an independent physical quantity. The September numbers remain evidence for their original objectives.}
+\src{Package sources\quad PhyCoFlow\_report\_v2.pdf \quad / \quad brusselator\_update/Brusselator\_addendum.pdf\\
+The package guide links the frozen studies, original configurations, numerical exports and branch history.}
+\end{document}
+

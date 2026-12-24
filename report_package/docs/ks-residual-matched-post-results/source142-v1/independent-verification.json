@@ -1,0 +1,9 @@
+{
+  "means": 765,
+  "contrasts_and_intervals": 150,
+  "candidates_and_guards": 49,
+  "roles": 10,
+  "analysis_sha256": "32a42f39e0aa6008abe04e1b1f48332a5058acce934cd7597e85a9df53a65ed7",
+  "verifier_sha256": "60fb10d9f28688f474c71eeca3c708b29aa5f850236a4529257a86f24780c8e7",
+  "scope": "Independent raw-row IC arithmetic, direct paired bootstrap and fixed selection; no model or solver recomputation."
+}

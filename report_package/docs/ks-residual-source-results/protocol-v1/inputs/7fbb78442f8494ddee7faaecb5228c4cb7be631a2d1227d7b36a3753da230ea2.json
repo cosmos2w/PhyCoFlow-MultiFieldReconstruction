@@ -1,0 +1,26 @@
+{
+  "study": "ks_residual_source_v1",
+  "data": {
+    "path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v2/ks_development256_dt00625.h5",
+    "case": "ks", "device": "cuda", "engineering_only": false,
+    "sensors": 128, "temporal_ratio": 4, "spatial_ratio": 4,
+    "audit_path": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/canonical_extension_v2/ks_audit.json",
+    "audit_sha256": "d4aa3141d46a481fdd971476ba5bdddab02d058c5564286e2921dc5a3c27c38d"
+  },
+  "training": {
+    "seed": 142,
+    "model": {"base_channels": 32, "channel_multipliers": [1, 2, 4, 4],
+      "num_res_blocks": 1, "time_embed_dim": 128, "attention_levels": [],
+      "training_timesteps": 1000},
+    "sampling_steps": 8, "batch_size": 4, "validation_limit": 32,
+    "native_steps": 8000, "alignment_steps": 1500,
+    "native_lr": 0.0002, "alignment_lr": 0.00002,
+    "validate_every": 250, "checkpoint_every": 250, "warmup_steps": 500,
+    "weight_decay": 0.000001, "grad_clip": 1, "ema_decay": 0.999,
+    "residual_native_retention": 0.1
+  },
+  "output": "/scratch/zituoc/phycoflow-scaleup.lG3n7e/ks_residual_source_v1/seed142",
+  "validation_draws": 2,
+  "development_competitiveness_ratio": 1.05,
+  "confirmation_claim": false
+}

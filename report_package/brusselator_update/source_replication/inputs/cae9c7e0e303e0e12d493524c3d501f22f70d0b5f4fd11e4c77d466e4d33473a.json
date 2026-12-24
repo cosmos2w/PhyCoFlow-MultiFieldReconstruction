@@ -1,0 +1,31 @@
+{
+  "complete": true,
+  "origin_kind": "authenticated_filtered_alignment_import",
+  "config_hash": "3786937fe17b8415aec704898a696985fc10a7377daa47f851609abb2f815769",
+  "source_code_hash": "6d86d3787ed66571fa7c79296d82eb31ad2b156ade5db4473225e20b6f4d5636",
+  "origin": {
+    "source_checkpoint": "/kfs3/scratch/zituoc/phycoflow-scaleup.lG3n7e/brusselator_filtered_replication_v1/seed143/raw/alignment_v1/Data/best.pt",
+    "source_sha256": "1630229cc69af2840625bc57f39a8941e20c8157fcb6ad306ab3996a00f632f7",
+    "source_config_hash": "d0d3eafcfa8fd9393b5055bd5909228159d4290bb9d729505ae4c5569a497414",
+    "completion_sha256": "55d022d4a0471114d1469e4afa720efdbc282a2d8ef2421b761171e0ebd820f9",
+    "protocol_sha256": "55082c22929209453a7651ee5ce18ca2eeabf1c4ccad9eaa6258a3c9415515c1",
+    "spent_alignment_updates": 5500,
+    "selected_alignment_step": 5500,
+    "sampling_steps": 8,
+    "endpoint": {
+      "name": "periodic_grid_filter_then_exact_sensors",
+      "grid": 32,
+      "files": {
+        "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_filtered/experiment.py": "f8fa92b5c8d6539d2489964ec9b15a8dd585f05df73df39e965897ec99afb4d0",
+        "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/canonical_filtered/endpoint.py": "f4ec7321a417a512cdf491070aa87943f624f21a54c67f67659a1c6e179782ea",
+        "/home/zituoc/PhyCoFlow/code/PhyCoFlow-MultiFieldReconstruction-main/cases/kolmogorov/scale_metrics.py": "faf2c3bf1ee175623debe0550428f6ab95a48b9a3615accc950509c80a0f3fa0"
+      }
+    }
+  },
+  "steps": 0,
+  "selected_step": 0,
+  "noop": true,
+  "seconds": 0.0,
+  "best_sha256": "3513a399778e4d571be859b7dc29d0e7b1f9ae0193f2c3c6d695f6f20e800e47",
+  "policy": "Zero-update import; source acquisition and alignment costs remain in origin."
+}

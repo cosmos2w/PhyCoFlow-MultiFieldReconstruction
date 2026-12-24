@@ -1,0 +1,12 @@
+{
+  "state": "paused_at_requested_update",
+  "complete": false,
+  "training": {
+    "complete": false,
+    "step": 1
+  },
+  "peak_allocated_bytes": 47944060416,
+  "invocation_seconds": 7.890954835806042,
+  "allocation": "18146188",
+  "release_sha256": "53d2357be594740e86a89419a8607922d60905cd48172aa935dce3eed61e6245"
+}
