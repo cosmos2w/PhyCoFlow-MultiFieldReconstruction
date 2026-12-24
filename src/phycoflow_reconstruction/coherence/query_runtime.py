@@ -74,12 +74,13 @@ def _draws(context, first, count):
     return (first, *all_draws)
 
 
-def _result(blocks, weights, family):
+def _result(blocks, weights, family, *, total=None):
     result = {}
     for name, value in blocks.items():
         if value is not None:
             result[f"{family}.{name}"] = TermResult(value, value.mean())
-    total = sum(weights[name] * value for name, value in blocks.items() if value is not None)
+    if total is None:
+        total = sum(weights[name] * value for name, value in blocks.items() if value is not None)
     if not torch.isfinite(total).all():
         raise FloatingPointError("nonfinite scalable query objective")
     components = {
@@ -116,6 +117,31 @@ def score(
     """
     capture_score_components = bool((context or {}).get("_capture_score_components", False))
     score_breakdown = {}
+    if name in ("multiscale_spectrum", "scale") and (context or {}).get("_increment_observer"):
+        from .increment_scale import sampled_increment_scale
+
+        geometry, scales, _ = context["_increment_observer"]
+        deterministic = context.get("scoring_mode") == "deterministic"
+        draws = (prediction,) if deterministic else _draws(context, prediction, 2)
+        mode = "paired" if deterministic else ("empirical" if context.get("_empirical_teacher") else "conditional")
+        values = sampled_increment_scale(
+            torch.stack(draws), reference.detach(), sampler_batch, geometry, scales,
+            mode=mode, capture_score_components=capture_score_components,
+        )
+        blocks = {"increment_self": values["self"]}
+        if values["mutual"] is not None:
+            blocks["increment_mutual"] = values["mutual"]
+        weights = {key: 1 / len(blocks) for key in blocks}
+        result = _result(blocks, weights, "multiscale_spectrum", total=values["score"])
+        result.diagnostics.update(score_definition=values["version"], scoring_mode=mode)
+        if capture_score_components:
+            result.diagnostics["score_breakdown"] = {
+                f"scale.increment_{group}": {
+                    term: value.detach().mean() / len(blocks) for term, value in parts.items()
+                }
+                for group, parts in values["score_breakdown"].items() if group != "increment"
+            }
+        return result, {"increment": result.scalar_loss}, values["leaves"]
     if name in ("multiscale_spectrum", "scale"):
         f = original_family
         if not f.fitted or not hasattr(f, "relation_extension") or not f.mean_augmented:

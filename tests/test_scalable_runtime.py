@@ -118,7 +118,8 @@ def test_runtime_deploys_and_restores_fixed_profile(monkeypatch):
 
 
 @pytest.mark.parametrize("factored", [False, True])
-def test_runtime_acceptance_calibration_and_resume(monkeypatch, factored):
+@pytest.mark.parametrize("increment", [False, True])
+def test_runtime_acceptance_calibration_and_resume(monkeypatch, factored, increment):
     import phycoflow_reconstruction.training.scalable_runtime as module
 
     monkeypatch.setattr(module, "ScalableQueryAdapter", lambda *args: None)
@@ -148,9 +149,16 @@ def test_runtime_acceptance_calibration_and_resume(monkeypatch, factored):
         "units": {k: 1.0 for k in keys},
         "active": {k: True for k in keys},
     }
-    runtime = ScalableRuntime(
-        artifacts, families, steps_per_epoch=1, expected_provenance=provenance
+    options = (
+        {"scale_objective": "increment", "increment_observer": (None, None, "1" * 64)}
+        if increment else {}
     )
+    runtime = ScalableRuntime(
+        artifacts, families, steps_per_epoch=1, expected_provenance=provenance, **options
+    )
+    if increment:
+        assert runtime.sampler.epsilon == 1
+        assert all(not key.startswith("scale.") for key in runtime.calibration.active)
     model = torch.nn.Linear(1, 1, bias=False)
 
     def fake_score(name, family, prediction, reference, coords, context, batch):
@@ -198,12 +206,15 @@ def test_runtime_acceptance_calibration_and_resume(monkeypatch, factored):
     assert [r["epoch"] for r in runtime.calibration.records] == [1, 3, 6, 8, 10]
     state = runtime.state_dict()
     restored = ScalableRuntime(
-        artifacts, families, steps_per_epoch=1, expected_provenance=provenance
+        artifacts, families, steps_per_epoch=1, expected_provenance=provenance, **options
     )
     restored.load_state_dict(state)
     assert restored.state_dict() == state
     from copy import deepcopy
 
+    if increment:
+        with pytest.raises(ValueError, match="identity"):
+            restored.load_state_dict({**state, "increment_sha256": "2" * 64})
     broken = deepcopy(state)
     broken["sampler"]["counter"] -= 1
     with pytest.raises(ValueError, match="cursor"):

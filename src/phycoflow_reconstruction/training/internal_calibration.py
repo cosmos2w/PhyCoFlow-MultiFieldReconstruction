@@ -129,7 +129,7 @@ class InternalCalibration:
         keys = {f"{f}.{b}" for f, blocks in BLOCKS.items() for b in blocks}
         extra = {f"{f}.{b}" for f, blocks in EXTRA_BLOCKS.items() for b in blocks}
         if (
-            set(priorities) not in (keys, keys | extra)
+            set(priorities) not in (keys, keys | extra, {k for k in keys if not k.startswith("scale.")})
             or set(units) != set(priorities)
             or set(active) != set(priorities)
         ):
@@ -172,7 +172,7 @@ class InternalCalibration:
             raise ValueError("freeze requires all five probes and completed epoch 10")
         result = {k: 1.0 for k in self.active}
         for family, blocks in BLOCKS.items():
-            names = [f"{family}.{b}" for b in blocks if self.active[f"{family}.{b}"]]
+            names = [f"{family}.{b}" for b in blocks if self.active.get(f"{family}.{b}", False)]
             extras = [
                 f"{family}.{b}"
                 for b in EXTRA_BLOCKS.get(family, ())

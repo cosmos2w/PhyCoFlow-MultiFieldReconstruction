@@ -300,9 +300,11 @@ def _rollout_coherence_members(
     """Generate the selected members and retain reusable native-grid endpoints."""
     members, native_members = [], []
     structured = model.capabilities.structured_grid_required
-    keep_native = structured and not model.training and (
+    scalable = config.get("coherence", {}).get("scalable_anchored_coherence", {})
+    reuse_native = not model.training and (
         not torch.is_grad_enabled() or getattr(model, "rollout_native_endpoint_reuse", False)
     )
+    keep_native = structured and (scalable.get("scale_objective") == "increment" or reuse_native)
     for draw in range(draw_count):
         member_generator = generator if draw == 0 else torch.Generator(
             device=model_batch.query_coords.device
@@ -368,10 +370,27 @@ def _coherence_objective(
     )
     prediction, *conditional_draws = members
     live_probe_endpoints = None
+    increment_members = None
+    if getattr(scalable_runtime, "increment_observer", None) is not None:
+        # A single native leaf per member supplies every family and field risk.
+        # The other observers retain their original selected physical support.
+        ids = complete.metadata["query_indices"]
+        if (not native_members or not complete.query_valid_mask.all()
+                or not torch.equal(ids, torch.arange(ids.shape[1], device=ids.device).expand_as(ids))):
+            raise ValueError("increment Scale requires ordered, complete native-grid endpoints")
+        increment_members = native_members
     if endpoint_boundary is not None:
         live_probe_endpoints = (prediction, *conditional_draws)
-        prediction = endpoint_boundary.leaf(prediction)
-        conditional_draws = [endpoint_boundary.leaf(value) for value in conditional_draws]
+        if increment_members is None:
+            prediction = endpoint_boundary.leaf(prediction)
+            conditional_draws = [endpoint_boundary.leaf(value) for value in conditional_draws]
+        else:
+            increment_members = tuple(endpoint_boundary.leaf(value) for value in native_members)
+            index = selected.metadata["query_indices"].to(prediction.device)
+            prediction, *conditional_draws = [
+                torch.gather(value, 1, index[..., None].expand(-1, -1, value.size(-1)))
+                for value in increment_members
+            ]
     if endpoint_context is not None:
         # Payload only: unlike the legacy component-controller context, this
         # never reconstructs a teacher or evaluates the live model again.
@@ -522,12 +541,15 @@ def _coherence_objective(
                     prediction, reference, coordinates=selected.query_coords, context=call_context
                 )
             else:
+                native_scale = family_name == "multiscale_spectrum" and increment_members is not None
+                if native_scale:
+                    call_context["conditional_draws"] = increment_members[1:]
                 result = scalable_runtime.score_family(
                     family_name,
                     family_module,
-                    prediction,
-                    reference,
-                    coordinates=selected.query_coords,
+                    increment_members[0] if native_scale else prediction,
+                    complete.target_fields if native_scale else reference,
+                    coordinates=complete.query_coords if native_scale else selected.query_coords,
                     context=call_context,
                 )
         family_results[family_name] = result
@@ -1220,6 +1242,9 @@ def _fidelity_reference_binding(config, dataset, source_hashes_before, source_me
     # Shape object; bind its actual fitted values and shared source/support.
     # A separately bound position observation does not alter the physical
     # member-risk calibration or the pre-existing objective scale.
+    if getattr(scalable_runtime, "increment_observer", None) is not None:
+        # Invalidate spectral C0 independently of the reusable field-risk panel.
+        core_artifacts["increment_sha256"] = scalable_runtime.increment_observer[2]
     core_artifacts["shape_artifact"].pop("position", None)
     core_artifacts["shape_artifact"]["provenance"].pop("config_sha256", None)
     settings = dict(config["optimization"]["multitask"].get("fidelity_budget", {}))
@@ -1431,6 +1456,9 @@ def _calibrate_fidelity_budget(
                             seed=seed + index * draws + draw,
                             scoring_mode=scalable_runtime.scoring_mode,
                             core_only=True,
+                            **({"scale_objective": "increment",
+                                "increment_observer": scalable_runtime.increment_observer}
+                               if getattr(scalable_runtime, "increment_observer", None) else {}),
                         )
                         observer.begin_step(0)
                     result, _ = _coherence_objective(
@@ -2569,9 +2597,18 @@ def run_post_training(
             from .scalable_prefit import attach_position_artifact
 
             scalable_artifacts = attach_position_artifact(scalable_artifacts, position_declaration)
+        increment_observer = None
+        if scalable_settings.get("scale_objective") == "increment":
+            from .increment_observer import prepare_increment_observer
+
+            increment_path = store.run_dir / "artifacts" / "increment_scale.pt"
+            if resume is not None and not increment_path.is_file():
+                raise FileNotFoundError("resume requires the frozen TRAIN increment calibration")
+            increment_observer = prepare_increment_observer(train_dataset, config, device, increment_path)
         scalable_runtime = ScalableRuntime(
             scalable_artifacts,
             families,
+            increment_observer=increment_observer,
             steps_per_epoch=post_training_steps_per_epoch(config, len(train_dataset)),
             expected_provenance=scalable_expected_provenance,
             seed=seed + 800048,

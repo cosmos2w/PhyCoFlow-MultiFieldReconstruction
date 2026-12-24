@@ -1090,7 +1090,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise TypeError("coherence.scalable_anchored_coherence must be a mapping")
     _reject_unknown(
         scalable,
-        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_additive_mode", "scale_joint_kappa", "reference_seed", "shape_mixture"},
+        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "increment_displacements", "scale_additive_mode", "scale_joint_kappa", "reference_seed", "shape_mixture"},
         "coherence.scalable_anchored_coherence",
     )
     if not isinstance(scalable.get("enabled", False), bool):
@@ -1136,8 +1136,26 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     sensor_field = scalable.get("source_sensor_field")
     if sensor_field is not None and (not isinstance(sensor_field, str) or sensor_field not in config["observations"]["fields"]):
         raise ValueError("source_sensor_field must identify a declared observed field")
-    if scalable.get("scale_objective", "composite") not in {"composite", "joint_anchor"}:
-        raise ValueError("scale_objective must be composite or joint_anchor")
+    if scalable.get("scale_objective", "composite") not in {"composite", "joint_anchor", "increment"}:
+        raise ValueError("scale_objective must be composite, joint_anchor or increment")
+    if scalable.get("scale_objective") == "increment":
+        displacements = scalable.get("increment_displacements")
+        if not isinstance(displacements, list) or not displacements or any(
+            not isinstance(row, list) or len(row) != config["dataset"].get("coordinate_dim")
+            or any(type(x) not in (int, float) or not math.isfinite(x) for x in row)
+            or not any(row) for row in displacements
+        ) or len(set(map(tuple, displacements))) != len(displacements):
+            raise ValueError("increment_displacements requires unique nonzero raw coordinate vectors")
+        if (not scalable.get("enabled") or scalable.get("adaptive", {}).get("enabled")
+                or any(k in scalable for k in ("common_prefit", "scale_joint_kappa", "allocation"))
+                or config["dataset"].get("physical_measure") != "native_rectilinear_area"
+                or not config.get("evaluation", {}).get("external_assessment")
+                or not config.get("dataset", {}).get("grid_mapping_verified")
+                or config["dataset"].get("augmentation")
+                or coherence["families"]["multiscale_spectrum"].get("units") != "model_units"):
+            raise ValueError("increment Scale requires uniform native rectilinear model units and external assessment")
+    elif "increment_displacements" in scalable:
+        raise ValueError("increment_displacements requires increment Scale")
     scale_additive_mode = scalable.get("scale_additive_mode", "sampled")
     if scale_additive_mode not in ("sampled", "exhaustive"):
         raise ValueError("scale_additive_mode must be sampled or exhaustive")
