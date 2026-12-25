@@ -51,6 +51,8 @@ The existing shared sampler draws one Self and three unordered Mutual IDs with r
 
 For signed Self and Mutual curves, see the [cross-dataset increment assessment and visualization guide](Increment_Scale_Postprocessing.md).
 
+The [spatial support study](SSS_Spatial_Support.md) compares native and rotating point and edge quadrature under a common physical topology grid.
+
 ## Latent FM development comparison
 
 Start from live guarded Stage 1 epoch 5000 with the fixed Stage 0 epoch 2000 codec. Preserve eight Euler stages, two independent training members and the existing fieldwise $3\%$ TRAIN member-MSE allowance. The native output already exists, so Scale uses all $40{,}300$ sites before cropping at each displacement. Both axes use $4\%$, $8\%$ and $16\%$ of the raw transverse span with equal lag mass and $\tau=10^{-4}$ in model units. This removes the proposed sparse interpolation approximation. No solver rollout is added. Inspect the historical global transverse $5\%$ product and the withheld transverse $12\%$ product separately on either side of the raw axial midpoint.
