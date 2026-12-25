@@ -84,7 +84,7 @@ def test_increment_spatial_training(tmp_path, fraction, native):
         post["observation_consistency"]["mode"] = "native"
         post["evaluation"]["generation_steps"] = 2
     post["checkpointing"] = {"epochs": [1, 2], "selection_metric": "reconstruction_mse"}
-    post["runtime"]["progress"] = False
+    post["runtime"].update(progress=False, strict_algorithms=True)
     for value in (False, 0, -1, 1.1, float("nan"), "0.5"):
         settings["spatial_fraction"] = value
         with pytest.raises(ValueError, match="spatial_fraction"):
@@ -108,14 +108,19 @@ def test_increment_spatial_training(tmp_path, fraction, native):
             """
 import sys
 from pathlib import Path
+import torch
 from phycoflow_reconstruction.training.post_training import run_post_training
 from phycoflow_reconstruction.config import load_config
+# Match the live parent even when its thread count differs from the shell.
+# Changing the CPU reduction order can change low bits of Adam moments.
+torch.set_num_threads(int(sys.argv[3]))
 child = Path(sys.argv[1])
 config = load_config(child / 'resolved_config.yaml')
 run_post_training(config, case_dir=sys.argv[2], resume=child, stop_at_epoch=2)
 """,
             str(split),
             str(case),
+            str(torch.get_num_threads()),
         ],
         check=True,
     )
