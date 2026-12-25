@@ -2,9 +2,9 @@
 
 The recommended constrained profile uses a **3% member-MSE TRAIN feedback target with epoch-calibrated PI feedback** and a separate **5% pooled-member RMSE held-out allowance**. The profile pairs the frozen SOURCE with the live batch and smoothly releases its internal control allowance to +2.25% over 250 reporting epochs. A deterministic model uses one genuine prediction with separation R=0 and score S=A. A generative model uses its declared independent conditional members. SSS geometry stays fixed while fidelity feedback can include a declared rotating complement. Fit reference risks and training calibration for each source model; compare source and child through the same frozen assessment observer.
 
-Use this profile to refine a pretrained source with three complementary views of a multi-field state. **State** measures physical occupation of field values, **Scale** measures signed organization across spatial bands, and **Shape** measures excursion-set topology. The profile shares sampled field/pair work, fits representations on TRAIN, and supports either recorded online first-ten-epoch calibration or a prefit frozen coefficient artifact. Your case supplies the physical settings; the shared package owns the computation and lifecycle.
+Use this profile to refine a pretrained source with three complementary views of a multi-field state. **State** measures physical occupation of field values, **Scale** measures changes over physical displacements, and **Shape** measures excursion-set topology. The profile shares sampled field/pair work, fits representations on TRAIN, and supports either recorded online first-ten-epoch calibration or a prefit frozen coefficient artifact. Your case supplies the physical settings; the shared package owns the computation and lifecycle.
 
-For new constrained work use [`field_constrained_sss.yaml`](../configs/defaults/field_constrained_sss.yaml), which composes [`scalable_anchored_coherence.yaml`](../configs/defaults/scalable_anchored_coherence.yaml) with the 3% member-MSE target, PI settings and portable factored executor. The underlying older fragment retains its 10% default. Existing configurations continue to select their original objectives. The mathematical definitions and explicitly labeled legacy formulas are in [`ModelExplain.md`](../ModelExplain.md#7-data-driven-coherence-model).
+For new constrained work use [full_domain_sss.yaml](../configs/defaults/full_domain_sss.yaml). It adds [increment Scale](Increment_Scale.md) and [full spatial observations](SSS_Spatial_Support.md) to the [field-constrained PI settings](../configs/defaults/field_constrained_sss.yaml). Existing saved profiles keep their original objective on resume.
 
 Assess raw post-trained outputs by default. Optional output blending is a separate policy with its own fitting, fidelity and execution-cost implications; it is not required to launch or evaluate constrained post-training.
 
@@ -14,8 +14,8 @@ Assess raw post-trained outputs by default. Optional output blending is a separa
 |---|---|
 | Completed SOURCE and checkpoint identity | Immutable starting model, its normalizer, solver and observation contract |
 | Ordered fields and units | Every marginal, pair index, field floor and fitted tensor |
-| Physical masses and coordinates | Occupation probability, spectral integration and field-risk units |
-| Geometry, masks and boundaries | Connected pieces, retained modes, Shape raster and persistence domain |
+| Physical masses and coordinates | Occupation probability, increment quadrature and field-risk units |
+| Geometry, masks and boundaries | Valid increment edges, Shape raster and persistence domain |
 | TRAIN fitting sample IDs and seed | Reproducible scales, direction selection and pooled Shape calibration |
 | Positive task-unit floors and priorities | Weak-field behavior and relative scientific priorities |
 | Fidelity allowance and selection rule | Acceptable per-field reconstruction change and checkpoint choice |
@@ -31,20 +31,25 @@ From `cases/<case>/configs/posttrain/`, compose your ordinary case profile and t
 ```yaml
 defaults:
   - _common.yaml
-  - ../../../../configs/defaults/field_constrained_sss.yaml
+  - ../../../../configs/defaults/full_domain_sss.yaml
 source_run: null
 # For a full nonperiodic rectilinear snapshot grid:
 dataset: {physical_measure: native_rectilinear_area}
+coherence:
+  scalable_anchored_coherence:
+    # Example only. Choose displacements in raw case units.
+    increment_displacements: [[1.0, 0.0], [0.0, 1.0]]
+    spatial_fraction: 1.0
 ```
 
-Supply the completed SOURCE at launch using the standard [post-training commands](../README.md#4-field-constrained-sss-post-training). A new profile inherits the SOURCE model and dataset contract; choose its physical coordinate scaling, spectral bands, Shape raster and fidelity allowance in the case file. The shared settings use 32 State candidates, two Scale bands, joint weight 0.25, unit self/rho priorities, a `1e-4` model-unit Scale floor, and a `32 × 32` Shape raster with 32 diagram projections. These are exposed starting settings; fit/qualify the case's units and resolution before a substantive run. The anchoring coefficient is deliberately absent from this fragment.
+Supply the completed SOURCE at launch using the standard [post-training commands](../README.md#4-field-constrained-sss-post-training). The SOURCE supplies the model and dataset contract. Verify native ordering, coordinate units, valid origins at each lag and the Shape grid for the case. The automatic trainer supports static unmasked nonperiodic 2D rectilinear geometry. Other domains need a validated [geometry provider](SSS_Spatial_Support.md#geometry-contracts). Keep the TRAIN condition redraw and the field-risk quadrature independent of spatial SSS coverage.
 
 ## The recommended computation
 
 | View | Full reference | Scalable profile |
 |---|---|---|
 | State | Fixed larger mixed-direction bank and every field marginal | Freeze up to eight hard/diverse directions from TRAIN/SOURCE; retain every marginal |
-| Scale | Complete additive field/pair population | Importance-correct sampled signed and rho leaves; retain complete joint, piece means and log-power-self anchors |
+| Scale | All Self and Mutual increment curves | Sample field IDs and pairs, retaining every lag and every supported origin by default |
 | Shape | Complete fixed-transform query observer | Shared sampled field/pair IDs, selected signs/lines only, separately versioned pooled TRAIN calibration |
 | Internal coefficients | Explicit fixed coefficients | Online first-ten-epoch fitting or a saved prefit artifact; preserve the chosen lifecycle |
 
@@ -58,9 +63,7 @@ Direction fitting removes sign-equivalent duplicates, selects four angularly div
 
 ### Scale
 
-The spatial representation contains signed band fluctuations and mass-weighted means on every connected piece. The complete joint score includes both in one vector. Full log-power-self and pairwise signed rho add complementary information. Their improvement cannot replace signed/joint preservation.
-
-Only additive signed projections and rho terms are sampled. For an implicit population of size `P`, `K` draws, proposal probability `p_i` and coalesced multiplicity `n_i`, each observed leaf has population-mean coefficient `n_i / (K * P * p_i)`. The sampler uses a positive uniform mixture, so every pair retains support. A uniform-only mode provides a reference. Full anchors and model inference still depend on field count and spatial resolution.
+Self and Mutual use one physical difference operator. The diagonal of its mass-weighted increment product gives single-field energy. The off-diagonal records signed co-variation. Score each member’s curve using frozen TRAIN units, then combine Self and Mutual into one Scale gradient. See [definition and scoring](Increment_Scale.md). The four earlier spectral components remain available for historical replay and separate diagnostics.
 
 ### Shape
 
@@ -86,7 +89,7 @@ The Lagrangian policy applies online TRAIN fidelity feedback. Per-field risk can
 
 Set that allowance with `optimization.multitask.fidelity_budget.relative_increase: 0.03` and `absolute_allowance: 0.0`; the shared profile selects `metric: physical_member_mse_model_units`. This gives a final TRAIN bound of 1.03 times each field's frozen matching TRAIN SOURCE member-MSE. It is not a ConFIG hyperparameter. ConFIG combines State/Scale/Shape gradients; the external controller supplies the field-risk contribution. PI parameters set feedback gains and smoothing, while an explicitly configured `external_policy.lagrangian.control_schedule: epoch_smoothstep` and `control_release_epochs` set the allowance-release duration. The new fragment supplies transferred PI gain/filter/response settings and derives an omitted update clock from the reporting epoch. The current constrained profile enables 250 reporting epochs of release with a 0.75 control allowance fraction. Tune those settings and the learning rate on matched panels for the target dataset. The PI response horizon is independent of the total training horizon. Read the [complete parameter and population distinctions](Fidelity_Budget_Posttraining.md#allowance-pi-response-and-config-have-different-roles); legacy endpoint-MSE/5% examples use a different declared route.
 
-In the optional online calibration mode, during the first 10 epochs parameter-gradient probes use the already computed reconstruction graph of the first ordinary training batch at epochs 1, 3, 6, 8 and 10. The journal records its sample IDs and query identity. This keeps the ordinary training stream intact; the fixed campaign calibration batch stays in the research record. The semantic blocks are State marginal/mixed, Scale signed/joint/log-power-self/rho, and Shape self/mutual. Each fair block keeps attraction and member separation together. Within a family, EMA-smoothed norms produce median-relative positive coefficients clipped to `[0.5, 2]`; unresolved near-zero blocks remain at one. State coefficients belong inside its common square root for every pair. These are internal coefficients; whole-family weights do not have the same effect under ConFIG.
+In the optional online calibration mode, during the first 10 epochs parameter-gradient probes use the already computed reconstruction graph of the first ordinary training batch at epochs 1, 3, 6, 8 and 10. The journal records its sample IDs and query identity. This keeps the ordinary training stream intact; the fixed campaign calibration batch stays in the research record. The trainable calibration covers State marginal/mixed and Shape self/mutual. Increment Scale has fixed physical units and bypasses this calibration. Each fair block keeps attraction and member separation together. Within a family, EMA-smoothed norms produce median-relative positive coefficients clipped to `[0.5, 2]`; unresolved near-zero blocks remain at one. State coefficients belong inside its common square root for every pair. These are internal coefficients; whole-family weights do not have the same effect under ConFIG.
 
 Sampler observations, controller state and calibration advance only with successful optimizer updates. A checkpoint saves their cursor and random states with model/optimizer/EMA state. An unchanged resume recovers those values; a changed definition or fitted identity starts a new child run.
 
@@ -120,7 +123,9 @@ A convex blend preserves hard sensor values when both endpoints obey the same ha
 
 ## Matched evaluation
 
-Use `FrozenCoherenceObserver` from `phycoflow_reconstruction.evaluation.frozen_coherence` for a common comparison on saved outputs. Its constructor fixes the TRAIN artifact identity, fitted families, reference tensor, ordered sample IDs, coordinates, endpoint masses and a uniform shared query pack. Use one common positive coefficient set across every compared model; the default is unit coefficients. `.score(members)` accepts `[J, B, N, C]` tensors, with one deterministic member or the declared independent conditional members, and returns per-sample scores plus definition and observer-receipt identities. It performs no inference, fitting or training-state updates. This Python interface lets a case own its evaluation coverage and coupling.
+For the increment profile, use the [native increment panel](Increment_Scale_Postprocessing.md) from cached predictions and physical stencils. Compare the same valid origins, TRAIN units and field queries. Evaluate State and Shape with the same native masses and projection lattice on both sides.
+
+For earlier spectral runs use `FrozenCoherenceObserver` from `phycoflow_reconstruction.evaluation.frozen_coherence` for a common comparison on saved outputs. Its constructor fixes the TRAIN artifact identity, fitted families, reference tensor, ordered sample IDs, coordinates, endpoint masses and a uniform shared query pack. Use one common positive coefficient set across every compared model; the default is unit coefficients. `.score(members)` accepts `[J, B, N, C]` tensors, with one deterministic member or the declared independent conditional members, and returns per-sample scores plus definition and observer-receipt identities. It performs no inference, fitting or training-state updates. This Python interface lets a case own its evaluation coverage and coupling.
 
 For the independent scalable scores, `evaluation.batch_size` limits inference and scoring memory without reducing the selected sample panel. Keep its value and sample order identical across compared models: the receipt records each batch's draw seed and the fixed common observer-query seed. Scores and per-condition errors are pooled by sample count; observed/unobserved entry errors use their actual entry counts, including a shorter final batch. This setting is separate from `evaluation.group_size`, which defines ensembles for the existing covariance workflows.
 
@@ -129,7 +134,9 @@ For the independent scalable scores, `evaluation.batch_size` limits inference an
 | Contract | Shared module |
 |---|---|
 | State geometry and conditional scoring | `coherence/families/global_distribution/`, `coherence/state_compute.py` |
-| Signed Scale and connected-piece means | `coherence/families/multiscale_spectrum/`, `coherence/scale_compute.py` |
+| Physical support and epoch plans | `coherence/spatial_support.py`, `training/spatial_observation.py` |
+| Increment Scale | `coherence/increment_scale.py`, `training/increment_observer.py`, `evaluation/increment_panel.py` |
+| Historical signed Scale and connected-piece means | `coherence/families/multiscale_spectrum/`, `coherence/scale_compute.py` |
 | Formal and pooled Shape | `coherence/families/topology/`, `coherence/shape_compute.py` |
 | Shared implicit populations | `coherence/query_sampling.py`, `coherence/query_runtime.py` |
 | Parameter-gradient calibration | `training/internal_calibration.py` |

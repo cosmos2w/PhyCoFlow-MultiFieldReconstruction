@@ -1,6 +1,6 @@
 # Post-training data, support and artifact contracts
 
-Use this guide with the [portable profile](../configs/defaults/field_constrained_sss.yaml), [mathematical interface](../ModelExplain.md) and [experiment artifact policy](Experiment_Artifacts.md). It separates configuration controls that are often all called “downsampling” even though they change different scientific objects.
+Use this guide with the [portable profile](../configs/defaults/full_domain_sss.yaml), [mathematical interface](../ModelExplain.md) and [experiment artifact policy](Experiment_Artifacts.md). It separates configuration controls that are often all called “downsampling” even though they change different scientific objects.
 
 ## Resolution and sampling recommendations
 
@@ -8,24 +8,24 @@ Use this guide with the [portable profile](../configs/defaults/field_constrained
 |---|---|---|
 | Dataset `time_stride` | Available time/condition records before training/split use | Start at 1 where applicable; use a larger stride only with a declared temporal/split rationale, avoiding leakage across adjacent trajectories |
 | Sensor `spatial_downsample_ratio`, `temporal_downsample_ratio` | Available observation pattern for the corresponding sensor protocol | Follow the measurement task; this is not a free training-speed knob and is not the native output resolution |
-| `coherence.compute_budget.point_count` and selected-query policy | Spatial support used by the finite SSS observer | Choose support that resolves intended field relations; fixed shared support is saved geometry, not newly sampled nodes every epoch |
+| `optimization.train_fraction` with `random_epoch_subset` | TRAIN frames in one epoch | Redraw about 10% without replacement within each epoch |
+| `coherence.scalable_anchored_coherence.spatial_fraction` | Spatial quadrature of all three families | Use the full domain by default. A fraction below one rotates sites and supported edges each epoch |
+| `coherence.compute_budget.point_count` | Prefit and selected field-risk support | Choose a valid site count and leave room for any rotating complement |
 | Fidelity complement | Additional sampled native sites for field-risk feedback | Retain actual inclusion/proposal weights and physical mass; a rotating complement improves coverage without changing the fixed SSS basis |
 | `topology.geometry.grid_shape` | Shape raster and the structures it can resolve | Preserve physical aspect ratio and relevant feature widths; compare a coarse/finer raster on declared TRAIN examples before freezing |
 | `filtration.smoothing_sigma` | Excursion geometry itself | Treat smoothing as an observable definition, not an invisible numerical speed fix |
 | Evaluation condition fraction | Number of dataset samples assessed | Approximately 10% matched sample IDs per required split; this does not mean 10% spatial nodes |
 | Model query/rollout/microbatch controls | Model execution or source output law | Distinguish exact execution changes from solver/member/support approximations and record actual exposure |
 
-There is no universal recommended spatial downsample factor for N-field data. Start with the original native field/geometry and physical measure. Adjust only after identifying the smallest meaningful feature and the cost of the actual model. The combustion example's fixed 4096 SSS points, rotating 512-site field complement and 32×128 Shape raster are **case choices**, not library-wide requirements.
+Use the [full spatial domain](SSS_Spatial_Support.md) for point-query and grid-output models. The combustion example measures all 40,300 sites, all supported increments, and Shape on a fixed $32 \times 128$ grid. The separate field-risk estimator uses 4,096 fixed sites and 512 rotating sites. If the selected sites cover the domain, omit the complement and its reference law. Historical profiles can bind SSS itself to fixed sites.
 
-Fixed support is necessary for the saved basis, geometric transforms and common observer in the current workflow. The condition IDs and observation/member randomness can change each update while these spatial indices remain fixed. Rotating field feedback samples the complement of that support; it is not redundant with changing conditions. A new all-spatial resampling scheme would need a different geometry/estimator contract.
-
-Structured models such as native-grid DiffusionPDE reconstruct the complete field before scoring selected points. Reducing point_count therefore does not eliminate its U-Net graph. `model.train_microbatch_size` applies to the native EDM base loss, not automatically to differentiable post-training rollout. Exact checkpointing is a memory/recomputation tradeoff; changing batch size requires consistent optimizer/coherence caps and recorded epoch exposure, and is not an algorithmic acceleration claim.
+State partitions large batches by condition, retaining all members and exact CDF intervals within each condition. Activation checkpointing trades recomputation for peak memory. If a model still exceeds available memory, lower the optimizer and coherence batch caps together and preserve the intended frame count per epoch.
 
 ## Physical measure and geometry
 
 State uses normalized spatial mass, so uniform node counts on a nonuniform mesh are a different occupation law. Field MSE integrates the native physical measure with explicit mask and units. The selected-plus-complement estimator uses sampling corrections; renormalizing each random selected mass can change its target. Preserve field-specific masks and field order throughout fitting, training and plotting.
 
-Scale stores its mass matrix/basis, retained modes, connected pieces, boundaries and field-unit floors. The audited FEM construction supports its 1D/2D cases; the graph fallback can operate in higher coordinate dimension but describes graph scales, not automatically physical wavelengths.
+Increment Scale binds physical displacements, valid origins, endpoint stencils, weights and TRAIN scales. Historical spectral Scale stores its mass matrix, basis, retained modes, connected pieces, boundaries and field-unit floors. The audited FEM construction supports its 1D/2D cases; the graph fallback can operate in higher coordinate dimension but describes graph scales, not automatically physical wavelengths.
 
 Shape's audited kernel is 2D cubical H0/H1. Native masked geometry supports a declared nonperiodic fixed mask; periodic masked geometry is unsupported. `physical_cell_overlap_v1` averages by physical cell overlap and is distinct from count-based legacy antialiasing. Unstructured IDW rasterization fills the declared rectangle; it does not infer holes, mesh connectivity or a physically valid interpolation across a gap. Supply a supported domain/mask strategy or explicitly limit the claim to the raster observable. Full-field/mass risk and raster topology need not share the same support.
 

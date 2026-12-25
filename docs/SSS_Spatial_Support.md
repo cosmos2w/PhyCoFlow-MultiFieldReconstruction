@@ -6,7 +6,7 @@ A reconstruction and its observation grid are separate decisions. A native decod
 
 **Use full spatial support for every reconstructed member.** Keep the independent sampling of TRAIN conditions and field queries. A point-query network and a grid-output network see the same physical quadrature. The [trainer](../src/phycoflow_reconstruction/training/post_training.py) evaluates all three families from one prediction per member, keeping the independent field-risk estimator and calibration settings separate.
 
-Select `coherence.scalable_anchored_coherence.scale_objective` as `increment` and declare `increment_displacements` in physical coordinate units. For example, the following fragment assumes two verified, resolved displacements of one raw unit.
+Start with [the full-domain profile](../configs/defaults/full_domain_sss.yaml), which selects `coherence.scalable_anchored_coherence.scale_objective: increment`. Declare `increment_displacements` in physical coordinate units. For example, the following fragment assumes two verified, resolved displacements of one raw unit.
 
 ```yaml
 coherence:
@@ -24,6 +24,8 @@ Omitting `spatial_fraction` in a fresh run selects $1$. A value $0<f<1$ requests
 | State | All $N$ physical masses | $\lceil fN\rceil$ stratified draws on the mass CDF |
 | Scale | Every valid origin at every lag | $\lceil fN_b\rceil$ draws on each lag's mass CDF plus the endpoint stencil |
 | Shape | Exact overlap from all native cells | Reconstruct from the deduplicated State and Scale union and use the same overlap cells |
+
+The optional `condition_query_groups: 8` partitions conditions into balanced groups with independent uniform field queries shared across Scale and Shape. The default uses a single group. The spatial plan is common to every group.
 
 All members, both sides of every comparison and the calibration probe use the same plan. [Runtime support](../src/phycoflow_reconstruction/training/spatial_observation.py) caches one plan, derives redraws from the absolute reporting epoch and query seed, and records a hash and actual counts in `metrics/training_coupling.jsonl` under `sss_spatial_support`. The manifest and checkpoint bind the policy. A fresh SOURCE coherence calibration uses the first plan. Previously fitted directions and pooled persistence units can remain frozen, so changes in observer support need their own calibration review. The original `compute_budget.point_count` still controls these legacy prefit samples and selected field-risk sites. The separate PI feedback law can include a rotating complement. Older unmarked checkpoints retain their own support on resume. Existing spectral profiles retain their original objective and geometry.
 
