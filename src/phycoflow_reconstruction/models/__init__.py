@@ -213,6 +213,7 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
         },
         "latent_fm": {
             "latent_channels", "stage", "stage1_checkpoint", "stage1_checkpoint_sha256",
+            "autoencoder_channels", "velocity_width", "velocity_depth",
             "conditioning_mode", "condition_attention_width", "condition_attention_heads",
             "condition_query_stride", "native_velocity_limit",
         },

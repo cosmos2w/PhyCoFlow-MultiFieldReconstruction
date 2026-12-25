@@ -30,18 +30,20 @@ def _pad_even_grid(fields: torch.Tensor) -> torch.Tensor:
 
 
 class _Autoencoder(nn.Module):
-    def __init__(self, channels: int, latent_channels: int) -> None:
+    def __init__(self, channels: int, latent_channels: int, hidden_channels: int) -> None:
         super().__init__()
+        if hidden_channels < 1:
+            raise ValueError("autoencoder_channels must be positive")
         self.encoder = nn.Sequential(
-            nn.Conv2d(channels, 32, 3, padding=1),
+            nn.Conv2d(channels, hidden_channels, 3, padding=1),
             nn.GELU(),
-            nn.Conv2d(32, latent_channels, 4, stride=2, padding=1),
+            nn.Conv2d(hidden_channels, latent_channels, 4, stride=2, padding=1),
             nn.GELU(),
         )
         self.decoder = nn.Sequential(
-            nn.ConvTranspose2d(latent_channels, 32, 4, stride=2, padding=1),
+            nn.ConvTranspose2d(latent_channels, hidden_channels, 4, stride=2, padding=1),
             nn.GELU(),
-            nn.Conv2d(32, channels, 3, padding=1),
+            nn.Conv2d(hidden_channels, channels, 3, padding=1),
         )
 
     def encode(self, fields: torch.Tensor) -> torch.Tensor:
@@ -53,15 +55,19 @@ class _Autoencoder(nn.Module):
 
 
 class _LatentVelocity(nn.Module):
-    def __init__(self, latent_channels: int, condition_channels: int) -> None:
+    def __init__(
+        self, latent_channels: int, condition_channels: int, width: int, depth: int
+    ) -> None:
         super().__init__()
-        self.network = nn.Sequential(
-            nn.Conv2d(latent_channels + condition_channels + 1, 64, 3, padding=1),
-            nn.GELU(),
-            nn.Conv2d(64, 64, 3, padding=1),
-            nn.GELU(),
-            nn.Conv2d(64, latent_channels, 3, padding=1),
-        )
+        if width < 1 or depth < 2:
+            raise ValueError("latent velocity requires positive width and depth >= 2")
+        layers = []
+        current = latent_channels + condition_channels + 1
+        for _ in range(depth - 1):
+            layers.extend((nn.Conv2d(current, width, 3, padding=1), nn.GELU()))
+            current = width
+        layers.append(nn.Conv2d(current, latent_channels, 3, padding=1))
+        self.network = nn.Sequential(*layers)
 
     def forward(
         self, state: torch.Tensor, condition: torch.Tensor, time: torch.Tensor
@@ -138,6 +144,7 @@ class _GlobalSensorCondition(nn.Module):
 
 class LatentFlowModel(nn.Module):
     supports_native_step_observer = True
+    rollout_checkpointing = False
     capabilities = ModelCapabilities(
         "grid",
         True,
@@ -161,6 +168,9 @@ class LatentFlowModel(nn.Module):
         condition_attention_heads: int = 4,
         condition_query_stride: int = 8,
         native_velocity_limit: float | None = None,
+        autoencoder_channels: int = 32,
+        velocity_width: int = 64,
+        velocity_depth: int = 3,
     ) -> None:
         super().__init__()
         if len(logical_shape) != 2:
@@ -193,14 +203,16 @@ class LatentFlowModel(nn.Module):
                 False,
                 ("base_training", "latent_stage1"),
             )
-        self.autoencoder = _Autoencoder(num_fields, latent_channels)
+        self.autoencoder = _Autoencoder(num_fields, latent_channels, autoencoder_channels)
         self.condition_encoder = nn.Sequential(
             nn.Conv2d(2 * num_fields, 32, 3, padding=1),
             nn.GELU(),
             nn.Conv2d(32, 2 * num_fields, 4, stride=2, padding=1),
             nn.GELU(),
         )
-        self.velocity = _LatentVelocity(latent_channels, 2 * num_fields)
+        self.velocity = _LatentVelocity(
+            latent_channels, 2 * num_fields, velocity_width, velocity_depth
+        )
         self.global_condition = None
         if conditioning_mode == "global_sensor_attention":
             if (
@@ -345,8 +357,15 @@ class LatentFlowModel(nn.Module):
                 device=values.device,
                 dtype=values.dtype,
             )
-            velocity = self._limit_native_velocity(self.velocity(state_latent, condition, time))
-            state_latent = state_latent + velocity / steps
+            if self.rollout_checkpointing and torch.is_grad_enabled():
+                from torch.utils.checkpoint import checkpoint
+
+                velocity = checkpoint(
+                    self.velocity, state_latent, condition, time, use_reentrant=False
+                )
+            else:
+                velocity = self.velocity(state_latent, condition, time)
+            state_latent = state_latent + self._limit_native_velocity(velocity) / steps
             if step_observer is not None:
                 step_observer(step + 1, state_latent.detach())
         return self._decode_conditioned(state_latent, values, mask)
