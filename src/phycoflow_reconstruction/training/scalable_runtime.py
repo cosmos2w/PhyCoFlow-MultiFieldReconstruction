@@ -43,6 +43,7 @@ class ScalableRuntime:
         condition_query_groups=1,
         scale_objective="composite",
         increment_observer=None,
+        spatial=None,
         scale_joint_kappa=1.0,
         scale_additive_mode="sampled",
         shape_mixture=None,
@@ -62,6 +63,7 @@ class ScalableRuntime:
         if (scale_objective == "increment") != (increment_observer is not None):
             raise ValueError("increment Scale must have its own frozen TRAIN calibration")
         self.increment_observer = increment_observer
+        self.spatial = spatial
         self.scale_objective = scale_objective
         self.scale_joint_kappa = float(scale_joint_kappa)
         self.scale_additive_mode = scale_additive_mode
@@ -336,6 +338,10 @@ class ScalableRuntime:
                 context["_reuse_scale_for_expanded"] = True
             if self.scale_additive_mode == "exhaustive":
                 context["_scale_exhaustive_additive"] = True
+        if getattr(self, "spatial", None) is not None:
+            prediction, reference, coordinates = self.spatial.select(
+                name, self.step // self.steps_per_epoch + 1, prediction, reference, coordinates, context
+            )
         if name == "global_distribution":
             result, blocks = self._state(family, prediction, reference, context, coefficients)
             difficulties = None
@@ -592,6 +598,7 @@ class ScalableRuntime:
             "condition_query_groups": self.condition_query_groups,
             "scale_objective": self.scale_objective,
             **({"increment_sha256": self.increment_observer[2]} if self.increment_observer else {}),
+            **({"spatial": self.spatial.binding} if self.spatial else {}),
             "scale_joint_kappa": self.scale_joint_kappa,
             **({"scale_additive_mode": self.scale_additive_mode} if self.scale_additive_mode != "sampled" else {}),
             **({"shape_mixture": deepcopy(self.shape_mixture)} if self.shape_mixture is not None else {}),
@@ -620,6 +627,7 @@ class ScalableRuntime:
             or state.get("uniform_epochs", 0) != self.uniform_epochs
             or state.get("condition_query_groups", 1) != self.condition_query_groups
             or state.get("scale_objective", "composite") != self.scale_objective
+            or state.get("spatial") != (self.spatial.binding if self.spatial else None)
             or state.get("increment_sha256") != (self.increment_observer[2] if self.increment_observer else None)
             or state.get("scale_joint_kappa", 1.0) != self.scale_joint_kappa
             or state.get("scale_additive_mode", "sampled") != self.scale_additive_mode

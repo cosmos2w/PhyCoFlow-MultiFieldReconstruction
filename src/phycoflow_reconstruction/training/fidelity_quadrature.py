@@ -113,7 +113,8 @@ def rotating_field_risks(model, endpoint, dataset, config, *, absolute_step, rol
         metadata=metadata)
     batch.validate()
     structured = bool(getattr(getattr(model, 'capabilities', None), 'structured_grid_required', False))
-    cached_native = endpoint.get('native_members') if structured and not model.training else None
+    spatial = 'spatial_fraction' in config.get('coherence', {}).get('scalable_anchored_coherence', {})
+    cached_native = endpoint.get('native_members') if spatial or (structured and not model.training) else None
     model_batch = batch
     if cached_native is not None:
         model_batch = endpoint['rollout_complete_batch']

@@ -1090,7 +1090,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise TypeError("coherence.scalable_anchored_coherence must be a mapping")
     _reject_unknown(
         scalable,
-        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "increment_displacements", "scale_additive_mode", "scale_joint_kappa", "reference_seed", "shape_mixture"},
+        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "spatial_fraction", "increment_displacements", "scale_additive_mode", "scale_joint_kappa", "reference_seed", "shape_mixture"},
         "coherence.scalable_anchored_coherence",
     )
     if not isinstance(scalable.get("enabled", False), bool):
@@ -1138,6 +1138,16 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise ValueError("source_sensor_field must identify a declared observed field")
     if scalable.get("scale_objective", "composite") not in {"composite", "joint_anchor", "increment"}:
         raise ValueError("scale_objective must be composite, joint_anchor or increment")
+    if "spatial_fraction" in scalable:
+        fraction = scalable["spatial_fraction"]
+        if (scalable.get("scale_objective") != "increment"
+                or type(fraction) not in (float, int) or not 0 < fraction <= 1):
+            raise ValueError("spatial_fraction requires increment Scale and a fraction in (0, 1]")
+        raster = coherence.get("families", {}).get("topology", {}).get("geometry", {})
+        if (config["dataset"].get("coordinate_dim") != 2 or raster.get("periodic")
+                or tuple(raster.get("axes", (0, 1))) != (0, 1)
+                or scalable.get("position_artifact") is not None):
+            raise ValueError("the automatic spatial SSS trainer requires nonperiodic 2D physical x,y overlap")
     if scalable.get("scale_objective") == "increment":
         displacements = scalable.get("increment_displacements")
         if not isinstance(displacements, list) or not displacements or any(

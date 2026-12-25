@@ -2,7 +2,45 @@
 
 A reconstruction and its observation grid are separate decisions. A native decoder may produce a complete state even when a loss inspects only a subset of sites. A point decoder may still need thousands of additional queries to measure a few thousand increments. Count the actual union of model sites, the State quadrature points, the Scale edges and the Shape cells separately.
 
-## Audit of the existing path
+## Default for new increment runs
+
+**Use full spatial support for every reconstructed member.** Keep the independent sampling of TRAIN conditions and field queries. A point-query network and a grid-output network see the same physical quadrature. The [trainer](../src/phycoflow_reconstruction/training/post_training.py) evaluates all three families from one prediction per member, keeping the independent field-risk estimator and calibration settings separate.
+
+Select `coherence.scalable_anchored_coherence.scale_objective` as `increment` and declare `increment_displacements` in physical coordinate units. For example, the following fragment assumes two verified, resolved displacements of one raw unit.
+
+```yaml
+coherence:
+  scalable_anchored_coherence:
+    enabled: true
+    scale_objective: increment
+    increment_displacements: [[1.0, 0.0], [0.0, 1.0]]
+    spatial_fraction: 1.0
+```
+
+Omitting `spatial_fraction` in a fresh run selects $1$. A value $0<f<1$ requests a new quadrature each reporting epoch. In a fixed geometry, let $N$ count positive-mass sites and $N_b$ count supported origins for displacement $b$.
+
+| Observable | Full domain | Fractional training |
+| --- | --- | --- |
+| State | All $N$ physical masses | $\lceil fN\rceil$ stratified draws on the mass CDF |
+| Scale | Every valid origin at every lag | $\lceil fN_b\rceil$ draws on each lag's mass CDF plus the endpoint stencil |
+| Shape | Exact overlap from all native cells | Reconstruct from the deduplicated State and Scale union and use the same overlap cells |
+
+All members, both sides of every comparison and the calibration probe use the same plan. [Runtime support](../src/phycoflow_reconstruction/training/spatial_observation.py) caches one plan, derives redraws from the absolute reporting epoch and query seed, and records a hash and actual counts in `metrics/training_coupling.jsonl` under `sss_spatial_support`. The manifest and checkpoint bind the policy. A fresh SOURCE coherence calibration uses the first plan. Previously fitted directions and pooled persistence units can remain frozen, so changes in observer support need their own calibration review. The original `compute_budget.point_count` still controls these legacy prefit samples and selected field-risk sites. The separate PI feedback law can include a rotating complement. Older unmarked checkpoints retain their own support on resume. Existing spectral profiles retain their original objective and geometry.
+
+A fraction is an observation budget. The shared trainer generates native endpoints even when the observers take a subset. This preserves the stochastic law and supplies the field-risk sites. In the matched benchmark, the verified DeepONet and FFM adapters can restrict inference to the union, with FFM initial noise drawn on the native grid. GeoFNO generates the full field in both arms. For production, budget condition memory separately. The FFM benchmark uses four-condition microbatches, cached sensor features and chunked point queries with activation checkpointing disabled. Its memory use does not qualify a single simultaneous batch of 67 conditions.
+
+Use full support for paired validation, including checkpoints trained with reduced observations. Keep masks, topology grid, field units and signed increment calibration common to both sides.
+
+## Geometry contracts
+
+* The automatic training path currently covers verified, all-valid, static, nonperiodic two-dimensional rectilinear grids in raw $x,y$ order. [SpatialDesign.rectangular](../src/phycoflow_reconstruction/coherence/spatial_support.py) uses physical overlap, including on nonuniform axes. Sparse IDW needs at least four sites spanning two dimensions. A draw with insufficient support fails explicitly.
+* [periodic_lattice_design](../src/phycoflow_reconstruction/coherence/periodic_support.py) accepts explicit periods, grid-aligned displacements and a dividing Shape lattice on a doubly periodic uniform grid without duplicated endpoints. It wraps origins and endpoints and uses periodic distances for interpolation, followed by block averages at fixed locations. The corresponding persistence calculation must use periodic connectivity. Use this as an explicit provider for observations and assessments.
+* For irregular or masked meshes pass `SpatialDesign(mass, cells, weights, None, geometry, valid_mask=..., cell_valid_mask=..., project_sparse=...)`. Projection indices are global native IDs at construction. The sparse callback takes sorted native IDs and returns local indices and nonnegative weights on the original raster rows. Valid rows sum to one and excluded rows carry zero mass. Pass the physical cell mask to the topology computation. Mesh element containment, connectivity and barrier checks belong to the case provider. Refuse sparse mode without a validated projector.
+* For changing supports, construct one design per geometry and valid-region identity and gather each plan by that identity. The fixed-grid trainer does not infer this binding. Compare only matched regions at a common set of lag weights. The [sampling tests](../tests/test_spatial_plans.py) cover masked support and disconnected regions. [Periodic tests](../tests/test_periodic_support.py) cover seam crossings and arbitrary native order.
+
+These explicit providers expose the same `plan(fraction, epoch, seed=...)` interface. Only the first geometry has automatic training configuration. Apply `plan.sites` before using its local State IDs, Scale edges and Shape rows. For evaluation on compacted domains pass the same compact field order and `plan.edges` to the [increment panel](Increment_Scale_Postprocessing.md).
+
+## Historical fixed-query path
 
 The [post-training loop](../src/phycoflow_reconstruction/training/post_training.py) uses `_selected_coherence_batch` followed by `_rollout_coherence_members`. For structured models, `fixed_shared` builds one seeded subset, predicts a native member, then gathers the selected field. The increment profile also retains each native member for Scale. In the point path the batch builder can supply the same fixed queries in advance. The separate local DeepONet increment campaign added a native pass for Scale. The [fixed-query implementation](../src/phycoflow_reconstruction/data/training_batches.py) regenerates the same sorted indices from the same seed. Increasing the number of epochs changes the conditions and field queries but does not rotate these spatial indices.
 
@@ -14,7 +52,7 @@ For each geometry and valid region, define native control masses $m_i>0$ with $\
 
 ### State
 
-Use the empirical pushforward $\sum_i m_i\delta_{z_i}$ for each marginal and fixed projected field. For a redraw, take a partition of physical volume with cell masses $a_k$ and normalized conditional site weights $P_{ki}$, such that
+Use the empirical pushforward $\sum_i m_i\delta_{z_i}$ for each marginal and fixed projected field. For fractional training, partition the normalized cumulative site mass into $K=\lceil fN\rceil$ equal intervals. Draw one independent uniform location per interval and assign mass $1/K$ to its site. Sorting sites in a stable physical order can improve local balance. This is one instance of stratification. For the fixed-count benchmark, take a partition of physical volume with cell masses $a_k$ and normalized conditional site weights $P_{ki}$, such that
 
 $$
 P_{ki}\ge0,\quad \sum_i P_{ki}=1,\quad \sum_k a_kP_{ki}=m_i .
@@ -53,6 +91,6 @@ The [benchmark](../scripts/posttraining/spatial_benchmark.py) uses the [model ad
 
 Use the matched pretrained sources, eval mode with trainable weights, three ordered family gradients, FP64 ConFIG, AdamW and gradient clipping at one. DeepONet and GeoFNO use one paired endpoint. FFM uses two independent native-noise members and eight smooth Euler steps. The full and rotating paths share all 800 TRAIN frames per reporting epoch, 12 updates, batch cap 67, eight condition groups, field-query draws, sensor seeds and model-specific microbatch boundaries. The redraw uses 4,096 State draws and 4,096 directed edge rows divided across six lags. The topology lattice has $32\times128$ cells in every arm. Redraw applies once at each reporting epoch. The [summary tool](../scripts/posttraining/summarize_spatial_benchmark.py) checks shared exposures and model settings.
 
-Compare mean wall seconds per completed epoch including data and update work. Account for plotting, checkpoint writes, validation and cold startup separately. For each component report first-three to last-three mean change, the sample standard deviation of adjacent differences divided by the epoch mean, and the count of increases. For ten epochs there are only nine adjacent differences. These diagnostics cannot establish convergence. Compare endpoint changes on a common full-domain panel of the first 100 VALIDATION frames and raw field RMSEs. Use identical saved SOURCE maps to isolate spatial perturbations. TEST remains locked. No sum of the three losses represents a ConFIG objective.
+Compare mean completed-epoch wall time including data and update work. Account for plots, checkpoint writes, validation and cold startup separately. Use identical saved SOURCE maps to isolate spatial perturbations. Keep early learning traces as descriptive history. The decision depends on measurement distortion and cost. Compute fieldwise RMSE on the same first 100 VALIDATION frames at full support and keep TEST locked. No sum of the three losses represents a ConFIG objective.
 
 The shared spatial design accepts precomputed positive cell weights and increment stencils. The model, split and calibration adapters in this study are combustion-specific. Support for changing domains above is a design contract. It requires independent geometry checks for each dataset before training.

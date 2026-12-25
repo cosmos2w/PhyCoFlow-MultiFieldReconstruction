@@ -1,0 +1,153 @@
+"""Common SSS observation through the public post-training entry point."""
+
+import json
+import subprocess
+import sys
+
+import pytest
+import torch
+import yaml
+from helpers.coherence import _base_config, _post_config, _write_fixture
+
+from phycoflow_reconstruction.config import load_config
+from phycoflow_reconstruction.config.load import deep_merge
+from phycoflow_reconstruction.config.validate import validate_config
+from phycoflow_reconstruction.training.base_training import run_base_training
+from phycoflow_reconstruction.training.post_training import run_post_training
+from phycoflow_reconstruction.training.run_store import load_project_checkpoint
+from phycoflow_reconstruction.training.spatial_observation import resolve_spatial_config
+
+
+def test_spatial_default_preserves_historical_resumes(tmp_path):
+    config = {"coherence": {"scalable_anchored_coherence": {"scale_objective": "increment"}}}
+    saved = tmp_path / "resolved_config.yaml"
+    saved.write_text(yaml.safe_dump(config))
+    assert resolve_spatial_config(config, tmp_path) is config
+    fresh = resolve_spatial_config(config, None)
+    assert fresh["coherence"]["scalable_anchored_coherence"]["spatial_fraction"] == 1
+    assert "spatial_fraction" not in config["coherence"]["scalable_anchored_coherence"]
+    saved.write_text(yaml.safe_dump(fresh))
+    assert resolve_spatial_config(config, tmp_path) == fresh
+    legacy = {"coherence": {"scalable_anchored_coherence": {"scale_objective": "composite"}}}
+    assert resolve_spatial_config(legacy, None) is legacy
+
+
+@pytest.mark.parametrize(
+    "fraction, native",
+    [(None, False), (0.3, False), (None, True)],
+    ids=["point_paired_full", "point_conditional_fraction", "grid_conditional_full"],
+)
+def test_increment_spatial_training(tmp_path, fraction, native):
+    pytest.importorskip("gudhi")
+    path = tmp_path / "fixture.h5"
+    _write_fixture(path)
+    base = _base_config(path)
+    base["dataset"]["coordinate_dim"] = 2
+    if native:
+        base["model"] = {
+            "name": "diffusion_pde",
+            "formulation": "edm",
+            "base_channels": 8,
+            "channel_multipliers": [1, 2],
+            "num_res_blocks": 1,
+            "time_embed_dim": 16,
+            "attention_levels": [],
+            "dropout": 0.0,
+            "model_ema_enabled": False,
+        }
+        base["evaluation"]["generation_steps"] = 2
+    elif fraction is None:
+        base["model"] = {"name": "coordinate_mlp", "hidden_dim": 8, "fourier_bands": 2}
+    case = tmp_path / "case"
+    source = run_base_training(base, case_dir=case)
+    post = _post_config(path, source)
+    post["model"] = base["model"]
+    post["dataset"].update(
+        coordinate_dim=2, physical_measure="native_rectilinear_area", grid_mapping_verified=True
+    )
+    post["coherence"]["families"] = {}
+    post = deep_merge(post, load_config("configs/defaults/field_constrained_sss.yaml"))
+    post["optimization"].update(epochs=10, steps_per_epoch=2, sampling="full_pass", batch_size=1)
+    post["coherence"]["compute_budget"].update(point_count=8, batch_size=1)
+    families = post["coherence"]["families"]
+    families["multiscale_spectrum"]["bands"]["count"] = 1
+    families["topology"]["geometry"]["grid_shape"] = [4, 4]
+    families["topology"]["persistence"]["projections"] = 4
+    settings = post["coherence"]["scalable_anchored_coherence"]
+    settings.update(scale_objective="increment", increment_displacements=[[1, 0], [0, 1]])
+    post["evaluation"].update(
+        query_points=None, batch_size=1, external_assessment=True, preview={"enabled": False}
+    )
+    post["observation_consistency"] = {"mode": "hard", "final_clamp": True}
+    if native:
+        post["rollout"] = {"steps": 2, "solver": "heun"}
+        post["observation_consistency"]["mode"] = "native"
+        post["evaluation"]["generation_steps"] = 2
+    post["checkpointing"] = {"epochs": [1, 2], "selection_metric": "reconstruction_mse"}
+    post["runtime"]["progress"] = False
+    for value in (False, 0, -1, 1.1, float("nan"), "0.5"):
+        settings["spatial_fraction"] = value
+        with pytest.raises(ValueError, match="spatial_fraction"):
+            validate_config(post)
+    settings["spatial_fraction"] = 1.0
+    families["topology"]["geometry"]["periodic"] = True
+    with pytest.raises(ValueError, match="nonperiodic"):
+        validate_config(post)
+    families["topology"]["geometry"].pop("periodic")
+    settings.pop("spatial_fraction")
+    if fraction is not None:
+        settings["spatial_fraction"] = fraction
+    split = run_post_training(post, case_dir=case, stop_at_epoch=1)
+    manifest = json.loads((split / "run_manifest.json").read_text())
+    binding = manifest["sss_spatial_support"]
+    assert binding["native_points"] == 16 and binding["fraction"] == (fraction or 1)
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import sys
+from pathlib import Path
+from phycoflow_reconstruction.training.post_training import run_post_training
+from phycoflow_reconstruction.config import load_config
+child = Path(sys.argv[1])
+config = load_config(child / 'resolved_config.yaml')
+run_post_training(config, case_dir=sys.argv[2], resume=child, stop_at_epoch=2)
+""",
+            str(split),
+            str(case),
+        ],
+        check=True,
+    )
+    direct = run_post_training(post, case_dir=case, stop_at_epoch=2)
+    left, right = (load_project_checkpoint(run / "checkpoints/last.pt") for run in (split, direct))
+
+    def history(run):
+        return [
+            {
+                k: v
+                for k, v in json.loads(line).items()
+                if "seconds" not in k and not k.endswith("_time")
+            }
+            for line in (run / "logs/history.jsonl").read_text().splitlines()
+        ]
+
+    def plans(run):
+        return [
+            json.loads(line)["sss_spatial_support"]
+            for line in (run / "metrics/training_coupling.jsonl").read_text().splitlines()
+        ]
+
+    observed = plans(split)
+    assert observed == plans(direct)
+    assert observed[0] == observed[1] and observed[2] == observed[3]
+    assert (observed[0]["sha256"] == observed[2]["sha256"]) == (fraction is None)
+    assert observed[0]["state_draws"] == (16 if fraction is None else 5)
+    assert observed[0]["edges_per_lag"] == ([12, 12] if fraction is None else [4, 4])
+    assert history(split) == history(direct)
+    assert json.loads((split / "logs/recording_definitions.json").read_text()) == json.loads(
+        (direct / "logs/recording_definitions.json").read_text()
+    )
+    for key in ("model", "optimizer"):
+        torch.testing.assert_close(left[key], right[key], rtol=0, atol=0)
+    assert left["scalable_runtime"]["spatial"] == right["scalable_runtime"]["spatial"] == binding

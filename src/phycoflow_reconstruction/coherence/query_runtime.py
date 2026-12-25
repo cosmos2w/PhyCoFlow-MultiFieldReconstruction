@@ -48,11 +48,14 @@ def _sampled_scale_feedback(leaves, batch, condition_count):
     }
 
 
-def _shape_grid(family, fields, reference):
+def _shape_grid(family, fields, reference, support=None):
     fields, _ = family._units_and_fields(fields, reference)
     return gaussian_blur(
         rasterize_fields(
-            fields, family.neighbor_indices, family.neighbor_weights.to(fields), family.grid_shape
+            fields,
+            family.neighbor_indices if support is None else support.cell_ids,
+            (family.neighbor_weights if support is None else support.cell_weights).to(fields),
+            family.grid_shape,
         ),
         family.smoothing_sigma,
         family.periodic,
@@ -306,13 +309,17 @@ def score(
             }
         if tuple(f.field_names) != tuple((context or {}).get("field_order", f.field_names)):
             raise ValueError("Shape field order differs from sampler")
-        f._raster_map(coordinates)
+        support = (context or {}).get("_spatial_support")
+        if support is None:
+            f._raster_map(coordinates)
+        elif f.native_masked or shape.position is not None:
+            raise ValueError("rectilinear spatial SSS requires an unmasked physical Shape raster")
         shape.bind_position_geometry(f)
         deterministic = (context or {}).get("scoring_mode") == "deterministic"
         draws = (prediction,) if deterministic else _draws(context, prediction, 2)
 
         def grid(x):
-            return _shape_grid(f, x, reference)
+            return _shape_grid(f, x, reference, support)
 
         capture_component_tensors = bool((context or {}).get("_shape_capture_components", False))
         capture_unweighted = bool((context or {}).get("_shape_capture_unweighted_components", False))
