@@ -319,7 +319,9 @@ def score(
         draws = (prediction,) if deterministic else _draws(context, prediction, 2)
 
         def grid(x):
-            return _shape_grid(f, x, reference, support)
+            if support is None:
+                return _shape_grid(f, x, reference)
+            return _shape_grid(f, x, reference, support=support)
 
         capture_component_tensors = bool((context or {}).get("_shape_capture_components", False))
         capture_unweighted = bool((context or {}).get("_shape_capture_unweighted_components", False))
