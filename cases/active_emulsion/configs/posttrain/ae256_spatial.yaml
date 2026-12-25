@@ -1,0 +1,76 @@
+# Shared TRAIN calibration input. The parent supplies the model, dataset and sensors.
+defaults:
+  - ../../../../configs/defaults/scalable_anchored_coherence.yaml
+
+case: active_emulsion
+source_checkpoint: last.pt
+inherit_base_config: true
+source: {kind: native_run, allow_integration_source: false}
+dataset:
+  physical_measure: uniform_periodic_grid
+
+rollout: {steps: 8, solver: euler}
+optimization:
+  epochs: 2000
+  batch_size: 16
+  steps_per_epoch: 12
+  train_fraction: 1.0
+  sampling: full_pass
+  lr: 2.0e-6
+  lr_warmup: {enabled: true, start_lr: 2.0e-7, epochs: 50}
+  weight_decay: 0.0
+  grad_clip: 1.0
+  rollout_execution: {checkpointing: true}
+  # Use the original field-constrained SSS policy evaluated on these parents.
+  model_mode: eval
+  gradient_balance: weighted_sum
+  multitask:
+    coherence_aggregation: {method: torchjd_config, family_vjp: factored}
+    external_policy:
+      lagrangian:
+        epoch_calibrated_pi: {gamma: 11.621005062848388, tau_epochs: 1.0, horizon_epochs: 10.0}
+    fidelity_budget: {relative_increase: 0.03}
+
+coherence:
+  source_calibration: {batch_size: 16}
+  scalable_anchored_coherence:
+    reference_seed: 42
+    scale_objective: spatial
+    # fit_spatial_scale.py supplies spatial_s, spatial_r and spatial_c.
+    spatial_weight: 0.1
+    spatial_chunk_size: 4
+  compute_budget: {batch_size: 16, point_count: 16384, query_policy: fixed_shared, query_seed: 100045}
+  families:
+    multiscale_spectrum:
+      geometry:
+        periodic: true
+        periods: [1.003921568627451, 1.003921568627451]  # 256/255 after coordinate normalization
+        max_modes: 2048
+      bands: {count: 3, min_wavelength: 0.047058823529411764}  # 12 cells on the original grid
+      calibration: {field_unit_floor: 0.01}
+    topology:
+      geometry:
+        grid_shape: [128, 128]
+        axes: [0, 1]
+        periodic: true
+        periods: [1.003921568627451, 1.003921568627451]
+        antialias_downsample: true
+
+runtime:
+  seed: 42
+  device: cuda
+  deterministic: true
+  num_workers: 0
+  plot_every_steps: 10
+evaluation:
+  split: validation
+  external_assessment: true
+  query_points: null
+  generation_steps: 8
+  seed: 2027
+  preview: {enabled: false}
+checkpointing:
+  enabled: true
+  every_epochs: 10
+  epochs: [5, 10, 25, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000]
+  selection_metric: reconstruction_mse

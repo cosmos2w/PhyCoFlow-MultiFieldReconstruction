@@ -1,0 +1,13 @@
+defaults: [ae256_spatial.yaml]
+model: {name: gl_rbf_cq}
+observation_consistency:
+  mode: endpoint_smooth
+  strength: 1.0
+  sigma: 0.05
+  schedule_power: 2.0
+  final_clamp: true
+  chunk_size: 8192
+optimization:
+  rollout_execution: {context_cache: static_features}
+output:
+  experiment_name: ae256_gl_rbf_cq_spatial

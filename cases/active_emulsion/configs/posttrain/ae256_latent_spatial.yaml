@@ -1,0 +1,8 @@
+defaults: [ae256_spatial.yaml]
+model: {name: latent_fm}
+observation_consistency: {mode: native, final_clamp: true}
+trainable: {scope: named_modules, modules: [condition_encoder, velocity]}
+optimization:
+  rollout_execution: {native_endpoint_reuse: true}
+output:
+  experiment_name: ae256_latent_fm_spatial
