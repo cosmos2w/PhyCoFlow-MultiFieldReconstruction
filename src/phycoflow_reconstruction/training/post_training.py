@@ -28,7 +28,7 @@ import torch
 
 from ..coherence import ReferenceBank, build_enabled_families, fit_reference_bank
 from ..coherence.compose import three_family_order
-from ..coherence.spatial_scale import SpatialScale
+from ..config.spatial import uses_periodic_fft
 from ..contracts import DataSpec, FamilyResult, ObservationBatch
 from ..data.factory import FieldDataset, open_field_dataset
 from ..data.manifest import dataset_fingerprint, manifest_from_batch
@@ -87,7 +87,12 @@ from .monitoring import EXHAUSTIVE_SCALE_RECORDING_COLUMNS, TrainingMonitor
 from .multitask import FamilyScalarizer, OuterAggregator, modular_objective_update
 from .reconstruction_preview import TrainingReconstructionPreview
 from .retention import endpoint_retention, post_training_mode
-from .rollout import configure_rollout_execution, differentiable_reconstruction, subset_query_batch
+from .rollout import (
+    configure_rollout_execution,
+    differentiable_reconstruction,
+    full_grid_rollout,
+    subset_query_batch,
+)
 from .rollout_contract import verify_rollout_contract
 from .run_store import (
     RunStore,
@@ -110,7 +115,7 @@ from .source_calibration import (
 from .source_calibration import (
     fidelity_components as source_fidelity_components,
 )
-from .spatial_scale import add_spatial_scale, compare_shared_sites, dense_scale
+from .spatial_scale import add_spatial_scale, compare_shared_sites, dense_scale, selected_scale
 from .topology_constraints import (
     ComponentConstrainedAdam,
     RegularizedTopologyAdam,
@@ -287,8 +292,7 @@ def _validate_reference_geometry(
 
 
 def _needs_full_grid(model, config):
-    settings = config["coherence"].get("scalable_anchored_coherence", {})
-    return model.capabilities.structured_grid_required or settings.get("scale_objective") == "spatial"
+    return model.capabilities.structured_grid_required or uses_periodic_fft(config)
 
 
 def _selected_coherence_batch(model, batch, config, *, generator):
@@ -306,9 +310,12 @@ def _rollout_coherence_members(
 ):
     """Generate the selected members and retain reusable native-grid endpoints."""
     members, native_members = [], []
-    structured = model.capabilities.structured_grid_required
-    keep_native = structured and not model.training and (
-        not torch.is_grad_enabled() or getattr(model, "rollout_native_endpoint_reuse", False)
+    structured = full_grid_rollout(model, config)
+    keep_native = structured and (
+        uses_periodic_fft(config)
+        or (not model.training and (
+            not torch.is_grad_enabled() or getattr(model, "rollout_native_endpoint_reuse", False)
+        ))
     )
     for draw in range(draw_count):
         member_generator = generator if draw == 0 else torch.Generator(
@@ -358,7 +365,8 @@ def _coherence_objective(
         raise ValueError("coherence requires every selected query_valid_mask entry to be true")
     # Dense targets are reference payloads only. They never enter a coherence
     # rollout, including explicitly paired-supervised structural losses.
-    model_batch = complete if model.capabilities.structured_grid_required else selected
+    full_rollout = full_grid_rollout(model, config)
+    model_batch = complete if full_rollout else selected
     model_batch = _without_target(model_batch)
     initial_generator_state = generator.get_state()
     families = dict(family) if isinstance(family, Mapping) else {family.family_name: family}
@@ -370,12 +378,13 @@ def _coherence_objective(
         if scalable_runtime is not None else _conditional_draw_count(active_families)
     )
     spatial = getattr(scalable_runtime, "scale_objective", None) == "spatial"
-    if spatial and not model.capabilities.structured_grid_required:
+    dense = spatial and scalable_runtime.spatial_scale.grid_shape is not None
+    if dense and not full_rollout:
         # Release the chunked GL rollout graphs before building the sparse graph.
         model_batch = replace(
             model_batch, metadata={**model_batch.metadata, "_spatial_fast_clamp": True}
         )
-        dense_result, evidence, check = dense_scale(
+        spatial_result, evidence, check = dense_scale(
             model, complete, config, step=step, seed=generator.initial_seed(),
             count=draw_count, scale=scalable_runtime.spatial_scale,
             boundary=endpoint_boundary,
@@ -386,10 +395,10 @@ def _coherence_objective(
     )
     prediction, *conditional_draws = members
     live_probe_endpoints = None
-    if spatial:
-        if model.capabilities.structured_grid_required:
-            # Latent FM already produced the full grid for both draws.
-            dense_result, evidence, check = dense_scale(
+    if dense:
+        if full_rollout:
+            # Gather the sparse support and the FFT score from the same outputs.
+            spatial_result, evidence, check = dense_scale(
                 model, complete, config, step=step, seed=generator.initial_seed(),
                 count=draw_count, scale=scalable_runtime.spatial_scale,
                 boundary=endpoint_boundary, native_members=native_members,
@@ -402,6 +411,14 @@ def _coherence_objective(
         live_probe_endpoints = (prediction, *conditional_draws)
         prediction = endpoint_boundary.leaf(prediction)
         conditional_draws = [endpoint_boundary.leaf(value) for value in conditional_draws]
+    if spatial and not dense:
+        # Score the same endpoint leaves as the other descriptors, so a factored
+        # reverse pass includes this derivative without replaying the model.
+        spatial_result, evidence = selected_scale(
+            scalable_runtime.spatial_scale, (prediction, *conditional_draws), selected
+        )
+        if endpoint_context is not None:
+            endpoint_context["spatial_scale"] = evidence
     if endpoint_context is not None:
         # Payload only: unlike the legacy component-controller context, this
         # never reconstructs a teacher or evaluates the live model again.
@@ -438,7 +455,7 @@ def _coherence_objective(
             )
             return (
                 _gather_prediction(value, complete, selected)
-                if model.capabilities.structured_grid_required
+                if full_rollout
                 else value
             )
 
@@ -475,7 +492,7 @@ def _coherence_objective(
                         generator=anchor_generator,
                         observation_config=dict(config["observation_consistency"]),
                     )
-                if model.capabilities.structured_grid_required:
+                if full_rollout:
                     target = _gather_prediction(target, complete, selected)
             retention_losses[name] = endpoint_retention(
                 prediction,
@@ -562,7 +579,7 @@ def _coherence_objective(
                 )
                 if spatial and family_name == "multiscale_spectrum":
                     result = add_spatial_scale(
-                        result, dense_result, config["coherence"]["scalable_anchored_coherence"]
+                        result, spatial_result, config["coherence"]["scalable_anchored_coherence"]
                     )
         family_results[family_name] = result
         inclusion_scale = 1.0 / probability
@@ -1172,7 +1189,8 @@ def _fit_source_physical_risk(model, dataset, config, device, *, seed, families)
     chosen = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[:limit].tolist()
     batch_size = int(config["coherence"]["compute_budget"]["batch_size"])
     indices = [chosen[i:i + batch_size] for i in range(0, limit, batch_size)]
-    points = None if model.capabilities.structured_grid_required else int(config["coherence"]["compute_budget"]["point_count"])
+    full_rollout = full_grid_rollout(model, config)
+    points = None if full_rollout else int(config["coherence"]["compute_budget"]["point_count"])
     source = build_training_batch_source(dataset, indices, config, query_points=points, device=device, start_step=0)
     member_total = mean_total = None
     count = 0
@@ -1185,14 +1203,14 @@ def _fit_source_physical_risk(model, dataset, config, device, *, seed, families)
                 generator = torch.Generator(device=device).manual_seed(seed + 1_000_003 + index)
                 complete = _slice_batch(batch, batch_size)
                 selected = _selected_coherence_batch(model, complete, config, generator=generator)
-                model_batch = _without_target(complete if model.capabilities.structured_grid_required else selected)
+                model_batch = _without_target(complete if full_rollout else selected)
                 initial_generator_state = generator.get_state().clone()
                 members = []
                 native_members = []
                 for j in range(member_count):
                     member_generator = generator if j == 0 else torch.Generator(device=device).manual_seed(_conditional_draw_seed(generator.initial_seed(), j))
                     value = differentiable_reconstruction(model, model_batch, steps=int(config["rollout"]["steps"]), solver=config["rollout"]["solver"], generator=member_generator, observation_config=dict(config["observation_consistency"]))
-                    if model.capabilities.structured_grid_required:
+                    if full_rollout:
                         if not model.training:
                             native_members.append(value)
                         value = _gather_prediction(value, complete, selected)
@@ -1241,7 +1259,10 @@ def _fit_source_physical_risk(model, dataset, config, device, *, seed, families)
     return selected_risk, receipt
 
 
-def _fidelity_reference_binding(config, dataset, source_hashes_before, source_metadata, scalable_runtime, family_scales):
+def _fidelity_reference_binding(
+    config, dataset, source_hashes_before, source_metadata, scalable_runtime, family_scales,
+    *, full_grid_point_rollout=False,
+):
     """Bind a shared risk/C8 C0 reference to its full scientific source contract."""
     from .scalable_fitting import _digest
 
@@ -1281,6 +1302,10 @@ def _fidelity_reference_binding(config, dataset, source_hashes_before, source_me
         "family_scales": dict(family_scales),
         "fidelity_settings": settings,
     }
+    if full_grid_point_rollout:
+        # A point model can couple sites or sample query-shaped noise. A
+        # reference evaluated only at the selected sites is then a different law.
+        value["full_grid_point_rollout"] = True
     if "native_velocity_limit" in source_metadata:
         value["source_native_velocity_limit"] = source_metadata["native_velocity_limit"]
     if "rollout_velocity_limit" in source_metadata:
@@ -1423,7 +1448,7 @@ def _calibrate_fidelity_budget(
         )
     query_points = (
         None
-        if model.capabilities.structured_grid_required
+        if full_grid_rollout(model, config)
         else int(config["coherence"]["compute_budget"]["point_count"])
     )
     cpu_rng, python_rng, numpy_rng = torch.get_rng_state(), random.getstate(), np.random.get_state()
@@ -2214,6 +2239,26 @@ def prepare_post_training_cuda_workspace(config):
     return strict
 
 
+def prepare_trainable_child(model, config, device):
+    """Select the same parameter space for gradient calibration and post-training."""
+    residual = config.get("residual", {})
+    if residual.get("enabled", False):
+        from ..models.source_residual import FrozenSourceResidual
+
+        model = FrozenSourceResidual(
+            model, coordinate_dim=int(residual["coordinate_dim"]),
+            field_scales=residual["field_scales"], width=int(residual["width"]),
+            max_fraction=float(residual["max_fraction"]),
+        ).to(device)
+    trainable_names = set_trainable_scope(model, config["trainable"])
+    if residual.get("enabled", False):
+        model.freeze_source()
+        trainable_names = [name for name, parameter in model.named_parameters() if parameter.requires_grad]
+        if not trainable_names:
+            raise ValueError("residual trainable scope selects no head parameters")
+    return model, trainable_names
+
+
 def run_post_training(
     config: Mapping[str, Any],
     *,
@@ -2320,17 +2365,7 @@ def run_post_training(
         raise ValueError(f"training split is empty for {config['dataset']['path']}")
     if not model.capabilities.differentiable_rollout:
         raise ValueError("source model does not support differentiable rollout post-training")
-    residual = config.get("residual", {})
-    if residual.get("enabled", False):
-        from ..models.source_residual import FrozenSourceResidual
-
-        model = FrozenSourceResidual(model, coordinate_dim=int(residual["coordinate_dim"]), field_scales=residual["field_scales"], width=int(residual["width"]), max_fraction=float(residual["max_fraction"])).to(device)
-    trainable_names = set_trainable_scope(model, config["trainable"])
-    if residual.get("enabled", False):
-        model.freeze_source()
-        trainable_names = [name for name, parameter in model.named_parameters() if parameter.requires_grad]
-        if not trainable_names:
-            raise ValueError("residual trainable scope selects no head parameters")
+    model, trainable_names = prepare_trainable_child(model, config, device)
     parameter_count = sum(parameter.numel() for parameter in model.parameters())
     trainable_parameter_count = sum(
         parameter.numel() for parameter in model.parameters() if parameter.requires_grad
@@ -2596,49 +2631,18 @@ def run_post_training(
             raise ValueError("scalable coherence requires an active shared rollout on every update")
         if scalable_expected_provenance is None:
             raise ValueError("scalable coherence requires live expected provenance")
-        from .scalable_runtime import ScalableRuntime
+        from .scalable_runtime import build_scalable_runtime
 
-        position_declaration = scalable_settings.get("position_artifact")
-        if position_declaration is not None:
-            from .scalable_prefit import attach_position_artifact
-
-            scalable_artifacts = attach_position_artifact(scalable_artifacts, position_declaration)
-        scalable_runtime = ScalableRuntime(
-            scalable_artifacts,
-            families,
+        scalable_runtime = build_scalable_runtime(
+            scalable_artifacts, families, config,
             steps_per_epoch=post_training_steps_per_epoch(config, len(train_dataset)),
             expected_provenance=scalable_expected_provenance,
             seed=seed + 800048,
             scoring_mode="conditional" if model.capabilities.generative else "deterministic",
-            allocation_mode=scalable_settings.get("allocation", {}).get("mode"),
-            uniform_epochs=int(scalable_settings.get("allocation", {}).get("uniform_epochs", 0)),
-            condition_query_groups=int(scalable_settings.get("condition_query_groups", 1)),
-            scale_objective=scalable_settings.get("scale_objective", "composite"),
-            spatial_scale=(
-                SpatialScale(scalable_settings["spatial_s"]).to(device)
-                if scalable_settings.get("scale_objective") == "spatial" else None
-            ),
-            scale_additive_mode=scalable_settings.get("scale_additive_mode", "sampled"),
-            scale_joint_kappa=scalable_settings.get("scale_joint_kappa", 1.0),
-            shape_mixture=scalable_settings.get("shape_mixture"),
+            device=device,
         )
-        # Observational capture has a separate append contract, so an unchanged
-        # historical run retains its exact saved epoch columns and RNG streams.
+        # Component capture has a separate append contract from the saved epoch columns.
         scalable_runtime.capture_score_components = bool(capture_score_components)
-        prefit_declaration = scalable_settings.get("common_prefit")
-        if prefit_declaration is not None:
-            prefit_path = Path(prefit_declaration["path"])
-            if file_sha256(prefit_path) != prefit_declaration["sha256"]:
-                raise ValueError("common prefit artifact hash mismatch")
-            prefit = json.loads(prefit_path.read_text(encoding="utf-8"))
-            binding = prefit.get("binding", {})
-            for key in ("source_checkpoint_sha256", "normalizer_sha256", "support_sha256", "field_order", "sample_ids"):
-                if binding.get(key) != scalable_artifacts["provenance"].get(key):
-                    raise ValueError(f"common prefit binding differs: {key}")
-            from ..coherence.adaptive_fitting import validate_bank_target_binding
-
-            validate_bank_target_binding(binding, scalable_runtime.bank)
-            scalable_runtime.calibration.load_prefit(prefit)
         if checkpoint is not None:
             if "scalable_runtime" not in checkpoint:
                 raise ValueError("resume checkpoint lacks scalable runtime state")
@@ -2737,7 +2741,10 @@ def run_post_training(
         declaration = config["optimization"]["multitask"].get("fidelity_budget", {}).get("reference_artifact")
         reference_config = calibration_config(config)
         reference_binding = _fidelity_reference_binding(
-            reference_config, train_dataset, source_hashes_before, source_metadata, scalable_runtime, family_scales
+            reference_config, train_dataset, source_hashes_before, source_metadata, scalable_runtime, family_scales,
+            full_grid_point_rollout=(
+                not model.capabilities.structured_grid_required and full_grid_rollout(model, config)
+            ),
         ) if scalable_runtime is not None else None
         if checkpoint is None:
             ordered_means = {} if ordered_settings is not None else None
@@ -3531,7 +3538,7 @@ def run_post_training(
                         value = differentiable_reconstruction(candidate, endpoint_context["rollout_model_batch"],
                             steps=int(config["rollout"]["steps"]), solver=config["rollout"]["solver"],
                             generator=gen, observation_config=dict(config["observation_consistency"]))
-                        if candidate.capabilities.structured_grid_required:
+                        if full_grid_rollout(candidate, config):
                             value = _gather_prediction(value, endpoint_context["rollout_complete_batch"], endpoint_context["coupling_selected_batch"])
                         members.append(value)
                     replay_endpoint = dict(endpoint_context, prediction=members[0], members=members)

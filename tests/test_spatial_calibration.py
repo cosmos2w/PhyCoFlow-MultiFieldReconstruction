@@ -6,7 +6,12 @@ import pytest
 import torch
 import yaml
 
-from cases.active_emulsion.fit_spatial_scale import CASE_DIR, fit_coefficients, fit_config
+from cases.active_emulsion.fit_spatial_scale import (
+    CASE_DIR,
+    fit_coefficients,
+    fit_config,
+    validate_profile,
+)
 from phycoflow_reconstruction.cli import _load_case_config
 from phycoflow_reconstruction.config import load_config, validate_config
 from phycoflow_reconstruction.training import scalable_prefit
@@ -97,12 +102,20 @@ def test_calibration_inherits_the_parent_and_round_trips(tmp_path, profile, mode
     for override, error in [
         ("coherence.families.global_distribution.conditional_draws=3", "two draws"),
         ("coherence.scalable_anchored_coherence.spatial_s=0", "spatial_s"),
+        ("coherence.scalable_anchored_coherence.spatial_fields=[unknown]", "spatial_fields"),
+        ("dataset.augmentation.vector_fields=[vx, vx]", "vector_fields"),
+    ]:
+        with pytest.raises(ValueError, match=error):
+            _load_case_config(calibrated, CASE_DIR, "active_emulsion", [override])
+
+    # The case wrapper preserves the recipe. The generic score resolves fields by name.
+    for override, error in [
         ("observation_consistency.final_clamp=false", "final clamp"),
         ("dataset.field_names=[vx, vy, phi]", "periodic 256x256"),
         ("dataset.augmentation.vector_fields=[phi, vx]", "vector_fields"),
     ]:
         with pytest.raises(ValueError, match=error):
-            _load_case_config(calibrated, CASE_DIR, "active_emulsion", [override])
+            validate_profile(_load_case_config(calibrated, CASE_DIR, "active_emulsion", [override]))
 
     parent["dataset"]["split"] = "validation"
     source.write_text(yaml.safe_dump(parent))

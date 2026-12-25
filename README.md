@@ -307,6 +307,8 @@ The method starts from a trained source and refines its reconstruction endpoints
 
 The field count comes from the case, with no fixed five-field assumption. Physical masses, field order/units, geometry, boundaries, positive task floors and query distributions are part of each observable. The scalable implementation retains complete anchors while sampling supported field/pair queries. Graph frequencies describe the chosen graph unless a physical wavelength interpretation has been established.
 
+[Spatial Scale](docs/Spatial_Scale.md) optionally adds a paired error for the location of patterns in selected fields and bands. It reuses the fitted Scale basis on shared sites or applies a Fourier filter to a complete periodic grid. Calibrate it on TRAIN for each parent. Existing profiles keep the composite Scale objective.
+
 The three descriptions overlap and omit information. Better descriptor agreement can coexist with worse local field reconstruction. They do not by themselves recover a complete physical law or enforce an application-specific PDE residual. [ModelExplain](ModelExplain.md#7-data-driven-coherence-model) provides the mathematical definitions and implementation map.
 
 ### 4.2 Deterministic J1 and conditional JN

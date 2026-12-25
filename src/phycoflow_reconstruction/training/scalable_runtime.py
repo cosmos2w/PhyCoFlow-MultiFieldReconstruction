@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 from collections.abc import Mapping
 from copy import deepcopy
+from pathlib import Path
 from time import perf_counter
 
 import torch
 
-from ..coherence.adaptive_fitting import spectral_filter, validate_bank
+from ..coherence.adaptive_fitting import (
+    spectral_filter,
+    validate_bank,
+    validate_bank_target_binding,
+)
 from ..coherence.query_runtime import ScalableQueryAdapter
 from ..coherence.query_sampling import (
     ConditionQueryGroups,
@@ -18,13 +24,63 @@ from ..coherence.query_sampling import (
     SharedQuerySampler,
 )
 from ..coherence.scale_compute import third_order_scores
+from ..coherence.spatial_scale import build_spatial_scale
 from ..coherence.state_compute import group_projection_scores
 from ..coherence.state_compute import score_family as state_score
 from ..contracts import TermResult
 from .internal_calibration import PROBES, InternalCalibration, gradient_norm
+from .run_store import file_sha256
 from .scalable_fitting import validate_scalable_artifacts
 
 VERSION = "scalable_coherence_runtime_v1"
+
+
+def build_scalable_runtime(
+    artifacts, families, config, *, expected_provenance, steps_per_epoch, seed, scoring_mode, device
+):
+    """Use the same fitted observers and sampling policy for calibration and training."""
+    settings = config["coherence"].get("scalable_anchored_coherence", {})
+    if settings.get("position_artifact") is not None:
+        from .scalable_prefit import attach_position_artifact
+
+        artifacts = attach_position_artifact(artifacts, settings["position_artifact"])
+    objective = settings.get("scale_objective", "composite")
+    spatial = None
+    if objective == "spatial":
+        spatial = build_spatial_scale(config, families["multiscale_spectrum"]).to(device)
+    allocation = settings.get("allocation", {})
+    runtime = ScalableRuntime(
+        artifacts,
+        families,
+        steps_per_epoch=steps_per_epoch,
+        expected_provenance=expected_provenance,
+        seed=seed,
+        scoring_mode=scoring_mode,
+        allocation_mode=allocation.get("mode"),
+        uniform_epochs=int(allocation.get("uniform_epochs", 0)),
+        condition_query_groups=int(settings.get("condition_query_groups", 1)),
+        scale_objective=objective,
+        spatial_scale=spatial,
+        scale_additive_mode=settings.get("scale_additive_mode", "sampled"),
+        scale_joint_kappa=settings.get("scale_joint_kappa", 1.0),
+        shape_mixture=settings.get("shape_mixture"),
+    )
+    declaration = settings.get("common_prefit")
+    if declaration is not None:
+        path = Path(declaration["path"])
+        if file_sha256(path) != declaration["sha256"]:
+            raise ValueError("common prefit artifact hash mismatch")
+        prefit = json.loads(path.read_text(encoding="utf-8"))
+        binding = prefit.get("binding", {})
+        for key in (
+            "source_checkpoint_sha256", "normalizer_sha256", "support_sha256",
+            "field_order", "sample_ids",
+        ):
+            if binding.get(key) != artifacts["provenance"].get(key):
+                raise ValueError(f"common prefit binding differs: {key}")
+        validate_bank_target_binding(binding, runtime.bank)
+        runtime.calibration.load_prefit(prefit)
+    return runtime
 
 
 class ScalableRuntime:

@@ -69,6 +69,8 @@ def fidelity_components(config, binding, *, members, train_split):
             "rollout", "observation_consistency",
         )
     }
+    if binding.get("full_grid_point_rollout"):
+        common["full_grid_point_rollout"] = True
     common.update(
         version=1,
         compute_budget=compute,

@@ -62,7 +62,7 @@ def rotating_field_risks(model, endpoint, dataset, config, *, absolute_step, rol
     from ..data.sensor_protocols import build_observation_batch
     from .common import sensor_protocol_from_config
     from .post_training import _conditional_draw_seed, _gather_prediction, _without_target
-    from .rollout import differentiable_reconstruction
+    from .rollout import differentiable_reconstruction, full_grid_rollout
 
     selected = endpoint['coupling_selected_batch']
     sites = selected.metadata.get('query_indices')
@@ -112,7 +112,7 @@ def rotating_field_risks(model, endpoint, dataset, config, *, absolute_step, rol
         query_valid_mask=rebuilt.query_valid_mask, target_fields=rebuilt.target_fields,
         metadata=metadata)
     batch.validate()
-    structured = bool(getattr(getattr(model, 'capabilities', None), 'structured_grid_required', False))
+    structured = full_grid_rollout(model, config)
     cached_native = endpoint.get('native_members') if structured and not model.training else None
     model_batch = batch
     if cached_native is not None:

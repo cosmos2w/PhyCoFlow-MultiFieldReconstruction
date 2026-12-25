@@ -36,6 +36,9 @@ coherence:
   scalable_anchored_coherence:
     reference_seed: 42
     scale_objective: spatial
+    spatial_operator: periodic_fft
+    spatial_fields: [phi]
+    spatial_wavelength_cells: [4, 6]
     # fit_spatial_scale.py supplies spatial_s, spatial_r and spatial_c.
     spatial_weight: 0.1
     spatial_chunk_size: 4

@@ -122,7 +122,7 @@ def _batch(target):
 
 def test_reject_permuted_grid_and_mismatched_draws():
     batch = _batch(torch.zeros(1, 256**2, 3))
-    batch.query_coords = batch.query_coords.flip(1)
+    batch.query_coords = batch.query_coords.roll(1, dims=1)
     with pytest.raises(ValueError, match="row-major"):
         spatial_scale._check_support(batch, step=0)
     batch.metadata["query_indices"] = batch.metadata["query_indices"].flip(1)
@@ -132,6 +132,19 @@ def test_reject_permuted_grid_and_mismatched_draws():
     check = torch.ones(1, 2, 3, 1)
     with pytest.raises(ValueError, match="rollout mismatch"):
         spatial_scale.compare_shared_sites(check, [torch.zeros(1, 2, 1)] * 2, batch)
+
+
+def test_periods_follow_coordinate_order_on_a_rectangular_grid():
+    batch = _batch(torch.zeros(1, 12, 3))
+    y, x = torch.meshgrid(torch.linspace(1, 0, 3), torch.linspace(0, 1, 4), indexing="ij")
+    batch.query_coords = torch.stack([x, torch.zeros_like(x), y], -1).reshape(1, 12, 3)
+    batch.logical_shapes = ((3, 4),)
+    batch.query_valid_mask = torch.ones(1, 12, dtype=torch.bool)
+    batch.metadata["query_indices"] = torch.arange(12)[None]
+    spatial_scale._check_support(batch, 0, (3, 4), [4 / 3, 3 / 2])
+    spatial_scale._check_support(batch, 0, (3, 4), [4 / 3, 1, 3 / 2])
+    with pytest.raises(ValueError, match="cell spacing"):
+        spatial_scale._check_support(batch, 0, (3, 4), [3 / 2, 4 / 3])
 
 
 class _Runtime:
@@ -160,6 +173,8 @@ def _objective(model, target, seed, *, c=0.94, weight=0.1):
         )
     }
     cfg = {
+        "dataset": {"field_names": ["phi", "vx", "vy"], "grid_shape": [256, 256]},
+        "model": {"name": "latent_fm" if model.capabilities.structured_grid_required else "gl_rbf_cq"},
         "coherence": {
             "compute_budget": {
                 "point_count": 29,

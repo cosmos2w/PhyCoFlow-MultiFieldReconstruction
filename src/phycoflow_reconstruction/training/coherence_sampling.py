@@ -17,7 +17,7 @@ from ..data.factory import FieldDataset
 from ..data.sensor_protocols import build_observation_batch
 from ..data.training_batches import fixed_query_indices
 from .common import sensor_protocol_from_config
-from .rollout import differentiable_reconstruction
+from .rollout import differentiable_reconstruction, full_grid_rollout
 
 
 def _coherence_query_seed(config: Mapping[str, Any]) -> int:
@@ -205,6 +205,7 @@ def _fit_source_calibrations(
         .astype(int)
     )
     predictions, references, sample_ids = [], [], []
+    full_rollout = full_grid_rollout(model, config)
     was_training = model.training
     coordinates = None
     try:
@@ -217,7 +218,7 @@ def _fit_source_calibrations(
                 batch = build_observation_batch(
                     [sample],
                     replace(sensor_protocol_from_config(config), seed=700171 + position),
-                    query_indices=None if model.capabilities.structured_grid_required else query,
+                    query_indices=None if full_rollout else query,
                 ).to(device)
                 target = batch.target_fields
                 batch.target_fields = None
@@ -229,7 +230,7 @@ def _fit_source_calibrations(
                     generator=torch.Generator(device=device).manual_seed(700271 + position),
                     observation_config=dict(config["observation_consistency"]),
                 )
-                if model.capabilities.structured_grid_required:
+                if full_rollout:
                     prediction, target = prediction[:, query], target[:, query]
                     coordinate = batch.query_coords[:, query]
                 else:

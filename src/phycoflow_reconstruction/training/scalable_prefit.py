@@ -12,13 +12,14 @@ from time import perf_counter
 
 import torch
 
+from ..config.spatial import SPATIAL_SELECTION_KEYS, implicit_ae_profile, spatial_options
 from ..data.manifest import dataset_fingerprint
 from ..data.physical_measure import attach_batch_measure, batch_measure_context
 from ..data.sensor_protocols import build_observation_batch
 from ..data.training_batches import fixed_query_indices
 from .coherence_sampling import _coherence_query_seed, _conditional_draw_seed, _preserved_rng
 from .common import sensor_protocol_from_config
-from .rollout import differentiable_reconstruction
+from .rollout import differentiable_reconstruction, full_grid_rollout
 from .run_store import checkpoint_model_state, file_sha256
 from .scalable_fitting import _digest, fit_scalable_artifacts, validate_scalable_artifacts
 from .source_calibration import archived_config, read_calibration_artifact, source_model_contract
@@ -61,7 +62,7 @@ def _load_common_core(declaration, *, provenance, model, config, batch, indexes,
             raise ValueError(f"common SOURCE panel {key} mismatch")
     expected_coupling = []
     for start in range(0, len(indexes), microbatch):
-        model_batch = build_observation_batch(samples[start:start + microbatch], replace(protocol, seed=seed + start), query_indices=None if model.capabilities.structured_grid_required else query, manifest_indices=manifest_indices)
+        model_batch = build_observation_batch(samples[start:start + microbatch], replace(protocol, seed=seed + start), query_indices=None if full_grid_rollout(model, config) else query, manifest_indices=manifest_indices)
         expected_coupling.append({"sample_ids": list(model_batch.sample_ids), "observation_sha256": _digest([model_batch.obs_indices, model_batch.obs_values, model_batch.obs_field_ids, model_batch.obs_valid_mask]), "member_seeds": [_conditional_draw_seed(seed + start, j) for j in range(members)]})
     if panel.get("coupling") != expected_coupling or panel["members"].shape != (len(indexes), members, *batch.target_fields.shape[1:]) or not torch.isfinite(panel["members"]).all():
         raise ValueError("common SOURCE observation or member stream mismatch")
@@ -129,6 +130,19 @@ def _prefit_config_sha256(config, *, seed, indexes, source_rollout):
         "observations": config["observations"],
         "observation_consistency": config["observation_consistency"],
     }
+    if settings.get("scale_objective") == "spatial" and not implicit_ae_profile(config):
+        # Gradient units depend on the active fields, bands and trained parameters.
+        # Preserve the identity of the original, implicit AE calibration on resume.
+        options = spatial_options(config)
+        identity["spatial"] = {
+            **{k: options[k] for k in SPATIAL_SELECTION_KEYS if k in options},
+            "weight": options["spatial_weight"],
+            "chunk_size": options.get("spatial_chunk_size"),
+            "trainable": config["trainable"],
+            "residual": config.get("residual"),
+            "grid_shape": config["dataset"].get("grid_shape"),
+            "batch_size": coherence["compute_budget"]["batch_size"],
+        }
     if "source_calibration" in coherence:
         identity.update(
             coherence=_prefit_coherence_contract(config),
@@ -347,7 +361,8 @@ def prepare_scalable_artifacts(
         model.eval()
         with _preserved_rng(device), torch.no_grad():
             members = int(settings.get("source_members", 2)) if model.capabilities.generative else 1
-            microbatch = 1 if model.capabilities.structured_grid_required else min(8, n)
+            full_rollout = full_grid_rollout(model, config)
+            microbatch = 1 if full_rollout else min(8, n)
             common = settings.get("common_core")
             reuse_core = None
             family_hashes = {}
@@ -362,7 +377,7 @@ def prepare_scalable_artifacts(
                     model_batch = build_observation_batch(
                         samples[start : start + microbatch],
                         chunk_protocol,
-                        query_indices=None if model.capabilities.structured_grid_required else query,
+                        query_indices=None if full_rollout else query,
                         manifest_indices=manifest_indices,
                     ).to(device)
                     coupling.append({
@@ -383,7 +398,7 @@ def prepare_scalable_artifacts(
                             ),
                             observation_config=dict(config["observation_consistency"]),
                         ).detach()
-                        if model.capabilities.structured_grid_required:
+                        if full_rollout:
                             prediction = prediction[:, query.to(device)]
                         draws[j].append(prediction.cpu())
                 draws = [torch.cat(member, dim=0) for member in draws]

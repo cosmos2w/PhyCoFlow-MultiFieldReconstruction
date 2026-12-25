@@ -1,12 +1,12 @@
-"""Add the full-grid spatial score to the existing sampled Scale family."""
+"""Score spatial errors on the shared Scale support or a complete periodic grid."""
 
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 
 import torch
 
-from ..coherence.spatial_scale import SIDE
 from ..contracts import FamilyResult, ObservationBatch, TermResult
 from ..evaluation.fixed_groups import slice_observation_batch
 from .coherence_sampling import _conditional_draw_seed
@@ -44,42 +44,94 @@ def _chunk_inputs(complete, start, stop):
     return replace(batch, target_fields=None)
 
 
-def _check_support(batch: ObservationBatch, step: int):
+def _check_support(batch: ObservationBatch, step: int, grid_shape=None, periods=None):
+    """Reject masks, permutations and nonuniform lattices before applying an FFT."""
     b = len(batch.sample_ids)
+    shape = tuple(grid_shape or batch.logical_shapes[0])
+    n = math.prod(shape)
     q = batch.metadata.get("query_indices")
     if (
         batch.target_fields is None
-        or batch.target_fields.shape != (b, SIDE**2, 3)
+        or batch.target_fields.shape[:2] != (b, n)
+        or any(tuple(logical) != shape for logical in batch.logical_shapes)
         or not batch.query_valid_mask.all()
         or not isinstance(q, torch.Tensor)
-        or not torch.equal(q, torch.arange(SIDE**2, device=q.device).expand(b, -1))
+        or not torch.equal(q, torch.arange(n, device=q.device).expand(b, -1))
     ):
-        raise ValueError("Spatial Scale requires complete ordered 256x256 fields")
+        raise ValueError(f"Spatial Scale requires complete ordered fields of shape {shape}")
     if step == 0:
-        axis = torch.linspace(0, 1, SIDE, device=batch.query_coords.device)
-        y, x = torch.meshgrid(axis, axis, indexing="ij")
-        xy = torch.stack([x, y], -1).reshape(1, -1, 2)
-        coords = batch.query_coords[..., :2]
-        if not torch.allclose(coords, xy.to(coords).expand(b, -1, -1), atol=2e-6, rtol=0):
-            raise ValueError("Spatial Scale requires row-major, normalized grid coordinates")
+        # Axis order in the coordinate columns can differ from array order.
+        # Each active coordinate must span one distinct, uniform array axis.
+        coords = batch.query_coords
+        active = torch.where(coords[0].amax(0) != coords[0].amin(0))[0].tolist()
+        if len(active) != len(shape):
+            raise ValueError("Spatial Scale requires one active coordinate per grid axis")
+        if periods is not None:
+            if len(periods) == coords.shape[-1]:
+                periods = [periods[i] for i in active]
+            if len(periods) != len(active):
+                raise ValueError("Spatial Scale requires one period per active axis")
+        for axis, size in enumerate(shape):
+            stride = math.prod(shape[axis + 1 :])
+            delta = coords[0, stride] - coords[0, 0]
+            column = int(delta.abs().argmax())
+            expected = torch.linspace(0, 1, size, device=coords.device, dtype=coords.dtype)
+            if delta[column] < 0:
+                expected = expected.flip(0)
+            expected = expected.repeat_interleave(stride).repeat(math.prod(shape[:axis]))
+            if not torch.allclose(coords[..., column], expected.expand(b, -1), atol=2e-6, rtol=0):
+                raise ValueError("Spatial Scale requires row-major, normalized grid coordinates")
+            # The seam must be one more lattice spacing beyond the last site.
+            if periods is not None and not math.isclose(
+                periods[active.index(column)], size / (size - 1), abs_tol=2e-6
+            ):
+                raise ValueError("Spatial Scale FFT period must equal grid size times cell spacing")
+
+
+def _result(loss, attraction, separation, per_sample=None):
+    if not torch.isfinite(loss):
+        raise FloatingPointError("Nonfinite spatial Scale score")
+    breakdown = {"attraction": attraction, "separation": separation, "score": loss.detach()}
+    return FamilyResult(
+        {"multiscale_spectrum.spatial_scale": TermResult(per_sample, loss)},
+        per_sample,
+        loss,
+        {"score_breakdown": {"scale.spatial_scale": breakdown}},
+    )
+
+
+def selected_scale(scale, members, selected):
+    """Reuse the fitted Scale support and the already computed prediction leaves."""
+    score, attraction, separation = scale.components(torch.stack(members, 1), selected.target_fields)
+    result = _result(score.mean(), attraction.detach().mean(), separation.detach().mean(), score)
+    return result, {
+        "operator": "scale_basis",
+        "sample_ids": list(selected.sample_ids),
+        "members": len(members),
+        "query_points": selected.query_coords.shape[1],
+        "batch_size": len(selected.sample_ids),
+    }
 
 
 def dense_scale(
     model, complete, config, *, step, seed, count, scale, boundary, native_members=None
 ):
-    """Use the same sensors, two independent draws and final clamp as sampled SSS."""
-    if model.training or boundary is None:
-        raise ValueError("Spatial Scale requires an eval-mode model and factored VJP")
-    if count != 2 or (native_members is not None and len(native_members) != count):
-        raise ValueError("Spatial Scale requires two independent conditional draws")
-    _check_support(complete, step)
-    if native_members is not None:
+    """Reuse full-grid outputs or replay chunked GL draws from their original seeds."""
+    if native_members is None and (model.training or boundary is None):
+        raise ValueError("Chunked GL Spatial Scale requires an eval-mode model and factored VJP")
+    if count != (2 if model.capabilities.generative else 1) or (
+        native_members is not None and len(native_members) != count
+    ):
+        raise ValueError("Spatial Scale requires one deterministic output or two conditional draws")
+    spectrum = config["coherence"].get("families", {}).get("multiscale_spectrum", {})
+    _check_support(complete, step, scale.grid_shape, spectrum.get("geometry", {}).get("periods"))
+    if native_members is not None and boundary is not None:
         # Grid models already generated full fields. Keep the live model graph
         # shared so the endpoint VJP combines sparse and dense derivatives.
         native_members = tuple(boundary.leaf(value) for value in native_members)
 
     total = len(complete.sample_ids)
-    chunk_size = config["coherence"]["scalable_anchored_coherence"]["spatial_chunk_size"]
+    chunk_size = config["coherence"]["scalable_anchored_coherence"].get("spatial_chunk_size", total)
     parts, checks = [], []
     for start in range(0, total, chunk_size):
         stop = min(start + chunk_size, total)
@@ -104,9 +156,7 @@ def dense_scale(
         fields = torch.stack(members, 1)
         if step == 0:
             checks.append(fields.detach())
-        draws = fields.transpose(-1, -2).reshape(b, count, 3, SIDE, SIDE)
-        target = complete.target_fields[start:stop].transpose(-1, -2).reshape(b, 3, SIDE, SIDE)
-        score, attraction, separation = scale.components(draws, target)
+        score, attraction, separation = scale.components(fields, complete.target_fields[start:stop])
         loss = score.mean()
         if native_members is None:
             loss = _record_mean(loss, model, boundary)
@@ -114,20 +164,13 @@ def dense_scale(
 
     # Weight by condition count, including a short final chunk.
     loss, attraction, separation = (sum(part[0] * part[i] for part in parts) for i in (1, 2, 3))
-    if not torch.isfinite(loss):
-        raise FloatingPointError("Nonfinite spatial Scale score")
-    breakdown = {"attraction": attraction, "separation": separation, "score": loss.detach()}
-    result = FamilyResult(
-        {"multiscale_spectrum.spatial_scale": TermResult(None, loss)},
-        None,
-        loss,
-        {"score_breakdown": {"scale.spatial_scale": breakdown}},
-    )
+    result = _result(loss, attraction, separation)
     evidence = {
+        "operator": "periodic_fft",
         "sample_ids": list(complete.sample_ids),
         "groups": len(parts),
         "members": count,
-        "query_points": SIDE**2,
+        "query_points": scale.point_count,
         "batch_size": total,
     }
     return result, evidence, torch.cat(checks) if checks else None
@@ -177,6 +220,8 @@ def add_spatial_scale(original: FamilyResult, spatial: FamilyResult, settings) -
             for block, multiplier in ((original, c), (spatial, c * factor))
             for key, parts in block.diagnostics["score_breakdown"].items()
         }
-    # The recorded dense adjoint only exposes a batch scalar.
+    per_sample = None
+    if original.per_sample_cost is not None and spatial.per_sample_cost is not None:
+        per_sample = c * (original.per_sample_cost + factor * spatial.per_sample_cost)
     terms = {**original.component_results, **spatial.component_results}
-    return FamilyResult(terms, None, loss, diagnostics)
+    return FamilyResult(terms, per_sample, loss, diagnostics)

@@ -11,7 +11,18 @@ from ..coherence.observation import (
     pointwise_maps,
     smooth_maps,
 )
+from ..config.spatial import uses_periodic_fft
 from ..contracts import ObservationBatch
+
+
+def full_grid_rollout(model, config):
+    """Use one full prediction for FFT and sampled losses unless GL replays chunks."""
+    if getattr(getattr(model, "capabilities", None), "structured_grid_required", False):
+        return True
+    if not uses_periodic_fft(config):
+        return False
+    settings = config["coherence"]["scalable_anchored_coherence"]
+    return not (config["model"]["name"] == "gl_rbf_cq" and "spatial_chunk_size" in settings)
 
 
 def configure_rollout_execution(model, settings):

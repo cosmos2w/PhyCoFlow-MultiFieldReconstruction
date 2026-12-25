@@ -11,6 +11,10 @@ Euler steps, and 2,000 reporting epochs. Each epoch comprises 12 updates with
 up to 16 conditions per update. The shuffled TRAIN pass continues across epoch
 boundaries. These profiles leave the shared SSS defaults unchanged.
 
+This case selects `periodic_fft`, field `phi` and wavelengths strictly between
+4 and 6 cells. The [Spatial Scale guide](../../docs/Spatial_Scale.md) covers
+other fields, grid sizes, nonperiodic domains and irregular sampling.
+
 ### Fit and run
 
 Start with a completed native parent trained on a verified periodic grid in

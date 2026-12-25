@@ -12,7 +12,7 @@ from ..data.training_batches import build_training_batch_source
 from ..utils.reproducibility import seed_everything
 from .coherence_sampling import _conditional_draw_count, _conditional_draw_seed
 from .fidelity_quadrature import paired_source_field_risks, rotating_field_risks
-from .rollout import configure_rollout_execution
+from .rollout import configure_rollout_execution, full_grid_rollout
 from .scalable_fitting import _digest
 from .source import load_source_model, source_hashes
 
@@ -41,7 +41,7 @@ def check_paired_source(model, dataset, config, device, hashes):
     seed = int(config["runtime"].get("seed", 42)) + 700_313
     indices = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[:3 * size]
     batches = indices.split(size)
-    native = model.capabilities.structured_grid_required
+    native = full_grid_rollout(model, config)
     points = None if native else int(config["coherence"]["compute_budget"]["point_count"])
     # Probing needs only a few batches. Avoid allocating a second resident dataset.
     probe_config = {**config, "runtime": {**config["runtime"], "data_strategy": "async_cpu", "num_workers": 0}}

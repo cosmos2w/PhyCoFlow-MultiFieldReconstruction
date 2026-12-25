@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .schema import STAGE_SCHEMAS
+from .spatial import SPATIAL_SELECTION_KEYS, spatial_options
 
 COMMON_KEYS = {
     "stage",
@@ -927,68 +928,78 @@ def _validate_base_training(config: Mapping[str, Any]) -> None:
 
 
 def _validate_spatial_scale(config: Mapping[str, Any]) -> None:
-    """Validate the lattice, conditional draws and differentiable rollout before fitting."""
+    """Keep the two-draw SSS contract. Deterministic sources use one actual endpoint."""
     coherence = config["coherence"]
     settings = coherence["scalable_anchored_coherence"]
     dataset = config["dataset"]
     families = coherence.get("families", {})
     scale = families.get("multiscale_spectrum", {})
-    augmentation = dataset.get("augmentation")
-    if augmentation and augmentation.get("vector_fields") != ["vx", "vy"]:
-        raise ValueError("Spatial Scale augmentation requires vector_fields=[vx, vy]")
-    if (
-        dataset.get("grid_shape") != [256, 256]
-        or dataset.get("field_names") != ["phi", "vx", "vy"]
-        or dataset.get("grid_mapping_verified") is not True
-        or scale.get("geometry", {}).get("periodic") is not True
-    ):
-        raise ValueError("Spatial Scale requires a verified periodic 256x256 [phi, vx, vy] grid")
     if (
         not settings.get("enabled")
         or not scale.get("enabled", True)
         or families.get("global_distribution", {}).get("conditional_draws") != 2
-        or scale.get("objective", {}).get("conditional_draws") != 2
+        or scale.get("objective", {}).get("conditional_draws", 2) != 2
+        or scale.get("target_use", "paired_supervised") != "paired_supervised"
         or scale.get("units", "model_units") != "model_units"
         or "scale_joint_kappa" in settings
     ):
         raise ValueError("Spatial Scale requires two draws for State and composite Scale in model units")
-    budget = coherence["compute_budget"]
-    optimization = config["optimization"]
-    aggregation = optimization.get("multitask", {}).get("coherence_aggregation", {})
-    chunk_size = settings.get("spatial_chunk_size")
-    if type(chunk_size) is not int or not 1 <= chunk_size <= budget.get("batch_size", 0):
-        raise ValueError("spatial_chunk_size must fit within the coherence batch")
-    if (
-        budget.get("query_policy") != "fixed_shared"
-        or aggregation.get("family_vjp") != "factored"
-        or aggregation.get("vjp_chunk_size", 1) != 1
-        or optimization.get("model_mode", "eval") != "eval"
-        or config["observation_consistency"].get("final_clamp") is not True
-    ):
-        raise ValueError(
-            "Spatial Scale needs fixed_shared queries, factored VJP and final clamp in eval mode"
-        )
-    model = config["model"]
-    if model["name"] == "latent_fm":
-        trainable = config["trainable"]
-        if trainable.get("scope") != "named_modules" or set(trainable.get("modules", ())) != {
-            "condition_encoder", "velocity"
-        }:
-            raise ValueError("Latent FM Spatial Scale requires condition_encoder and velocity only")
-        if (
-            model.get("stage") != 2
-            or model.get("conditioning_mode", "local_raster") != "local_raster"
-            or config["rollout"].get("solver") != "euler"
-            or config["observation_consistency"].get("mode") != "native"
-            or not optimization.get("rollout_execution", {}).get("native_endpoint_reuse")
-        ):
-            raise ValueError("Latent FM Spatial Scale requires stage 2 with native Euler endpoint reuse")
-    elif model["name"] != "gl_rbf_cq" or model.get("prior", "rff") != "rff":
-        raise ValueError("Spatial Scale requires GL-RBF/CQ with an RFF prior or stage-2 Latent FM")
-    elif config["observation_consistency"].get("mode") not in {"hard", "endpoint", "endpoint_smooth"}:
-        raise ValueError("GL-RBF/CQ Spatial Scale requires a pointwise final clamp")
     for key in ("spatial_s", "spatial_r", "spatial_c", "spatial_weight"):
         _method_parameter(settings.get(key), key, allow_zero=key == "spatial_weight")
+    options = spatial_options(config)
+    if dataset.get("augmentation"):
+        vectors = dataset["augmentation"].get("vector_fields")
+        if (
+            not isinstance(vectors, (list, tuple))
+            or len(vectors) != 2
+            or vectors[0] == vectors[1]
+            or any(name not in dataset["field_names"] for name in vectors)
+        ):
+            raise ValueError("augmentation.vector_fields requires two distinct dataset fields")
+
+    model = config["model"]
+    if model["name"] == "latent_fm":
+        # set_trainable_scope(full_model) would unfreeze the stage-1 codec.
+        trainable = config["trainable"]
+        modules = set(trainable.get("modules", ()))
+        required = {"condition_encoder", "velocity"}
+        extra = {"global_condition"} if model.get("conditioning_mode") == "global_sensor_attention" else set()
+        if (
+            int(model.get("stage", 1)) != 2
+            or trainable.get("scope") != "named_modules"
+            or not required <= modules <= required | extra
+        ):
+            raise ValueError("Latent FM Spatial Scale requires stage-2 condition_encoder and velocity with a frozen codec")
+
+    if options["spatial_operator"] != "periodic_fft":
+        return
+    periodic = scale.get("geometry", {}).get("periodic")
+    if isinstance(periodic, (list, tuple)):
+        periodic = len(periodic) == len(dataset["grid_shape"]) and all(p is True for p in periodic)
+    if dataset.get("grid_mapping_verified") is not True or periodic is not True:
+        raise ValueError("periodic_fft requires a verified grid periodic on all spatial axes")
+    if "spatial_chunk_size" not in settings:
+        return
+    chunk_size = settings["spatial_chunk_size"]
+    if type(chunk_size) is not int or not 1 <= chunk_size <= coherence["compute_budget"]["batch_size"]:
+        raise ValueError("spatial_chunk_size must fit within the coherence batch")
+    if model["name"] == "gl_rbf_cq":
+        # Only chunked GL replays the full-grid draw before the sparse endpoint pass.
+        if model.get("prior", "rff") != "rff":
+            raise ValueError("Chunked GL-RBF/CQ Spatial Scale requires an RFF prior")
+        observation = config["observation_consistency"]
+        if observation.get("final_clamp") is not True or observation.get("mode") not in {
+            "hard", "endpoint", "endpoint_smooth"
+        }:
+            raise ValueError("Chunked GL-RBF/CQ Spatial Scale requires a pointwise final clamp")
+        optimization = config["optimization"]
+        aggregation = optimization.get("multitask", {}).get("coherence_aggregation", {})
+        if (
+            aggregation.get("family_vjp") != "factored"
+            or aggregation.get("vjp_chunk_size", 1) != 1
+            or optimization.get("model_mode", "eval") != "eval"
+        ):
+            raise ValueError("Chunked GL-RBF/CQ Spatial Scale requires factored VJP in eval mode")
 
 
 def _validate_post_training(config: Mapping[str, Any]) -> None:
@@ -1160,7 +1171,8 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise TypeError("coherence.scalable_anchored_coherence must be a mapping")
     _reject_unknown(
         scalable,
-        {"spatial_s", "spatial_r", "spatial_c", "spatial_weight", "spatial_chunk_size"}
+        SPATIAL_SELECTION_KEYS
+        | {"spatial_s", "spatial_r", "spatial_c", "spatial_weight", "spatial_chunk_size"}
         | {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_additive_mode", "scale_joint_kappa", "reference_seed", "shape_mixture"},
         "coherence.scalable_anchored_coherence",
     )
