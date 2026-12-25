@@ -1354,6 +1354,18 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     )
     if int(compute.get("batch_size", 1)) < 1 or int(compute.get("point_count", 2)) < 2:
         raise ValueError("coherence compute budget requires batch_size>=1 and point_count>=2")
+    if scalable.get("scale_objective") == "increment":
+        grid = config["dataset"].get("grid_shape")
+        budget = config["optimization"].get("multitask", {}).get("fidelity_budget", {})
+        complement = budget.get("rotating_complement")
+        if (grid and isinstance(complement, Mapping) and "point_count" in compute
+                and type(complement.get("points")) is int
+                and int(compute["point_count"]) + complement["points"] > math.prod(grid)):
+            raise ValueError(
+                "field-risk point_count plus rotating_complement.points exceeds the native grid. "
+                "Reduce the field-risk counts or omit the complement and its reference_law "
+                "when field risk covers the full domain. SSS spatial_fraction is independent."
+            )
     query_policy = compute.get("query_policy", "random_per_sample")
     if query_policy not in {"random_per_sample", "fixed_shared"}:
         raise ValueError("coherence.compute_budget.query_policy is invalid")

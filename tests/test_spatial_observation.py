@@ -1,5 +1,6 @@
 """Common SSS observation through the public post-training entry point."""
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -97,6 +98,12 @@ def test_increment_spatial_training(tmp_path, fraction, native):
     settings.pop("spatial_fraction")
     if not native and fraction is None:
         settings["condition_query_groups"] = 8
+        # Paired SOURCE preflight must also request the native state before
+        # selecting the independent field-risk sites and their complement.
+        post["optimization"]["multitask"]["fidelity_budget"].update(
+            reference_law="training_selected_complement_v1",
+            rotating_complement={"points": 4, "seed": 25},
+        )
     if fraction is not None:
         settings["spatial_fraction"] = fraction
     split = run_post_training(post, case_dir=case, stop_at_epoch=1)
@@ -130,7 +137,7 @@ run_post_training(config, case_dir=sys.argv[2], resume=child, stop_at_epoch=2)
     left, right = (load_project_checkpoint(run / "checkpoints/last.pt") for run in (split, direct))
 
     def history(run):
-        return [
+        rows = [
             {
                 k: v
                 for k, v in json.loads(line).items()
@@ -138,6 +145,17 @@ run_post_training(config, case_dir=sys.argv[2], resume=child, stop_at_epoch=2)
             }
             for line in (run / "logs/history.jsonl").read_text().splitlines()
         ]
+
+        # The local file hash includes wall time. Verify that hash for
+        # each run, then compare the actual calibration content across runs.
+        artifact = (run / "artifacts/fidelity_budget_reference.json").read_bytes()
+        reference = json.loads(artifact)
+        reference.pop("calibration_seconds", None)
+        for row in rows:
+            executor = row.get("round7_executor", {})
+            if executor.get("reference_law") == "training_selected_complement_v1":
+                assert executor.pop("field_reference_sha256") == hashlib.sha256(artifact).hexdigest()
+        return rows, reference
 
     def plans(run):
         return [

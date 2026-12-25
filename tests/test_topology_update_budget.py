@@ -55,6 +55,18 @@ def test_invalid_budgets_are_rejected(value):
         post_training_steps_per_epoch({"optimization": {"steps_per_epoch": value}}, 11)
 
 
+def test_small_grid_declares_a_feasible_field_risk_complement(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    config = load_config(root / "cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml")
+    config["source_run"] = str(tmp_path / "source")
+    config["dataset"]["grid_shape"] = [64, 64]
+    with pytest.raises(ValueError, match="rotating_complement.points exceeds the native grid"):
+        validate_config(config)
+    config["coherence"]["compute_budget"]["point_count"] = 3584
+    validate_config(config)
+    assert config["coherence"]["scalable_anchored_coherence"]["spatial_fraction"] == 1.0
+
+
 def test_combustion_epoch_subset_matches_budget_and_mid_epoch_resume(tmp_path):
     root = Path(__file__).resolve().parents[1]
     config = load_config(root / "cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml")
