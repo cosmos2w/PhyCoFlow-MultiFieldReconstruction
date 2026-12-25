@@ -133,12 +133,17 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
     if dataset.get("augmentation"):
         augmentation = dataset["augmentation"]
         _reject_unknown(augmentation, {"kind", "vector_fields"}, "dataset.augmentation")
-        if (
-            augmentation.get("kind") != "periodic_translate_rot90"
-            or observations.get("protocol") != "structured_block_mean"
+        settings = config.get("coherence", {}).get("scalable_anchored_coherence", {})
+        spatial_stride = (
+            config["stage"] == "post_training"
+            and observations.get("protocol") == "structured_stride"
+            and settings.get("scale_objective") == "spatial"
+        )
+        if augmentation.get("kind") != "periodic_translate_rot90" or (
+            observations.get("protocol") != "structured_block_mean" and not spatial_stride
         ):
             raise ValueError(
-                "periodic_translate_rot90 currently requires structured_block_mean observations"
+                "periodic_translate_rot90 requires structured_block_mean or Spatial Scale stride observations"
             )
         if dataset.get("reconstruction_unit", "snapshot") != "snapshot" or config.get("physics"):
             raise ValueError("augmentation requires snapshot data without paired physics context")
@@ -921,6 +926,69 @@ def _validate_base_training(config: Mapping[str, Any]) -> None:
     _validate_optimization_values(optimization)
 
 
+def _validate_spatial_scale(config: Mapping[str, Any]) -> None:
+    """Validate the lattice, conditional draws and differentiable rollout before fitting."""
+    coherence = config["coherence"]
+    settings = coherence["scalable_anchored_coherence"]
+    dataset = config["dataset"]
+    families = coherence.get("families", {})
+    scale = families.get("multiscale_spectrum", {})
+    augmentation = dataset.get("augmentation")
+    if augmentation and augmentation.get("vector_fields") != ["vx", "vy"]:
+        raise ValueError("Spatial Scale augmentation requires vector_fields=[vx, vy]")
+    if (
+        dataset.get("grid_shape") != [256, 256]
+        or dataset.get("field_names") != ["phi", "vx", "vy"]
+        or dataset.get("grid_mapping_verified") is not True
+        or scale.get("geometry", {}).get("periodic") is not True
+    ):
+        raise ValueError("Spatial Scale requires a verified periodic 256x256 [phi, vx, vy] grid")
+    if (
+        not settings.get("enabled")
+        or not scale.get("enabled", True)
+        or families.get("global_distribution", {}).get("conditional_draws") != 2
+        or scale.get("objective", {}).get("conditional_draws") != 2
+        or scale.get("units", "model_units") != "model_units"
+        or "scale_joint_kappa" in settings
+    ):
+        raise ValueError("Spatial Scale requires two draws for State and composite Scale in model units")
+    budget = coherence["compute_budget"]
+    optimization = config["optimization"]
+    aggregation = optimization.get("multitask", {}).get("coherence_aggregation", {})
+    chunk_size = settings.get("spatial_chunk_size")
+    if type(chunk_size) is not int or not 1 <= chunk_size <= budget.get("batch_size", 0):
+        raise ValueError("spatial_chunk_size must fit within the coherence batch")
+    if (
+        budget.get("query_policy") != "fixed_shared"
+        or aggregation.get("family_vjp") != "factored"
+        or aggregation.get("vjp_chunk_size", 1) != 1
+        or optimization.get("model_mode", "eval") != "eval"
+        or config["observation_consistency"].get("final_clamp") is not True
+    ):
+        raise ValueError(
+            "Spatial Scale needs fixed_shared queries, factored VJP and final clamp in eval mode"
+        )
+    model = config["model"]
+    if model["name"] == "latent_fm":
+        trainable = config["trainable"]
+        if trainable.get("scope") != "named_modules" or set(trainable.get("modules", ())) != {
+            "condition_encoder", "velocity"
+        }:
+            raise ValueError("Latent FM Spatial Scale requires condition_encoder and velocity only")
+        if (
+            model.get("stage") != 2
+            or model.get("conditioning_mode", "local_raster") != "local_raster"
+            or config["rollout"].get("solver") != "euler"
+            or config["observation_consistency"].get("mode") != "native"
+            or not optimization.get("rollout_execution", {}).get("native_endpoint_reuse")
+        ):
+            raise ValueError("Latent FM Spatial Scale requires stage 2 with native Euler endpoint reuse")
+    elif model["name"] != "gl_rbf_cq" or model.get("prior", "rff") != "rff":
+        raise ValueError("Spatial Scale requires GL-RBF/CQ with an RFF prior or stage-2 Latent FM")
+    for key in ("spatial_s", "spatial_r", "spatial_c", "spatial_weight"):
+        _method_parameter(settings.get(key), key, allow_zero=key == "spatial_weight")
+
+
 def _validate_post_training(config: Mapping[str, Any]) -> None:
     if "coherence" in config and "physics" in config:
         raise ValueError("post_training must select exactly one of coherence or physics")
@@ -1090,7 +1158,8 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise TypeError("coherence.scalable_anchored_coherence must be a mapping")
     _reject_unknown(
         scalable,
-        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_additive_mode", "scale_joint_kappa", "reference_seed", "shape_mixture"},
+        {"spatial_s", "spatial_r", "spatial_c", "spatial_weight", "spatial_chunk_size"}
+        | {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_additive_mode", "scale_joint_kappa", "reference_seed", "shape_mixture"},
         "coherence.scalable_anchored_coherence",
     )
     if not isinstance(scalable.get("enabled", False), bool):
@@ -1136,8 +1205,12 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     sensor_field = scalable.get("source_sensor_field")
     if sensor_field is not None and (not isinstance(sensor_field, str) or sensor_field not in config["observations"]["fields"]):
         raise ValueError("source_sensor_field must identify a declared observed field")
-    if scalable.get("scale_objective", "composite") not in {"composite", "joint_anchor"}:
-        raise ValueError("scale_objective must be composite or joint_anchor")
+    if scalable.get("scale_objective", "composite") not in {"composite", "joint_anchor", "spatial"}:
+        raise ValueError("scale_objective must be composite, joint_anchor or spatial")
+    if scalable.get("scale_objective") == "spatial":
+        _validate_spatial_scale(config)
+    elif any(key.startswith("spatial_") for key in scalable):
+        raise ValueError("spatial settings require scale_objective=spatial")
     scale_additive_mode = scalable.get("scale_additive_mode", "sampled")
     if scale_additive_mode not in ("sampled", "exhaustive"):
         raise ValueError("scale_additive_mode must be sampled or exhaustive")
@@ -1832,7 +1905,12 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         # The CLI resolves name-only source templates before validating again.
         if execution.get("context_cache", "none") != "none" and model.get("name") != "gl_rbf_cq":
             raise ValueError("rollout context caching requires a CQ model")
-        if "checkpointing" in execution and model.get("name") not in {"gl_rbf_cq", "diffusion_pde"}:
+        latent_spatial = scalable.get("scale_objective") == "spatial" and model.get("name") == "latent_fm"
+        if (
+            "checkpointing" in execution
+            and model.get("name") not in {"gl_rbf_cq", "diffusion_pde"}
+            and not latent_spatial
+        ):
             raise ValueError("rollout checkpointing requires a qualified generative source")
         if execution.get("context_cache", "none") not in {
             "none",

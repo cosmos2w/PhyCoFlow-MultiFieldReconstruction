@@ -549,8 +549,12 @@ class GLRbfCQ(PortablePointCloudFFM):
         return self._loss_bundle_from_tensors(loss, metrics)
 
     def _sample_prior(
-        self, coords: torch.Tensor, generator: torch.Generator | None
+        self, coords: torch.Tensor, generator: torch.Generator | None, *, rff_rows=None
     ) -> torch.Tensor:
+        if rff_rows is not None and (
+            generator is None or not isinstance(self.prior, PortableRFFGaussianPrior)
+        ):
+            raise ValueError("Replaying selected conditions requires a seeded RFF prior")
         if generator is None:
             return PortablePointCloudFFM.sample_source(self, coords)
         if isinstance(self.prior, PortableIIDGaussianPrior):
@@ -565,13 +569,17 @@ class GLRbfCQ(PortablePointCloudFFM):
         if isinstance(self.prior, PortableRFFGaussianPrior):
             features = self.prior._features(coords)
             weights = torch.randn(
-                coords.shape[0],
+                coords.shape[0] if rff_rows is None else rff_rows[0],
                 self.num_fields,
                 self.prior.n_features,
                 device=coords.device,
                 dtype=coords.dtype,
                 generator=generator,
             )
+            if rff_rows is not None:
+                # CUDA normal draws depend on the request shape. Recreate the
+                # full draw, then gather the exact selected conditions.
+                weights = weights.index_select(0, rff_rows[1])
             return torch.einsum("bnf,bcf->bnc", features, weights)
         raise TypeError(f"unsupported portable prior type {type(self.prior)!r}")
 
@@ -586,8 +594,10 @@ class GLRbfCQ(PortablePointCloudFFM):
             if isinstance(batch_or_coords, ObservationBatch)
             else batch_or_coords
         )
-        if generator is None:
-            return self._sample_prior(coords, None)
+        if isinstance(batch_or_coords, ObservationBatch) and "_rff_rows" in batch_or_coords.metadata:
+            return self._sample_prior(
+                coords, generator, rff_rows=batch_or_coords.metadata["_rff_rows"]
+            )
         return self._sample_prior(coords, generator)
 
     def velocity(

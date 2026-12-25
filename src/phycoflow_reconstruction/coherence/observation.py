@@ -17,12 +17,36 @@ def _query_positions(batch: ObservationBatch, batch_index: int) -> dict[int, int
     return {int(point): position for position, point in enumerate(indices) if int(point) >= 0}
 
 
+def _indexed_final_clamp(state: torch.Tensor, batch: ObservationBatch) -> torch.Tensor:
+    """Match native point and field IDs without a CopySlices node per sensor."""
+    batch_size, count, fields = state.shape
+    if batch.obs_indices is None or batch.obs_indices.shape[1] == 0:
+        return state
+    query_ids = batch.metadata.get("query_indices")
+    if not isinstance(query_ids, torch.Tensor):
+        query_ids = torch.arange(count, device=state.device).expand(batch_size, -1)
+    query_ids = query_ids.to(device=state.device, dtype=torch.long)
+    field_ids = torch.arange(fields, device=state.device)
+    requested = (query_ids.unsqueeze(-1) * fields + field_ids).flatten(1)
+
+    # The same sensor location can observe several fields. A stable sort and
+    # right search also preserve the loop's last-write rule for repeated readings.
+    keys = batch.obs_indices.long() * fields + batch.obs_field_ids.long()
+    keys, order = keys.masked_fill(~batch.obs_valid_mask, -1).sort(dim=1, stable=True)
+    positions = (torch.searchsorted(keys, requested, right=True) - 1).clamp_min_(0)
+    matched = (requested >= 0) & (keys.gather(1, positions) == requested)
+    values = batch.obs_values[..., 0].gather(1, order.gather(1, positions))
+    return torch.where(matched.view_as(state), values.view_as(state).to(state.dtype), state)
+
+
 def clamp_observations(
     state: torch.Tensor, batch: ObservationBatch, strength: float = 1.0
 ) -> torch.Tensor:
     """Blend observations into query entries only where exact index mappings exist."""
     if batch.obs_indices is None:
         return state
+    if batch.metadata.get("_spatial_fast_clamp", False) and float(strength) == 1.0:
+        return _indexed_final_clamp(state, batch)
     output = state.clone()
     for batch_index in range(state.shape[0]):
         positions = _query_positions(batch, batch_index)

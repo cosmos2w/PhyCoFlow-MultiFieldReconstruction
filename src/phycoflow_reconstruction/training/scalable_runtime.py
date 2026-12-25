@@ -42,6 +42,7 @@ class ScalableRuntime:
         uniform_epochs=0,
         condition_query_groups=1,
         scale_objective="composite",
+        spatial_scale=None,
         scale_joint_kappa=1.0,
         scale_additive_mode="sampled",
         shape_mixture=None,
@@ -50,7 +51,7 @@ class ScalableRuntime:
         if scoring_mode not in {"conditional", "deterministic"}:
             raise ValueError("invalid scalable scoring mode")
         self.scoring_mode = scoring_mode
-        if scale_objective not in {"composite", "joint_anchor"}:
+        if scale_objective not in {"composite", "joint_anchor", "spatial"}:
             raise ValueError("unknown Scale objective")
         if scale_additive_mode not in {"sampled", "exhaustive"}:
             raise ValueError("unknown Scale additive mode")
@@ -58,6 +59,9 @@ class ScalableRuntime:
             raise ValueError("exhaustive additive Scale requires the composite objective")
         if isinstance(scale_joint_kappa, bool) or not math.isfinite(float(scale_joint_kappa)) or float(scale_joint_kappa) <= 0:
             raise ValueError("Scale joint kappa must be positive and finite")
+        if (scale_objective == "spatial") != (spatial_scale is not None):
+            raise ValueError("Supply a calibrated spatial score exactly when scale_objective=spatial")
+        self.spatial_scale = spatial_scale
         self.scale_objective = scale_objective
         self.scale_joint_kappa = float(scale_joint_kappa)
         self.scale_additive_mode = scale_additive_mode

@@ -28,6 +28,7 @@ import torch
 
 from ..coherence import ReferenceBank, build_enabled_families, fit_reference_bank
 from ..coherence.compose import three_family_order
+from ..coherence.spatial_scale import SpatialScale
 from ..contracts import DataSpec, FamilyResult, ObservationBatch
 from ..data.factory import FieldDataset, open_field_dataset
 from ..data.manifest import dataset_fingerprint, manifest_from_batch
@@ -109,6 +110,7 @@ from .source_calibration import (
 from .source_calibration import (
     fidelity_components as source_fidelity_components,
 )
+from .spatial_scale import add_spatial_scale, compare_shared_sites, dense_scale
 from .topology_constraints import (
     ComponentConstrainedAdam,
     RegularizedTopologyAdam,
@@ -284,12 +286,17 @@ def _validate_reference_geometry(
         raise ValueError(f"{family_name} training references do not share prediction geometry")
 
 
+def _needs_full_grid(model, config):
+    settings = config["coherence"].get("scalable_anchored_coherence", {})
+    return model.capabilities.structured_grid_required or settings.get("scale_objective") == "spatial"
+
+
 def _selected_coherence_batch(model, batch, config, *, generator):
     """Gather the frozen SSS support after a native-grid model input is built."""
     compute = config["coherence"]["compute_budget"]
     count = int(compute["point_count"])
     indices = None
-    if model.capabilities.structured_grid_required and compute.get("query_policy") == "fixed_shared":
+    if _needs_full_grid(model, config) and compute.get("query_policy") == "fixed_shared":
         indices = fixed_query_indices(batch.query_coords.shape[1], count, seed=_coherence_query_seed(config))
     return subset_query_batch(batch, count, generator=generator, indices=indices)
 
@@ -362,12 +369,35 @@ def _coherence_objective(
         (1 if not model.capabilities.generative else _conditional_draw_count(families))
         if scalable_runtime is not None else _conditional_draw_count(active_families)
     )
+    spatial = getattr(scalable_runtime, "scale_objective", None) == "spatial"
+    if spatial and not model.capabilities.structured_grid_required:
+        # Release the chunked GL rollout graphs before building the sparse graph.
+        model_batch = replace(
+            model_batch, metadata={**model_batch.metadata, "_spatial_fast_clamp": True}
+        )
+        dense_result, evidence, check = dense_scale(
+            model, complete, config, step=step, seed=generator.initial_seed(),
+            count=draw_count, scale=scalable_runtime.spatial_scale,
+            boundary=endpoint_boundary,
+        )
     members, native_members = _rollout_coherence_members(
         model, model_batch, complete, selected, config, generator, draw_count,
         rollout_seed=generator.initial_seed(),
     )
     prediction, *conditional_draws = members
     live_probe_endpoints = None
+    if spatial:
+        if model.capabilities.structured_grid_required:
+            # Latent FM already produced the full grid for both draws.
+            dense_result, evidence, check = dense_scale(
+                model, complete, config, step=step, seed=generator.initial_seed(),
+                count=draw_count, scale=scalable_runtime.spatial_scale,
+                boundary=endpoint_boundary, native_members=native_members,
+            )
+        if check is not None:
+            evidence.update(compare_shared_sites(check, members, selected))
+        if endpoint_context is not None:
+            endpoint_context["spatial_scale"] = evidence
     if endpoint_boundary is not None:
         live_probe_endpoints = (prediction, *conditional_draws)
         prediction = endpoint_boundary.leaf(prediction)
@@ -530,6 +560,10 @@ def _coherence_objective(
                     coordinates=selected.query_coords,
                     context=call_context,
                 )
+                if spatial and family_name == "multiscale_spectrum":
+                    result = add_spatial_scale(
+                        result, dense_result, config["coherence"]["scalable_anchored_coherence"]
+                    )
         family_results[family_name] = result
         inclusion_scale = 1.0 / probability
         if family_losses is not None:
@@ -2580,6 +2614,10 @@ def run_post_training(
             uniform_epochs=int(scalable_settings.get("allocation", {}).get("uniform_epochs", 0)),
             condition_query_groups=int(scalable_settings.get("condition_query_groups", 1)),
             scale_objective=scalable_settings.get("scale_objective", "composite"),
+            spatial_scale=(
+                SpatialScale(scalable_settings["spatial_s"]).to(device)
+                if scalable_settings.get("scale_objective") == "spatial" else None
+            ),
             scale_additive_mode=scalable_settings.get("scale_additive_mode", "sampled"),
             scale_joint_kappa=scalable_settings.get("scale_joint_kappa", 1.0),
             shape_mixture=scalable_settings.get("shape_mixture"),
@@ -3076,7 +3114,7 @@ def run_post_training(
         }
     query_points = (
         None
-        if model.capabilities.structured_grid_required
+        if _needs_full_grid(model, config)
         else int(config["coherence"]["compute_budget"]["point_count"])
     )
     batch_source = build_training_batch_source(
@@ -3397,6 +3435,8 @@ def run_post_training(
                     "member_seeds": [_conditional_draw_seed(seed + 1_000_003 + global_step, member) for member in range(len(endpoint_context["members"]))],
                     "first_member_generator_state_sha256": endpoint_context["rollout_generator_state_sha256"],
                 }
+                if "spatial_scale" in endpoint_context:
+                    actual_coupling["spatial_scale"] = endpoint_context["spatial_scale"]
             for name, loss in retention_losses.items():
                 # Retention has the same sparse cadence as the shared rollout.
                 factor = (

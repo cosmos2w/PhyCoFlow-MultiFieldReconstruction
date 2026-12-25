@@ -240,7 +240,14 @@ def prepare_scalable_artifacts(
     indexes = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[
         :n
     ].tolist()
-    samples = [dataset[i] for i in indexes]
+    # Rebuild the same augmented TRAIN targets on resume without consuming
+    # the optimizer run's RNG stream. Preserve the legacy sampling path.
+    if settings.get("scale_objective") == "spatial":
+        with torch.random.fork_rng(devices=[]):
+            torch.default_generator.manual_seed(seed)
+            samples = [dataset[i] for i in indexes]
+    else:
+        samples = [dataset[i] for i in indexes]
     query_config = config
     if "source_calibration" not in config["coherence"]:
         query_config = {**config, "runtime": {**config["runtime"], "seed": reference_seed}}

@@ -25,6 +25,12 @@ def configure_physical_measure(dataset, policy):
             "boundary": "outermost_coordinate_rectangle",
             "coordinate_units": "dataset_raw_units_unspecified",
         }
+    elif policy == "uniform_periodic_grid":
+        # Each site represents one whole cell, including the wraparound edges.
+        if sample.valid_points is not None and not bool(sample.valid_points.all()):
+            raise ValueError("uniform_periodic_grid requires an unmasked periodic lattice")
+        weights = torch.ones(sample.coordinates_raw.shape[0], dtype=torch.float64)
+        metadata = {"provider": policy, "mass_unit": "one_lattice_cell"}
     elif isinstance(policy, Mapping) and policy.get("provider") == "explicit_weights":
         if (
             set(policy) != {"provider", "weights", "receipt"}
