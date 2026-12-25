@@ -94,3 +94,19 @@ Use the matched pretrained sources, eval mode with trainable weights, three orde
 Compare mean completed-epoch wall time including data and update work. Account for plots, checkpoint writes, validation and cold startup separately. Use identical saved SOURCE maps to isolate spatial perturbations. Keep early learning traces as descriptive history. The decision depends on measurement distortion and cost. Compute fieldwise RMSE on the same first 100 VALIDATION frames at full support and keep TEST locked. No sum of the three losses represents a ConFIG objective.
 
 The shared spatial design accepts precomputed positive cell weights and increment stencils. The model, split and calibration adapters in this study are combustion-specific. Support for changing domains above is a design contract. It requires independent geometry checks for each dataset before training.
+
+## Combustion decision
+
+Use the full domain for the default repair. The comparison used one RTX 6000 Ada, six ten-epoch arms, plus four epochs for the separate uninterrupted and resumed replay. Each training arm covered 5,173 distinct TRAIN frames in 8,000 objective-bearing visits. The timings are means over complete epochs. The fixed-count redesign averaged 12,753 unique model sites per epoch after adding endpoints. GeoFNO always decoded 40,300 sites. The last two columns use identical saved SOURCE fields on 100 VALIDATION conditions with four spatial draws.
+
+| Model | Full s/epoch | Fixed-count redraw s/epoch | Full cost ratio | One-site Shape bias | Fractional Shape bias |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DeepONet | 41.76 | 34.44 | 1.21 | +98.22% | +0.51% |
+| GeoFNO | 69.32 | 63.78 | 1.09 | +98.04% | +0.94% |
+| FFM | 240.86 | 122.09 | 1.97 | +78.97% | +0.11% |
+
+One-site Shape uses the fixed-count training raster. Fractional Shape uses $f=0.1$ per lag, reconstructing from an average of 29,817 distinct sites, or 74.0% of the native grid. Its mean raster-gradient cosines against full support were 0.903, 0.878 and 0.830 respectively. This second control used cached predictions and carries no training-time estimate. Full FFM cost was driven mainly by reverse computation, which rose from 65.17 to 162.52 seconds per epoch. SSS observation forward time increased from 40.61 to 41.55 seconds. Preserve condition microbatching before changing the physical target.
+
+The pilot did not constrain field errors. Full-domain DeepONet field RMSE rose by 16.45% to 33.36% across the five fields. Keep the field controller in subsequent repair work. GeoFNO validation was recovered on CPU after the neural-operator metadata key prevented initial loading. All learned tensors were verified on both checkpoints. No TEST panel was opened.
+
+The local campaign index is `cases/turbulent_combustion/runs/02_Posttrained/_Campaigns/SSS_Spatial_Support/README.md`. The decision note under `reports/paired/` includes per-field changes, timing breakdowns and spatial controls. The immutable attempt is `matched_20261225T030626Z`.

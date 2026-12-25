@@ -17,14 +17,18 @@ from phycoflow_reconstruction.coherence.increment_scale import (
     sampled_increment_scale,
 )
 from phycoflow_reconstruction.coherence.query_sampling import SharedQuerySampler
+from phycoflow_reconstruction.coherence.spatial_support import SpatialDesign, reconstruct_cells
 from phycoflow_reconstruction.training.gradient_balance import _assign_flat_gradient
 from phycoflow_reconstruction.training.gradients import stable_clip_grad_norm_
 from phycoflow_reconstruction.training.multitask import EndpointBoundary, OuterAggregator
+from phycoflow_reconstruction.training.run_store import (
+    checkpoint_model_state,
+    load_model_state_strict,
+)
 from phycoflow_reconstruction.training.scalable_fitting import _digest
 from phycoflow_reconstruction.training.update_budget import random_epoch_batch_sizes
 from scripts.posttraining.spatial_models import SpatialModel
 from scripts.posttraining.spatial_observers import SpatialObservers
-from scripts.posttraining.spatial_support import SpatialDesign
 
 TERMS = ("State", "Scale", "Shape")
 FIELDS = ("CH4", "CO", "T", "U_1", "p")
@@ -114,7 +118,13 @@ def micro(model, ids, support, seed, batch, observers, scales, params, timing):
 
 def train_epoch(epoch, model, optimizer, design, full, observers, scales, args):
     start = sync()
-    support = full if args.support == "full" else design.draw(epoch).to("cuda")
+    if args.support == "full":
+        support = full
+    else:
+        plan = design.draw(epoch)
+        if args.support == "reuse":
+            plan = reconstruct_cells(plan, model.coordinates)
+        support = plan.to("cuda")
     sizes = random_epoch_batch_sizes({"optimization": EPOCH}, len(model.dataset))
     generator = np.random.default_rng(64210 + epoch)
     samples = generator.choice(len(model.dataset), sum(sizes), replace=False)
@@ -203,10 +213,15 @@ def plot(out, history):
 @torch.no_grad()
 def assess(model, root, observers, design, scales, args, label, *, audit=False):
     """One matched fixed native panel, plus same-map point resampling on SOURCE."""
-    start = sync()
+    device = torch.device(args.validation_device or model.device)
+    if device != model.device:
+        observers = SpatialObservers(device)
+        scales = scales.to(device)
+    clock = sync if device.type == "cuda" else CLOCK
+    start = clock()
     root.mkdir(parents=True, exist_ok=False)
-    val = SpatialModel(args.model, "cuda", split="validation", ffm_query_slots=65536)
-    val.model.load_state_dict(model.model.state_dict())
+    val = SpatialModel(args.model, device, split="validation", ffm_query_slots=65536)
+    load_model_state_strict(val.model, checkpoint_model_state(model.model))
     val.model.eval()
     if (
         len(val.dataset) != 1000
@@ -214,9 +229,9 @@ def assess(model, root, observers, design, scales, args, label, *, audit=False):
         or val.dataset.normalizer.digest() != model.dataset.normalizer.digest()
     ):
         raise ValueError("unmatched validation support")
-    full = design.full().to("cuda")
+    full = design.full().to(device)
     plans = [full] + (
-        [design.draw(k, seed=700003).to("cuda") for k in range(1, 5)] if audit else []
+        [design.draw(k, seed=700003).to(device) for k in range(1, 5)] if audit else []
     )
     rows = []
     for i in range(0, 100, args.micro):
@@ -255,7 +270,8 @@ def assess(model, root, observers, design, scales, args, label, *, audit=False):
             "redraw": means[1:].tolist(),
             "rmse": (rmse * val.dataset.normalizer.scale.cpu().numpy()).tolist(),
             "rows": rows,
-            "seconds": sync() - start,
+            "seconds": clock() - start,
+            "device": str(device),
         },
     )
 
@@ -263,7 +279,7 @@ def assess(model, root, observers, design, scales, args, label, *, audit=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", choices=RATES)
-    parser.add_argument("support", choices=["full", "redraw"])
+    parser.add_argument("support", choices=["full", "redraw", "reuse"])
     parser.add_argument("out", type=Path)
     parser.add_argument("--calibration", type=Path, required=True)
     parser.add_argument("--micro", type=int, default=9)
@@ -271,6 +287,7 @@ def main():
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--pause-after", type=int)
     parser.add_argument("--qualify", action="store_true")
+    parser.add_argument("--validation-device", choices=("cuda", "cpu"))
     args = parser.parse_args()
     if not 1 <= args.micro <= 9 or not 1 <= args.epochs <= 16:
         parser.error("invalid exposure or horizon")
@@ -321,7 +338,7 @@ def main():
         if json.loads((out / "config.json").read_text()) != json.loads(json.dumps(spec)):
             raise ValueError("resume definition mismatch")
         state = torch.load(out / "last.pt", weights_only=False, map_location="cpu")
-        model.model.load_state_dict(state["model"])
+        load_model_state_strict(model.model, state["model"])
         optimizer.load_state_dict(state["optimizer"])
         history = state["history"]
         torch.set_rng_state(state["rng"])
@@ -364,7 +381,7 @@ def main():
         history.append(record)
         torch.save(
             {
-                "model": model.model.state_dict(),
+                "model": checkpoint_model_state(model.model),
                 "optimizer": optimizer.state_dict(),
                 "history": history,
                 "rng": torch.get_rng_state(),
