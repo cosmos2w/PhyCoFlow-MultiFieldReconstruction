@@ -985,6 +985,8 @@ def _validate_spatial_scale(config: Mapping[str, Any]) -> None:
             raise ValueError("Latent FM Spatial Scale requires stage 2 with native Euler endpoint reuse")
     elif model["name"] != "gl_rbf_cq" or model.get("prior", "rff") != "rff":
         raise ValueError("Spatial Scale requires GL-RBF/CQ with an RFF prior or stage-2 Latent FM")
+    elif config["observation_consistency"].get("mode") not in {"hard", "endpoint", "endpoint_smooth"}:
+        raise ValueError("GL-RBF/CQ Spatial Scale requires a pointwise final clamp")
     for key in ("spatial_s", "spatial_r", "spatial_c", "spatial_weight"):
         _method_parameter(settings.get(key), key, allow_zero=key == "spatial_weight")
 

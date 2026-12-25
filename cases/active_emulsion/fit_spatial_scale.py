@@ -38,7 +38,6 @@ from phycoflow_reconstruction.training.source import (
     set_trainable_scope,
     source_hashes,
 )
-from phycoflow_reconstruction.training.update_budget import post_training_steps_per_epoch
 from phycoflow_reconstruction.utils.reproducibility import seed_everything
 
 
@@ -110,7 +109,7 @@ def gradient_record(model, config, runtime, batch):
     }
 
 
-def prepare_runtime(model, dataset, config, device, checkpoint_hash, out):
+def prepare_runtime(model, dataset, config, device, checkpoint_hash, out, *, batch_count):
     """Fit the same TRAIN reference and SOURCE descriptor units as post-training."""
     families = build_enabled_families(config["coherence"], dataset.data_spec, dataset.normalizer)
     for family in families.values():
@@ -151,7 +150,8 @@ def prepare_runtime(model, dataset, config, device, checkpoint_hash, out):
         artifacts,
         families,
         expected_provenance=provenance,
-        steps_per_epoch=post_training_steps_per_epoch(config, len(dataset)),
+        # One calibration pass has no training epochs or online gradient probes.
+        steps_per_epoch=batch_count,
         seed=config["runtime"]["seed"] + 800_048,
         scale_objective="spatial",
         spatial_scale=SpatialScale(1.0).to(device),
@@ -219,10 +219,12 @@ def main(argv=None):
             model.native_velocity_limit = source.get("native_velocity_limit")
 
         args.out.mkdir(parents=True, exist_ok=False)
-        runtime = prepare_runtime(model, dataset, config, device, hashes["checkpoint"], args.out)
         order = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(args.seed))
         size = config["coherence"]["compute_budget"]["batch_size"]
         indices = [chunk.tolist() for chunk in order[: args.samples].split(size)]
+        runtime = prepare_runtime(
+            model, dataset, config, device, hashes["checkpoint"], args.out, batch_count=len(indices)
+        )
         batches = build_training_batch_source(
             dataset,
             indices,

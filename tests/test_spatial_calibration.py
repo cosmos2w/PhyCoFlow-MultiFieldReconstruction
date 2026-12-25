@@ -9,6 +9,8 @@ import yaml
 from cases.active_emulsion.fit_spatial_scale import CASE_DIR, fit_coefficients, fit_config
 from phycoflow_reconstruction.cli import _load_case_config
 from phycoflow_reconstruction.config import load_config, validate_config
+from phycoflow_reconstruction.training import scalable_prefit
+from phycoflow_reconstruction.training.run_store import file_sha256
 
 
 def test_calibration_preserves_scale_rms_with_a_short_final_batch():
@@ -86,6 +88,11 @@ def test_calibration_inherits_the_parent_and_round_trips(tmp_path, profile, mode
     else:
         with pytest.raises(ValueError, match="RFF prior"):
             validate_config({**config, "model": {**config["model"], "prior": "iid"}})
+        for mode in ("none", "native"):
+            with pytest.raises(ValueError, match="pointwise final clamp"):
+                _load_case_config(
+                    calibrated, CASE_DIR, "active_emulsion", [f"observation_consistency.mode={mode}"]
+                )
 
     for override, error in [
         ("coherence.families.global_distribution.conditional_draws=3", "two draws"),
@@ -101,3 +108,25 @@ def test_calibration_inherits_the_parent_and_round_trips(tmp_path, profile, mode
     source.write_text(yaml.safe_dump(parent))
     with pytest.raises(ValueError):
         fit_config(template, tmp_path, 77, [])
+
+
+def test_spatial_coefficients_require_the_same_reference_fit(tmp_path, monkeypatch):
+    path = tmp_path / "scalable_coherence.pt"
+    provenance = {"source_checkpoint_sha256": "a" * 64, "config_sha256": "b" * 64}
+    torch.save({"provenance": provenance}, path)
+    declaration = {"path": str(path), "sha256": file_sha256(path)}
+    # Only the fallback decision is under test. The reference body is validated separately.
+    monkeypatch.setattr(scalable_prefit, "validate_scalable_artifacts", lambda *_: None)
+
+    def reuse(objective, identity):
+        config = {"coherence": {"scalable_anchored_coherence": {"scale_objective": objective}}}
+        return scalable_prefit._reuse_prefit(
+            declaration, config, identity, seed=42, indexes=[0], source_rollout={}
+        )
+
+    assert reuse("spatial", provenance)["provenance"] == provenance
+    changed = {**provenance, "source_checkpoint_sha256": "c" * 64}
+    assert reuse("composite", changed) is None
+    for key in provenance:
+        with pytest.raises(ValueError, match="Recalibrate"):
+            reuse("spatial", {**provenance, key: "c" * 64})

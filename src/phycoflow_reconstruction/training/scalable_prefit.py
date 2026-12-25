@@ -157,6 +157,9 @@ def _reuse_prefit(declaration, config, provenance, *, seed, indexes, source_roll
     validate_scalable_artifacts(artifacts, old)
     if old == provenance:
         return artifacts
+    if config["coherence"].get("scalable_anchored_coherence", {}).get("scale_objective") == "spatial":
+        # A replacement reference fit would leave the YAML's gradient scales stale.
+        raise ValueError("Spatial Scale reference changed. Recalibrate with fit_spatial_scale.py")
     if any(old[key] != value for key, value in provenance.items() if key != "config_sha256"):
         return None
     parent = archived_config(path)
