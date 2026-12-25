@@ -1,6 +1,5 @@
 """Shared coordinate and grouped Scale paths preserve values and VJPs."""
 
-"""Check the shared coordinate trunk and the retained State projection contract."""
 from dataclasses import replace
 import torch
 
@@ -85,3 +84,33 @@ def test_balanced_increment_query_groups():
         torch.autograd.grad(actual.scalar_loss, prediction, retain_graph=True)[0],
         torch.autograd.grad(expected.mean(), prediction)[0],
     )
+
+
+def test_chunked_state_matches_exact_scores_and_probe_gradients():
+    from phycoflow_reconstruction.coherence.state_compute import score_family, select_directions
+
+    torch.manual_seed(11)
+    bank = select_directions(torch.randn(12, 3), torch.ones(12), ["x", "y", "z"], 7)
+    reference = torch.randn(5, 17, 3, dtype=torch.double)
+    masses = torch.rand(5, 17, dtype=torch.double)
+    for count, mode in [(1, "paired"), (2, "conditional")]:
+        members = torch.randn(count, 5, 17, 3, dtype=torch.double, requires_grad=True)
+
+        def evaluate(chunk):
+            result, blocks = score_family(
+                members,
+                reference,
+                masses,
+                masses[0],
+                bank,
+                mode=mode,
+                condition_chunk_size=chunk,
+                capture_score_components=True,
+            )
+            grads = [
+                torch.autograd.grad(loss, members, retain_graph=True)[0]
+                for loss in (result.scalar_loss, *blocks.values())
+            ]
+            return result.per_sample_cost, result.diagnostics["score_breakdown"], blocks, grads
+
+        torch.testing.assert_close(evaluate(2), evaluate(None), rtol=1e-11, atol=1e-12)

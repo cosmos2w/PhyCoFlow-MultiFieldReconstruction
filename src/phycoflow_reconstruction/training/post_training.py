@@ -648,7 +648,7 @@ def _calibrate_topology_components(
             indices,
             config,
             query_points=None
-            if model.capabilities.structured_grid_required
+            if native_rollout(model, config)
             else int(config["coherence"]["compute_budget"]["point_count"]),
             device=device,
             start_step=0,
@@ -963,7 +963,7 @@ def _calibrate_family_balance(
     )
     query_points = (
         None
-        if model.capabilities.structured_grid_required
+        if native_rollout(model, config)
         else int(config["coherence"]["compute_budget"]["point_count"])
     )
     batch_source = build_training_batch_source(

@@ -235,12 +235,21 @@ class ScalableRuntime:
         target = family._in_declared_units(prediction, reference)[1]
         left, right = family._endpoint_measures(prediction, reference, context, required=True)
         component = family.components_by_key["self_marginal_w2"]
+        bank = self.artifacts["state_bank"]
+        # Bound the merged CDF workspace by condition count. Keep every
+        # spatial point, direction and member together within a condition.
+        chunk = None
+        if getattr(self, "spatial", None) is not None:
+            columns = prediction.size(-1) + len(bank["directions"])
+            intervals = prediction.size(1) * columns * (len(members) + 1)
+            chunk = max(1, 16_000_000 // intervals)
         result, blocks = state_score(
             torch.stack(converted),
             target,
             left,
             right,
-            self.artifacts["state_bank"],
+            bank,
+            condition_chunk_size=chunk,
             channel_weights=component.channel_weights,
             marginal_weight=family.component_weights["self_marginal_w2"],
             mixed_weight=family.component_weights.get("cross_joint_topk_swd", 0.0),

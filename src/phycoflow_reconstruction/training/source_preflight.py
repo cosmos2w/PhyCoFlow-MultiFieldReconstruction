@@ -15,6 +15,7 @@ from .fidelity_quadrature import paired_source_field_risks, rotating_field_risks
 from .rollout import configure_rollout_execution
 from .scalable_fitting import _digest
 from .source import load_source_model, source_hashes
+from .spatial_observation import native_rollout, resolve_spatial_config
 
 
 def _record_step(trace, step, state):
@@ -41,7 +42,7 @@ def check_paired_source(model, dataset, config, device, hashes):
     seed = int(config["runtime"].get("seed", 42)) + 700_313
     indices = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[:3 * size]
     batches = indices.split(size)
-    native = model.capabilities.structured_grid_required
+    native = native_rollout(model, config)
     points = None if native else int(config["coherence"]["compute_budget"]["point_count"])
     # Probing needs only a few batches. Avoid allocating a second resident dataset.
     probe_config = {**config, "runtime": {**config["runtime"], "data_strategy": "async_cpu", "num_workers": 0}}
@@ -151,6 +152,7 @@ def preflight_post_training_source(config):
     """Run only the SOURCE self-check through the case entry point."""
     from .post_training import strict_post_training_algorithms
 
+    config = resolve_spatial_config(config, resume=None)
     settings = config["optimization"]["multitask"]["external_policy"]["lagrangian"]
     if settings.get("control_reference") != "paired_source":
         raise ValueError("SOURCE self-check requires paired_source control")
