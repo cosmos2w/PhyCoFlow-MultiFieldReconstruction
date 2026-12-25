@@ -1195,7 +1195,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         and adaptive.get("enabled", False)
         and allocation_mode == "uniform"
     )
-    if groups == 8 and (
+    if groups == 8 and scalable.get("scale_objective") != "increment" and (
         not (adaptive.get("bank_artifact") or fits_uniform_bank)
         or allocation_mode not in ("uniform", "qualified_fixed")
     ):

@@ -459,7 +459,11 @@ class _CompactH5Dataset(Dataset):
             obs_values=obs_values,
             obs_field_ids=obs_fields,
             obs_valid_mask=obs_mask,
-            query_coords=_gather_coordinates(coordinates, query_indices),
+            query_coords=(
+                coordinates.unsqueeze(0).expand(batch_size, -1, -1)
+                if query_count == point_count
+                else _gather_coordinates(coordinates, query_indices)
+            ),
             query_valid_mask=torch.ones_like(query_indices, dtype=torch.bool),
             target_fields=query_values,
             sample_ids=_sample_ids(self.dataset, indices),

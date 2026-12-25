@@ -173,6 +173,11 @@ class MIMONetOperator(BaseReconstructionModel):
             combined = value_branch * location_branch
         else:
             combined = value_branch + location_branch
+        if batch.query_coords.stride(0) == 0 and not batch.query_coords.requires_grad:
+            common_trunk = self.trunk_net(batch.query_coords[0]).reshape(
+                -1, self.basis_dim, self.num_fields
+            )
+            return torch.einsum("bi,qic->bqc", combined, common_trunk) + self.bias
         trunk = self.trunk_net(batch.query_coords).reshape(
             batch.query_coords.shape[0],
             batch.query_coords.shape[1],

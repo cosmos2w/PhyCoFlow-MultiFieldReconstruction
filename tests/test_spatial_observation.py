@@ -95,6 +95,8 @@ def test_increment_spatial_training(tmp_path, fraction, native):
         validate_config(post)
     families["topology"]["geometry"].pop("periodic")
     settings.pop("spatial_fraction")
+    if not native and fraction is None:
+        settings["condition_query_groups"] = 8
     if fraction is not None:
         settings["spatial_fraction"] = fraction
     split = run_post_training(post, case_dir=case, stop_at_epoch=1)

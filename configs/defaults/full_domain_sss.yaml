@@ -1,0 +1,11 @@
+# New post-training runs. Cases supply verified physical geometry and
+# increment_displacements in their raw coordinate units.
+defaults:
+  - field_constrained_sss.yaml
+coherence:
+  scalable_anchored_coherence:
+    scale_objective: increment
+    spatial_fraction: 1.0
+evaluation:
+  query_points: null
+  external_assessment: true

@@ -1,7 +1,7 @@
 # Compose this case template with an explicit frozen SOURCE before launch.
 defaults:
   - global_distribution_canonical.yaml
-  - ../../../../configs/defaults/field_constrained_sss.yaml
+  - ../../../../configs/defaults/full_domain_sss.yaml
 
 source_run: null
 source_checkpoint: last.pt
@@ -26,6 +26,15 @@ optimization:
       rotating_complement: {points: 512, seed: 20261125}
 
 coherence:
+  scalable_anchored_coherence:
+    increment_displacements:
+      - [0.00994548738002777, 0.0]
+      - [0.01989097476005554, 0.0]
+      - [0.03978194952011108, 0.0]
+      - [0.0, 0.00994548738002777]
+      - [0.0, 0.01989097476005554]
+      - [0.0, 0.03978194952011108]
+  # Separate prefit and fidelity support. SSS observes the native domain.
   compute_budget: {batch_size: 67, point_count: 4096}
   families:
     topology:
@@ -36,7 +45,7 @@ runtime:
   plot_every_steps: 10
 evaluation:
   max_samples: 100
-  query_points: 4096  # Set null for native-grid Voronoi-CNN evaluation.
+  query_points: null
   generation_steps: 8
   members: 4
   batch_size: 4

@@ -127,10 +127,38 @@ def score(
         deterministic = context.get("scoring_mode") == "deterministic"
         draws = (prediction,) if deterministic else _draws(context, prediction, 2)
         mode = "paired" if deterministic else ("empirical" if context.get("_empirical_teacher") else "conditional")
-        values = sampled_increment_scale(
-            torch.stack(draws), reference.detach(), sampler_batch, geometry, scales,
-            mode=mode, capture_score_components=capture_score_components,
-        )
+        members = torch.stack(draws)
+        groups = (sampler_batch.slices(len(reference)) if isinstance(sampler_batch, ConditionQueryGroups)
+                  else ((slice(None), sampler_batch),))
+        results = [
+            sampled_increment_scale(
+                members[:, conditions], reference[conditions].detach(), group, geometry, scales,
+                mode=mode, capture_score_components=capture_score_components,
+            )
+            for conditions, group in groups
+        ]
+        values = dict(results[0])
+        if len(results) > 1:
+            for key in ("score", "self", "mutual"):
+                if values[key] is not None:
+                    values[key] = torch.cat([row[key] for row in results])
+            values["leaves"] = {}
+            for kind in ("self", "pair"):
+                by_index = {}
+                for row in results:
+                    for index, leaf in row["leaves"][kind].items():
+                        by_index.setdefault(index, []).append(leaf)
+                values["leaves"][kind] = {
+                    index: torch.cat(leaves) for index, leaves in by_index.items()
+                }
+            if capture_score_components:
+                values["score_breakdown"] = {
+                    group: {
+                        term: torch.cat([row["score_breakdown"][group][term] for row in results])
+                        for term in parts
+                    }
+                    for group, parts in values["score_breakdown"].items()
+                }
         blocks = {"increment_self": values["self"]}
         if values["mutual"] is not None:
             blocks["increment_mutual"] = values["mutual"]

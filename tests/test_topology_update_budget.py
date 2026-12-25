@@ -60,6 +60,10 @@ def test_combustion_epoch_subset_matches_budget_and_mid_epoch_resume(tmp_path):
     config = load_config(root / "cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml")
     config["source_run"] = str(tmp_path / "source")
     validate_config(config)
+    settings = config["coherence"]["scalable_anchored_coherence"]
+    assert settings["scale_objective"] == "increment" and settings["spatial_fraction"] == 1.0
+    assert len(settings["increment_displacements"]) == 6
+    assert config["evaluation"]["query_points"] is None
     size = 8000
     assert config["optimization"]["batch_size"] == config["coherence"]["compute_budget"]["batch_size"] == 67
     steps = post_training_steps_per_epoch(config, size)

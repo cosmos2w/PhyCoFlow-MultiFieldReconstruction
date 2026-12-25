@@ -142,7 +142,7 @@ class ScalableRuntime:
                 units[key] = float(self.bank["block_units"][key])
                 active[key] = bool(self.bank[field])
         if increment_observer is not None:
-            if self.bank is not None or condition_query_groups != 1:
+            if self.bank is not None:
                 raise ValueError("increment Scale requires the shared uniform sampler")
             # Scale has fixed physical units and no adjustable internal blocks.
             for table in (priorities, units, active):
@@ -173,7 +173,7 @@ class ScalableRuntime:
         self.probe_sampler = sampler_class(self.fields, seed=int(seed) + 104729, **sampler_options)
         if type(condition_query_groups) is not int or condition_query_groups not in (1, 8):
             raise ValueError("condition_query_groups must be 1 or 8")
-        if condition_query_groups > 1 and self.bank is None:
+        if condition_query_groups > 1 and self.bank is None and increment_observer is None:
             raise ValueError("grouped queries require the fixed or uniform bank sampler")
         self.condition_query_groups = condition_query_groups
         self.group_samplers = [sampler_class(self.fields, seed=int(seed) + 7919 * i, **sampler_options)
@@ -535,7 +535,9 @@ class ScalableRuntime:
             values[kind] = {i: (scale[i], shape[i]) for i in scale}
         exposure = []
         sampler_started = perf_counter()
-        if self.bank is not None:
+        # Uniform increment groups have no adaptive difficulties. Commit
+        # every independent sampler and record its group for exact resume.
+        if self.bank is not None or self.group_samplers:
             first_exposure = [] if self.group_samplers else exposure
             if self._gradient_cost_measurements is None:
                 self.sampler.finish(exposure_sink=first_exposure.append)
@@ -645,12 +647,13 @@ class ScalableRuntime:
         group_samplers = [sampler_class.from_state_dict(item) for item in state.get("group_samplers", [])]
         if len(group_samplers) != len(self.group_samplers):
             raise ValueError("runtime group sampler count mismatch")
+        group_keys = ("mutual_draws", "epsilon", "decay", "capacity", "refresh_epochs")
+        if self.bank is not None:
+            group_keys += ("hierarchy_weight", "fixed_probabilities", "profile_sha256")
         for actual, initial in zip(group_samplers, self.group_samplers):
             if (actual.pending is not None or actual.counter != step
                     or actual.inner_seed != initial.inner_seed or actual.fields != initial.fields
-                    or any(getattr(actual, key) != getattr(sampler, key) for key in
-                           ("mutual_draws", "epsilon", "decay", "capacity", "refresh_epochs",
-                            "hierarchy_weight", "fixed_probabilities", "profile_sha256"))):
+                    or any(getattr(actual, key) != getattr(sampler, key) for key in group_keys)):
                 raise ValueError("runtime group sampler identity or cursor mismatch")
         calibration = InternalCalibration.from_state_dict(state["calibration"])
         for actual, initial in ((sampler, self.sampler), (probe_sampler, self.probe_sampler)):
