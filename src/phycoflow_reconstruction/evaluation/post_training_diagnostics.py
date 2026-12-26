@@ -18,6 +18,7 @@ from ..config import load_config
 from ..data.factory import open_field_dataset
 from ..data.manifest import dataset_fingerprint
 from ..data.normalization import FieldNormalizer
+from ..config.spatial_support import prefit_point_count
 from ..data.physical_measure import attach_batch_measure, batch_measure_context
 from ..training.coherence_sampling import _conditional_draw_count, _conditional_draw_seed
 from ..training.common import sensor_protocol_from_config
@@ -139,7 +140,8 @@ def _diagnostic_model(label, path, config, device, dataset):
 @torch.no_grad()
 def _reconstruct_panel(models, dataset, config, device, spec, draw_count):
     protocol = sensor_protocol_from_config(config)
-    comparison_points = config["coherence"]["compute_budget"]["point_count"]
+    # The retained diagnostics score frozen prefitted descriptors on their original geometry.
+    comparison_points = prefit_point_count(config)
     validation = spec["split"] == "validation"
     began = perf_counter()
     rows = {name: {"member_mse": [], "mean_map_mse": [], "outputs": [], "maximum": []} for name in models}

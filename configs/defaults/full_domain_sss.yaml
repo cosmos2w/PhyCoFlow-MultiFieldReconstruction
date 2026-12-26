@@ -1,5 +1,6 @@
 # New post-training runs. Cases supply verified physical geometry and
-# increment_displacements in their raw coordinate units.
+# increment_displacements in their raw coordinate units. Cases also set
+# coherence.prefit.point_count and optimization.multitask.fidelity_budget.selected_point_count.
 defaults:
   - field_constrained_sss.yaml
 coherence:

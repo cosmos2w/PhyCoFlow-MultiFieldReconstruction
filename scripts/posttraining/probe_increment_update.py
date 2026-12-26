@@ -14,6 +14,7 @@ from phycoflow_reconstruction.coherence.compose import three_family_order
 from phycoflow_reconstruction.coherence.increment_scale import sampled_increment_scale
 from phycoflow_reconstruction.coherence.query_sampling import full_target_query_batch, pair_index
 from phycoflow_reconstruction.config import load_config
+from phycoflow_reconstruction.config.spatial_support import fidelity_point_count
 from phycoflow_reconstruction.data.physical_measure import attach_batch_measure
 from phycoflow_reconstruction.data.sensor_protocols import build_observation_batch
 from phycoflow_reconstruction.training.coherence_sampling import _conditional_draw_seed
@@ -329,7 +330,7 @@ def main():
         "increment_displacements": increment["increment_displacements"],
         "historical_artifacts": str(artifacts.resolve()),
         "fidelity_objective_scale_shared": reference.objective_scale,
-        "selected_fidelity_points": config["coherence"]["compute_budget"]["point_count"],
+        "selected_fidelity_points": fidelity_point_count(config),
         "native_increment_points": batch.query_coords.shape[1],
         "arms": arms,
     }

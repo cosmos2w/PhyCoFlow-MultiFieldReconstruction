@@ -346,7 +346,7 @@ Compose [full_domain_sss.yaml](configs/defaults/full_domain_sss.yaml) with a fro
 | Scale | All valid origins and endpoints for every displacement | Sample origins per displacement and include the required endpoint stencils |
 | Shape | Project all native cells by physical overlap onto a fixed $32 \times 128$ raster | Reconstruct from the sampled union before projection. Connectivity can change with the draw. |
 
-Set `coherence.scalable_anchored_coherence.spatial_fraction` to change only the SSS observation support. Fractional training still generates native endpoints. The 4,096 sites in `compute_budget.point_count` serve prefit and field-risk calculations, with 512 extra rotating sites for the example's controller. Verify realized counts in `metrics/training_coupling.jsonl` under `sss_spatial_support`. Historical resumes preserve their recorded support.
+Set `coherence.scalable_anchored_coherence.spatial_fraction` to change only the SSS observation support. Fractional training still generates native endpoints. The example sets `coherence.prefit.point_count` and `optimization.multitask.fidelity_budget.selected_point_count` independently to 4,096, with 512 extra rotating field-risk sites. Verify realized counts in `metrics/training_coupling.jsonl` under `sss_spatial_support`. Historical resumes preserve their recorded support.
 
 The optional [position-sensitive increment profile](docs/Increment_Scale.md#position-sensitive-increment-scale) resolves where variation occurs with one global-to-regional observation for both Self and Mutual. It keeps a single conditional score and Scale gradient. Omission preserves the global curve.
 

@@ -29,6 +29,7 @@ import torch
 from ..coherence import ReferenceBank, build_enabled_families, fit_reference_bank
 from ..coherence.compose import three_family_order
 from ..contracts import DataSpec, FamilyResult, ObservationBatch
+from ..config.spatial_support import fidelity_point_count, prefit_point_count
 from ..data.factory import FieldDataset, open_field_dataset
 from ..data.manifest import dataset_fingerprint, manifest_from_batch
 from ..data.physical_measure import batch_measure_context
@@ -297,10 +298,13 @@ def _validate_reference_geometry(
 def _selected_coherence_batch(model, batch, config, *, generator):
     """Select field-risk and historical coherence queries independently of native SSS."""
     compute = config["coherence"]["compute_budget"]
-    count = int(compute["point_count"])
+    count = fidelity_point_count(config)
     indices = None
     if native_rollout(model, config) and compute.get("query_policy") == "fixed_shared":
         indices = fixed_query_indices(batch.query_coords.shape[1], count, seed=_coherence_query_seed(config))
+    if indices is None and "prefit" in config["coherence"]:
+        # A fidelity draw must not advance the native member rollout stream.
+        generator = torch.Generator(device=batch.query_coords.device).set_state(generator.get_state())
     return subset_query_batch(batch, count, generator=generator, indices=indices)
 
 
@@ -654,7 +658,7 @@ def _calibrate_topology_components(
             config,
             query_points=None
             if native_rollout(model, config)
-            else int(config["coherence"]["compute_budget"]["point_count"]),
+            else fidelity_point_count(config),
             device=device,
             start_step=0,
         )
@@ -969,7 +973,7 @@ def _calibrate_family_balance(
     query_points = (
         None
         if native_rollout(model, config)
-        else int(config["coherence"]["compute_budget"]["point_count"])
+        else fidelity_point_count(config)
     )
     batch_source = build_training_batch_source(
         train_dataset,
@@ -1037,7 +1041,7 @@ def _calibrate_family_balance(
                 )
             selected = subset_query_batch(
                 _slice_batch(batch, int(config["coherence"]["compute_budget"]["batch_size"])),
-                int(config["coherence"]["compute_budget"]["point_count"]),
+                fidelity_point_count(config),
                 generator=torch.Generator(device=device).manual_seed(rollout_seed),
             )
             query_ids = selected.metadata.get("query_indices")
@@ -1125,7 +1129,7 @@ def _bound_family_artifact(family, dataset, config):
     """Keep TRAIN geometry identity on every saved family artifact."""
     query = fixed_query_indices(
         math.prod(dataset.data_spec.logical_shape),
-        int(config["coherence"]["compute_budget"]["point_count"]),
+        prefit_point_count(config),
         seed=_coherence_query_seed(config),
     )
     artifact = family.state_artifact()
@@ -1176,7 +1180,7 @@ def _fit_source_physical_risk(model, dataset, config, device, *, seed, families)
     chosen = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[:limit].tolist()
     batch_size = int(config["coherence"]["compute_budget"]["batch_size"])
     indices = [chosen[i:i + batch_size] for i in range(0, limit, batch_size)]
-    points = None if native_rollout(model, config) else int(config["coherence"]["compute_budget"]["point_count"])
+    points = None if native_rollout(model, config) else fidelity_point_count(config)
     source = build_training_batch_source(dataset, indices, config, query_points=points, device=device, start_step=0)
     member_total = mean_total = None
     count = 0
@@ -1237,7 +1241,7 @@ def _fit_source_physical_risk(model, dataset, config, device, *, seed, families)
     mean_reference = None if mean_total is None else mean_total / count
     fidelity = config["optimization"]["multitask"].get("fidelity_budget", {})
     support = ("selected_plus_rotating_complement" if fidelity.get("rotating_complement") is not None else
-               "native" if int(config["coherence"]["compute_budget"]["point_count"]) == math.prod(dataset.data_spec.logical_shape) else "selected")
+               "native" if fidelity_point_count(config) == math.prod(dataset.data_spec.logical_shape) else "selected")
     receipt = {"sample_ids": sample_ids, "seed": seed, "sample_count": count, "support": support, "units": "model_field_units_squared", "members": member_count, "draw_manifest": draw_manifest, "field_order": list(dataset.field_names), "source_member_mse": member_reference.tolist(), "source_mean_risk": None if mean_reference is None else mean_reference.tolist()}
     if fidelity.get("rotating_complement") is not None:
         receipt.update(reference_law=fidelity.get("reference_law"), rotating_complement=dict(fidelity["rotating_complement"]))
@@ -1267,6 +1271,14 @@ def _fidelity_reference_binding(config, dataset, source_hashes_before, source_me
     core_artifacts["shape_artifact"]["provenance"].pop("config_sha256", None)
     settings = dict(config["optimization"]["multitask"].get("fidelity_budget", {}))
     settings.pop("reference_artifact", None)
+    settings.pop("selected_point_count", None)
+    # Keep the field panel's binding in its historical shape. It names the
+    # effective query count even when the launch config declares it separately.
+    compute = {**config["coherence"]["compute_budget"], "point_count": fidelity_point_count(config)}
+    if "prefit" in config["coherence"] and compute.get("query_policy", "random_per_sample") == "random_per_sample":
+        # The old randomized selection advanced the shared rollout stream.
+        # Its field and C0 measurements are not reusable under the copied stream.
+        compute["selected_query_stream"] = "independent_of_member_rollout_v1"
     # Legacy references deliberately predate rotating quadrature. New-law
     # references bind the complete estimator, including its complement RNG.
     if settings.get("reference_law") != "training_selected_complement_v1":
@@ -1284,7 +1296,7 @@ def _fidelity_reference_binding(config, dataset, source_hashes_before, source_me
         "rollout": config["rollout"],
         "observations": config["observations"],
         "observation_consistency": config["observation_consistency"],
-        "compute_budget": config["coherence"]["compute_budget"],
+        "compute_budget": compute,
         "core_family_config": config["coherence"]["families"],
         "core_artifact_sha256": _digest(core_artifacts),
         "family_scales": dict(family_scales),
@@ -1433,7 +1445,7 @@ def _calibrate_fidelity_budget(
     query_points = (
         None
         if native_rollout(model, config)
-        else int(config["coherence"]["compute_budget"]["point_count"])
+        else fidelity_point_count(config)
     )
     cpu_rng, python_rng, numpy_rng = torch.get_rng_state(), random.getstate(), np.random.get_state()
     cuda_rng = torch.cuda.get_rng_state_all() if device.type == "cuda" else []
@@ -1701,12 +1713,13 @@ def _build_comparison_batch(
     batch: ObservationBatch,
     config: Mapping[str, Any],
 ) -> ObservationBatch:
-    point_count = int(
-        config.get("evaluation", {}).get(
-            "query_points", config["coherence"]["compute_budget"]["point_count"]
-        )
-    )
     evaluation = config.get("evaluation", {})
+    points = evaluation.get("query_points")
+    if "query_points" not in evaluation and "prefit" not in config["coherence"]:
+        points = prefit_point_count(config)
+    if points is None:
+        return batch
+    point_count = int(points)
     compute = config["coherence"]["compute_budget"]
     explicit_indices = None
     if compute.get("query_policy", "random_per_sample") == "fixed_shared":
@@ -2147,7 +2160,7 @@ def _reference_bank(
         or int(bank_spec.get("coordinate_dim", -1)) != dataset.data_spec.coordinate_dim
     ):
         raise ValueError("reference bank geometry disagrees with the dataset")
-    if bank.values.shape[1] != int(config["coherence"]["compute_budget"]["point_count"]):
+    if bank.values.shape[1] != prefit_point_count(config):
         raise ValueError("reference bank point count disagrees with coherence compute budget")
     return bank
 
@@ -2716,7 +2729,7 @@ def run_post_training(
         dispersion_reference = load_dispersion_reference(
             dispersion, scalable_runtime.artifacts["provenance"],
             fixed_query_indices(math.prod(train_dataset.data_spec.logical_shape),
-                                int(compute["point_count"]), seed=_coherence_query_seed(config)),
+                                fidelity_point_count(config), seed=_coherence_query_seed(config)),
             device,
         )
     calibration_path = store.run_dir / "artifacts" / "coherence_calibration.json"
@@ -3084,7 +3097,7 @@ def run_post_training(
                     generator=torch.Generator().manual_seed(700313),
                 ),
                 config,
-                query_points=int(config["coherence"]["compute_budget"]["point_count"]),
+                query_points=fidelity_point_count(config),
                 device=device,
                 start_step=0,
             )
@@ -3149,7 +3162,7 @@ def run_post_training(
     query_points = (
         None
         if native_rollout(model, config)
-        else int(config["coherence"]["compute_budget"]["point_count"])
+        else fidelity_point_count(config)
     )
     batch_source = build_training_batch_source(
         train_dataset,

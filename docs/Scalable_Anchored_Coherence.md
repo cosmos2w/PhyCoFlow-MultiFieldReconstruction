@@ -35,14 +35,19 @@ defaults:
 source_run: null
 # For a full nonperiodic rectilinear snapshot grid:
 dataset: {physical_measure: native_rectilinear_area}
+optimization:
+  multitask:
+    fidelity_budget:
+      selected_point_count: 384
 coherence:
+  prefit: {point_count: 256}
   scalable_anchored_coherence:
     # Example only. Choose displacements in raw case units.
     increment_displacements: [[1.0, 0.0], [0.0, 1.0]]
     spatial_fraction: 1.0
 ```
 
-Supply the completed SOURCE at launch using the standard [post-training commands](../README.md#4-field-constrained-sss-post-training). The SOURCE supplies the model and dataset contract. Verify native ordering, coordinate units, valid origins at each lag and the Shape grid for the case. The automatic trainer supports static unmasked nonperiodic 2D rectilinear geometry. Other domains need a validated [geometry provider](SSS_Spatial_Support.md#geometry-contracts). Keep the TRAIN condition redraw and the field-risk quadrature independent of spatial SSS coverage.
+Supply the completed SOURCE at launch using the standard [post-training commands](../README.md#4-field-constrained-sss-post-training). The SOURCE supplies the model and dataset contract. Verify native ordering, coordinate units, valid origins at each lag and the Shape grid for the case. The automatic trainer supports static unmasked nonperiodic 2D rectilinear geometry. Other domains need a validated [geometry provider](SSS_Spatial_Support.md#geometry-contracts). Set both point counts for the case. Use a case base fragment with no legacy `compute_budget.point_count`. Keep TRAIN condition redraw, prefit and field-risk quadrature independent of spatial SSS coverage.
 
 ## The recommended computation
 

@@ -62,7 +62,8 @@ def test_small_grid_declares_a_feasible_field_risk_complement(tmp_path):
     config["dataset"]["grid_shape"] = [64, 64]
     with pytest.raises(ValueError, match="rotating_complement.points exceeds the native grid"):
         validate_config(config)
-    config["coherence"]["compute_budget"]["point_count"] = 3584
+    config["optimization"]["multitask"]["fidelity_budget"]["selected_point_count"] = 3584
+    assert config["coherence"]["prefit"]["point_count"] == 4096
     validate_config(config)
     assert config["coherence"]["scalable_anchored_coherence"]["spatial_fraction"] == 1.0
 

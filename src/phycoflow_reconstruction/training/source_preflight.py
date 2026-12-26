@@ -7,6 +7,7 @@ from functools import partial
 import torch
 
 from ..coherence import build_enabled_families
+from ..config.spatial_support import fidelity_point_count
 from ..data.physical_measure import batch_measure_context
 from ..data.training_batches import build_training_batch_source
 from ..utils.reproducibility import seed_everything
@@ -43,7 +44,7 @@ def check_paired_source(model, dataset, config, device, hashes):
     indices = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[:3 * size]
     batches = indices.split(size)
     native = native_rollout(model, config)
-    points = None if native else int(config["coherence"]["compute_budget"]["point_count"])
+    points = None if native else fidelity_point_count(config)
     # Probing needs only a few batches. Avoid allocating a second resident dataset.
     probe_config = {**config, "runtime": {**config["runtime"], "data_strategy": "async_cpu", "num_workers": 0}}
     risk_settings = config["optimization"]["multitask"]["fidelity_budget"]

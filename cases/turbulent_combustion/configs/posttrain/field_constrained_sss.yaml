@@ -1,6 +1,6 @@
 # Compose this case template with an explicit frozen SOURCE before launch.
 defaults:
-  - global_distribution_canonical.yaml
+  - _common/reconstruction.yaml
   - ../../../../configs/defaults/full_domain_sss.yaml
 
 source_run: null
@@ -22,6 +22,7 @@ optimization:
   steps_per_epoch: 12
   multitask:
     fidelity_budget:
+      selected_point_count: 4096
       reference_law: training_selected_complement_v1
       rotating_complement: {points: 512, seed: 20261125}
 
@@ -34,8 +35,8 @@ coherence:
       - [0.0, 0.00994548738002777]
       - [0.0, 0.01989097476005554]
       - [0.0, 0.03978194952011108]
-  # Separate prefit and fidelity support. SSS observes the native domain.
-  compute_budget: {batch_size: 67, point_count: 4096}
+  prefit: {point_count: 4096}
+  compute_budget: {batch_size: 67}
   families:
     topology:
       geometry: {grid_shape: [32, 128]}

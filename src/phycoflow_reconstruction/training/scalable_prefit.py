@@ -12,6 +12,7 @@ from time import perf_counter
 
 import torch
 
+from ..config.spatial_support import prefit_point_count
 from ..data.manifest import dataset_fingerprint
 from ..data.physical_measure import attach_batch_measure, batch_measure_context
 from ..data.sensor_protocols import build_observation_batch
@@ -74,6 +75,8 @@ def _load_common_core(declaration, *, provenance, model, config, batch, indexes,
             raise ValueError(f"common SOURCE {key} contract differs")
     parent_support = {k: v for k, v in parent_config["coherence"]["compute_budget"].items() if k != "batch_size"}
     support = {k: v for k, v in config["coherence"]["compute_budget"].items() if k != "batch_size"}
+    parent_support["point_count"] = prefit_point_count(parent_config)
+    support["point_count"] = prefit_point_count(config)
     if parent_config["coherence"]["families"] != config["coherence"]["families"] or parent_support != support or _reference_seed(parent_config) != _reference_seed(config):
         raise ValueError("common core family, support or seed configuration differs")
     parent_settings = parent_config["coherence"].get("scalable_anchored_coherence", {})
@@ -247,7 +250,7 @@ def prepare_scalable_artifacts(
     query = fixed_query_indices(
         math.prod(dataset.data_spec.logical_shape),
         min(
-            int(config["coherence"]["compute_budget"]["point_count"]),
+            prefit_point_count(config),
             math.prod(dataset.data_spec.logical_shape),
         ),
         seed=_coherence_query_seed(query_config),

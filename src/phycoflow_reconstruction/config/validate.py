@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .schema import STAGE_SCHEMAS
+from .spatial_support import fidelity_point_count, prefit_point_count
 
 COMMON_KEYS = {
     "stage",
@@ -719,6 +720,7 @@ def _validate_fidelity_budget(multitask: Mapping[str, Any]) -> None:
             "member_allowance_fraction",
             "reference_artifact",
             "reference_law",
+            "selected_point_count",
             "rotating_complement",
             "reference_member_mse_from_panel",
             "reference_member_count_reuse",
@@ -1078,6 +1080,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             "schedule",
             "compute_budget",
             "family_balance",
+            "prefit",
             "families",
             "frozen_family_artifacts",
             "scalable_anchored_coherence",
@@ -1368,15 +1371,34 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     )
     if int(compute.get("batch_size", 1)) < 1 or int(compute.get("point_count", 2)) < 2:
         raise ValueError("coherence compute budget requires batch_size>=1 and point_count>=2")
+    budget = config["optimization"].get("multitask", {}).get("fidelity_budget", {})
+    explicit_support = "prefit" in coherence or "selected_point_count" in budget
+    if explicit_support:
+        prefit = coherence.get("prefit", {})
+        if not isinstance(prefit, Mapping):
+            raise TypeError("coherence.prefit must be a mapping")
+        _reject_unknown(prefit, {"point_count"}, "coherence.prefit")
+        for label, value in (
+            ("coherence.prefit.point_count", prefit.get("point_count")),
+            ("fidelity_budget.selected_point_count", budget.get("selected_point_count")),
+        ):
+            if type(value) is not int or value < 2:
+                raise ValueError(f"{label} must be an explicit integer >= 2")
+        if "point_count" in compute:
+            raise ValueError("explicit support replaces coherence.compute_budget.point_count")
+        if (scalable.get("scale_objective") != "increment"
+                or "spatial_fraction" not in scalable):
+            raise ValueError("explicit support requires Increment SSS with spatial_fraction")
+    elif scalable.get("scale_objective") == "increment" and "point_count" not in compute:
+        raise ValueError("Increment SSS requires explicit prefit and fidelity point counts")
     if scalable.get("scale_objective") == "increment":
         grid = config["dataset"].get("grid_shape")
-        budget = config["optimization"].get("multitask", {}).get("fidelity_budget", {})
         complement = budget.get("rotating_complement")
-        if (grid and isinstance(complement, Mapping) and "point_count" in compute
+        if (grid and isinstance(complement, Mapping)
                 and type(complement.get("points")) is int
-                and int(compute["point_count"]) + complement["points"] > math.prod(grid)):
+                and fidelity_point_count(config) + complement["points"] > math.prod(grid)):
             raise ValueError(
-                "field-risk point_count plus rotating_complement.points exceeds the native grid. "
+                "field-risk selected point count plus rotating_complement.points exceeds the native grid. "
                 "Reduce the field-risk counts or omit the complement and its reference_law "
                 "when field risk covers the full domain. SSS spatial_fraction is independent."
             )
@@ -1452,7 +1474,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             if (
                 family.get("enabled", True)
                 and evaluation_points is not None
-                and int(evaluation_points) != int(compute["point_count"])
+                and int(evaluation_points) != prefit_point_count(config)
             ):
                 raise ValueError("multiscale_spectrum evaluation requires its fixed query geometry")
             continue

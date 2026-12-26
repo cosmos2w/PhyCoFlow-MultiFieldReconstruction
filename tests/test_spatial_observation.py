@@ -13,8 +13,10 @@ from helpers.coherence import _base_config, _post_config, _write_fixture
 from phycoflow_reconstruction.config import load_config
 from phycoflow_reconstruction.config.load import deep_merge
 from phycoflow_reconstruction.config.validate import validate_config
+from phycoflow_reconstruction.data.training_batches import fixed_query_indices
 from phycoflow_reconstruction.training.base_training import run_base_training
-from phycoflow_reconstruction.training.post_training import run_post_training
+from phycoflow_reconstruction.training.coherence_sampling import _coherence_query_seed
+from phycoflow_reconstruction.training.post_training import _query_digest, run_post_training
 from phycoflow_reconstruction.training.run_store import load_project_checkpoint
 from phycoflow_reconstruction.training.spatial_observation import resolve_spatial_config
 
@@ -34,16 +36,18 @@ def test_spatial_default_preserves_historical_resumes(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "fraction, native, periodic",
-    [(None, False, False), (0.3, False, False), (None, True, False), (None, False, True)],
+    "fraction, native, periodic, explicit",
+    [(None, False, False, False), (0.3, False, False, False),
+     (None, True, False, False), (None, False, True, False), (0.3, False, False, True)],
     ids=[
         "point_paired_full",
         "point_conditional_fraction",
         "grid_conditional_full",
         "periodic_local",
+        "independent_support_counts",
     ],
 )
-def test_increment_spatial_training(tmp_path, fraction, native, periodic):
+def test_increment_spatial_training(tmp_path, fraction, native, periodic, explicit):
     pytest.importorskip("gudhi")
     path = tmp_path / "fixture.h5"
     _write_fixture(path)
@@ -123,6 +127,13 @@ def test_increment_spatial_training(tmp_path, fraction, native, periodic):
         settings["increment_position"] = {"bins": [2, 2], "locality": 1.0}
     if fraction is not None:
         settings["increment_position"] = {"bins": [2, 2], "locality": 0.25}
+    if explicit:
+        post["coherence"]["compute_budget"].pop("point_count")
+        post["coherence"]["prefit"] = {"point_count": 8}
+        post["optimization"]["multitask"]["fidelity_budget"].update(
+            selected_point_count=6, reference_law="training_selected_complement_v1",
+            rotating_complement={"points": 4, "seed": 25},
+        )
     split = run_post_training(post, case_dir=case, stop_at_epoch=1)
     manifest = json.loads((split / "run_manifest.json").read_text())
     binding = manifest["sss_spatial_support"]
@@ -135,7 +146,7 @@ def test_increment_spatial_training(tmp_path, fraction, native, periodic):
 import sys
 from pathlib import Path
 import torch
-from phycoflow_reconstruction.training.post_training import run_post_training
+from phycoflow_reconstruction.training.post_training import _query_digest, run_post_training
 from phycoflow_reconstruction.config import load_config
 # Match the live parent even when its thread count differs from the shell.
 # Changing the CPU reduction order can change low bits of Adam moments.
@@ -182,6 +193,19 @@ run_post_training(config, case_dir=sys.argv[2], resume=child, stop_at_epoch=2)
             for line in (run / "metrics/training_coupling.jsonl").read_text().splitlines()
         ]
 
+    if explicit:
+        first = json.loads((split / "metrics/training_coupling.jsonl").read_text().splitlines()[0])
+        reference = json.loads((split / "artifacts/fidelity_budget_reference.json").read_text())
+        fit = torch.load(split / "artifacts/topology_family.pt", weights_only=True)
+        fit_sites = fixed_query_indices(16, 8, seed=_coherence_query_seed(post))
+        field_sites = fixed_query_indices(16, 6, seed=_coherence_query_seed(post))
+        assert fit["frozen_training_context"]["query_indices_sha256"] == hashlib.sha256(
+            fit_sites.numpy().tobytes()
+        ).hexdigest()
+        assert reference["risk_reference_panel"]["draw_manifest"][0]["query_sha256"] == _query_digest(
+            field_sites[None]
+        )
+        assert first["sss_spatial_support"]["state_draws"] == 5
     observed = plans(split)
     assert observed == plans(direct)
     assert observed[0] == observed[1] and observed[2] == observed[3]
