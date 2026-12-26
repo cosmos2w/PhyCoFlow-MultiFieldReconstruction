@@ -62,3 +62,50 @@ Start from live guarded Stage 1 epoch 5000 with the fixed Stage 0 epoch 2000 cod
 Continuous training targets epoch 2000. Keep snapshots at epochs 100, 500, 1000 and 2000. Each reporting epoch redraws 800 distinct TRAIN conditions. Batch caps are 67, with 12 updates per epoch. Compare against cached SOURCE and spectral Train10pct epoch 2000 on the original 100 VALIDATION frames with four matched members. The historical child used 20 updates at cap 40 and normalized-square spectral geometry. Early comparisons differ in age. Treat the results as development evidence for the combined intervention. Isolating representation would require a matched geometry and optimization control. TEST remains locked.
 
 Report both groups, each query, attraction, separation, the five native field RMSEs, independent State and Shape readouts, four spectral diagnostics and the signed tasks. Inspect paired intervals from ten contiguous blocks of ten frames. A lower balanced score alone cannot establish signed repair. Record regressions even when other pairs improve. This previously inspected trajectory supplies no independent replication.
+
+## Position-sensitive Increment Scale
+
+Use a common origin partition to ask whether changes occur in the same part of the domain. A shift can preserve every global increment curve. For one state, lag and query write $q_i=(B_bz_a)_i(B_bz_c)_i/(s_{ba}s_{bc})$, $p_r=\sum_{i\in r}w_{bi}$ and $L_r=\sum_{i\in r}w_{bi}q_i/\sqrt{p_r}$. Ignore zero-mass regions. With $u_r=\sqrt{p_r}$ the global value is $G=u^\top L$. The single vector for the query is
+
+$$
+\Phi^{ac}_\alpha(z)=
+\left(\sqrt{\lambda_b}\left[uG+\sqrt\alpha(L-uG)\right]\right)_b .
+$$
+
+The two directions are orthogonal. The global projection always has unit gain. Locality $\alpha$ scales **squared** differences in the remaining directions. Each coordinate remains a weighted increment product with nonnegative weights. The [derivation and identities](../UpdatePlans/Coherence_Manuscript_Foundation/02_Computation/SSS_COMPUTATION.md#one-window-family-for-global-and-regional-increments) apply to Self and Mutual. Take one norm across all lags and regions before the shared conditional score. Keep the same field sampler, query probabilities and group weights. The trainer still exposes only Self and Mutual and sends one Scale gradient to ConFIG.
+
+For example, the following optional fragment extends a configured combustion increment case. The partition matches the exploratory comparison. The locality is illustrative.
+
+```yaml
+coherence:
+  scalable_anchored_coherence:
+    increment_position:
+      bins: [16, 4]
+      locality: 1.0
+```
+
+* Omission, $\alpha=0$ or a single bin uses the original global calculation. With $\alpha=1$ the vector contains the regional products weighted by square roots of regional masses. Choose a partition from physical resolution and a fixed coordinate frame before comparing models. A partition can miss motion within cells, and its alignment matters. No locality value has demonstrated a training advantage here.
+* Bins follow raw coordinate columns, span the native extent and include the final nonperiodic boundary. Periodic bins use the full declared period from the first lattice coordinate. An edge belongs to its origin. The [window builder](../src/phycoflow_reconstruction/coherence/increment_position.py) reuses the global edge stencils and frozen TRAIN units. The observed sums use the current draw. The normalizing masses always use all valid origins at that lag. Fractional quadrature can miss small regions and bias a rooted score. Compare endpoints with full spatial support.
+* The profile is bound to the spatial checkpoint and SOURCE calibration. Changing it requires a fresh comparison. Existing runs and the default random TRAIN exposure are unchanged. The [TRAIN gradient diagnostic](../src/phycoflow_reconstruction/training/increment_calibration.py) accepts batches of condition IDs and the per-condition scores at zero and chosen locality on identical SOURCE maps and query draws. It reports the RMS ratio, gradient cosine and a hypothetical matching gain. No mixing coefficient or gain is applied in training.
+
+### Evaluation from saved members
+
+Use the [existing panel inputs](Increment_Scale_Postprocessing.md) with a fixed native geometry, ordered field list, fitted scales, matched sample IDs and member manifests. The reference shape is $[B,P,C]$ and each prediction is $[B,J,P,C]$. Supply raw native coordinates and the same settings as the run. For periodic support pass the raw periods to the window builder. The following example uses a nonperiodic plane.
+
+```python
+from phycoflow_reconstruction.coherence.increment_position import IncrementPosition
+from phycoflow_reconstruction.evaluation.position_scale import measure_position_scores
+
+plan = IncrementPosition.build(coordinates_raw, geometry, settings["increment_position"])
+rows = measure_position_scores(spec, plan, scales, reference, models, chunk_size=4)
+per_condition = rows[model_name]["increment"]["score"]
+```
+
+Keep the global panel for the original curves. The [position assessment](../src/phycoflow_reconstruction/evaluation/position_scale.py) supplies per-condition attraction, separation and score for the resolved increment, Self and available Mutual groups. Plot paired changes beside global changes. Label the two localities, partition, lag weights and support. The extra signed diagnostic has one column per field. Products miss simultaneous sign reversal. Signed residuals can detect it, but squared distances identify only the conditional feature mean and include registration and amplitude effects.
+
+The [collaborator's Spatial Scale](https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/blob/b4778722e2c59cfc6dcc0df4303d259a57aed77d/docs/Spatial_Scale.md) motivates two independent filtered residual controls. Both accept members in $[J,B,P,C]$ order and return squared terms per condition and field. For independent members the fair estimate averages inner products between distinct residuals. A negative single estimate is possible.
+
+* Use `fitted_band_terms` on the saved analysis support with its exact fitted coordinate order. Select filter rows and retain the fitted field subset and units. For the normalized diagnostic supply the TRAIN RMS of the target band power averaged over selected fields per state. The default denominator of one gives raw squared units.
+* For complete, uniform periodic lattices use [PeriodicBandDiagnostic](../src/phycoflow_reconstruction/coherence/periodic_filter.py) with `dataset.periodic_lattice` and an open interval `wavelength_cells=(lower, upper)`. Frequencies are in cycles per cell. Unequal physical pitches make a radial cell band anisotropic in physical space. The batched real FFT retains phase and corrects packed-axis multiplicities. Use `components(..., mode="conditional", field_indices=...)` to select fields. Compare only like bands, supports and units.
+
+Neither control enters training. The [ring and gradient tests](../tests/test_increment_position.py) cover translation, reversal, regional means, unequal query probabilities and one Scale gradient. The [FFT tests](../tests/test_periodic_filter.py) compare against explicit spatial filtering.

@@ -10,7 +10,7 @@ from ..data.training_batches import _sample_ids
 from .scalable_fitting import _digest
 
 
-def prepare_increment_observer(dataset, config, device, artifact_path):
+def prepare_increment_observer(dataset, config, device, artifact_path, *, periodic=None):
     """Use every tenth TRAIN state, matching the native increment replay."""
     if dataset.split_name != "train" or dataset.selection.split != "train":
         raise ValueError("increment calibration requires TRAIN")
@@ -21,7 +21,11 @@ def prepare_increment_observer(dataset, config, device, artifact_path):
     tolerance = family.get("calibration", {}).get("field_unit_floor", 1e-4)
     indices = range(0, len(dataset), 10)
     coordinates = sample.coordinates_raw.double()
-    geometry = rectangular_increment_geometry(
+    if periodic is None:
+        from .spatial_observation import periodic_design
+
+        periodic = periodic_design(dataset, config)
+    geometry = periodic.geometry if periodic is not None else rectangular_increment_geometry(
         coordinates, displacements, origin_masses=dataset.physical_weights.double()
     )
     binding = {

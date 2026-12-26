@@ -109,7 +109,12 @@ from .source_calibration import (
 from .source_calibration import (
     fidelity_components as source_fidelity_components,
 )
-from .spatial_observation import SpatialObservation, native_rollout, resolve_spatial_config
+from .spatial_observation import (
+    SpatialObservation,
+    native_rollout,
+    periodic_design,
+    resolve_spatial_config,
+)
 from .topology_constraints import (
     ComponentConstrainedAdam,
     RegularizedTopologyAdam,
@@ -2624,9 +2629,15 @@ def run_post_training(
             increment_path = store.run_dir / "artifacts" / "increment_scale.pt"
             if resume is not None and not increment_path.is_file():
                 raise FileNotFoundError("resume requires the frozen TRAIN increment calibration")
-            increment_observer = prepare_increment_observer(train_dataset, config, device, increment_path)
+            periodic_support = periodic_design(train_dataset, config)
+            increment_observer = prepare_increment_observer(
+                train_dataset, config, device, increment_path, periodic=periodic_support
+            )
             if "spatial_fraction" in scalable_settings:
-                spatial = SpatialObservation(train_dataset, config, increment_observer[0], families["topology"].grid_shape)
+                spatial = SpatialObservation(
+                    train_dataset, config, increment_observer[0], families["topology"].grid_shape,
+                    periodic=periodic_support,
+                )
                 store.update_manifest(sss_spatial_support=spatial.binding)
         scalable_runtime = ScalableRuntime(
             scalable_artifacts,

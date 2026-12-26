@@ -165,3 +165,49 @@ def test_single_field_zero_change_renders_without_mutual_or_intervals(tmp_path):
         rows = list(csv.DictReader(stream))
     assert {row["query"] for row in rows} == {"Scale", "Self", "self species0"}
     assert all(not row["low95"] and float(row["change"]) == 0 for row in rows)
+
+
+def test_position_scores_match_global_panel_and_detect_sign():
+    from phycoflow_reconstruction.coherence.increment_position import IncrementPosition
+    from phycoflow_reconstruction.evaluation.position_scale import measure_position_scores
+
+    spec, geometry, scales, fields, models = example(1)
+    base = measure_increment_panel(spec, geometry, scales, fields, models)
+    xy = torch.cartesian_prod(torch.arange(3), torch.arange(4))
+    pos = IncrementPosition.build(xy, geometry, {"bins": [2, 2], "locality": 0}, periods=[3, 4])
+    rows = measure_position_scores(spec, pos, scales, fields, models, chunk_size=3)
+    for name in models:
+        for key, values in base.scores(name)["Scale"].items():
+            np.testing.assert_allclose(rows[name]["increment"][key], values, atol=1e-14)
+    assert np.all(rows["sign"]["signed"]["score"] > 0)
+    assert np.all(rows["sign"]["increment"]["score"] == 0)
+    with pytest.raises(ValueError, match="sample IDs"):
+        measure_position_scores(
+            spec,
+            pos,
+            scales,
+            fields,
+            {"shuffled": replace(models["sign"], sample_ids=spec.sample_ids[::-1])},
+        )
+
+
+def test_fitted_spatial_residual_against_explicit_filter():
+    from helpers.spectral import _fitted, _grid, _signed_config, _smooth_states
+
+    from phycoflow_reconstruction.evaluation.position_scale import fitted_band_terms
+
+    grid = _grid(10)
+    states = _smooth_states(grid, 12, fields=3, seed=3)
+    family = _fitted(_signed_config(), grid, states)
+    coords = grid[None].expand(4, -1, -1)
+    draws = states[4:].reshape(2, 4, *states.shape[1:])
+    row = fitted_band_terms(
+        family, draws, states[:4], coords, mode="conditional", bands=[0], train_power_rms=2
+    )
+    basis = family.basis
+    matrix = (basis * family.filters[0]) @ basis.T * family.mass
+    errors = [matrix @ (family._select(x) - family._select(states[:4])) for x in draws]
+    expected = (errors[0] * errors[1] * family.mass[:, None]).sum(1) / 2
+    torch.testing.assert_close(row["score"], expected.double(), rtol=1e-5, atol=1e-7)
+    with pytest.raises(ValueError, match="geometry"):
+        fitted_band_terms(family, draws, states[:4], coords.flip(1), mode="conditional")

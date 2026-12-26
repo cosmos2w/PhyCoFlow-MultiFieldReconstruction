@@ -563,17 +563,35 @@ class GLRbfCQ(PortablePointCloudFFM):
                 generator=generator,
             )
         if isinstance(self.prior, PortableRFFGaussianPrior):
-            features = self.prior._features(coords)
-            weights = torch.randn(
-                coords.shape[0],
-                self.num_fields,
-                self.prior.n_features,
-                device=coords.device,
-                dtype=coords.dtype,
-                generator=generator,
+            return self.source_from_rff_weights(
+                coords, self.sample_rff_weights(coords, generator=generator)
             )
-            return torch.einsum("bnf,bcf->bnc", features, weights)
         raise TypeError(f"unsupported portable prior type {type(self.prior)!r}")
+
+    def sample_rff_weights(
+        self, coords: torch.Tensor, *, generator: torch.Generator
+    ) -> torch.Tensor:
+        """Draw coefficients with the original condition-axis shape."""
+        if not self.supports_condition_chunking or generator is None:
+            raise ValueError("condition-chunked rollout requires a seeded RFF prior")
+        return torch.randn(
+            coords.shape[0],
+            self.num_fields,
+            self.prior.n_features,
+            device=coords.device,
+            dtype=coords.dtype,
+            generator=generator,
+        )
+
+    @property
+    def supports_condition_chunking(self) -> bool:
+        return isinstance(self.prior, PortableRFFGaussianPrior)
+
+    def source_from_rff_weights(
+        self, coords: torch.Tensor, weights: torch.Tensor
+    ) -> torch.Tensor:
+        """Evaluate the sampled coefficients only at the requested query sites."""
+        return torch.einsum("bnf,bcf->bnc", self.prior._features(coords), weights)
 
     def sample_source(
         self,
@@ -586,8 +604,6 @@ class GLRbfCQ(PortablePointCloudFFM):
             if isinstance(batch_or_coords, ObservationBatch)
             else batch_or_coords
         )
-        if generator is None:
-            return self._sample_prior(coords, None)
         return self._sample_prior(coords, generator)
 
     def velocity(

@@ -2,6 +2,24 @@
 
 A collaborator applying the same reconstruction backbone to a new physical system needs to establish two things. First, do the mass, units, coordinates and feature maps make each observer measure the intended relationship? Second, does repair improve that relationship and a scientific task on this dataset within the allowed fieldwise error? The published kernel checks address the first question for specified inputs. The paired assessments below illustrate how to answer the second. [Mathematical definitions and worked application design](SSS_COMPUTATION.md)
 
+## What the paired combustion comparison can establish
+
+The exploratory panel used the same $100$ of $1{,}000$ TEST frames, the same $256$ temperature observations per frame and one frozen TRAIN observer. At epoch $1{,}000$ the following changes are relative to each pretrained SOURCE. Negative values indicate lower error within that column.
+
+| Model | Global increment | Regional increment | Signed increment | Fitted band residual |
+|---|---:|---:|---:|---:|
+| DeepONet | $-15.04\%$ | $+3.40\%$ | $+11.90\%$ | $+0.92\%$ |
+| MIMONet | $-12.93\%$ | $+5.03\%$ | $+13.11\%$ | $+8.01\%$ |
+| LatentFM | $-72.50\%$ | $-27.09\%$ | $+3.49\%$ | $+1.08\%$ |
+
+The two point models lost regional agreement as global error fell. LatentFM improved both product scores while the signed residual rose. The fitted band residual used $4{,}096$ sites and $92$ fitted modes. Its descriptive paired intervals included zero for DeepONet and LatentFM. In the DeepONet comparison from epoch $100$ to $2{,}000$, regional Self worsened by $3.71\%$ while the band residual improved by $5.72\%$. Neither is a sufficient proxy for the other.
+
+The DATA2 case record is `IncrementScale_Cases/SpatialScale_Test/{report.md,paired.csv,means.csv}` under the combustion post-training campaigns. All increment measurements used the native plane, six lags and a $16\times4$ partition for the regional variant. Point models supplied one map and LatentFM supplied two independent draws. The paired intervals resample ten blocks of ordered sampled frames on one trajectory. This TEST panel informed method design. It cannot confirm a later training improvement. Shape and causal effects of the field controller were outside this comparison.
+
+### What the implementation checks establish
+
+The [independent distance checks](../../../tests/test_increment_position.py) use a global squared difference plus a mass-weighted variance of regional differences. They compare values and derivatives for one, two and three members and check a bounded field bank. The [training fixture](../../../tests/test_spatial_observation.py) compares fresh-process resume with uninterrupted optimizer and sampling state on a periodic plane and on changing fractional support. The [saved-member checks](../../../tests/test_increment_comparison.py) compare against the global panel and explicit band filtering. These are synthetic execution checks. Neither GPU cost nor held-out accuracy gains follow from them.
+
 ## Field count and domain support on main
 
 The observer release at main commit 2a12c803 derives field and field-pair queries from an ordered field list. The HDF5 snapshot loader carries the ordered $C$-channel array and field metadata into the sensor and query interface. The physical-measure provider takes masses from raw coordinates on a complete rectilinear domain or accepts explicit, nonnegative native weights with their geometry receipt. The selected training support supplies aligned, valid sites for joint-field comparisons. These conditions give a concrete meaning to “the same location” when collaborators transfer the method. [Dataset schema](../../../datasets/SCHEMA.md) · [Physical-measure provider](../../../src/phycoflow_reconstruction/data/physical_measure.py) · [Query sampler](../../../src/phycoflow_reconstruction/coherence/query_sampling.py) · [Training support](../../../src/phycoflow_reconstruction/training/post_training.py)

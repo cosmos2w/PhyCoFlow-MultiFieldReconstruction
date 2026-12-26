@@ -1,6 +1,6 @@
 # Physical observers for reconstruction of a coupled system
 
-The method takes a reconstructed snapshot with $C$ named physical fields on $N$ sites. Here $C$ is the number of fields in the general multi-field problem. An **observer** maps this snapshot to a measurement that can also be made on its paired reference. State reads the vector of fields at each site and asks which values occupy the domain together. Scale projects the fields onto a common spatial basis and asks which signed patterns they share. Shape uses adjacency to ask where joint excursions connect or form holes in the chosen geometry. The six-site example in the collaborator's earlier method draft illustrates all three operations on one array. This interpretation carries across datasets and backbones. [Original three-page draft, Figure 1](../00_Overall/method.pdf) · [LPC and finite physical observations](../01_Theory/LPC_THEORY.md)
+The method takes a reconstructed snapshot with $C$ named physical fields on $N$ sites. Here $C$ is the number of fields in the general multi-field problem. An **observer** maps this snapshot to a measurement that can also be made on its paired reference. State reads the vector of fields at each site and asks which values occupy the domain together. Scale measures how each field changes over a physical separation, where the changes occur and which variations the fields share. Shape uses adjacency to ask where joint excursions connect or form holes in the chosen geometry. The six-site example in the collaborator's earlier method draft illustrates all three operations on one array. This interpretation carries across datasets and backbones. [Original three-page draft, Figure 1](../00_Overall/method.pdf) · [LPC and finite physical observations](../01_Theory/LPC_THEORY.md)
 
 ## Defining the observer for a new system
 
@@ -10,7 +10,7 @@ Collaborators can hold a backbone architecture and its reconstruction rule fixed
 | --- | --- |
 | Ordered field names, units, and TRAIN-derived offsets and positive scales | Each site supplies a $C$-vector in common model coordinates. Mixed directions have interpretable weights after normalization. Decode individual fields to their original units for error reporting. |
 | Shared sites, physical coordinates, valid domain and masses | Co-occurrence requires simultaneous values at the same physical site. For staggered channels or different field masks, the case must define collocation and a jointly valid support for each mixed measurement. The shared training path consumes aligned values and one validity mask on its selected sites. Fieldwise assessment can use its declared native support. |
-| Spatial basis, raster or complex, and boundary convention | The Scale basis, means and filters belong to that geometry. State needs masses, while Shape additionally needs adjacency. A slice, projection or raster defines the domain on which a measured component or hole exists. |
+| Spatial basis, raster or complex, and boundary convention | The Scale displacements, valid edges and region windows belong to that geometry. State needs masses, while Shape additionally needs adjacency. A slice, projection or raster defines the domain on which a measured component or hole exists. |
 | Sparse observation law, member law and scientific task | Use matched observations for the pretrained and post-trained models. Evaluate the three observers and at least one meaningful coupled quantity outside the fitted scores. Fit observer constants using TRAIN and the case's own pretrained predictions as required by the selected profile. Freeze them before comparing predictions. |
 
 The released snapshot input path accepts named, ordered channels with common coordinates and a physical measure. The available geometry operators and their tested boundaries are summarized in the evidence companion. [Dataset and observation contract](../../../README.md#2-dataset-and-observation-contract) · [Support and geometry evidence](SSS_EVIDENCE.md#field-count-and-domain-support-on-main)
@@ -42,6 +42,31 @@ Axes retain individual field occupations. Mixed directions test simultaneous fie
 Sorting projected values together with their masses gives step quantile functions. Between successive endpoints of their cumulative-mass intervals these functions are constant. The runtime merges those intervals once across the members and reference, so each integral is an exact weighted one-dimensional $W_2^2$ on the declared support. One square root **after** summing directions gives the Hilbert norm used in both $A$ and $R$. A fixed quantile grid, mean of rooted distances or legacy mean of squared distances changes the observable. The scalable bank selects up to four angular-diverse and four hardness-ranked mixed directions from TRAIN/SOURCE and freezes them before comparison. One field uses only its marginal. If an expanded profile also scores group projections, those auxiliary terms have separate weights and distances. [State kernel](../../../src/phycoflow_reconstruction/coherence/state_compute.py) · [Physical measures](../../../src/phycoflow_reconstruction/coherence/measures.py)
 
 ## 3. Scale measures signed spatial organization
+
+### One window family for global and regional increments
+
+The [increment profile](../../../docs/Increment_Scale.md) uses $B_b$ for fixed endpoint minus origin and $w_{bi}$ for normalized valid origin mass. Define $q_{bi}^{ac}=(B_bz_a)_i(B_bz_c)_i/(s_{ba}s_{bc})$ using the same frozen TRAIN RMS factors at every position. Index **all** queries by $a\le c$. Self uses $a=c$ and Mutual uses $a<c$. Historical spectral blocks remain separate diagnostics.
+
+Fix nonnegative origin windows $\omega_{ir}$ summing to one over $r$. For each lag set $p_{br}=\sum_i w_{bi}\omega_{ir}$ and choose a common locality $0\le\alpha\le1$. The entire Scale measurement for a query on one state is
+
+$$
+\widetilde\omega_{bir}=(1-\sqrt\alpha)p_{br}+\sqrt\alpha\,\omega_{ir},\qquad
+\Phi^{ac}_{br}(z)=\sqrt{\lambda_b/p_{br}}\sum_i w_{bi}\widetilde\omega_{bir} q^{ac}_{bi}(z).
+$$
+
+Omit zero-mass entries. The windows still sum to one and retain their masses. Every coordinate is a positive scaling of a weighted Gram entry. Use one Euclidean distance on the flattened lag and region vector per query. Apply the same conditional attraction and separation rule once to this distance. Use the shared field query draw and its inverse sampling weight once. Average the two groups equally when both exist. Self has full weight in a one-field problem. ConFIG receives one Scale gradient.
+
+**Why the global component is counted once.** At a fixed lag write $G=\sum_i w_iq_i$, $L_r=\sum_i w_i\omega_{ir}q_i/\sqrt{p_r}$ and $u_r=\sqrt{p_r}$. Since $u^\top L=G$ and $u^\top u=1$, the vector before lag weighting is $uG+\sqrt\alpha(I-uu^\top)L$. With $\delta$ denoting the difference between any two states and $m_r=\delta L_r/\sqrt{p_r}$,
+
+$$
+\|\delta\Phi_b\|^2=\lambda_b\left[(\delta G)^2+\alpha\sum_r p_r(m_r-\delta G)^2\right].
+$$
+
+The identity holds for prediction against reference and for member against member. The square root comes **after** summing the squared coordinates over lags and regions. Adding separately rooted losses would change the score. At $\alpha=0$ or with a single window the implementation uses the original global curve. At $\alpha=1$ it reproduces the regional comparison. For every $\alpha>0$ the transform is invertible on occupied regions, so it changes sensitivity while preserving the per-query regional law identified by an ideal Euclidean energy score. A displaced pattern within a region may still be invisible. The conditional score difference need not increase monotonically with locality because separation also changes.
+
+The [implementation](../../../src/phycoflow_reconstruction/coherence/increment_position.py) uses fixed physical bins. Assign a crossing edge by its origin. Keep its endpoint stencil, freeze $p_{br}$ from full support and share the spatial draw between members and target. The [configuration guide](../../../docs/Increment_Scale.md#position-sensitive-increment-scale) describes periodic support, sampling and diagnostics. Signed increment residuals and band-filtered errors remain independent checks of location and orientation.
+
+### Earlier spectral observer for interpreting archived results
 
 On a fixed geometry let $\mathbf M=\operatorname{diag}(m_i)$, $m_\Omega=\sum_i m_i$, and let $\Phi$ contain the retained modes with $\Phi^\top\mathbf M\Phi=I$. Subtract each connected piece's mass-weighted field mean $\bar z_{ap}$ before computing $c_a=\Phi^\top\mathbf M(z_a-\bar z_a)$. Filter mode $k$ in band $b$ by $g_{bk}$ and divide by the frozen positive field/band scale $s_{ba}$. The signed coordinates are $g_{bk}c_{ka}/(s_{ba}\sqrt{m_\Omega})$. The joint anchor appends the piece means in their fixed units with weights proportional to the square roots of piece-mass fractions. A constant offset on one piece has zero centered coefficients and survives in its mean. A sign reversal, invisible in power alone, changes the signed coordinates.
 

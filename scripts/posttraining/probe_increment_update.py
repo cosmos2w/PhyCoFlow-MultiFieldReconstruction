@@ -234,6 +234,8 @@ def main():
 
     config = load_config(args.config)
     increment = config["coherence"]["scalable_anchored_coherence"]
+    if "increment_position" in increment:
+        raise ValueError("the archived first-action probe only implements global increments")
     if config["dataset"].get("split") != "train" or config["model"]["name"] != "latent_fm":
         raise ValueError("probe requires the Latent FM TRAIN configuration")
     if increment.get("scale_objective") != "increment" or len(increment["increment_displacements"]) != 6:

@@ -249,7 +249,7 @@ class ScalableRuntime:
             left,
             right,
             bank,
-            condition_chunk_size=chunk,
+            **({"condition_chunk_size": chunk} if chunk is not None else {}),
             channel_weights=component.channel_weights,
             marginal_weight=family.component_weights["self_marginal_w2"],
             mixed_weight=family.component_weights.get("cross_joint_topk_swd", 0.0),

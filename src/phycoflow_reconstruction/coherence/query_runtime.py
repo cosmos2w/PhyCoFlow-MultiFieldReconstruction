@@ -48,8 +48,7 @@ def _sampled_scale_feedback(leaves, batch, condition_count):
     }
 
 
-def _shape_grid(family, fields, reference, support=None):
-    fields, _ = family._units_and_fields(fields, reference)
+def _shape_raster(family, fields, support):
     return gaussian_blur(
         rasterize_fields(
             fields,
@@ -61,6 +60,18 @@ def _shape_grid(family, fields, reference, support=None):
         family.periodic,
         radius=family.smoothing_radius,
     ).float()
+
+
+def _shape_grid(family, fields, reference, support=None):
+    fields, _ = family._units_and_fields(fields, reference)
+    return _shape_raster(family, fields, support)
+
+
+def _shape_grid_pair(family, fields, reference, support):
+    fields, reference = family._units_and_fields(fields, reference.detach())
+    with torch.no_grad():
+        target = _shape_raster(family, reference, support)
+    return _shape_raster(family, fields, support), target
 
 
 def _draws(context, first, count):
@@ -133,7 +144,8 @@ def score(
         results = [
             sampled_increment_scale(
                 members[:, conditions], reference[conditions].detach(), group, geometry, scales,
-                mode=mode, capture_score_components=capture_score_components,
+                position=context.get("_increment_position"), mode=mode,
+                capture_score_components=capture_score_components,
             )
             for conditions, group in groups
         ]
@@ -356,11 +368,18 @@ def score(
         capture_components = capture_component_tensors or capture_score_components or capture_unweighted
         component_parts = None
         with torch.autocast(device_type=prediction.device.type, enabled=False):
-            with torch.no_grad():
-                target = grid(reference.detach())
+            if (support is not None and prediction.device == reference.device
+                    and prediction.dtype == reference.dtype):
+                # Convert the selected prediction and target together. The
+                # reference conversion uses the generated endpoint's dtype.
+                first_grid, target = _shape_grid_pair(f, prediction, reference, support)
+            else:
+                with torch.no_grad():
+                    target = grid(reference.detach())
+                first_grid = grid(prediction)
+            grids = (first_grid, *(grid(x) for x in draws[1:]))
             mask = f.domain_mask if f.native_masked else None
             if isinstance(sampler_batch, ConditionQueryGroups):
-                grids = [grid(x) for x in draws]
                 pieces = [shape.score(grids[0][sl], None if deterministic else grids[1][sl],
                     target[sl], group, valid_mask=mask, return_leaves=True,
                     exhaustive=bool(context.get("exhaustive_shape_queries", False)),
@@ -379,15 +398,15 @@ def score(
                     component_parts = {key: torch.cat([p[2][key] for p in pieces]) for key in pieces[0][2]}
             else:
                 output = shape.score(
-                    grid(draws[0]),
-                    None if deterministic else grid(draws[1]),
+                    grids[0],
+                    None if deterministic else grids[1],
                     target,
                     sampler_batch,
                     valid_mask=mask,
                     return_leaves=True,
                     exhaustive=bool((context or {}).get("exhaustive_shape_queries", False)),
                     mode="paired" if deterministic else "conditional",
-                    additional_members=tuple(grid(x) for x in draws[2:]),
+                    additional_members=grids[2:],
                     empirical=bool(context.get("_empirical_teacher")),
                     return_components=capture_components,
                     capture_score_components=capture_score_components,

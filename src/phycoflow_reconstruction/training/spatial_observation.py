@@ -5,6 +5,7 @@ from pathlib import Path
 import torch
 import yaml
 
+from ..coherence.increment_position import IncrementPosition
 from ..coherence.spatial_support import SpatialDesign
 from .coherence_sampling import _coherence_query_seed
 from .scalable_fitting import _digest
@@ -21,6 +22,8 @@ def resolve_spatial_config(config, resume):
         saved = yaml.safe_load((Path(resume) / "resolved_config.yaml").read_text(encoding="utf-8"))
         fraction = saved["coherence"]["scalable_anchored_coherence"].get("spatial_fraction")
         if fraction is None:
+            if "increment_position" in settings:
+                raise ValueError("legacy resumes cannot add position measurements")
             return config
     return {
         **config,
@@ -36,15 +39,44 @@ def native_rollout(model, config):
     return model.capabilities.structured_grid_required or "spatial_fraction" in settings
 
 
+def periodic_design(dataset, config):
+    """Share the same wrapped native edges between TRAIN fitting and scoring."""
+    measure = config["dataset"].get("physical_measure")
+    if not isinstance(measure, dict) or measure.get("provider") != "uniform_periodic_grid":
+        return None
+    from ..coherence.periodic_support import periodic_lattice_design
+
+    sample = dataset[0]
+    raster = config["coherence"]["families"]["topology"]["geometry"]
+    raw = sample.coordinates_raw.double()
+    period = torch.tensor(measure["periods"], dtype=torch.float64)
+    # The prefit families see min-max normalized coordinates. Native edges
+    # and the physical measure use the unscaled coordinate columns.
+    normalized = period / (raw.amax(0) - raw.amin(0))
+    if not torch.allclose(normalized, torch.tensor(raster["periods"], dtype=torch.float64)):
+        raise ValueError("periodic Shape and Scale periods disagree with the native grid")
+    return periodic_lattice_design(
+        raw,
+        config["coherence"]["scalable_anchored_coherence"]["increment_displacements"],
+        periods=period,
+        grid_shape=raster["grid_shape"],
+    )
+
+
 class SpatialObservation:
     """One deterministic epoch plan for the reference, members and probe."""
 
-    def __init__(self, dataset, config, geometry, grid_shape):
-        self.design = SpatialDesign.rectangular(
-            dataset[0].coordinates_raw.double(),
-            dataset.physical_weights,
-            geometry.to("cpu"),
-            grid_shape=grid_shape,
+    def __init__(self, dataset, config, geometry, grid_shape, *, periodic=None):
+        self.coordinates = dataset[0].coordinates_raw.double().cpu()
+        self.design = (
+            periodic
+            if periodic is not None
+            else SpatialDesign.rectangular(
+                self.coordinates,
+                dataset.physical_weights,
+                geometry.to("cpu"),
+                grid_shape=grid_shape,
+            )
         )
         self.fraction = config["coherence"]["scalable_anchored_coherence"]["spatial_fraction"]
         self.seed = _coherence_query_seed(config)
@@ -55,6 +87,17 @@ class SpatialObservation:
             "grid_shape": list(grid_shape),
             "native_points": geometry.point_count,
         }
+        if periodic is not None:
+            self.binding.update(
+                version="periodic_block_increment_v1",
+                periods=config["dataset"]["physical_measure"]["periods"],
+            )
+        self.position_settings = config["coherence"]["scalable_anchored_coherence"].get(
+            "increment_position"
+        )
+        if self.position_settings is not None:
+            self.binding["increment_position"] = dict(self.position_settings)
+            self.binding["position_version"] = "physical_origin_v1"
         self._key = None
 
     def support(self, epoch, device):
@@ -79,6 +122,16 @@ class SpatialObservation:
                 ),
             }
             self._plan = plan.to(device)
+            if self.position_settings is not None:
+                self.position = IncrementPosition.build(
+                    self.coordinates,
+                    self._plan.edges,
+                    self.position_settings,
+                    sites=plan.sites,
+                    full_geometry=self.design.geometry,
+                    periods=self.binding.get("periods"),
+                )
+                self.record["increment_position"] = self.binding["increment_position"]
             self._key = key
         return self._plan
 
@@ -109,6 +162,8 @@ class SpatialObservation:
             elif name == "multiscale_spectrum":
                 _, units, digest = context["_increment_observer"]
                 context["_increment_observer"] = (plan.edges, units, digest)
+                if self.position_settings is not None:
+                    context["_increment_position"] = self.position
         if indices is None:
             return prediction, reference, coordinates
         context["conditional_draws"] = tuple(

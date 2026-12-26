@@ -217,6 +217,14 @@ def prepare_endpoint(x, masses, directions, channel_weights=None):
     return val.transpose(1, 2).contiguous(), cdf.transpose(1, 2).contiguous()
 
 
+def _common_cdf_intervals(cdfs):
+    breaks = torch.cat([torch.zeros_like(cdfs[0][..., :1]), *cdfs], dim=-1).sort(dim=-1).values
+    lower, upper = breaks[..., :-1], breaks[..., 1:]
+    midpoints = ((upper + lower) / 2).contiguous()
+    weights = (upper - lower).clamp_min(0).sqrt()
+    return midpoints, weights
+
+
 def exact_common_embeddings(
     endpoints, masses, directions, channel_weights=None, *, compiled_reference=None
 ):
@@ -265,14 +273,13 @@ def exact_common_embeddings(
             value, cdf = prepare_endpoint(x, raw_mass, d, channel_weights)
         projected.append(value)
         cdfs.append(cdf)
-    all_breaks = torch.cat([torch.zeros_like(cdfs[0][..., :1]), *cdfs], dim=-1).sort(dim=-1).values
-    lengths = (all_breaks[..., 1:] - all_breaks[..., :-1]).clamp_min(0)
-    mid = ((all_breaks[..., 1:] + all_breaks[..., :-1]) / 2).contiguous()
+    mid, interval_weights = _common_cdf_intervals(cdfs)
+    marginal_weights = channel_weights.sqrt()[None, :, None]
     result = []
     for value, cdf in zip(projected, cdfs):
         index = torch.searchsorted(cdf, mid).clamp_max(value.shape[-1] - 1)
-        features = value.gather(-1, index) * lengths.sqrt()
-        marginal = (features[:, :fields] * channel_weights.sqrt()[None, :, None]).reshape(bsz, -1)
+        features = value.gather(-1, index) * interval_weights
+        marginal = (features[:, :fields] * marginal_weights).reshape(bsz, -1)
         mixed = None if not len(d) else (features[:, fields:] / len(d) ** 0.5).reshape(bsz, -1)
         result.append((marginal, mixed))
     return result
@@ -477,10 +484,8 @@ def group_projection_scores(members, reference, member_weights, reference_weight
         cdf = _detached_cdf(sorted_mass)
         values.append(value.transpose(1, 2).contiguous())
         cdfs.append(cdf.clamp(max=1).transpose(1, 2).contiguous())
-    breaks = torch.cat([torch.zeros_like(cdfs[0][..., :1]), *cdfs], -1).sort(dim=-1).values
-    lengths = (breaks[..., 1:] - breaks[..., :-1]).clamp_min(0)
-    mid = ((breaks[..., 1:] + breaks[..., :-1]) / 2).contiguous()
-    vectors = [value.gather(-1, torch.searchsorted(cdf, mid).clamp_max(value.shape[-1] - 1)) * lengths.sqrt()
+    mid, interval_weights = _common_cdf_intervals(cdfs)
+    vectors = [value.gather(-1, torch.searchsorted(cdf, mid).clamp_max(value.shape[-1] - 1)) * interval_weights
                for value, cdf in zip(values, cdfs)]
     def distance(a, b):
         return torch.linalg.vector_norm(a - b, dim=-1)

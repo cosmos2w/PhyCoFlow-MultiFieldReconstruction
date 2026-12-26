@@ -223,13 +223,16 @@ def increment_differences(fields, stencil):
         return differences
 
 
-def increment_products(fields, geometry, pairs):
-    """Raw signed products [..., queries, lags] for fields [..., points, channels].
+def increment_products(fields, geometry, pairs, *, position=None):
+    """Raw signed products [..., queries, lags, optional regions] for fields [..., points, channels].
 
     Offset cancellation precedes interpolation, multiplication and summation.
     Each requested field's increments are reused within each lag. No dense
     channel-by-channel Gram matrix is formed.
     """
+    if position is not None and position.geometry is not geometry:
+        raise ValueError("increment position plan belongs to a different geometry")
+    resolved = position is not None and position.resolved
     pairs = tuple(pairs)
     if (
         fields.ndim < 2
@@ -247,10 +250,13 @@ def increment_products(fields, geometry, pairs):
             fields = fields.index_select(-1, torch.tensor(unique, device=fields.device))
         fields = fields.to(dtype=torch.promote_types(fields.dtype, torch.float32))
         products = []
-        for stencil in geometry.stencils:
+        for lag, stencil in enumerate(geometry.stencils):
             increments = increment_differences(fields, stencil)
             columns = increments.unbind(-1)
             mass = stencil.edge_weights.to(increments)
+            if resolved:
+                products.append(position.project(lag, columns, selected_pairs, mass))
+                continue
             products.append(
                 torch.stack(
                     [
@@ -260,7 +266,7 @@ def increment_products(fields, geometry, pairs):
                     dim=-1,
                 )
             )
-        return torch.stack(products, dim=-1)
+        return torch.stack(products, dim=-2 if resolved else -1)
 
 
 def fit_increment_scales(reference_batches, geometry, *, tolerance=1e-4):
@@ -302,8 +308,8 @@ def fit_increment_scales(reference_batches, geometry, *, tolerance=1e-4):
     return scales
 
 
-def increment_features(fields, geometry, scales, pairs, *, lag_weights=None):
-    """Calibrated Euclidean embeddings [..., queries, lags].
+def increment_features(fields, geometry, scales, pairs, *, lag_weights=None, position=None):
+    """Calibrated Euclidean embeddings [..., queries, flattened lag and region].
 
     Supply positive finite fitted scales [lags, channels] and optional positive
     unit-sum lag weights. Default equal lag weights preserve the full curve.
@@ -325,10 +331,13 @@ def increment_features(fields, geometry, scales, pairs, *, lag_weights=None):
             & torch.isclose(weights.sum(), weights.new_ones(()))
         ):
             raise ValueError("increment lag weights must be positive and sum to one")
-    products = increment_products(fields, geometry, pairs)
+    products = increment_products(fields, geometry, pairs, position=position)
     ids = torch.tensor(pairs, device=fields.device)
     left = scales.index_select(1, ids[:, 0]).T
     right = scales.index_select(1, ids[:, 1]).T
+    if position is not None and position.resolved:
+        factor = (num_lags**-0.5 if weights is None else weights.sqrt()) / (left * right)
+        return (products * factor[..., None]).flatten(-2)
     if weights is None:
         return products / (left * right * num_lags**0.5)
     return products * weights.sqrt() / (left * right)
@@ -447,6 +456,7 @@ def sampled_increment_scale(
     *,
     mode="conditional",
     lag_weights=None,
+    position=None,
     capture_score_components=False,
 ):
     """One balanced signed increment score on matched condition-member maps."""
@@ -459,9 +469,9 @@ def sampled_increment_scale(
     field_count = members.shape[-1]
     pairs = increment_query_pairs(batch, field_count)
     with torch.no_grad():
-        target = increment_features(reference, geometry, scales, pairs, lag_weights=lag_weights)
-    predicted = increment_features(members, geometry, scales, pairs, lag_weights=lag_weights)
-    return score_increment_features(
+        target = increment_features(reference, geometry, scales, pairs, lag_weights=lag_weights, position=position)
+    predicted = increment_features(members, geometry, scales, pairs, lag_weights=lag_weights, position=position)
+    result = score_increment_features(
         predicted,
         target,
         batch,
@@ -469,3 +479,6 @@ def sampled_increment_scale(
         mode=mode,
         capture_score_components=capture_score_components,
     )
+    if position is not None and position.resolved:
+        result["version"] += "_regional_v1"
+    return result

@@ -34,11 +34,16 @@ def test_spatial_default_preserves_historical_resumes(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "fraction, native",
-    [(None, False), (0.3, False), (None, True)],
-    ids=["point_paired_full", "point_conditional_fraction", "grid_conditional_full"],
+    "fraction, native, periodic",
+    [(None, False, False), (0.3, False, False), (None, True, False), (None, False, True)],
+    ids=[
+        "point_paired_full",
+        "point_conditional_fraction",
+        "grid_conditional_full",
+        "periodic_local",
+    ],
 )
-def test_increment_spatial_training(tmp_path, fraction, native):
+def test_increment_spatial_training(tmp_path, fraction, native, periodic):
     pytest.importorskip("gudhi")
     path = tmp_path / "fixture.h5"
     _write_fixture(path)
@@ -106,6 +111,18 @@ def test_increment_spatial_training(tmp_path, fraction, native):
         )
     if fraction is not None:
         settings["spatial_fraction"] = fraction
+    if periodic:
+        post["dataset"]["physical_measure"] = {
+            "provider": "uniform_periodic_grid",
+            "periods": [4, 4],
+        }
+        for key in ("topology", "multiscale_spectrum"):
+            families[key]["geometry"].update(periodic=True, periods=[4 / 3, 4 / 3])
+        families["multiscale_spectrum"]["geometry"].update(operator="knn_graph", k_neighbors=4)
+        families["topology"]["geometry"]["antialias_downsample"] = True
+        settings["increment_position"] = {"bins": [2, 2], "locality": 1.0}
+    if fraction is not None:
+        settings["increment_position"] = {"bins": [2, 2], "locality": 0.25}
     split = run_post_training(post, case_dir=case, stop_at_epoch=1)
     manifest = json.loads((split / "run_manifest.json").read_text())
     binding = manifest["sss_spatial_support"]
@@ -154,7 +171,9 @@ run_post_training(config, case_dir=sys.argv[2], resume=child, stop_at_epoch=2)
         for row in rows:
             executor = row.get("round7_executor", {})
             if executor.get("reference_law") == "training_selected_complement_v1":
-                assert executor.pop("field_reference_sha256") == hashlib.sha256(artifact).hexdigest()
+                assert (
+                    executor.pop("field_reference_sha256") == hashlib.sha256(artifact).hexdigest()
+                )
         return rows, reference
 
     def plans(run):
@@ -168,7 +187,15 @@ run_post_training(config, case_dir=sys.argv[2], resume=child, stop_at_epoch=2)
     assert observed[0] == observed[1] and observed[2] == observed[3]
     assert (observed[0]["sha256"] == observed[2]["sha256"]) == (fraction is None)
     assert observed[0]["state_draws"] == (16 if fraction is None else 5)
-    assert observed[0]["edges_per_lag"] == ([12, 12] if fraction is None else [4, 4])
+    assert observed[0]["edges_per_lag"] == (
+        [16, 16] if periodic else [12, 12] if fraction is None else [4, 4]
+    )
+    if "increment_position" in settings:
+        assert (
+            observed[0]["increment_position"]
+            == binding["increment_position"]
+            == settings["increment_position"]
+        )
     assert history(split) == history(direct)
     assert json.loads((split / "logs/recording_definitions.json").read_text()) == json.loads(
         (direct / "logs/recording_definitions.json").read_text()

@@ -35,12 +35,12 @@ Use full support for paired validation, including checkpoints trained with reduc
 
 ## Geometry contracts
 
-* The automatic training path currently covers verified, all-valid, static, nonperiodic two-dimensional rectilinear grids in raw $x,y$ order. [SpatialDesign.rectangular](../src/phycoflow_reconstruction/coherence/spatial_support.py) uses physical overlap, including on nonuniform axes. Sparse IDW needs at least four sites spanning two dimensions. A draw with insufficient support fails explicitly.
-* [periodic_lattice_design](../src/phycoflow_reconstruction/coherence/periodic_support.py) accepts explicit periods, grid-aligned displacements and a dividing Shape lattice on a doubly periodic uniform grid without duplicated endpoints. It wraps origins and endpoints and uses periodic distances for interpolation, followed by block averages at fixed locations. The corresponding persistence calculation must use periodic connectivity. Use this as an explicit provider for observations and assessments.
+* The automatic training path covers verified, all-valid, static, nonperiodic two-dimensional rectilinear grids in raw $x,y$ order. [SpatialDesign.rectangular](../src/phycoflow_reconstruction/coherence/spatial_support.py) uses physical overlap, including on nonuniform axes. Sparse IDW needs at least four sites spanning two dimensions. A draw with insufficient support fails explicitly.
+* [periodic_lattice_design](../src/phycoflow_reconstruction/coherence/periodic_support.py) accepts explicit periods, grid-aligned displacements and a dividing Shape lattice on a doubly periodic uniform grid without duplicated endpoints. It wraps origins and endpoints and uses periodic distances for interpolation, followed by block averages at fixed locations. The corresponding persistence calculation must use periodic connectivity. The [periodic profile](#periodic-training-and-execution-options) uses this same design for TRAIN calibration and runtime scoring.
 * For irregular or masked meshes pass `SpatialDesign(mass, cells, weights, None, geometry, valid_mask=..., cell_valid_mask=..., project_sparse=...)`. Projection indices are global native IDs at construction. The sparse callback takes sorted native IDs and returns local indices and nonnegative weights on the original raster rows. Valid rows sum to one and excluded rows carry zero mass. Pass the physical cell mask to the topology computation. Mesh element containment, connectivity and barrier checks belong to the case provider. Refuse sparse mode without a validated projector.
 * For changing supports, construct one design per geometry and valid-region identity and gather each plan by that identity. The fixed-grid trainer does not infer this binding. Compare only matched regions at a common set of lag weights. The [sampling tests](../tests/test_spatial_plans.py) cover masked support and disconnected regions. [Periodic tests](../tests/test_periodic_support.py) cover seam crossings and arbitrary native order.
 
-These explicit providers expose the same `plan(fraction, epoch, seed=...)` interface. Only the first geometry has automatic training configuration. Apply `plan.sites` before using its local State IDs, Scale edges and Shape rows. For evaluation on compacted domains pass the same compact field order and `plan.edges` to the [increment panel](Increment_Scale_Postprocessing.md).
+These explicit providers expose the same `plan(fraction, epoch, seed=...)` interface. Automatic training supports the first two geometries. Apply `plan.sites` before using its local State IDs, Scale edges and Shape rows. For evaluation on compacted domains pass the same compact field order and `plan.edges` to the [increment panel](Increment_Scale_Postprocessing.md).
 
 ## Historical fixed-query path
 
@@ -112,3 +112,33 @@ One-site Shape uses the fixed-count training raster. Fractional Shape uses $f=0.
 The pilot did not constrain field errors. Full-domain DeepONet field RMSE rose by 16.45% to 33.36% across the five fields. Keep the field controller in subsequent repair work. GeoFNO validation was recovered on CPU after the neural-operator metadata key prevented initial loading. All learned tensors were verified on both checkpoints. No TEST panel was opened.
 
 The local campaign index is `cases/turbulent_combustion/runs/02_Posttrained/_Campaigns/SSS_Spatial_Support/README.md`. The decision note under `reports/paired/` includes per-field changes, timing breakdowns and spatial controls. The immutable attempt is `matched_20261225T030626Z`.
+
+## Periodic training and execution options
+
+The [periodic training fixture](../tests/test_spatial_observation.py) uses four endpoint-free coordinates per axis with raw pitch one. The fragment below overrides an increment profile with an existing two-dimensional dataset, verified grid mapping and fixed geometry. It illustrates the difference between raw periods and the normalized periods used in family prefit.
+
+```yaml
+dataset:
+  physical_measure: {provider: uniform_periodic_grid, periods: [4, 4]}
+coherence:
+  families:
+    topology:
+      geometry:
+        periodic: true
+        periods: [1.3333333333333333, 1.3333333333333333]
+        antialias_downsample: true
+        grid_shape: [4, 4]
+    multiscale_spectrum:
+      geometry:
+        operator: knn_graph
+        k_neighbors: 4
+        periodic: true
+        periods: [1.3333333333333333, 1.3333333333333333]
+  scalable_anchored_coherence:
+    increment_displacements: [[1, 0], [0, 1]]
+    increment_position: {bins: [2, 2], locality: 1.0}
+```
+
+For $n$ equally spaced nodes on a min-max normalized axis the normalized period is $n/(n-1)$. Supply raw periods and displacements in active coordinate order. Shape uses height then width and must divide the native lattice. Keep periodic connectivity on both axes. The compatibility prefit still builds a legacy spectral family on selected sites. Use an explicit periodic graph prefit with fewer neighbors than sites when sparse periodic triangulation is inconsistent. That graph does not define the increment score. The [physical measure](../src/phycoflow_reconstruction/data/physical_measure.py) checks the complete lattice and assigns equal cell masses. The lower-level measure and FFT also support one and three active axes. Automatic SSS training here covers two axes.
+
+For GL-RBF/CQ with the RFF prior in evaluation mode, `optimization.rollout_execution.condition_chunk_size` splits conditions while keeping the same full-batch random coefficients for each member. Use a direct adapter, final clamp and `hard`, `endpoint` or `endpoint_smooth` consistency. For Latent FM, `optimization.rollout_execution.checkpointing: true` recomputes velocity activations during backward. These are optional memory controls. [Rollout tests](../tests/test_rollout_execution_parity.py) cover draws, endpoint agreement and derivatives. State shares interval weights across members. Shape shares the first matched physical-unit conversion with the reference. Neither change alters the spatial observation.
