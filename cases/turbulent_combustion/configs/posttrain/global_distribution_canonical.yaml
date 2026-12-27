@@ -2,3 +2,4 @@
 defaults:
   - _common/reconstruction.yaml
   - ../coherence/global_distribution_canonical.yaml
+stage: post_training

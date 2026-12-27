@@ -3,6 +3,7 @@ defaults:
   - _common/reconstruction.yaml
   - ../../../../configs/defaults/regional_increment_sss.yaml
 
+stage: post_training
 source_run: null
 source_checkpoint: last.pt
 inherit_base_config: true

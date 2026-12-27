@@ -1281,10 +1281,12 @@ def _fidelity_reference_binding(config, dataset, source_hashes_before, source_me
     core_artifacts["shape_artifact"]["provenance"].pop("config_sha256", None)
     settings = dict(config["optimization"]["multitask"].get("fidelity_budget", {}))
     settings.pop("reference_artifact", None)
-    settings.pop("selected_point_count", None)
-    # Keep the field panel's binding in its historical shape. It names the
-    # effective query count even when the launch config declares it separately.
-    compute = {**config["coherence"]["compute_budget"], "point_count": fidelity_point_count(config)}
+    # Preserve legacy budgets verbatim, including the absence of a point count.
+    # Only the split-budget profile moves its resolved count into this binding.
+    compute = dict(config["coherence"]["compute_budget"])
+    if "selected_point_count" in settings:
+        settings.pop("selected_point_count")
+        compute["point_count"] = fidelity_point_count(config)
     if "prefit" in config["coherence"] and compute.get("query_policy", "random_per_sample") == "random_per_sample":
         # The old randomized selection advanced the shared rollout stream.
         # Its field and C0 measurements are not reusable under the copied stream.

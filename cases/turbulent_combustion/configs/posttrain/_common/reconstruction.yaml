@@ -5,8 +5,7 @@ defaults:
   - ../../dataset.yaml
   - ../../sensors/T_only_random.yaml
 
-# Run identity. Choices: base_training | post_training | direct_physics.
-stage: post_training  # choices: base_training | post_training | direct_physics
+# The complete profiles declare their stage after selecting a coherence objective.
 case: turbulent_combustion
 
 # Source checkpoint selection for post-training.
