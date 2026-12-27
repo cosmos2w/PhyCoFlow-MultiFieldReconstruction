@@ -15,7 +15,7 @@ python -m pytest -q tests/test_spatial_observation.py -k domain
 
 The [integration example](../tests/test_spatial_observation.py) constructs a tiny HDF5 fixture, fits a synthetic SOURCE, selects a curved grid with one hole, runs SOURCE checks, fits the three observers, takes updates, loads a held-out observer and restores a checkpoint in a new process. It compares two reporting epochs against uninterrupted execution. Cases include a deterministic coordinate MLP, stochastic point FFM with fractional observations and grid diffusion. These short checks exercise execution only.
 
-## Supply the dataset
+## Workflow 1. Embed geometry in a new dataset
 
 Use a new [project HDF5 snapshot](../README.md#24-physical-support-masks-and-measure) with logical shape $[H,W]$. The field storage, coordinates and all geometry arrays must have the same row-major order, with the column index varying fastest. The physical grid must be planar, finite and consistently oriented throughout storage, including excluded sites. The model keeps the original coordinates and its original normalization. The physical provider uses double precision.
 
@@ -48,9 +48,47 @@ def write_geometry(h5):
 
 For a SOURCE using the same grid, preserve its spatial order, observed channels, conditional law and field transform. Verify externally supplied or embedded TRAIN statistics were fitted on valid data. The loader encodes only valid targets. It cannot recover the population used to fit a pretrained normalizer. A changed normalizer requires a compatible SOURCE. Do not modify an archived dataset to retrofit a mask.
 
+## Workflow 2. Reuse a pretrained SOURCE
+
+Use this route for a historical field archive **without** an embedded `sss_geometry` group. Keep the archive, checkpoint, model coordinates, field order, normalizer and observation protocol unchanged. Supply a separate, static HDF5 geometry file. Start a **fresh post-training child** and let it fit State, Increment Scale, Shape and SOURCE calibration on TRAIN. Do not import an old sparse prefit, fidelity reference or optimizer state into this child. Retrain the original SOURCE only if its inputs, normalization or training assumptions are incompatible with the intended observations.
+
+### Prepare a geometry file
+
+Run this example from the case directory. It assumes the historical archive already contains the example's ordered coordinate triples. The synthetic physical map and mask below reproduce workflow 1. Replace them with the verified map and permanent physical mask for an actual case. With projected coordinates keep the original angular or index triples in `model_coordinates`. Pass the projected map separately in `xy`.
+
+```python
+import h5py
+import numpy as np
+from phycoflow_reconstruction.data.physical_measure import write_structured_geometry
+
+with h5py.File("data/original.h5", "r") as source:
+    native = source["coordinates"][:].reshape(32, 48, 3)
+
+row, col = np.indices((32, 48), dtype=np.float64)
+xy = np.stack((100 * col + 0.3 * row**2, 100 * row + 0.1 * col**2), -1)
+valid = np.ones(row.shape, dtype=bool)
+valid[6:12, 8:14] = False
+valid[:20, 25:27] = False
+# Verify native-to-map landmarks and boundaries before certifying this ordering.
+write_structured_geometry(
+    "data/physical_geometry.h5", model_coordinates=native, valid=valid, xy=xy,
+    placement="node", units="m", crs="local_cartesian_test_grid", colocated=True,
+)
+```
+
+For cell centers, set `placement="cell"` here and `placement: cell` in YAML. Pass `area=np.where(valid, verified_cell_area_m2, 0.0)` in the same order. Use the actual projected CRS and consistent squared units. Omit `xy` only for original planar coordinates already in physical units. The writer validates the physical grid and creates a new file exclusively. It reads no field frames.
+
+The provider checks `sss_geometry` attributes for placement, units, metric, CRS, colocation and `model_coordinates_sha256`. The latter binds the logical shape and ordered original coordinate triples in row-major little-endian FP64. It detects reordered storage even with identical dimensions. A digest cannot establish that someone originally associated each mask value or projected point with the right triple. Check control points, land, cell areas and field placement independently before writing. The shared provider builds the same measurement identity for equivalent embedded and external arrays. It rejects dual geometry sources, missing files and metadata conflicts. Changing the map, mask or physical weights invalidates the frozen observer.
+
+### SOURCE inheritance and paths
+
+The public CLI inherits `dataset`, `model` and `observations` from the SOURCE resolved configuration. A generic case default may name a different example archive. An explicitly conflicting top-level child `dataset.path` or command-line override now fails. Omit it. The child supplies the physical measure and can explicitly attest a verified storage mapping. If the SOURCE inferred dimensions, the CLI reads them from the original archive. A flattened archive without verified logical axes needs its original mapping established first. Never infer axes from the new mask.
+
+Resolve relative dataset and geometry paths from the **case directory**. The saved configuration records absolute paths. Content determines the observer identity. A new child or an independent loader can use an identical relocated file. Resume retains the saved configuration contract, so keep a stable case alias or restore the original path. Do not edit a saved configuration to point to a different archive.
+
 ## Configure and check the case
 
-In a case with the standard post-training base configuration, save this example as `configs/posttrain/domain.yaml`. The example assumes an eight-step Euler SOURCE and 120 TRAIN frames. Match solver, enforcement and batch sizes to the actual case. The inherited SOURCE dataset must declare `grid_shape: [32, 48]`, `grid_mapping_verified: true`, `coordinate_dim: 2` and stored order. With `inherit_base_config`, check the resolved dataset path, model and random-uniform sensor settings. The child supplies the physical measure.
+In a case with the standard post-training base configuration, save this example as `configs/posttrain/domain.yaml`. The example assumes an eight-step Euler SOURCE and 120 TRAIN frames. Match solver, enforcement and batch sizes to the actual case. The inherited dataset must resolve to `grid_shape: [32, 48]`, `coordinate_dim: 2` and stored order. Verify the mapping before setting the flag. This complete example selects workflow 2. **For workflow 1 remove only the geometry_path line.** With `inherit_base_config`, check the resolved dataset path, model and random-uniform sensor settings. The child supplies the physical measure.
 
 ```yaml
 defaults:
@@ -62,7 +100,11 @@ source_run: null
 source_checkpoint: last.pt
 dataset:
   augmentation: null
+  grid_mapping_verified: true
   physical_measure:
+    provider: structured_domain
+    geometry_path: data/physical_geometry.h5
+    metric: euclidean
     placement: node
     colocated: true
     units: m
@@ -83,7 +125,7 @@ coherence:
     increment_position: {bins: [4, 4]}
     increment_displacements: [[100, 0], [0, 100], [200, 0], [0, 200]]
     spatial_fraction: 1.0
-runtime: {plot_every_steps: 10}
+runtime: {plot_every_steps: 10, prefit_frame_chunk_size: 3}
 evaluation:
   query_points: null
   generation_steps: 8
@@ -112,10 +154,18 @@ Before training, compare site and element counts, physical area, component count
 
 For optional fractional training append `--override coherence.scalable_anchored_coherence.spatial_fraction=0.25` to the **fresh** argument list. This redraws stratified State samples and lag-specific origins every epoch, retaining every interpolation endpoint. The native topology and field risk still require all valid sites. There is no promised decoder speedup or unbiasedness for nonlinear scores. Inspect `metrics/training_coupling.jsonl` for draws, unique State sites, endpoint counts and Shape support. Always assess on full valid support.
 
+### Plan host memory before rollout
+
+Read `prefit_storage_estimate` in `--check-support`. Use the paired or generative member count appropriate to the SOURCE. This is a panel estimate before any extra TRAIN subset, excluding geometry, model activations, sorting, diagrams and allocator overhead. The reference and each member retain one compact FP32 panel. Shape also holds two native FP32 rasters and computes global moments in FP64. The [measured examples and scaling estimate](Structured_Domain_Verification.md#prefit-memory-and-replay) show why a small pilot cannot establish production capacity.
+
+Set `runtime.prefit_frame_chunk_size` before the fresh run to limit the number of frames in a Shape projection or filtration block. The default is 8. Start at 1 on large coastal grids and budget the remaining panels separately. This setting leaves sample order, global reductions, SOURCE seeds and member pairing fixed. The SOURCE prefit separately rolls out one native grid or up to eight point-model frames per call. Increment calibration still reduces eight frames at a time. The `coherence.source_calibration.batch_size` setting governs separate field-risk and coherence calibration work. Spatial thinning leaves the native prefit unchanged.
+
 ### Common failures
 
 | Symptom | Resolution |
 |---|---|
+| Conflicting field path or duplicate geometry | Remove the child field path. For embedded geometry omit the external path. |
+| Ordered coordinates disagree | Regenerate from the original unmodified triples, after checking row order and landmark correspondence. |
 | Nonpositive Jacobian or perimeter intersection | Check row and column order, coordinate projection and folds. Reorder every aligned array and verify SOURCE consistency before changing storage. |
 | Missing positive area | Check the mask and control areas. A node in a thin channel may have no complete face. Supply justified positive weights for those sites. |
 | Empty lag or unresolved TRAIN scale | Inspect visibility and physical units. Select a supported lag bank before fitting. A shorter step in a different direction can answer a different question. |
@@ -182,7 +232,7 @@ An empty region contributes zero. A displacement without support or resolved TRA
 
 Shape uses the native vertex lower-star complex with both filtration signs. Diagonal-only contacts stay disconnected. The backend selects persistence pairs on finite valid vertices. An excluded vertex enters at infinity only for combinatorial bookkeeping. Births there are discarded, and finite births killed only there are essential. Domain holes and disconnected components can contribute essential classes with field-dependent birth values. They are distinct from finite field-induced features. No constant fill participates in calibration, no blur crosses land and no changing sparse cloud defines the topology. Shape retains its valid-vertex normalization. See [digital image constructions](https://arxiv.org/abs/2102.11397) and the [GUDHI cubical reference](https://gudhi.inria.fr/python/latest/cubical_complex_ref.html).
 
-The TRAIN file `increment_scale.pt` includes the structured stencils and regional normalization tensors. Their digest binds the coordinate maps, CRS, units, mask, area, connectivity convention, displacements and bins. Shape and State additionally bind the native projection and prefit. Use a fresh run for a changed geometry. Historical all-valid or selected-site artifacts retain their own identities. Mixing a sparse prefit into the new profile fails. The current adapter rejects time-varying masks, mixed field placement, masked periodic seams, inverted elements, unstructured connectivity, three-dimensional topology and sparse Shape on a masked domain. A future provider can supply a new `SpatialDesign` per geometry identity, with an explicit comparability rule for the frozen calibrations.
+The manifest and checkpoint record `increment_sha256` for the complete frozen TRAIN calibration. Independent assessment checks it before scoring. The TRAIN file `increment_scale.pt` includes the structured stencils and regional normalization tensors. Their digest binds the coordinate maps, CRS, units, mask, area, connectivity convention, displacements and bins. Shape and State additionally bind the native projection and prefit. Use a fresh run for a changed geometry. Historical all-valid or selected-site artifacts retain their own identities. Mixing a sparse prefit into the new profile fails. The current adapter rejects time-varying masks, mixed field placement, masked periodic seams, inverted elements, unstructured connectivity, three-dimensional topology and sparse Shape on a masked domain. A future provider can supply a new `SpatialDesign` per geometry identity, with an explicit comparability rule for the frozen calibrations.
 
 ## CoastalBench checklist for Joseph and Alexis
 

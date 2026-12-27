@@ -38,11 +38,44 @@ CPU examples used a Threadripper PRO 5975WX, PyTorch 2.5.1, two OpenMP threads a
 
 Plan bytes count the tensor payloads for sites, State, projection, stencils and region tables. They exclude Python objects, search structures and field caches. Real-grid domain validation took 0.22 s and constructing both 100 m stencils plus the compact plan took 26.42 s in a separate CPU check. The frozen operator avoids another search on restore. No geometry search occurs in a differentiable update. These fixtures have different site counts and interpolation rules. Their timing difference is descriptive. It cannot predict a CoastalBench epoch or accelerator memory use. Model generation, input/output, ConFIG and optimizer work are excluded.
 
-The focused regression command below passed 144 tests in 281 seconds. Three existing GPU-specific loader tests were skipped in the CPU environment. A separate isolated RTX 6000 Ada check with PyTorch 2.5.1 and CUDA 12.1 exercised the resident and asynchronous loaders with masked NaNs, valid sensor IDs, point and grid selection, and CPU-to-device value and derivative comparisons for a weighted field moment, regional increment products and cubical persistence. The largest absolute difference was $7.46\times10^{-9}$ or less. This check did not run a GPU campaign.
+The original structured-domain regression command below passed 144 tests in 281 seconds. Three existing GPU-specific loader tests were skipped in the CPU environment. A separate isolated RTX 6000 Ada check with PyTorch 2.5.1 and CUDA 12.1 exercised the resident and asynchronous loaders with masked NaNs, valid sensor IDs, point and grid selection, and CPU-to-device value and derivative comparisons for a weighted field moment, regional increment products and cubical persistence. The largest absolute difference was $7.46\times10^{-9}$ or less. This check did not run a GPU campaign.
 
 ```bash
 python -m pytest -ra tests/test_{structured_domain,increment_support_config,increment_scale,increment_position,periodic_support,spatial_plans,spatial_support,scalable_fitting,full_domain_sss,scalable_shape_geometry,conditional_state_source_compatibility,increment_comparison,repository_architecture,training_batches,scalable_runtime,scalable_paired_contract,spatial_observation}.py
 ```
+
+## Pre-release migration checks
+
+On the untouched development revision `752fdad`, a public `post-train --check-support` invocation with a child field path selected the inherited archive and failed on its missing mask. A separate synthetic child accepted a second valid Scale calibration fitted to changed TRAIN values during independent loading. Internal self-consistency and identical geometry alone could not tie the fitted scales to a run.
+
+The [CLI integration test](../tests/test_spatial_observation.py) now preserves the original archive byte for byte, supplies geometry separately and checks both diagnostics, prefit, calibration, independent assessment and a fresh-process resume. Its two-epoch execution matches uninterrupted model and optimizer tensors, scientific histories and spatial draws. The test swaps two real fits on different TRAIN frames and checks manifest, checkpoint, corrupted-artifact and explicit legacy paths. The [geometry tests](../tests/test_structured_domain.py) cover axis order, wrong shape, missing files, conflicting sources, projected coordinates, mask and mass alignment, and identical relocated geometry. The two documented $32\times48$ examples produced the same operator digest and all four origin counts.
+
+All three retained combustion observers (DeepONet, MIMONet and LatentFM) reloaded read-only with their original 4,096-site prefit and 40,300-site online support. A separate $4\times4$ historical masked fixture used a matched synthetic two-member conditional prediction. The largest absolute difference between revisions was zero for independent State, Shape, Scale, Self, Mutual and both field member MSEs, and for all three family derivatives with respect to the valid member tensors. The qualified Shape implementation hash admits the previous exact implementation while retaining rejection of unknown revisions.
+
+## Prefit memory and replay
+
+**Method.** Compare `752fdad` and the revised code in separate processes with PyTorch 2.5.1, two OpenMP threads and one OpenBLAS thread. Each row is a single observation. Peak resident memory is the process high-water mark including the runtime and geometry. GPU memory is peak allocated tensor memory, measured on one RTX 6000 Ada with CUDA 12.1. Wall time covers the scalable prefit call, excluding prior geometry and separate Increment Scale fitting. All comparisons used 12 of 120 TRAIN frames and a small coordinate MLP with fixed parameters. Timing variation at this scale cannot establish a speedup.
+
+| Scope | Version or frame chunk | Peak RSS (MiB) | Peak GPU (MiB) | Seconds |
+|---|---|---:|---:|---:|
+| Coastal geometry, CPU panel staging | Original | 1,499 | — | 2.34 |
+| Coastal geometry, CPU panel staging | 3 | 1,316 | — | 2.42 |
+| Coastal geometry, GPU rollout | Original | 1,464 | 374 | 2.20 |
+| Coastal geometry, GPU rollout | 3 | 1,292 | 374 | 2.31 |
+| Synthetic masked grid, complete scalable fit | Original | 664 | — | 4.33 |
+| Synthetic masked grid, complete scalable fit | 1 | 617 | — | 4.73 |
+| Synthetic masked grid, complete scalable fit | 3 | 617 | — | 4.34 |
+| Synthetic masked grid, complete scalable fit | 8 | 628 | — | 4.20 |
+
+**Coastal scope.** The first four rows reuse the cached coordinates, physical metrics and provisional two-frame wet intersection above. They stage six synthetic FP32 fields on 280,481 of 537,004 sites. The fixture uses HDF5 fill values. These rows end with a hash of the reference, SOURCE prediction, coordinates, masses and provenance at the fitting boundary. Both revisions matched on each device. No real field archive throughput, full coastal persistence fit, training cost or production feasibility follows from these measurements.
+
+**Complete fit.** The remaining rows include State direction fitting, native Shape projection and persistence, semantic units and optional panel serialization on a deformed $80\times120$ fixture with 5,640 valid sites, two smooth fields, two physical lags and one Shape query batch. The saved SOURCE panel decreased from 2,711,161 to 1,222,201 bytes. The serialized Scale operator with calibration used 774,721 bytes and the fitted scalable core used 5,320 bytes. Panel, core and Increment Scale content digests agreed exactly across chunk sizes. A final repeat with the static quadrature cast once at chunk size 3 measured 619 MiB and 4.32 seconds with the same digests. Separate $16\times20$ stochastic point FFM and grid diffusion comparisons matched pre-change member tensors, observation coupling, seeds and fitted identities. The [automated replay check](../tests/test_native_prefit_chunks.py) crosses SOURCE batch boundaries with chunk sizes 1, 4 and 12 for all three model types.
+
+**Memory ownership.** The prior code kept all native samples, a second collated query panel and per-member lists followed by concatenations and stacking. The native path now gathers one compact reference row per HDF5 snapshot, shares static coordinates, masses and query IDs and writes SOURCE results directly into their final CPU panel. Fresh fits reread selected frames for SOURCE batches. This trades extra archive reads for lower host memory. Resume recomputes reference identity without fresh SOURCE rollout. Historical sparse fitting retains its original observation construction.
+
+State fits each direction on matched members and references. Model-unit inputs reuse the saved panel tensors. Shape preallocates its two raster panels and gathers valid entries before FP64 conversion. It chunks projection and filtration construction, then restores query-major diagram order for the original global distances, reductions and pooled units. No per-chunk statistic replaces a population statistic. The SOURCE call boundaries remain one grid or up to eight point frames because the observation and independent member streams depend on the batch start. The separate Increment Scale fit retains every tenth TRAIN frame and its original groups of eight.
+
+**Extrapolated storage.** For $F$ prefit frames, $V$ valid sites, $C$ fields, $J$ members and $G$ Shape raster sites, budget $4FVC(1+J)$ bytes for compact FP32 reference and members, plus $8FGC$ bytes for the two FP32 Shape grids. At $F=1000$, $C=6$, $J=2$, $V=280481$ and $G=537004$, that is about 20.2 GB and 25.8 GB respectively. Gathering and converting valid raster values for global moments can temporarily require another 6.7 GB in FP32 and 13.5 GB in FP64. These are decimal GB. Allow additional capacity for physical geometry, HDF5 buffers, model copies and activations, State sorting, persistence diagrams and backend workspaces. The panel and diagram populations still grow with frame count. A chunk setting alone cannot guarantee fit on a given host. Test storage and persistence with a small representative case before committing to long runs.
 
 ## Adoption decision
 

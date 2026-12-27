@@ -7,6 +7,9 @@ dataset:
   physical_measure:
     provider: structured_domain
     metric: euclidean
+    # For an unchanged SOURCE archive without embedded sss_geometry, add
+    # geometry_path: data/physical_geometry.h5  # relative to the case
+    # See docs/Structured_Domain_SSS.md for the coordinate-bound writer.
 coherence:
   families:
     topology:
