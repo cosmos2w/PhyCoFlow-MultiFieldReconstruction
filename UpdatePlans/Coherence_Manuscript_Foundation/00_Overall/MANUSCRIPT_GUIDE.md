@@ -2,6 +2,8 @@
 
 **Current candidate.** Scale coherence measures the regional organization of multiscale increment statistics and their cross-field coupling. Exact spatial correspondence remains a complementary reconstruction criterion. Freeze $\alpha=1$ for every field and field pair. The global increment is a projection of the same vector. One conditional score supplies one Scale gradient to ConFIG. Keep filtered Spatial Scale independent and defer signed projections. See the [matched development evidence](../02_Computation/SSS_EVIDENCE.md#regional-training-on-the-combustion-panel).
 
+**Full-domain SSS.** Measure each realized state on the physically valid computational domain. The domain fixes the mass, admissible physical increments and topology. Conditional scoring then compares measurements of deterministic or stochastic reconstructions. [Geometry and limits](../../../docs/Structured_Domain_SSS.md#physical-construction-and-limits)
+
 Partial observations constrain a family of possible physical states. A scientist may need the amount of material crossing a boundary, the overlap of two species or the strain concentrated on an interface. These quantities depend on the structure of each field and on how the fields fit together. We call the preservation of this structure **physical coherence**. The specific cross-field contribution is the part that changes when the coupling is varied at fixed single-field information. A physical balance, when known, is a separate test. [Current method](method_increment.pdf) · [Version history and evidence](MANUSCRIPT_EVIDENCE.md)
 
 ## 1. Why a coupled state needs a repair objective

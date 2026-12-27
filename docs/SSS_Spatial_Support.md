@@ -1,4 +1,8 @@
-# Which spatial support does SSS measure?
+# Full-domain SSS and spatial support
+
+Physical coherence is measured on individual reconstructed states over their physically valid computational domain. Conditional scoring determines how these measurements are compared across deterministic and stochastic reconstruction models.
+
+For a masked or curvilinear plane use the [structured provider and worked example](Structured_Domain_SSS.md). A static mask, physical coordinates, field placement and quadrature define the domain. The [CoastalBench check](Structured_Domain_Verification.md) shows why a time-dependent wet mask requires a separate decision.
 
 A reconstruction and its observation grid are separate decisions. A native decoder may produce a complete state even when a loss inspects only a subset of sites. A point decoder may still need thousands of additional queries to measure a few thousand increments. Count the actual union of model sites, the State quadrature points, the Scale edges and the Shape cells separately.
 
@@ -21,7 +25,7 @@ coherence:
 ### Bring a new dataset
 
 1. Start with the [case template](../cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml) and a compatible frozen SOURCE. Copy the structure and set the case's own field order, coordinate units, native measure, solver, observations, member law and TRAIN exposure. Choose Shape dimensions in height and width order, independent of the origin bins. See the [periodic example](#periodic-training-and-execution-options) for wrapping.
-2. Leave both counts at `native` and declare the verified `dataset.grid_shape`. If explicitly sampling either role, use an integer that fits the native grid. The risk selection plus any rotating complement must also fit. Prefit sites may overlap risk sites. Omit the complement and its reference law when field risk covers the grid. Leave the historical `compute_budget.point_count` out of new profiles.
+2. Leave both counts at `native` and declare the verified `dataset.grid_shape`. On complete rectilinear or periodic grids, if explicitly sampling either role, use an integer that fits the native grid. The risk selection plus any rotating complement must also fit. Prefit sites may overlap risk sites. Omit the complement and its reference law when field risk covers the grid. Leave the historical `compute_budget.point_count` out of new profiles.
 3. Run the case CLI with `post-train --check-support` using the same configuration and SOURCE as [the launch command](../README.md). Read the native count, prefit and risk counts, eligible edges, occupied regions per lag and first-epoch draw. This check opens TRAIN and constructs the geometry without fitting or loading model weights. Investigate missing regions and verify physical orientation and units against the dataset. A matching support hash alone cannot verify those choices.
 4. Run `--check-source` separately to verify model execution. Fit the new observer on TRAIN. Keep identical observer artifacts across endpoints in the [cached comparison](Increment_Scale_Postprocessing.md#full-domain-state-scale-and-shape-from-one-cache). Changing the support, binning or displacement bank defines a new comparison.
 
@@ -31,13 +35,13 @@ coherence:
 |---|---|---|
 | State direction selection | All sites with physical masses for projected SOURCE and reference occupations | One reproducible random $10\%$ panel |
 | Scale units | All admissible native origins for each displacement and field, FP64 reductions with the frozen floor | Every tenth TRAIN frame |
-| Shape transform and pooled persistence scales | Same native cell overlaps or periodic blocks, raster, boundary and smoothing used online | Same fixed panel as State |
+| Shape transform and pooled persistence scales | Same physical overlap, periodic blocks or native masked complex and boundary conventions used online | Same fixed panel as State |
 | Online SSS and member-MSE field feedback | Full native endpoints, one independent field-risk setting | Redraw $10\%$ per epoch |
 | Matched assessment | Full native observations and field errors with one common frozen observer | Normally a matched $10\%$ of VALIDATION |
 
 The fixed TRAIN panels can have different IDs. Full spatial support does not change their sizes. The State direction bank and finite Shape raster still limit what can be detected. TRAIN Shape grids are projected in condition chunks and reused for calibration. The spectral family slot is retained for dispatch. New native runs fit no spectral basis. Use separate fitted artifacts for spectral diagnostics.
 
-The `native_state_shape_v1` prefit binds the native quadrature, projection, calibration inputs and version. A requested incompatible prefit fails. Start fresh without imported artifacts when switching from old support. An integer `coherence.prefit.point_count` selects the historical fitting algorithm including its own raster and spectral dependency. Even a matching count alone cannot certify an identical projection. Keep old saved configurations for recovery. The earlier single `compute_budget.point_count` remains a replay option. For an optional field-only reduction, set `selected_point_count` to a smaller integer. A complement needs its matching `reference_law: training_selected_complement_v1`. Do not carry it into full-grid risk.
+The `native_state_shape_v1` prefit binds the native quadrature, projection, calibration inputs and version. A requested incompatible prefit fails. Start fresh without imported artifacts when switching from old support. An integer `coherence.prefit.point_count` selects the historical fitting algorithm including its own raster and spectral dependency. Even a matching count alone cannot certify an identical projection. Keep old saved configurations for recovery. The earlier single `compute_budget.point_count` remains a replay option. On complete grids, for an optional field-only reduction, set `selected_point_count` to a smaller integer. A complement needs its matching `reference_law: training_selected_complement_v1`. Do not carry it into full-grid risk.
 
 Omitting `spatial_fraction` in a fresh run selects $1$. A value $0<f<1$ requests a new quadrature each reporting epoch. In a fixed geometry, let $N$ count positive-mass sites and $N_b$ count supported origins for displacement $b$.
 
@@ -45,7 +49,8 @@ Omitting `spatial_fraction` in a fresh run selects $1$. A value $0<f<1$ requests
 | --- | --- | --- |
 | State | All $N$ physical masses | $\lceil fN\rceil$ stratified draws on the mass CDF |
 | Scale | Every valid origin at every lag | $\lceil fN_b\rceil$ draws on each lag's mass CDF plus the endpoint stencil |
-| Shape | Exact overlap from all native cells | Reconstruct from the deduplicated State and Scale union and use the same overlap cells |
+| Shape on complete Cartesian or periodic grids | Physical overlap or periodic block projection | Reconstruct from the shared union before projection |
+| Shape on structured domains | Masked native vertex complex | Retain all valid sites and links. Only State and Scale are thinned. |
 
 The optional `condition_query_groups: 8` partitions conditions into balanced groups with independent uniform field queries shared across Scale and Shape. The default uses a single group. The spatial plan is common to every group.
 
@@ -59,10 +64,11 @@ Use full support for paired validation, including checkpoints trained with reduc
 
 * The automatic training path covers verified, all-valid, static, nonperiodic two-dimensional rectilinear grids in raw $x,y$ order. [SpatialDesign.rectangular](../src/phycoflow_reconstruction/coherence/spatial_support.py) uses physical overlap, including on nonuniform axes. Sparse IDW needs at least four sites spanning two dimensions. A draw with insufficient support fails explicitly.
 * [periodic_lattice_design](../src/phycoflow_reconstruction/coherence/periodic_support.py) accepts explicit periods, grid-aligned displacements and a dividing Shape lattice on a doubly periodic uniform grid without duplicated endpoints. It wraps origins and endpoints and uses periodic distances for interpolation, followed by block averages at fixed locations. The corresponding persistence calculation must use periodic connectivity. The [periodic profile](#periodic-training-and-execution-options) uses this same design for TRAIN calibration and runtime scoring.
-* For irregular or masked meshes pass `SpatialDesign(mass, cells, weights, None, geometry, valid_mask=..., cell_valid_mask=..., project_sparse=...)`. Projection indices are global native IDs at construction. The sparse callback takes sorted native IDs and returns local indices and nonnegative weights on the original raster rows. Valid rows sum to one and excluded rows carry zero mass. Pass the physical cell mask to the topology computation. Mesh element containment, connectivity and barrier checks belong to the case provider. Refuse sparse mode without a validated projector.
-* For changing supports, construct one design per geometry and valid-region identity and gather each plan by that identity. The fixed-grid trainer does not infer this binding. Compare only matched regions at a common set of lag weights. The [sampling tests](../tests/test_spatial_plans.py) cover masked support and disconnected regions. [Periodic tests](../tests/test_periodic_support.py) cover seam crossings and arbitrary native order.
+* [StructuredDomain](../src/phycoflow_reconstruction/coherence/structured_domain.py) supplies the third automatic path for static nonperiodic structured HDF5 planes. The provider clips complete physical segments against admissible elements, binds the native mask to cubical persistence and keeps exact topology and field risk at every fraction. Apply the same declared placement and physical support to every field.
+* For other meshes the lower-level API accepts `SpatialDesign(mass, cells, weights, None, geometry, valid_mask=..., cell_valid_mask=..., project_sparse=...)`. Projection indices are global native IDs at construction. The sparse callback takes sorted native IDs and returns local indices and nonnegative weights on the original raster rows. Valid rows sum to one and excluded rows carry zero mass. Pass the physical cell mask to the topology computation. Mesh element containment, connectivity and barrier checks belong to the case provider. Refuse sparse mode without a validated projector.
+* For future changing-support implementations, construct one design per geometry and valid-region identity and gather each plan by that identity. The fixed-grid trainer does not infer this binding. Compare only matched regions at a common set of lag weights. The [sampling tests](../tests/test_spatial_plans.py) cover masked support and disconnected regions. [Periodic tests](../tests/test_periodic_support.py) cover seam crossings and arbitrary native order.
 
-These explicit providers expose the same `plan(fraction, epoch, seed=...)` interface. Automatic training supports the first two geometries. Apply `plan.sites` before using its local State IDs, Scale edges and Shape rows. For evaluation on compacted domains pass the same compact field order and `plan.edges` to the [increment panel](Increment_Scale_Postprocessing.md).
+These explicit providers expose the same `plan(fraction, epoch, seed=...)` interface. Automatic training supports the first three geometries. Apply `plan.sites` before using its local State IDs, Scale edges and Shape rows. For evaluation on compacted domains pass the same compact field order and `plan.edges` to the [increment panel](Increment_Scale_Postprocessing.md).
 
 ## Historical fixed-query path
 

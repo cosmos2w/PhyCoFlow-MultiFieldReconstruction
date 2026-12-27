@@ -25,6 +25,8 @@ State partitions large batches by condition, retaining all members and exact CDF
 
 ## Physical measure and geometry
 
+For static masked or curvilinear planes follow the [Full-domain SSS example](Structured_Domain_SSS.md). Declare actual control areas for cell centers, retain the valid native topology and check physical displacements against barrier and region coverage. A new mask or coordinate map requires a matching frozen operator and TRAIN prefit.
+
 State uses normalized spatial mass, so uniform node counts on a nonuniform mesh are a different occupation law. Field MSE integrates the native physical measure with explicit mask and units. The selected-plus-complement estimator uses sampling corrections; renormalizing each random selected mass can change its target. Preserve field-specific masks and field order throughout fitting, training and plotting.
 
 Increment Scale binds physical displacements, valid origins, endpoint stencils, weights and TRAIN scales. Historical spectral Scale stores its mass matrix, basis, retained modes, connected pieces, boundaries and field-unit floors. The audited FEM construction supports its 1D/2D cases; the graph fallback can operate in higher coordinate dimension but describes graph scales, not automatically physical wavelengths.

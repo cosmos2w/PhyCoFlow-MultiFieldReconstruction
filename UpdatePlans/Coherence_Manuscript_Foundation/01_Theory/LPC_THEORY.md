@@ -8,6 +8,8 @@ Sparse observations can admit many such states. **Physical coherence in multi-fi
 
 Local–Pair–Collective (LPC) organizes the second question for any finite field count. State, Scale and Shape (SSS) measure observable consequences on each realized state. The [collaborator's draft](../00_Overall/method.pdf) explains how to compare their laws with one dense reference per observation. The [field-constrained update](../03_Posttraining/POSTTRAINING_STRATEGY.md) uses the original paired training states to refine pretrained models. Success requires measuring an independently chosen physical quantity and checking each constituent field. The same principle applies when the fields, units and geometry change.
 
+A physical domain is part of the observation. For a common support $V$, State observes colocated values with normalized physical masses, Scale observes admissible displaced products and Shape observes excursions on the declared connectivity. The LPC interpretation holds conditional on that geometry. Removing land can change each observable even when every retained field value stays fixed. Full-domain SSS uses every admissible site or element of its respective measure. Each realization is measured before conditional scoring. If the domain changes, its identity and the meaning of comparisons across supports must be specified.
+
 ## 2. Common notation
 
 | Symbol | Meaning |
