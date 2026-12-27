@@ -550,49 +550,41 @@ It writes PNG previews, PDF masters and `comparison.json` with input hashes, def
 
 ## 6. Visualization gallery
 
-### 6.1 Read a training run from start to finish
+### 6.1 Senseiver training and reconstruction
 
 Follow one **Senseiver** model trained on turbulent combustion with 256 temperature sensors. The same pretrained checkpoint (epoch 4,930) and post-trained checkpoint (epoch 2,000) appear throughout. The example uses an earlier spectral Scale definition. For new regional runs, replace the spectral comparison with [Self and Mutual increment scores](#55-sss-assessment-from-saved-outputs).
 
-**What did the model learn during training?** Start with the [recorded histories](#7-histories-resume-and-longer-training). Plot base TRAIN and validation MSE together, then give each post-training family its own axis. ConFIG combines gradient directions, so adding the three curves would obscure how the updates were made.
-
 ![Senseiver base training and validation MSE over 5000 epochs alongside separate State, Scale and Shape histories over 2000 post-training epochs](docs/assets/coherence_comparison/senseiver_training.png)
 
-*The gap between TRAIN and validation MSE shows why the final pretraining epoch need not supply the best starting weights. On the right, faint lines show recorded epoch values and dark lines show trailing means. [PDF](docs/assets/coherence_comparison/senseiver_training.pdf)*
-
-**Where does the reconstruction change?** Plot the reference and both predictions on the same grid with one color range per field. Include an observed field and an unobserved one. Compute errors on the plotted arrays with the physical area weights.
+*The left panel shows pretraining MSE on a logarithmic scale. The lowest validation MSE occurs at epoch 4,930. On the right, faint lines show the [recorded TRAIN scores](#7-histories-resume-and-longer-training) and dark lines show 25-epoch trailing means. ConFIG combines gradients, so each family is plotted separately. [PDF](docs/assets/coherence_comparison/senseiver_training.pdf)*
 
 ![Temperature sensor locations and reconstructions of temperature and unobserved CO on the same validation frame](docs/assets/coherence_comparison/senseiver_maps.png)
 
-*On validation frame 8000, temperature RMSE falls while CO RMSE rises. The thin CO layer makes errors around bends easier to see. [PDF](docs/assets/coherence_comparison/senseiver_maps.pdf)*
-
-**Does that frame represent the validation set?** Compare structural errors and field accuracy on the same conditions. Here the panel covers validation frames 8000–8099. Each percentage is relative to the pretrained error for that row. Negative means lower error throughout the gallery.
+*White dots mark temperature sensors on validation frame 8000. Each row shares a color scale. Area-weighted RMSE in standardized units falls for temperature and rises for unobserved CO. [PDF](docs/assets/coherence_comparison/senseiver_maps.pdf)*
 
 ![State, spectral Scale and Shape errors decrease while native RMSE increases in each of five fields](docs/assets/coherence_comparison/senseiver_balance.png)
 
-*The single-frame temperature gain reverses over the panel. The left side compares projected quantiles, signed spectral alignment and persistence diagrams on a $24\times96$ raster for four temperature–field pairs. The right side uses native physical fields. Compare the labels because the two panels have different axis ranges. [PDF](docs/assets/coherence_comparison/senseiver_balance.pdf)*
+*Across validation frames 8000–8099, all three structural errors fall (left) while native RMSE rises for every field (right). Percentages compare each error with its pretrained value. The structural diagnostics compare projected quantiles, signed spectral alignment and persistence diagrams for four temperature–field pairs on a $24\times96$ raster. [PDF](docs/assets/coherence_comparison/senseiver_balance.pdf)*
 
-### 6.2 Choose a physical question
-
-**Can temperature sensors tell us where CO fluctuates?** Pick a quantity that uses two unobserved fields. Split each reconstructed state into methane-poor and methane-rich regions with the same TRAIN-derived cutoff. Subtract the plane mean from CO, square the deviations and compare their area-weighted regional means. Repeat on the reference. This lets errors in either the methane partition or the CO field affect the result.
+### 6.2 Cross-field measurements
 
 ![Reference, pretrained and post-trained CO contrast across validation frames, with MAE changes for five cross-field measurements](docs/assets/coherence_comparison/senseiver_readouts.png)
 
-*The trace shows when the prediction misses a peak. The bars summarize mean absolute error (MAE) over the same frames. The CO contrast error falls by 24.1% even though CO field RMSE rises. These illustrative measurements were selected on this validation panel. [PDF](docs/assets/coherence_comparison/senseiver_readouts.pdf)*
+*The left panel tracks the difference in mean squared CO fluctuations between methane-poor and methane-rich regions over validation frames 8000–8099. The bars show the change in mean absolute error (MAE) from pretraining for five measurements selected on this panel. CO contrast MAE falls by 24.1% even as CO field RMSE rises. [PDF](docs/assets/coherence_comparison/senseiver_readouts.pdf)*
 
 <details>
-<summary>How to adapt the five measurements to your fields</summary>
+<summary>Definitions of the five measurements</summary>
 
 Use a physical area mean $\langle\cdot\rangle$ and write $f'=f-\langle f\rangle$. Here $C,M,U,p$ denote CO and methane mass fractions, axial velocity and pressure. For each row, compute one scalar per state, then average the absolute difference from its paired reference over frames.
 
 | Question | Example measurement |
-|---|---|
+| Physical quantity | Example measurement |
 | How much CO is associated with fast flow? | Mean of $C$ times absolute axial velocity |
-| Do large methane departures coincide with CO-rich sites? | Correlation of absolute methane departures with the indicator $C'>0$ |
-| Where does CO fluctuate more? | Mean of $(C')^2$ below the methane cutoff minus its mean above or at the cutoff. Here the cutoff is half the median TRAIN framewise area-weighted 95th percentile of methane. |
-| Does pressure weighting move the CO center? | Change in the streamwise centroid of positive CO when weighted by absolute pressure departures |
-| How strongly do velocity and pressure change together? | Mean absolute product of their increments across 5% of the transverse span. This discards sign. |
-
+| Speed-weighted CO | Mean of $C$ times absolute axial velocity |
+| Methane and CO-rich sites | Correlation of absolute methane departures with the indicator $C'>0$ |
+| CO fluctuation contrast | Mean of $(C')^2$ below the methane cutoff minus its mean above or at the cutoff. The cutoff is half the median TRAIN framewise area-weighted 95th percentile of methane. |
+| CO center shift | Change in the streamwise centroid of positive CO when weighted by absolute pressure departures |
+| Velocity–pressure magnitude | Mean absolute product of their increments across 5% of the transverse span. This discards sign. |
 Choose the fields, threshold, direction and separation for your own physical question before comparing checkpoints. Keep them fixed across reference and predictions.
 
 </details>
