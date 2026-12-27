@@ -577,14 +577,14 @@ Follow one **Senseiver** model trained on turbulent combustion with 256 temperat
 
 Use a physical area mean $\langle\cdot\rangle$ and write $f'=f-\langle f\rangle$. Here $C,M,U,p$ denote CO and methane mass fractions, axial velocity and pressure. For each row, compute one scalar per state, then average the absolute difference from its paired reference over frames.
 
-| Question | Example measurement |
 | Physical quantity | Example measurement |
-| How much CO is associated with fast flow? | Mean of $C$ times absolute axial velocity |
+|---|---|
 | Speed-weighted CO | Mean of $C$ times absolute axial velocity |
 | Methane and CO-rich sites | Correlation of absolute methane departures with the indicator $C'>0$ |
 | CO fluctuation contrast | Mean of $(C')^2$ below the methane cutoff minus its mean above or at the cutoff. The cutoff is half the median TRAIN framewise area-weighted 95th percentile of methane. |
 | CO center shift | Change in the streamwise centroid of positive CO when weighted by absolute pressure departures |
 | Velocity–pressure magnitude | Mean absolute product of their increments across 5% of the transverse span. This discards sign. |
+
 Choose the fields, threshold, direction and separation for your own physical question before comparing checkpoints. Keep them fixed across reference and predictions.
 
 </details>
