@@ -8,6 +8,7 @@ from pathlib import Path
 import torch
 import yaml
 
+from ..config.spatial_support import prefit_point_count
 from ..data.training_batches import _sample_ids
 from .fidelity_budget import _budget_from_state
 from .run_store import file_sha256
@@ -88,6 +89,11 @@ def fidelity_components(config, binding, *, members, train_split):
             "source_native_velocity_limit", "source_rollout_velocity_limit",
         )},
     )
+    # Native C0 observes spatial_fraction, independently of selected field risk.
+    # Preserve the historical C0 encoding when the formerly shared counts agree.
+    coherence_compute = compute
+    if "prefit" in config["coherence"]:
+        coherence_compute = {**compute, "point_count": prefit_point_count(config)}
     return {
         "risk": _digest({
             **common,
@@ -96,6 +102,7 @@ def fidelity_components(config, binding, *, members, train_split):
         }),
         "c0": _digest({
             **common,
+            "compute_budget": coherence_compute,
             "core_artifact_sha256": binding["core_artifact_sha256"],
             "core_family_config": binding["core_family_config"],
             "family_scales": binding["family_scales"],

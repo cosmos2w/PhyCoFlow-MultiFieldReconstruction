@@ -25,6 +25,33 @@ def configure_physical_measure(dataset, policy):
             "boundary": "outermost_coordinate_rectangle",
             "coordinate_units": "dataset_raw_units_unspecified",
         }
+    elif isinstance(policy, Mapping) and policy.get("provider") == "uniform_periodic_grid":
+        from ..coherence.periodic_support import validate_periodic_lattice
+
+        if (
+            set(policy) != {"provider", "periods"}
+            or not isinstance(policy["periods"], (list, tuple))
+            or any(type(period) not in (int, float) for period in policy["periods"])
+        ):
+            raise ValueError("uniform_periodic_grid requires explicit raw-coordinate periods")
+        lattice = validate_periodic_lattice(
+            sample.coordinates_raw,
+            periods=policy["periods"],
+            grid_shape=sample.logical_shape,
+            mask=sample.valid_points,
+        )
+        cell_mass = lattice.pitch.prod()
+        if not bool(torch.isfinite(cell_mass * len(lattice.indices)) and cell_mass > 0):
+            raise ValueError("periodic lattice must have positive finite physical cell mass")
+        weights = torch.full((len(lattice.indices),), float(cell_mass), dtype=torch.float64)
+        metadata = {
+            "provider": "uniform_periodic_grid",
+            "boundary": "endpoint_free_periodic",
+            "coordinate_units": "dataset_raw_units_unspecified",
+            "active_coordinate_axes": list(lattice.axes),
+            "periods": lattice.periods.tolist(),
+        }
+        dataset.periodic_lattice = lattice
     elif isinstance(policy, Mapping) and policy.get("provider") == "explicit_weights":
         if (
             set(policy) != {"provider", "weights", "receipt"}

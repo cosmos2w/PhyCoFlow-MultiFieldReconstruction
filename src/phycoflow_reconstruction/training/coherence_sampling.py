@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 import torch
 
+from ..config.spatial_support import prefit_point_count
 from ..data.factory import FieldDataset
 from ..data.sensor_protocols import build_observation_batch
 from ..data.training_batches import fixed_query_indices
@@ -68,7 +69,7 @@ def _fit_training_references(
 ) -> None:
     """Freeze training-only geometry and reference scales before any model evaluation."""
     total = math.prod(train_dataset.data_spec.logical_shape)
-    point_count = min(int(config["coherence"]["compute_budget"]["point_count"]), total)
+    point_count = min(prefit_point_count(config), total)
     frozen = config["coherence"].get("frozen_family_artifacts", {})
     if frozen and (
         getattr(train_dataset, "split_name", None) != "train"
@@ -197,7 +198,7 @@ def _fit_source_calibrations(
     if train_dataset.split_name != "train":
         raise ValueError("SOURCE descriptor calibration requires TRAIN")
     total = math.prod(train_dataset.data_spec.logical_shape)
-    count = min(int(config["coherence"]["compute_budget"]["point_count"]), total)
+    count = min(prefit_point_count(config), total)
     query = fixed_query_indices(total, count, seed=_coherence_query_seed(config))
     positions = (
         np.linspace(0, len(train_dataset) - 1, max(1, math.ceil(0.1 * len(train_dataset))))

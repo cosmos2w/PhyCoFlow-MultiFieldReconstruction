@@ -1,5 +1,7 @@
 # Cached before/after State, Scale and Shape views
 
+For signed Self and Mutual curves, see the [cross-dataset increment assessment and visualization guide](Increment_Scale_Postprocessing.md).
+
 Use `scripts/visualization/coherence_comparison.py` to explain an already assessed comparison with physical reference/before/after maps, signed error panels, complete attraction/separation/fair-score bars, and optional saved descriptor views. The helper accepts arbitrary field names and units, structured 2D grids or unstructured 2D point clouds. Its public Python seam is `phycoflow_reconstruction.evaluation.coherence_comparison.render_cached_comparison`.
 
 This is a CPU postprocessing tool. It does not load a model or dataset, fit an observer, run inference, select conditions, or evaluate State/Scale/Shape. It reuses the caller's frozen observer results. It computes only physical RMSE and finite-ensemble descriptive spread from the supplied single-condition fields. Produce the upstream comparison on a reproducible matched panel, normally approximately 10% of the relevant split, and keep the test split separate from calibration and checkpoint selection.

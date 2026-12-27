@@ -15,6 +15,7 @@ import torch
 from ..coherence import build_enabled_families
 from ..coherence.physical_risk import physical_field_mse
 from ..config import load_config
+from ..config.spatial_support import native_prefit, prefit_point_count
 from ..data.factory import open_field_dataset
 from ..data.manifest import dataset_fingerprint
 from ..data.normalization import FieldNormalizer
@@ -139,7 +140,8 @@ def _diagnostic_model(label, path, config, device, dataset):
 @torch.no_grad()
 def _reconstruct_panel(models, dataset, config, device, spec, draw_count):
     protocol = sensor_protocol_from_config(config)
-    comparison_points = config["coherence"]["compute_budget"]["point_count"]
+    # The retained diagnostics score frozen prefitted descriptors on their original geometry.
+    comparison_points = prefit_point_count(config)
     validation = spec["split"] == "validation"
     began = perf_counter()
     rows = {name: {"member_mse": [], "mean_map_mse": [], "outputs": [], "maximum": []} for name in models}
@@ -401,6 +403,9 @@ def diagnose_post_training(run: Path, *, case_name, checkpoints, phase="all", de
     """Read a saved native run and publish a matched two-panel and action comparison."""
     started = perf_counter()
     config = load_config(run / "resolved_config.yaml")
+    if native_prefit(config):
+        raise ValueError("native Increment SSS uses evaluation.full_domain_sss on cached members. "
+                         "See docs/Increment_Scale_Postprocessing.md")
     if (phase not in {"all", "generate", "score"} or config.get("case") != case_name
             or config.get("stage") != "post_training" or config["dataset"].get("split", "train") != "train"
             or not config.get("coherence", {}).get("scalable_anchored_coherence", {}).get("enabled")):

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .schema import STAGE_SCHEMAS
+from .spatial_support import native_prefit, prefit_point_count, validate_native_capacity
 
 COMMON_KEYS = {
     "stage",
@@ -719,6 +720,7 @@ def _validate_fidelity_budget(multitask: Mapping[str, Any]) -> None:
             "member_allowance_fraction",
             "reference_artifact",
             "reference_law",
+            "selected_point_count",
             "rotating_complement",
             "reference_member_mse_from_panel",
             "reference_member_count_reuse",
@@ -1078,6 +1080,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             "schedule",
             "compute_budget",
             "family_balance",
+            "prefit",
             "families",
             "frozen_family_artifacts",
             "scalable_anchored_coherence",
@@ -1090,7 +1093,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise TypeError("coherence.scalable_anchored_coherence must be a mapping")
     _reject_unknown(
         scalable,
-        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "scale_additive_mode", "scale_joint_kappa", "reference_seed", "shape_mixture"},
+        {"enabled", "max_samples", "candidate_count", "shape_batches", "field_floor", "adaptive", "source_members", "source_sensor_count", "source_sensor_field", "save_source_panel", "common_core", "common_prefit", "position_artifact", "allocation", "condition_query_groups", "scale_objective", "spatial_fraction", "increment_displacements", "increment_position", "scale_additive_mode", "scale_joint_kappa", "reference_seed", "shape_mixture"},
         "coherence.scalable_anchored_coherence",
     )
     if not isinstance(scalable.get("enabled", False), bool):
@@ -1136,8 +1139,59 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     sensor_field = scalable.get("source_sensor_field")
     if sensor_field is not None and (not isinstance(sensor_field, str) or sensor_field not in config["observations"]["fields"]):
         raise ValueError("source_sensor_field must identify a declared observed field")
-    if scalable.get("scale_objective", "composite") not in {"composite", "joint_anchor"}:
-        raise ValueError("scale_objective must be composite or joint_anchor")
+    if scalable.get("scale_objective", "composite") not in {"composite", "joint_anchor", "increment"}:
+        raise ValueError("scale_objective must be composite, joint_anchor or increment")
+    measure = config["dataset"].get("physical_measure")
+    periodic = isinstance(measure, Mapping) and measure.get("provider") == "uniform_periodic_grid"
+    # A periodic xy plane can retain a constant third column for its SOURCE model.
+    dimensions = config["dataset"].get("coordinate_dim")
+    spatial_dimensions = 2 if periodic and dimensions == 3 else dimensions
+    if "increment_position" in scalable:
+        from ..coherence.increment_position import validate_position
+
+        if scalable.get("scale_objective") != "increment":
+            raise ValueError("increment_position requires increment Scale")
+        validate_position(scalable["increment_position"], spatial_dimensions)
+    if "spatial_fraction" in scalable:
+        fraction = scalable["spatial_fraction"]
+        if (scalable.get("scale_objective") != "increment"
+                or type(fraction) not in (float, int) or not 0 < fraction <= 1):
+            raise ValueError("spatial_fraction requires increment Scale and a fraction in (0, 1]")
+        raster = coherence.get("families", {}).get("topology", {}).get("geometry", {})
+        if (spatial_dimensions != 2 or bool(raster.get("periodic")) != periodic
+                or tuple(raster.get("axes", (0, 1))) != (0, 1)
+                or scalable.get("position_artifact") is not None):
+            raise ValueError("2D x,y spatial SSS needs matching periodic or nonperiodic boundaries")
+        if periodic:
+            raw_periods = measure.get("periods")
+            if (not isinstance(raw_periods, (list, tuple)) or len(raw_periods) != 2
+                    or any(type(p) not in (int, float) or not math.isfinite(p) or p <= 0 for p in raw_periods)):
+                raise ValueError("periodic SSS requires two positive finite raw x,y periods")
+            spectral = coherence["families"]["multiscale_spectrum"].get("geometry", {})
+            if (raster.get("periodic") is not True
+                    or not isinstance(raster.get("periods"), (list, tuple)) or len(raster["periods"]) != 2
+                    or (not native_prefit(config) and (spectral.get("periodic") not in (True, [True, True])
+                                                       or spectral.get("periods") != raster["periods"]))
+                    or not raster.get("antialias_downsample") or raster.get("native_masked")):
+                raise ValueError("periodic SSS requires matching normalized prefit periods and periodic Shape block averages")
+    if scalable.get("scale_objective") == "increment":
+        displacements = scalable.get("increment_displacements")
+        if not isinstance(displacements, list) or not displacements or any(
+            not isinstance(row, list) or len(row) != spatial_dimensions
+            or any(type(x) not in (int, float) or not math.isfinite(x) for x in row)
+            or not any(row) for row in displacements
+        ) or len(set(map(tuple, displacements))) != len(displacements):
+            raise ValueError("increment_displacements requires unique nonzero raw coordinate vectors")
+        if (not scalable.get("enabled") or scalable.get("adaptive", {}).get("enabled")
+                or any(k in scalable for k in ("common_prefit", "scale_joint_kappa", "allocation"))
+                or (not periodic and measure != "native_rectilinear_area")
+                or not config.get("evaluation", {}).get("external_assessment")
+                or not config.get("dataset", {}).get("grid_mapping_verified")
+                or config["dataset"].get("augmentation")
+                or coherence["families"]["multiscale_spectrum"].get("units") != "model_units"):
+            raise ValueError("increment Scale requires uniform native rectilinear model units and external assessment")
+    elif "increment_displacements" in scalable:
+        raise ValueError("increment_displacements requires increment Scale")
     scale_additive_mode = scalable.get("scale_additive_mode", "sampled")
     if scale_additive_mode not in ("sampled", "exhaustive"):
         raise ValueError("scale_additive_mode must be sampled or exhaustive")
@@ -1167,7 +1221,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         and adaptive.get("enabled", False)
         and allocation_mode == "uniform"
     )
-    if groups == 8 and (
+    if groups == 8 and scalable.get("scale_objective") != "increment" and (
         not (adaptive.get("bank_artifact") or fits_uniform_bank)
         or allocation_mode not in ("uniform", "qualified_fixed")
     ):
@@ -1326,6 +1380,34 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     )
     if int(compute.get("batch_size", 1)) < 1 or int(compute.get("point_count", 2)) < 2:
         raise ValueError("coherence compute budget requires batch_size>=1 and point_count>=2")
+    budget = config["optimization"].get("multitask", {}).get("fidelity_budget", {})
+    explicit_support = "prefit" in coherence or "selected_point_count" in budget
+    if explicit_support:
+        prefit = coherence.get("prefit", {})
+        if not isinstance(prefit, Mapping):
+            raise TypeError("coherence.prefit must be a mapping")
+        _reject_unknown(prefit, {"point_count"}, "coherence.prefit")
+        for label, value in (
+            ("coherence.prefit.point_count", prefit.get("point_count")),
+            ("fidelity_budget.selected_point_count", budget.get("selected_point_count")),
+        ):
+            if value != "native" and (type(value) is not int or value < 2):
+                raise ValueError(f"{label} must be an explicit integer >= 2 or 'native'")
+            if value == "native" and not config["dataset"].get("grid_shape"):
+                raise ValueError("native support requires dataset.grid_shape")
+        if native_prefit(config) and (coherence.get("frozen_family_artifacts") or scalable.get("common_core")):
+            raise ValueError("native prefit requires fresh family artifacts or a matching source_calibration.prefit_artifact")
+        if "point_count" in compute:
+            raise ValueError("explicit support replaces coherence.compute_budget.point_count")
+        if (scalable.get("scale_objective") != "increment"
+                or "spatial_fraction" not in scalable):
+            raise ValueError("explicit support requires Increment SSS with spatial_fraction")
+    elif scalable.get("scale_objective") == "increment" and "point_count" not in compute:
+        raise ValueError("Increment SSS requires explicit prefit and fidelity point counts")
+    if scalable.get("scale_objective") == "increment":
+        grid = config["dataset"].get("grid_shape")
+        if grid:
+            validate_native_capacity(config, math.prod(grid))
     query_policy = compute.get("query_policy", "random_per_sample")
     if query_policy not in {"random_per_sample", "fixed_shared"}:
         raise ValueError("coherence.compute_budget.query_policy is invalid")
@@ -1398,7 +1480,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             if (
                 family.get("enabled", True)
                 and evaluation_points is not None
-                and int(evaluation_points) != int(compute["point_count"])
+                and int(evaluation_points) != prefit_point_count(config)
             ):
                 raise ValueError("multiscale_spectrum evaluation requires its fixed query geometry")
             continue
@@ -1438,7 +1520,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
                 or int(reference.get("points_per_sample", 0)) < 2
             ):
                 raise ValueError("reference bank requires max_samples>=1 and points_per_sample>=2")
-            if int(reference["points_per_sample"]) != int(compute["point_count"]):
+            if int(reference["points_per_sample"]) != prefit_point_count(config):
                 raise ValueError("reference-bank and coherence compute point counts must match")
 
         components = family.get("components", {})
@@ -1826,13 +1908,21 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     execution = optimization.get("rollout_execution", {})
     if not isinstance(execution, Mapping):
         raise TypeError("optimization.rollout_execution must be a mapping")
-    _reject_unknown(execution, {"context_cache", "checkpointing", "native_endpoint_reuse"}, "optimization.rollout_execution")
+    _reject_unknown(execution, {"context_cache", "checkpointing", "native_endpoint_reuse", "condition_chunk_size"}, "optimization.rollout_execution")
     if execution:
         model = config["model"]
         # The CLI resolves name-only source templates before validating again.
         if execution.get("context_cache", "none") != "none" and model.get("name") != "gl_rbf_cq":
             raise ValueError("rollout context caching requires a CQ model")
-        if "checkpointing" in execution and model.get("name") not in {"gl_rbf_cq", "diffusion_pde"}:
+        if "condition_chunk_size" in execution:
+            chunk = execution["condition_chunk_size"]
+            if (type(chunk) is not int or chunk < 1 or model.get("name") != "gl_rbf_cq"
+                    or model.get("prior", "rff") != "rff" or model.get("physical_field_transform")
+                    or optimization.get("model_mode", "eval") != "eval"
+                    or observation.get("mode") not in {"hard", "endpoint", "endpoint_smooth"}
+                    or not observation.get("final_clamp", True)):
+                raise ValueError("condition_chunk_size requires positive size, eval GL-RBF/CQ, RFF and final clamp")
+        if "checkpointing" in execution and model.get("name") not in {"gl_rbf_cq", "diffusion_pde", "latent_fm"}:
             raise ValueError("rollout checkpointing requires a qualified generative source")
         if execution.get("context_cache", "none") not in {
             "none",
@@ -1964,7 +2054,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             != list(config["dataset"].get("grid_shape", []))
             or not topology["geometry"].get("antialias_downsample", False)
             or float(topology["filtration"].get("smoothing_sigma", 0)) != 0
-            or int(compute["point_count"]) != math.prod(topology["geometry"]["grid_shape"])
+            or prefit_point_count(config) != math.prod(topology["geometry"]["grid_shape"])
         ):
             raise ValueError(
                 "component constraints require complete unsmoothed native grids per update"

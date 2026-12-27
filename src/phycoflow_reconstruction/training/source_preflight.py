@@ -7,6 +7,7 @@ from functools import partial
 import torch
 
 from ..coherence import build_enabled_families
+from ..config.spatial_support import fidelity_point_count
 from ..data.physical_measure import batch_measure_context
 from ..data.training_batches import build_training_batch_source
 from ..utils.reproducibility import seed_everything
@@ -15,6 +16,7 @@ from .fidelity_quadrature import paired_source_field_risks, rotating_field_risks
 from .rollout import configure_rollout_execution
 from .scalable_fitting import _digest
 from .source import load_source_model, source_hashes
+from .spatial_observation import native_rollout, resolve_spatial_config
 
 
 def _record_step(trace, step, state):
@@ -41,8 +43,8 @@ def check_paired_source(model, dataset, config, device, hashes):
     seed = int(config["runtime"].get("seed", 42)) + 700_313
     indices = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[:3 * size]
     batches = indices.split(size)
-    native = model.capabilities.structured_grid_required
-    points = None if native else int(config["coherence"]["compute_budget"]["point_count"])
+    native = native_rollout(model, config)
+    points = None if native else fidelity_point_count(config)
     # Probing needs only a few batches. Avoid allocating a second resident dataset.
     probe_config = {**config, "runtime": {**config["runtime"], "data_strategy": "async_cpu", "num_workers": 0}}
     risk_settings = config["optimization"]["multitask"]["fidelity_budget"]
@@ -151,6 +153,7 @@ def preflight_post_training_source(config):
     """Run only the SOURCE self-check through the case entry point."""
     from .post_training import strict_post_training_algorithms
 
+    config = resolve_spatial_config(config, resume=None)
     settings = config["optimization"]["multitask"]["external_policy"]["lagrangian"]
     if settings.get("control_reference") != "paired_source":
         raise ValueError("SOURCE self-check requires paired_source control")
@@ -162,6 +165,10 @@ def preflight_post_training_source(config):
     hashes = source_hashes(config)
     model, dataset, metadata = load_source_model(config, device)
     try:
+        if "prefit" in config["coherence"]:
+            from ..config.spatial_support import validate_native_capacity
+
+            validate_native_capacity(config, len(dataset[0].values))
         if config["model"]["name"] == "latent_fm":
             model.native_velocity_limit = metadata.get("native_velocity_limit")
         configure_rollout_execution(model, config["optimization"].get("rollout_execution", {}))

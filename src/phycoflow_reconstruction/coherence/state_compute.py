@@ -217,6 +217,14 @@ def prepare_endpoint(x, masses, directions, channel_weights=None):
     return val.transpose(1, 2).contiguous(), cdf.transpose(1, 2).contiguous()
 
 
+def _common_cdf_intervals(cdfs):
+    breaks = torch.cat([torch.zeros_like(cdfs[0][..., :1]), *cdfs], dim=-1).sort(dim=-1).values
+    lower, upper = breaks[..., :-1], breaks[..., 1:]
+    midpoints = ((upper + lower) / 2).contiguous()
+    weights = (upper - lower).clamp_min(0).sqrt()
+    return midpoints, weights
+
+
 def exact_common_embeddings(
     endpoints, masses, directions, channel_weights=None, *, compiled_reference=None
 ):
@@ -265,14 +273,13 @@ def exact_common_embeddings(
             value, cdf = prepare_endpoint(x, raw_mass, d, channel_weights)
         projected.append(value)
         cdfs.append(cdf)
-    all_breaks = torch.cat([torch.zeros_like(cdfs[0][..., :1]), *cdfs], dim=-1).sort(dim=-1).values
-    lengths = (all_breaks[..., 1:] - all_breaks[..., :-1]).clamp_min(0)
-    mid = ((all_breaks[..., 1:] + all_breaks[..., :-1]) / 2).contiguous()
+    mid, interval_weights = _common_cdf_intervals(cdfs)
+    marginal_weights = channel_weights.sqrt()[None, :, None]
     result = []
     for value, cdf in zip(projected, cdfs):
         index = torch.searchsorted(cdf, mid).clamp_max(value.shape[-1] - 1)
-        features = value.gather(-1, index) * lengths.sqrt()
-        marginal = (features[:, :fields] * channel_weights.sqrt()[None, :, None]).reshape(bsz, -1)
+        features = value.gather(-1, index) * interval_weights
+        marginal = (features[:, :fields] * marginal_weights).reshape(bsz, -1)
         mixed = None if not len(d) else (features[:, fields:] / len(d) ** 0.5).reshape(bsz, -1)
         result.append((marginal, mixed))
     return result
@@ -286,6 +293,7 @@ def score_family(
     bank,
     quantile_count=None,
     *,
+    condition_chunk_size=None,
     marginal_weight=1.0,
     mixed_weight=1.0,
     marginal_coefficient=1.0,
@@ -322,53 +330,86 @@ def score_family(
         raise ValueError("active metric weights and coefficients must be positive")
     if quantile_count is not None:
         raise ValueError("exact State representation does not accept quantile_count")
-    embeddings = exact_common_embeddings(
-        [*members, reference],
-        [member_weights] * len(members) + [reference_weights],
-        bank["directions"],
-        channel_weights,
-        compiled_reference=compiled_reference,
-    )
-    ref = embeddings.pop()
-    j = len(embeddings)
-    metrics = (marginal_weight * marginal_coefficient, mixed_weight * mixed_coefficient)
+    if condition_chunk_size is not None and (
+        type(condition_chunk_size) is not int or condition_chunk_size < 1
+    ):
+        raise ValueError("condition_chunk_size must be a positive integer")
+    j = len(members)
 
-    def pair(left, right):
-        sm = (left[0] - right[0]).square().sum(-1)
-        sx = torch.zeros_like(sm) if left[1] is None else (left[1] - right[1]).square().sum(-1)
-        sq = metrics[0] * sm + metrics[1] * sx
-        positive = sq > 0
-        dist = torch.where(
-            positive,
-            torch.sqrt(torch.where(positive, sq, torch.ones_like(sq))),
-            torch.zeros_like(sq),
+    def score_conditions(members, reference, member_weights, reference_weights, compiled):
+        embeddings = exact_common_embeddings(
+            [*members, reference],
+            [member_weights] * len(members) + [reference_weights],
+            bank["directions"],
+            channel_weights,
+            compiled_reference=compiled,
         )
-        return (
-            dist,
-            state_channel_contribution(sm, sq, metrics[0]),
-            state_channel_contribution(sx, sq, metrics[1]),
-        )
+        ref = embeddings.pop()
+        metrics = (marginal_weight * marginal_coefficient, mixed_weight * mixed_coefficient)
 
-    attract = [pair(e, ref) for e in embeddings]
-    separate = [pair(embeddings[i], embeddings[k]) for i, k in member_pair_indices(j)]
-    vals = [sum((p[n] for p in attract), torch.zeros_like(attract[0][n])) / j for n in range(3)]
-    attraction = vals[0].detach() if capture_score_components else None
-    if mode == "conditional":
-        if capture_score_components:
-            scored = []
-            for n, value in enumerate(vals):
-                repulsion = sum((p[n] for p in separate), torch.zeros_like(value)) / member_pair_denominator(j, empirical=empirical)
-                scored.append(value - repulsion)
-                if n == 0:
-                    separation = repulsion.detach()
-            vals = scored
-        else:
-            vals = [
-                v - sum((p[n] for p in separate), torch.zeros_like(v)) / member_pair_denominator(j, empirical=empirical)
-                for n, v in enumerate(vals)
-            ]
-    elif capture_score_components:
-        separation = torch.zeros_like(attraction)
+        def pair(left, right):
+            sm = (left[0] - right[0]).square().sum(-1)
+            sx = torch.zeros_like(sm) if left[1] is None else (left[1] - right[1]).square().sum(-1)
+            sq = metrics[0] * sm + metrics[1] * sx
+            positive = sq > 0
+            dist = torch.where(
+                positive,
+                torch.sqrt(torch.where(positive, sq, torch.ones_like(sq))),
+                torch.zeros_like(sq),
+            )
+            return (
+                dist,
+                state_channel_contribution(sm, sq, metrics[0]),
+                state_channel_contribution(sx, sq, metrics[1]),
+            )
+
+        attract = [pair(e, ref) for e in embeddings]
+        separate = [pair(embeddings[i], embeddings[k]) for i, k in member_pair_indices(j)]
+        vals = [sum((p[n] for p in attract), torch.zeros_like(attract[0][n])) / j for n in range(3)]
+        attraction = vals[0].detach() if capture_score_components else None
+        if mode == "conditional":
+            if capture_score_components:
+                scored = []
+                for n, value in enumerate(vals):
+                    repulsion = sum((p[n] for p in separate), torch.zeros_like(value)) / member_pair_denominator(j, empirical=empirical)
+                    scored.append(value - repulsion)
+                    if n == 0:
+                        separation = repulsion.detach()
+                vals = scored
+            else:
+                vals = [
+                    v - sum((p[n] for p in separate), torch.zeros_like(v)) / member_pair_denominator(j, empirical=empirical)
+                    for n, v in enumerate(vals)
+                ]
+        elif capture_score_components:
+            separation = torch.zeros_like(attraction)
+        return (*vals, attraction, separation) if capture_score_components else tuple(vals)
+
+    batch = members.size(1)
+    if condition_chunk_size is None or condition_chunk_size >= batch:
+        terms = score_conditions(members, reference, member_weights, reference_weights, compiled_reference)
+    else:
+        from torch.utils.checkpoint import checkpoint
+
+        # All CDF intervals for one condition stay in a single graph. Recompute
+        # the chunk during a VJP so exact embeddings need not coexist in memory.
+        parts = []
+        for start in range(0, batch, condition_chunk_size):
+            sl = slice(start, start + condition_chunk_size)
+            args = (
+                members[:, sl], reference[sl],
+                member_weights if member_weights.ndim == 1 else member_weights[sl],
+                reference_weights if reference_weights.ndim == 1 else reference_weights[sl],
+                None if compiled_reference is None else tuple(x[sl] for x in compiled_reference),
+            )
+            if torch.is_grad_enabled():
+                parts.append(checkpoint(score_conditions, *args, use_reentrant=False, preserve_rng_state=False))
+            else:
+                parts.append(score_conditions(*args))
+        terms = tuple(torch.cat(group) for group in zip(*parts, strict=True))
+    vals = terms[:3]
+    if capture_score_components:
+        attraction, separation = terms[3:]
     score = vals[0]
     result = FamilyResult(
         {
@@ -443,10 +484,8 @@ def group_projection_scores(members, reference, member_weights, reference_weight
         cdf = _detached_cdf(sorted_mass)
         values.append(value.transpose(1, 2).contiguous())
         cdfs.append(cdf.clamp(max=1).transpose(1, 2).contiguous())
-    breaks = torch.cat([torch.zeros_like(cdfs[0][..., :1]), *cdfs], -1).sort(dim=-1).values
-    lengths = (breaks[..., 1:] - breaks[..., :-1]).clamp_min(0)
-    mid = ((breaks[..., 1:] + breaks[..., :-1]) / 2).contiguous()
-    vectors = [value.gather(-1, torch.searchsorted(cdf, mid).clamp_max(value.shape[-1] - 1)) * lengths.sqrt()
+    mid, interval_weights = _common_cdf_intervals(cdfs)
+    vectors = [value.gather(-1, torch.searchsorted(cdf, mid).clamp_max(value.shape[-1] - 1)) * interval_weights
                for value, cdf in zip(values, cdfs)]
     def distance(a, b):
         return torch.linalg.vector_norm(a - b, dim=-1)

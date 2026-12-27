@@ -1,0 +1,16 @@
+# New global and regional increment runs share native spatial budgets.
+# Cases supply verified geometry and raw physical displacements.
+defaults:
+  - field_constrained_sss.yaml
+optimization:
+  multitask:
+    fidelity_budget:
+      selected_point_count: native
+coherence:
+  prefit: {point_count: native}
+  scalable_anchored_coherence:
+    scale_objective: increment
+    spatial_fraction: 1.0
+evaluation:
+  query_points: null
+  external_assessment: true

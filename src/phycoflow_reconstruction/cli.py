@@ -71,6 +71,11 @@ def _load_case_config(
                     model_ema_eval = config.get("model", {}).get("model_ema_eval")
                     child_velocity_limit = config.get("model", {}).get("native_velocity_limit")
                     physical_measure = config.get("dataset", {}).get("physical_measure")
+                    disable_augmentation = (
+                        config.get("coherence", {}).get("scalable_anchored_coherence", {}).get("scale_objective") == "increment"
+                        and config.get("dataset", {}).get("augmentation", False) is None
+                        and bool(source_config.get("dataset", {}).get("augmentation"))
+                    )
                     for key in ("dataset", "model", "observations"):
                         if key not in source_config:
                             raise ValueError(f"source run is missing inheritable section {key!r}")
@@ -95,6 +100,9 @@ def _load_case_config(
                         "observations": "source_run.resolved_config.yaml",
                         "post_training": "child_config",
                     }
+                    if disable_augmentation:
+                        config["dataset"]["augmentation"] = None
+                        source["config_origins"]["dataset.augmentation"] = "child_config"
                     if model_ema_eval is not None:
                         source["config_origins"]["model.model_ema_eval"] = "child_config"
                     if child_velocity_override:
@@ -176,6 +184,10 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
             subparser.add_argument("--resume", type=Path)
         if command == "post-train":
             diagnostic = subparser.add_mutually_exclusive_group()
+            diagnostic.add_argument(
+                "--check-support", action="store_true",
+                help="check TRAIN spatial geometry and point budgets without a model rollout",
+            )
             diagnostic.add_argument("--check-source", action="store_true", help="run only the paired SOURCE self-check")
             diagnostic.add_argument("--diagnose", type=Path, metavar="RUN", help="compare checkpoints on fixed TRAIN and validation panels")
             subparser.add_argument("--checkpoint", action="append", default=[], help="checkpoint name in the diagnosed run; repeat for a rebound comparison")
@@ -435,8 +447,8 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
             if args.resume is None:
                 parser.error("post-train requires --config, --resume or --diagnose")
             args.config = args.resume.resolve() / "resolved_config.yaml"
-        if args.check_source and (args.resume or args.max_steps is not None or args.stop_at_epoch is not None or args.capture_score_components):
-            parser.error("--check-source accepts only a fresh configuration and overrides")
+        if (args.check_source or args.check_support) and (args.resume or args.max_steps is not None or args.stop_at_epoch is not None or args.capture_score_components):
+            parser.error("support and SOURCE checks accept only a fresh configuration and overrides")
 
     config_path = (
         args.config.resolve() if args.config.is_absolute() else (case_dir / args.config).resolve()
@@ -448,6 +460,16 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
         args.override,
         validate_stage=args.command != "validate",
     )
+
+    if args.command == "post-train" and args.check_support:
+        from .training.spatial_observation import inspect_increment_support
+
+        dataset = open_field_dataset(config["dataset"], split="train")
+        try:
+            print(json.dumps(inspect_increment_support(dataset, config), indent=2))
+        finally:
+            dataset.close()
+        return 0
 
     if args.command == "validate":
         # Dataset-only catalog configs remain valid inputs. Complete training

@@ -33,6 +33,11 @@ class SparseDeepONet(BaseReconstructionModel):
         encoded = self.branch_token(tokens) * batch.obs_valid_mask.unsqueeze(-1)
         branch = encoded.sum(1) / batch.obs_valid_mask.sum(1, keepdim=True).clamp_min(1)
         branch = branch.reshape(branch.shape[0], self.num_fields, self.basis_dim)
+        if batch.query_coords.stride(0) == 0 and not batch.query_coords.requires_grad:
+            common_trunk = self.trunk(self.position(batch.query_coords[0])).reshape(
+                -1, self.num_fields, self.basis_dim
+            )
+            return torch.einsum("bcf,qcf->bqc", branch, common_trunk) + self.bias
         trunk = self.trunk(self.position(batch.query_coords)).reshape(
             batch.query_coords.shape[0],
             batch.query_coords.shape[1],

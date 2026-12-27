@@ -12,6 +12,7 @@ from time import perf_counter
 
 import torch
 
+from ..config.spatial_support import native_prefit, prefit_point_count
 from ..data.manifest import dataset_fingerprint
 from ..data.physical_measure import attach_batch_measure, batch_measure_context
 from ..data.sensor_protocols import build_observation_batch
@@ -74,6 +75,8 @@ def _load_common_core(declaration, *, provenance, model, config, batch, indexes,
             raise ValueError(f"common SOURCE {key} contract differs")
     parent_support = {k: v for k, v in parent_config["coherence"]["compute_budget"].items() if k != "batch_size"}
     support = {k: v for k, v in config["coherence"]["compute_budget"].items() if k != "batch_size"}
+    parent_support["point_count"] = prefit_point_count(parent_config)
+    support["point_count"] = prefit_point_count(config)
     if parent_config["coherence"]["families"] != config["coherence"]["families"] or parent_support != support or _reference_seed(parent_config) != _reference_seed(config):
         raise ValueError("common core family, support or seed configuration differs")
     parent_settings = parent_config["coherence"].get("scalable_anchored_coherence", {})
@@ -228,12 +231,14 @@ def attach_position_artifact(artifacts, declaration):
 
 
 def prepare_scalable_artifacts(
-    model, dataset, families, config, *, source_sha256, device, artifact_path
+    model, dataset, families, config, *, source_sha256, device, artifact_path, native_support=None
 ):
     """Fit once from reproducibly selected ~10% TRAIN conditions; resume verifies identity."""
     if dataset.split_name != "train" or dataset.selection.split != "train":
         raise ValueError("scalable fit requires TRAIN dataset")
     settings = config["coherence"].get("scalable_anchored_coherence", {})
+    if native_prefit(config) != (native_support is not None):
+        raise ValueError("native prefit requires the same full support as the online observer")
     n = max(1, math.ceil(len(dataset) * 0.1))
     reference_seed = _reference_seed(config)
     seed = reference_seed + 810001
@@ -247,7 +252,7 @@ def prepare_scalable_artifacts(
     query = fixed_query_indices(
         math.prod(dataset.data_spec.logical_shape),
         min(
-            int(config["coherence"]["compute_budget"]["point_count"]),
+            prefit_point_count(config),
             math.prod(dataset.data_spec.logical_shape),
         ),
         seed=_coherence_query_seed(query_config),
@@ -285,6 +290,22 @@ def prepare_scalable_artifacts(
         raise ValueError("scalable fit requires an explicit physical measure")
     coords = batch.query_coords
     weights = context["generated_weights"]
+    support_binding = {}
+    if native_support is not None:
+        from .spatial_observation import native_prefit_binding
+
+        def same_mass(chunk):
+            mass = chunk.double()
+            return torch.allclose(
+                mass / mass.sum(-1, keepdim=True), native_support.state_mass.double().expand_as(mass)
+            )
+
+        if not (torch.equal(query, torch.arange(len(dataset[0].values)))
+                and torch.equal(native_support.sites, query)
+                and torch.equal(native_support.state_ids, query)
+                and all(same_mass(chunk) for chunk in weights.split(8))):
+            raise ValueError("native prefit and online State quadrature differ")
+        support_binding = native_prefit_binding(native_support)
     source_rollout = dict(config["rollout"])
     if getattr(model, "native_velocity_limit", None) is not None:
         source_rollout["native_velocity_limit"] = model.native_velocity_limit
@@ -298,6 +319,7 @@ def prepare_scalable_artifacts(
         "normalizer_sha256": dataset.normalizer.digest(),
         "support_sha256": _digest(
             {
+                **support_binding,
                 "coordinates": coords,
                 "weights": weights,
                 "valid_mask": batch.query_valid_mask,
@@ -310,7 +332,7 @@ def prepare_scalable_artifacts(
         "config_sha256": _prefit_config_sha256(
             config, seed=seed, indexes=indexes, source_rollout=source_rollout,
         ),
-        "definition_version": "scalable_anchored_coherence_streamed_v2",
+        "definition_version": support_binding.get("version", "scalable_anchored_coherence_streamed_v2"),
     }
     if artifact_path.exists():
         artifacts = torch.load(artifact_path, map_location="cpu", weights_only=True)
@@ -326,6 +348,8 @@ def prepare_scalable_artifacts(
         artifacts = _reuse_prefit(
             reuse, config, provenance, seed=seed, indexes=indexes, source_rollout=source_rollout,
         )
+        if artifacts is None and native_support is not None:
+            raise ValueError("requested prefit artifact does not match native TRAIN support and source")
         if artifacts is not None:
             return artifacts, provenance, {
                 "sample_count": n, "source_forward_count": 0, "loaded_from": dict(reuse),
@@ -373,7 +397,7 @@ def prepare_scalable_artifacts(
                             ),
                             observation_config=dict(config["observation_consistency"]),
                         ).detach()
-                        if model.capabilities.structured_grid_required:
+                        if model.capabilities.structured_grid_required and native_support is None:
                             prediction = prediction[:, query.to(device)]
                         draws[j].append(prediction.cpu())
                 draws = [torch.cat(member, dim=0) for member in draws]
@@ -407,6 +431,7 @@ def prepare_scalable_artifacts(
             }, artifact_path.with_name("source_panel.pt"))
         artifacts = fit_scalable_artifacts(
             families=fit_families,
+            native_support=native_support,
             source=torch.stack(draws, dim=1),
             reference=reference,
             coordinates=coords,

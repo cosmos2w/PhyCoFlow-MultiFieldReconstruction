@@ -11,7 +11,7 @@ This note is for collaborators changing shared post-training code. Start with [P
 | Family scalarization and external task aggregation | `src/phycoflow_reconstruction/training/multitask.py` |
 | SOURCE-relative risk math and Lagrangian / rectify / barrier controllers | `src/phycoflow_reconstruction/training/fidelity_budget.py` |
 | Fixed-panel checkpoint eligibility and aggregate MSE tracking | `src/phycoflow_reconstruction/training/checkpointing.py` |
-| Current field-constrained SSS composition | `configs/defaults/field_constrained_sss.yaml` |
+| Current field-constrained SSS composition | `configs/defaults/full_domain_sss.yaml` |
 | Retained legacy endpoint-MSE example | `cases/turbulent_combustion/configs/posttrain/fidelity_budget/lagrangian_config_warmup.yaml` |
 
 Keep model behavior behind the existing differentiable-reconstruction contract. A new policy should compose with the shared trainer and its model, data, observation, optimizer, EMA and checkpoint boundaries; do not add a second trainer, model-specific adapter, teacher copy or implicit launch manager.

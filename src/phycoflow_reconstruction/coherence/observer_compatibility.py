@@ -57,7 +57,9 @@ def compatible_scale_source(saved, current):
 _CONDITIONAL_STATE_OLD = "14716801086ecc5464b9f3028ff3de8180a945631e7ab825f5ab764dfd4e94d0"
 _CONDITIONAL_STATE_CURRENT = "1014e509e0abe3ba476101a75a7f95c05d01c7c759d802d6f1943c66cc11d0af"
 _DRAW_ROUTING_OLD = "a81581c479b4a88bbd9872e1869134661fcf58cf48ab2532cf1cee53b323e2d7"
-_DRAW_ROUTING_CURRENT = "d5eec2c8efabc88ba43b8068272ae3b0e6b9face6124bbd0f3f8958966a66616"
+_DRAW_ROUTING_SCALABLE_GUARD = "d5eec2c8efabc88ba43b8068272ae3b0e6b9face6124bbd0f3f8958966a66616"
+# Separate prefit point counts without changing the pinned draw or score.
+_DRAW_ROUTING_CURRENT = "8d916d1e909486ef85f635e12683cf54b2b013e2d93fa944fef35171167ec3ff"
 
 
 def compatible_conditional_state_source(saved, current):
@@ -69,12 +71,19 @@ def compatible_conditional_state_source(saved, current):
     before, now = saved.get("sources"), current.get("sources")
     if not isinstance(before, dict) or not isinstance(now, dict):
         return False
-    if (
-        now.get("conditional") != _CONDITIONAL_STATE_CURRENT
-        or now.get("draw_routing") != _DRAW_ROUTING_CURRENT
-        or before.get("conditional") != _CONDITIONAL_STATE_OLD
-        or before.get("draw_routing") not in (_DRAW_ROUTING_OLD, _DRAW_ROUTING_CURRENT)
+    if now.get("conditional") != _CONDITIONAL_STATE_CURRENT or now.get("draw_routing") not in (
+        _DRAW_ROUTING_SCALABLE_GUARD, _DRAW_ROUTING_CURRENT,
     ):
+        return False
+    if before.get("conditional") == _CONDITIONAL_STATE_OLD:
+        if before.get("draw_routing") not in (_DRAW_ROUTING_OLD, _DRAW_ROUTING_SCALABLE_GUARD):
+            return False
+    elif before.get("conditional") == _CONDITIONAL_STATE_CURRENT:
+        if (before.get("draw_routing"), now.get("draw_routing")) != (
+            _DRAW_ROUTING_SCALABLE_GUARD, _DRAW_ROUTING_CURRENT,
+        ):
+            return False
+    else:
         return False
     qualified = dict(current)
     qualified_sources = dict(now)

@@ -42,6 +42,8 @@ class ScalableRuntime:
         uniform_epochs=0,
         condition_query_groups=1,
         scale_objective="composite",
+        increment_observer=None,
+        spatial=None,
         scale_joint_kappa=1.0,
         scale_additive_mode="sampled",
         shape_mixture=None,
@@ -50,7 +52,7 @@ class ScalableRuntime:
         if scoring_mode not in {"conditional", "deterministic"}:
             raise ValueError("invalid scalable scoring mode")
         self.scoring_mode = scoring_mode
-        if scale_objective not in {"composite", "joint_anchor"}:
+        if scale_objective not in {"composite", "joint_anchor", "increment"}:
             raise ValueError("unknown Scale objective")
         if scale_additive_mode not in {"sampled", "exhaustive"}:
             raise ValueError("unknown Scale additive mode")
@@ -58,6 +60,10 @@ class ScalableRuntime:
             raise ValueError("exhaustive additive Scale requires the composite objective")
         if isinstance(scale_joint_kappa, bool) or not math.isfinite(float(scale_joint_kappa)) or float(scale_joint_kappa) <= 0:
             raise ValueError("Scale joint kappa must be positive and finite")
+        if (scale_objective == "increment") != (increment_observer is not None):
+            raise ValueError("increment Scale must have its own frozen TRAIN calibration")
+        self.increment_observer = increment_observer
+        self.spatial = spatial
         self.scale_objective = scale_objective
         self.scale_joint_kappa = float(scale_joint_kappa)
         self.scale_additive_mode = scale_additive_mode
@@ -135,6 +141,14 @@ class ScalableRuntime:
                 priorities[key] = 1.0
                 units[key] = float(self.bank["block_units"][key])
                 active[key] = bool(self.bank[field])
+        if increment_observer is not None:
+            if self.bank is not None:
+                raise ValueError("increment Scale requires the shared uniform sampler")
+            # Scale has fixed physical units and no adjustable internal blocks.
+            for table in (priorities, units, active):
+                for key in list(table):
+                    if key.startswith("scale."):
+                        del table[key]
         self.calibration = InternalCalibration(priorities, units, active)
         sampler_class = HierarchicalQuerySampler if self.bank is not None else SharedQuerySampler
         # Uniform fallback until gradient/cost allocation is qualified.
@@ -153,11 +167,13 @@ class ScalableRuntime:
         if uniform_epochs:
             sampler_options.pop("fixed_probabilities", None)
             sampler_options.pop("profile_sha256", None)
+        if increment_observer is not None:
+            sampler_options["epsilon"] = 1.0
         self.sampler = sampler_class(self.fields, seed=int(seed), **sampler_options)
         self.probe_sampler = sampler_class(self.fields, seed=int(seed) + 104729, **sampler_options)
         if type(condition_query_groups) is not int or condition_query_groups not in (1, 8):
             raise ValueError("condition_query_groups must be 1 or 8")
-        if condition_query_groups > 1 and self.bank is None:
+        if condition_query_groups > 1 and self.bank is None and increment_observer is None:
             raise ValueError("grouped queries require the fixed or uniform bank sampler")
         self.condition_query_groups = condition_query_groups
         self.group_samplers = [sampler_class(self.fields, seed=int(seed) + 7919 * i, **sampler_options)
@@ -219,12 +235,21 @@ class ScalableRuntime:
         target = family._in_declared_units(prediction, reference)[1]
         left, right = family._endpoint_measures(prediction, reference, context, required=True)
         component = family.components_by_key["self_marginal_w2"]
+        bank = self.artifacts["state_bank"]
+        # Bound the merged CDF workspace by condition count. Keep every
+        # spatial point, direction and member together within a condition.
+        chunk = None
+        if getattr(self, "spatial", None) is not None:
+            columns = prediction.size(-1) + len(bank["directions"])
+            intervals = prediction.size(1) * columns * (len(members) + 1)
+            chunk = max(1, 16_000_000 // intervals)
         result, blocks = state_score(
             torch.stack(converted),
             target,
             left,
             right,
-            self.artifacts["state_bank"],
+            bank,
+            **({"condition_chunk_size": chunk} if chunk is not None else {}),
             channel_weights=component.channel_weights,
             marginal_weight=family.component_weights["self_marginal_w2"],
             mixed_weight=family.component_weights.get("cross_joint_topk_swd", 0.0),
@@ -314,12 +339,18 @@ class ScalableRuntime:
         is_scale = name == "multiscale_spectrum"
         joint_only = is_scale and self.scale_objective == "joint_anchor"
         if is_scale:
+            if self.increment_observer is not None:
+                context["_increment_observer"] = self.increment_observer
             if joint_only:
                 context.update(_scale_joint_anchor=True, _scale_joint_kappa=self.scale_joint_kappa)
             elif self.bank is not None and self.bank["triples"]:
                 context["_reuse_scale_for_expanded"] = True
             if self.scale_additive_mode == "exhaustive":
                 context["_scale_exhaustive_additive"] = True
+        if getattr(self, "spatial", None) is not None:
+            prediction, reference, coordinates = self.spatial.select(
+                name, self.step // self.steps_per_epoch + 1, prediction, reference, coordinates, context
+            )
         if name == "global_distribution":
             result, blocks = self._state(family, prediction, reference, context, coefficients)
             difficulties = None
@@ -453,6 +484,8 @@ class ScalableRuntime:
         batch = self.probe_sampler.draw()
         blocks = {}
         for name, family in self.families.items():
+            if self.increment_observer is not None and name == "multiscale_spectrum":
+                continue
             _, values, _ = self._score(
                 name, family, prediction, reference, coordinates, context, batch
             )
@@ -511,7 +544,9 @@ class ScalableRuntime:
             values[kind] = {i: (scale[i], shape[i]) for i in scale}
         exposure = []
         sampler_started = perf_counter()
-        if self.bank is not None:
+        # Uniform increment groups have no adaptive difficulties. Commit
+        # every independent sampler and record its group for exact resume.
+        if self.bank is not None or self.group_samplers:
             first_exposure = [] if self.group_samplers else exposure
             if self._gradient_cost_measurements is None:
                 self.sampler.finish(exposure_sink=first_exposure.append)
@@ -573,6 +608,8 @@ class ScalableRuntime:
             "uniform_epochs": self.uniform_epochs,
             "condition_query_groups": self.condition_query_groups,
             "scale_objective": self.scale_objective,
+            **({"increment_sha256": self.increment_observer[2]} if self.increment_observer else {}),
+            **({"spatial": self.spatial.binding} if self.spatial else {}),
             "scale_joint_kappa": self.scale_joint_kappa,
             **({"scale_additive_mode": self.scale_additive_mode} if self.scale_additive_mode != "sampled" else {}),
             **({"shape_mixture": deepcopy(self.shape_mixture)} if self.shape_mixture is not None else {}),
@@ -601,6 +638,8 @@ class ScalableRuntime:
             or state.get("uniform_epochs", 0) != self.uniform_epochs
             or state.get("condition_query_groups", 1) != self.condition_query_groups
             or state.get("scale_objective", "composite") != self.scale_objective
+            or state.get("spatial") != (self.spatial.binding if self.spatial else None)
+            or state.get("increment_sha256") != (self.increment_observer[2] if self.increment_observer else None)
             or state.get("scale_joint_kappa", 1.0) != self.scale_joint_kappa
             or state.get("scale_additive_mode", "sampled") != self.scale_additive_mode
             or state.get("shape_mixture") != self.shape_mixture
@@ -617,12 +656,13 @@ class ScalableRuntime:
         group_samplers = [sampler_class.from_state_dict(item) for item in state.get("group_samplers", [])]
         if len(group_samplers) != len(self.group_samplers):
             raise ValueError("runtime group sampler count mismatch")
+        group_keys = ("mutual_draws", "epsilon", "decay", "capacity", "refresh_epochs")
+        if self.bank is not None:
+            group_keys += ("hierarchy_weight", "fixed_probabilities", "profile_sha256")
         for actual, initial in zip(group_samplers, self.group_samplers):
             if (actual.pending is not None or actual.counter != step
                     or actual.inner_seed != initial.inner_seed or actual.fields != initial.fields
-                    or any(getattr(actual, key) != getattr(sampler, key) for key in
-                           ("mutual_draws", "epsilon", "decay", "capacity", "refresh_epochs",
-                            "hierarchy_weight", "fixed_probabilities", "profile_sha256"))):
+                    or any(getattr(actual, key) != getattr(sampler, key) for key in group_keys)):
                 raise ValueError("runtime group sampler identity or cursor mismatch")
         calibration = InternalCalibration.from_state_dict(state["calibration"])
         for actual, initial in ((sampler, self.sampler), (probe_sampler, self.probe_sampler)):

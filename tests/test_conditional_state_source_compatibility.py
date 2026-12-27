@@ -18,6 +18,7 @@ from phycoflow_reconstruction.coherence.observer_compatibility import (
     _CONDITIONAL_STATE_OLD,
     _DRAW_ROUTING_CURRENT,
     _DRAW_ROUTING_OLD,
+    _DRAW_ROUTING_SCALABLE_GUARD,
     compatible_conditional_state_source,
 )
 from phycoflow_reconstruction.contracts import DataSpec
@@ -59,7 +60,7 @@ def old_family(routing):
     return result
 
 
-@pytest.mark.parametrize("routing", [_DRAW_ROUTING_OLD, _DRAW_ROUTING_CURRENT])
+@pytest.mark.parametrize("routing", [_DRAW_ROUTING_OLD, _DRAW_ROUTING_SCALABLE_GUARD])
 @pytest.mark.parametrize("members", [2, 4])
 def test_historical_artifact_load_preserves_values_member_gradients_and_saved_identity(
     routing, members, tmp_path
@@ -111,7 +112,7 @@ def test_qualified_compatibility_rejects_unknown_saved_sources(source):
 
 @pytest.mark.parametrize("key", ["format", "numerical_backend"])
 def test_qualified_compatibility_preserves_all_other_identity_metadata(key):
-    artifact = old_family(_DRAW_ROUTING_CURRENT).state_artifact()
+    artifact = old_family(_DRAW_ROUTING_SCALABLE_GUARD).state_artifact()
     artifact["implementation_identity"][key] = "unknown"
     with pytest.raises(ValueError, match="identity"):
         family().load_state_artifact(artifact)
@@ -130,6 +131,16 @@ def test_qualified_loader_still_checks_complete_scientific_configuration():
     artifact["config"]["units"] = "physical_units"
     with pytest.raises(ValueError, match="config mismatch"):
         family().load_state_artifact(artifact)
+
+
+def test_explicit_prefit_transition_accepts_the_preceding_current_state_artifact():
+    instance = family()
+    weights = torch.tensor([1.0, 2.0, 3.0, 4.0])
+    instance.bind_measure_artifact(measure_fingerprint(weights), weights=weights)
+    artifact = instance.state_artifact()
+    artifact["implementation_identity"]["sources"]["draw_routing"] = _DRAW_ROUTING_SCALABLE_GUARD
+    instance.load_state_artifact(artifact)
+    assert instance.state_artifact()["implementation_identity"] == conditional._implementation_identity()
 
 
 def test_pinned_transition_changes_only_loader_admission_and_scalable_fit_guard():
@@ -167,4 +178,27 @@ def test_pinned_transition_changes_only_loader_admission_and_scalable_fit_guard(
         "not config['coherence'].get('scalable_anchored_coherence', {}).get('enabled', False)"
     )
     guards[0].test.values.pop()
-    assert ast.dump(old_routing, include_attributes=False) == ast.dump(new_routing, include_attributes=False)
+
+    class RemovePrefitAccessor(ast.NodeTransformer):
+        def __init__(self):
+            self.replaced = 0
+
+        def visit_ImportFrom(self, node):
+            if node.module == "config.spatial_support" and node.level == 2:
+                assert [(name.name, name.asname) for name in node.names] == [("prefit_point_count", None)]
+                return None
+            return node
+
+        def visit_Call(self, node):
+            if isinstance(node.func, ast.Name) and node.func.id == "prefit_point_count":
+                assert len(node.args) == 1 and ast.unparse(node.args[0]) == "config"
+                assert not node.keywords
+                self.replaced += 1
+                return ast.parse('int(config["coherence"]["compute_budget"]["point_count"])', mode="eval").body
+            return self.generic_visit(node)
+
+    normalize = RemovePrefitAccessor()
+    assert ast.dump(old_routing, include_attributes=False) == ast.dump(
+        normalize.visit(new_routing), include_attributes=False,
+    )
+    assert normalize.replaced == 2

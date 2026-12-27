@@ -48,16 +48,30 @@ def _sampled_scale_feedback(leaves, batch, condition_count):
     }
 
 
-def _shape_grid(family, fields, reference):
-    fields, _ = family._units_and_fields(fields, reference)
+def _shape_raster(family, fields, support):
     return gaussian_blur(
         rasterize_fields(
-            fields, family.neighbor_indices, family.neighbor_weights.to(fields), family.grid_shape
+            fields,
+            family.neighbor_indices if support is None else support.cell_ids,
+            (family.neighbor_weights if support is None else support.cell_weights).to(fields),
+            family.grid_shape,
         ),
         family.smoothing_sigma,
         family.periodic,
         radius=family.smoothing_radius,
     ).float()
+
+
+def _shape_grid(family, fields, reference, support=None):
+    fields, _ = family._units_and_fields(fields, reference)
+    return _shape_raster(family, fields, support)
+
+
+def _shape_grid_pair(family, fields, reference, support):
+    fields, reference = family._units_and_fields(fields, reference.detach())
+    with torch.no_grad():
+        target = _shape_raster(family, reference, support)
+    return _shape_raster(family, fields, support), target
 
 
 def _draws(context, first, count):
@@ -74,12 +88,13 @@ def _draws(context, first, count):
     return (first, *all_draws)
 
 
-def _result(blocks, weights, family):
+def _result(blocks, weights, family, *, total=None):
     result = {}
     for name, value in blocks.items():
         if value is not None:
             result[f"{family}.{name}"] = TermResult(value, value.mean())
-    total = sum(weights[name] * value for name, value in blocks.items() if value is not None)
+    if total is None:
+        total = sum(weights[name] * value for name, value in blocks.items() if value is not None)
     if not torch.isfinite(total).all():
         raise FloatingPointError("nonfinite scalable query objective")
     components = {
@@ -116,6 +131,60 @@ def score(
     """
     capture_score_components = bool((context or {}).get("_capture_score_components", False))
     score_breakdown = {}
+    if name in ("multiscale_spectrum", "scale") and (context or {}).get("_increment_observer"):
+        from .increment_scale import sampled_increment_scale
+
+        geometry, scales, _ = context["_increment_observer"]
+        deterministic = context.get("scoring_mode") == "deterministic"
+        draws = (prediction,) if deterministic else _draws(context, prediction, 2)
+        mode = "paired" if deterministic else ("empirical" if context.get("_empirical_teacher") else "conditional")
+        members = torch.stack(draws)
+        groups = (sampler_batch.slices(len(reference)) if isinstance(sampler_batch, ConditionQueryGroups)
+                  else ((slice(None), sampler_batch),))
+        results = [
+            sampled_increment_scale(
+                members[:, conditions], reference[conditions].detach(), group, geometry, scales,
+                position=context.get("_increment_position"), mode=mode,
+                capture_score_components=capture_score_components,
+            )
+            for conditions, group in groups
+        ]
+        values = dict(results[0])
+        if len(results) > 1:
+            for key in ("score", "self", "mutual"):
+                if values[key] is not None:
+                    values[key] = torch.cat([row[key] for row in results])
+            values["leaves"] = {}
+            for kind in ("self", "pair"):
+                by_index = {}
+                for row in results:
+                    for index, leaf in row["leaves"][kind].items():
+                        by_index.setdefault(index, []).append(leaf)
+                values["leaves"][kind] = {
+                    index: torch.cat(leaves) for index, leaves in by_index.items()
+                }
+            if capture_score_components:
+                values["score_breakdown"] = {
+                    group: {
+                        term: torch.cat([row["score_breakdown"][group][term] for row in results])
+                        for term in parts
+                    }
+                    for group, parts in values["score_breakdown"].items()
+                }
+        blocks = {"increment_self": values["self"]}
+        if values["mutual"] is not None:
+            blocks["increment_mutual"] = values["mutual"]
+        weights = {key: 1 / len(blocks) for key in blocks}
+        result = _result(blocks, weights, "multiscale_spectrum", total=values["score"])
+        result.diagnostics.update(score_definition=values["version"], scoring_mode=mode)
+        if capture_score_components:
+            result.diagnostics["score_breakdown"] = {
+                f"scale.increment_{group}": {
+                    term: value.detach().mean() / len(blocks) for term, value in parts.items()
+                }
+                for group, parts in values["score_breakdown"].items() if group != "increment"
+            }
+        return result, {"increment": result.scalar_loss}, values["leaves"]
     if name in ("multiscale_spectrum", "scale"):
         f = original_family
         if not f.fitted or not hasattr(f, "relation_extension") or not f.mean_augmented:
@@ -280,24 +349,37 @@ def score(
             }
         if tuple(f.field_names) != tuple((context or {}).get("field_order", f.field_names)):
             raise ValueError("Shape field order differs from sampler")
-        f._raster_map(coordinates)
+        support = (context or {}).get("_spatial_support")
+        if support is None:
+            f._raster_map(coordinates)
+        elif f.native_masked or shape.position is not None:
+            raise ValueError("rectilinear spatial SSS requires an unmasked physical Shape raster")
         shape.bind_position_geometry(f)
         deterministic = (context or {}).get("scoring_mode") == "deterministic"
         draws = (prediction,) if deterministic else _draws(context, prediction, 2)
 
         def grid(x):
-            return _shape_grid(f, x, reference)
+            if support is None:
+                return _shape_grid(f, x, reference)
+            return _shape_grid(f, x, reference, support=support)
 
         capture_component_tensors = bool((context or {}).get("_shape_capture_components", False))
         capture_unweighted = bool((context or {}).get("_shape_capture_unweighted_components", False))
         capture_components = capture_component_tensors or capture_score_components or capture_unweighted
         component_parts = None
         with torch.autocast(device_type=prediction.device.type, enabled=False):
-            with torch.no_grad():
-                target = grid(reference.detach())
+            if (support is not None and prediction.device == reference.device
+                    and prediction.dtype == reference.dtype):
+                # Convert the selected prediction and target together. The
+                # reference conversion uses the generated endpoint's dtype.
+                first_grid, target = _shape_grid_pair(f, prediction, reference, support)
+            else:
+                with torch.no_grad():
+                    target = grid(reference.detach())
+                first_grid = grid(prediction)
+            grids = (first_grid, *(grid(x) for x in draws[1:]))
             mask = f.domain_mask if f.native_masked else None
             if isinstance(sampler_batch, ConditionQueryGroups):
-                grids = [grid(x) for x in draws]
                 pieces = [shape.score(grids[0][sl], None if deterministic else grids[1][sl],
                     target[sl], group, valid_mask=mask, return_leaves=True,
                     exhaustive=bool(context.get("exhaustive_shape_queries", False)),
@@ -316,15 +398,15 @@ def score(
                     component_parts = {key: torch.cat([p[2][key] for p in pieces]) for key in pieces[0][2]}
             else:
                 output = shape.score(
-                    grid(draws[0]),
-                    None if deterministic else grid(draws[1]),
+                    grids[0],
+                    None if deterministic else grids[1],
                     target,
                     sampler_batch,
                     valid_mask=mask,
                     return_leaves=True,
                     exhaustive=bool((context or {}).get("exhaustive_shape_queries", False)),
                     mode="paired" if deterministic else "conditional",
-                    additional_members=tuple(grid(x) for x in draws[2:]),
+                    additional_members=grids[2:],
                     empirical=bool(context.get("_empirical_teacher")),
                     return_components=capture_components,
                     capture_score_components=capture_score_components,
@@ -473,6 +555,7 @@ def fit_pooled_shape(
     dimensions=(0, 1),
     projections=32,
     floors=(1e-6, 1e-6),
+    prepared_grids=None,
 ):
     """Fit from bounded preselected query batches on cached matched TRAIN tensors.
 
@@ -483,7 +566,8 @@ def fit_pooled_shape(
 
     if source.shape != reference.shape or len(provenance.get("sample_ids", ())) != len(source):
         raise ValueError("TRAIN source/reference and sample IDs must align")
-    family._raster_map(coordinates)
+    if prepared_grids is None:
+        family._raster_map(coordinates)
 
     def grid(value):
         value, _ = family._units_and_fields(value, reference)
@@ -497,7 +581,9 @@ def fit_pooled_shape(
         ).float()
 
     with torch.no_grad():
-        a, b = grid(source), grid(reference)
+        a, b = (grid(source), grid(reference)) if prepared_grids is None else prepared_grids
+        if a.shape != b.shape or a.shape != (len(source), source.size(-1), *family.grid_shape):
+            raise ValueError("prepared Shape grids must match the calibration panel")
         obj = LazyPooledShape(
             field_mean,
             field_scale,

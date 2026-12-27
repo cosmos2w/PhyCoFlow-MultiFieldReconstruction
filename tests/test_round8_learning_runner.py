@@ -77,6 +77,7 @@ def test_position_binding_keeps_ph_and_member_reference_unchanged(tmp_path):
            "coherence": {"families": {}, "compute_budget": {}}}
     params = (cfg, dataset, {"checkpoint": "a" * 64}, {},)
     first = _fidelity_reference_binding(*params, SimpleNamespace(artifacts=original), {})
+    assert first["compute_budget"] == {}  # Legacy observers did not always declare a count.
     second = _fidelity_reference_binding(*params, SimpleNamespace(artifacts=effective), {})
     assert first == second  # C0 and member-risk calibration remain common.
     candidate["shape_artifact"]["field_scale"][0] *= 2

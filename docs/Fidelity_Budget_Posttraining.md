@@ -1,6 +1,6 @@
 # SOURCE-relative fidelity policies and internal ConFIG
 
-This reference records the mathematical and configuration contracts for SOURCE-relative fidelity policies. The recommended [field-constrained SSS profile](../configs/defaults/field_constrained_sss.yaml) selects physical member-MSE, a **3% TRAIN allowance and epoch-calibrated paired SOURCE PI feedback**. The separate held-out assessment allowance is **5% pooled-member RMSE**. The underlying older scalable fragment retains its 10% MSE allowance, and the endpoint-MSE/5% examples below retain their legacy definitions; neither is the current recommendation. Use [Posttraining strategies](Posttraining_Strategies.md) for route selection and commands, [Posttraining results](Posttraining_Results.md) for completed comparisons, and [Posttraining development](Posttraining_Development.md) when changing shared implementation. Older operational notes and generated run evidence are optional historical archive material and may not be present in a fresh clone.
+This reference records the mathematical and configuration contracts for SOURCE-relative fidelity policies. The recommended [field-constrained SSS profile](../configs/defaults/full_domain_sss.yaml) selects physical member-MSE, a **3% TRAIN allowance and epoch-calibrated paired SOURCE PI feedback**. The separate held-out assessment allowance is **5% pooled-member RMSE**. The underlying older scalable fragment retains its 10% MSE allowance, and the endpoint-MSE/5% examples below retain their legacy definitions; neither is the current recommendation. Use [Posttraining strategies](Posttraining_Strategies.md) for route selection and commands, [Posttraining results](Posttraining_Results.md) for completed comparisons, and [Posttraining development](Posttraining_Development.md) when changing shared implementation. Older operational notes and generated run evidence are optional historical archive material and may not be present in a fresh clone.
 
 ## Allowance, PI response and ConFIG have different roles
 
@@ -116,6 +116,8 @@ The route does not compose with native reconstruction retention, endpoint/source
 
 ## Reuse SOURCE calibration
 
+The [regional profile](../configs/defaults/regional_increment_sss.yaml) starts with native State and Shape prefit, native Scale units and full-grid field risk. Leave both count settings at `native` for new systems. Switching from selected sites changes the field-risk reference and can change the coherence normalization. Fit both afresh. An incompatible explicitly supplied native prefit is rejected. Historical replay must use its own saved profile.
+
 The scalable profile uses reproducible TRAIN-only panels covering about 10% of the split. `coherence.source_calibration.batch_size` sets the batch for field risk and objective-scale measurement and defaults to 1. The observer prefit uses its own existing forward microbatch. Calibration runs in evaluation mode. Set `coherence.scalable_anchored_coherence.reference_seed` for the prefit and `optimization.multitask.fidelity_budget.calibration_seed` for the risk and objective panels. The observation protocol sets its own seed when provided. Each reporting epoch uses the independent training sampler.
 
 For a new attempt, declare either or both archive inputs. Keep the files in the originating run's `artifacts/` directory alongside their provenance. Use the file digests from `sha256sum`.
@@ -138,7 +140,7 @@ coherence:
 | Per-field SOURCE risk | The SOURCE, TRAIN population or field-risk protocol changes. The latter includes the calibration batch size, sensor law, member count, seed and fidelity quadrature. Changing the allowed increase alone derives new limits from the saved risks. |
 | Coherence scale $C_0$ | The SOURCE, TRAIN population, coherence scoring protocol or fitted scoring inputs change. A change confined to fidelity quadrature can retain $C_0$. |
 
-With no archive inputs, the trainer measures all required quantities and saves them under the new run. A mismatched scientific binding causes the affected measurement to be recomputed. A wrong file digest raises an error. Check `artifacts/scalable_fit_cost.json` for prefit reuse and `artifacts/fidelity_budget_reference.json` for the component-level receipt. Each attempt saves local calibration copies for resume.
+With no archive inputs, the trainer measures all required quantities and saves them under the new run. Remove an incompatible explicit native prefit declaration to refit. Other reusable components are recomputed when their scientific binding differs. A wrong file digest raises an error. Check `artifacts/scalable_fit_cost.json` for prefit reuse and `artifacts/fidelity_budget_reference.json` for the component-level receipt. Each attempt saves local calibration copies for resume.
 
 For a historical run, set the calibration batch size to the old coherence batch size to retain its original grouping and random streams. Historical imports use the archived `resolved_config.yaml` and, for fidelity, `artifacts/split_manifest.json`. Existing resolved configurations without `source_calibration` retain their legacy calibration and resume behavior.
 

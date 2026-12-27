@@ -578,6 +578,8 @@ def build_coherence_history_figure(
             "signed",
             "joint",
             "log_power_self",
+            "increment_self",
+            "increment_mutual",
             "rho",
         },
         "topology": {

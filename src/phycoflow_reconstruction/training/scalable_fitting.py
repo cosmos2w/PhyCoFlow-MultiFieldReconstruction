@@ -80,9 +80,10 @@ def _digest(value):
     def add(v):
         if isinstance(v, torch.Tensor):
             a = v.detach().cpu().contiguous()
-            h.update(
-                b"T" + str(a.dtype).encode() + repr(tuple(a.shape)).encode() + a.numpy().tobytes()
-            )
+            h.update(b"T" + str(a.dtype).encode() + repr(tuple(a.shape)).encode())
+            # Feed the same contiguous bytes without copying a native TRAIN panel.
+            if a.numel():
+                h.update(memoryview(a.numpy()).cast("B"))
         elif isinstance(v, Mapping):
             h.update(b"{")
             for k in sorted(v):
@@ -223,6 +224,7 @@ def fit_scalable_artifacts(
     field_floor=1e-6,
     adaptive_settings=None,
     reuse_core=None,
+    native_support=None,
 ):
     """Fit C8 from matched SOURCE [B,J,N,C] and TRAIN [B,N,C] tensors.
 
@@ -294,6 +296,8 @@ def fit_scalable_artifacts(
     sw, rw = masses(source_weights), masses(reference_weights)
     fields = identity["field_order"]
     keys = {f"{family}.{block}" for family, blocks in BLOCKS.items() for block in blocks}
+    if native_support is not None:
+        keys = {k for k in keys if not k.startswith("scale.")}
     priorities = {k: 1.0 for k in keys} if priorities is None else dict(priorities)
     units = None if units is None else dict(units)
     if (
@@ -309,7 +313,8 @@ def fit_scalable_artifacts(
     active = {k: True for k in keys}
     if c == 1:
         for key in ("state.mixed", "shape.mutual", "scale.rho"):
-            active[key] = False
+            if key in active:
+                active[key] = False
     state_family = families["global_distribution"]
     if tuple(state_family.field_names) != tuple(fields):
         raise ValueError("State family field order mismatch")
@@ -365,20 +370,34 @@ def fit_scalable_artifacts(
         family = families["topology"]
         if tuple(family.field_names) != tuple(fields):
             raise ValueError("Shape family field order mismatch")
-        family._raster_map(coordinates)
+        prepared_grids = None
         with torch.no_grad():
-            _, target = family._units_and_fields(reference, reference)
-            grid = gaussian_blur(
-                rasterize_fields(
-                    target,
-                    family.neighbor_indices,
-                    family.neighbor_weights.to(target),
-                    family.grid_shape,
-                ),
-                family.smoothing_sigma,
-                family.periodic,
-                radius=family.smoothing_radius,
-            ).double()
+            if native_support is not None:
+                from ..coherence.query_runtime import _shape_grid_pair
+
+                # Reuse the exact online projection, once per condition, across
+                # TRAIN moments, persistence scales and SOURCE semantic units.
+                chunks = [
+                    _shape_grid_pair(family, a, y, native_support)
+                    for a, y in zip(source[:, 0].split(8), reference.split(8), strict=True)
+                ]
+                prepared_grids = tuple(torch.cat(parts) for parts in zip(*chunks, strict=True))
+                del chunks
+                grid = prepared_grids[1].double()
+            else:
+                family._raster_map(coordinates)
+                _, target = family._units_and_fields(reference, reference)
+                grid = gaussian_blur(
+                    rasterize_fields(
+                        target,
+                        family.neighbor_indices,
+                        family.neighbor_weights.to(target),
+                        family.grid_shape,
+                    ),
+                    family.smoothing_sigma,
+                    family.periodic,
+                    radius=family.smoothing_radius,
+                ).double()
             if family.native_masked:
                 mask = family.domain_mask.to(grid.device)
                 values = grid[..., mask]
@@ -397,6 +416,7 @@ def fit_scalable_artifacts(
             reference.detach(),
             coordinates,
             batches,
+            prepared_grids=prepared_grids,
             field_mean=mean,
             field_scale=scale,
             provenance=identity,
@@ -418,6 +438,7 @@ def fit_scalable_artifacts(
                     marginal_weight=state_family.component_weights["self_marginal_w2"],
                     mixed_weight=state_family.component_weights.get("cross_joint_topk_swd", 0.0),
                     mode="paired",
+                    condition_chunk_size=8 if native_support is not None else None,
                 )
                 adapter = ScalableQueryAdapter(families, shape)
                 collected = {key: [] for key in keys}
@@ -425,6 +446,14 @@ def fit_scalable_artifacts(
                     if value is not None:
                         collected[key].append(float(value.abs()))
                 for batch in batches:
+                    if prepared_grids is not None:
+                        a, y = prepared_grids
+                        blocks = adapter.shape.score(a, None, y, batch, mode="paired")
+                        for key, value in blocks.items():
+                            if value is not None:
+                                weight = family.spatial_objective.weights.get(f"{key}.persistence", 0.0)
+                                collected[f"shape.{key}"].append(float((weight * value.mean()).abs()))
+                        continue
                     for family_name in ("multiscale_spectrum", "topology"):
                         _, blocks, _ = adapter.score(
                             family_name,

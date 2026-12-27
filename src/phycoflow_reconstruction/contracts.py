@@ -168,6 +168,14 @@ class ObservationBatch:
         if self.obs_indices is not None and torch.any(self.obs_indices[self.obs_valid_mask] < 0):
             raise ValueError("valid observations cannot use negative point indices")
 
+    def _map_query_coords(self, transform):
+        # Retain shared geometry across pinning and device transfer. Only
+        # an expanded view proves all conditions use the same coordinates.
+        coords = self.query_coords
+        if coords.stride(0) == 0 and not coords.requires_grad:
+            return transform(coords[:1]).expand_as(coords)
+        return transform(coords)
+
     def to(
         self,
         device: torch.device | str,
@@ -193,7 +201,7 @@ class ObservationBatch:
             obs_values=self.obs_values.to(device, non_blocking=non_blocking),
             obs_field_ids=self.obs_field_ids.to(device, non_blocking=non_blocking),
             obs_valid_mask=self.obs_valid_mask.to(device, non_blocking=non_blocking),
-            query_coords=self.query_coords.to(device, non_blocking=non_blocking),
+            query_coords=self._map_query_coords(move),
             query_valid_mask=self.query_valid_mask.to(device, non_blocking=non_blocking),
             target_fields=move(self.target_fields),
             sample_ids=self.sample_ids,
@@ -229,7 +237,7 @@ class ObservationBatch:
             obs_values=pin_tensor(self.obs_values),
             obs_field_ids=pin_tensor(self.obs_field_ids),
             obs_valid_mask=pin_tensor(self.obs_valid_mask),
-            query_coords=pin_tensor(self.query_coords),
+            query_coords=self._map_query_coords(pin_tensor),
             query_valid_mask=pin_tensor(self.query_valid_mask),
             target_fields=pin(self.target_fields),
             sample_ids=self.sample_ids,

@@ -138,6 +138,7 @@ class _GlobalSensorCondition(nn.Module):
 
 class LatentFlowModel(nn.Module):
     supports_native_step_observer = True
+    rollout_checkpointing = False
     capabilities = ModelCapabilities(
         "grid",
         True,
@@ -345,8 +346,16 @@ class LatentFlowModel(nn.Module):
                 device=values.device,
                 dtype=values.dtype,
             )
-            velocity = self._limit_native_velocity(self.velocity(state_latent, condition, time))
-            state_latent = state_latent + velocity / steps
+            if self.rollout_checkpointing and torch.is_grad_enabled():
+                from torch.utils.checkpoint import checkpoint
+
+                velocity = checkpoint(
+                    self.velocity, state_latent, condition, time,
+                    use_reentrant=False, preserve_rng_state=True,
+                )
+            else:
+                velocity = self.velocity(state_latent, condition, time)
+            state_latent = state_latent + self._limit_native_velocity(velocity) / steps
             if step_observer is not None:
                 step_observer(step + 1, state_latent.detach())
         return self._decode_conditioned(state_latent, values, mask)
