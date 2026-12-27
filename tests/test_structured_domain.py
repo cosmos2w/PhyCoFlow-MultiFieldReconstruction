@@ -275,3 +275,106 @@ def test_long_lag_and_operator_cache_integrity(tmp_path):
             prepare_increment_observer(ds, config, "cpu", fit)
     finally:
         ds.close()
+
+
+def test_external_geometry_alignment_and_storage_parity(tmp_path):
+    import shutil
+
+    from phycoflow_reconstruction.data.physical_measure import write_structured_geometry
+    from phycoflow_reconstruction.training.increment_observer import native_increment_geometry
+
+    original = tmp_path / "original.h5"
+    embedded = tmp_path / "embedded.h5"
+    external = tmp_path / "geometry.h5"
+    _write_fixture(original)
+    with h5py.File(original, "r+") as f:
+        f["coordinates"].attrs["units"] = "degrees"
+        coords = f["coordinates"][:].reshape(4, 4, 3)
+    shutil.copyfile(original, embedded)
+    valid = np.ones((4, 4), bool)
+    valid[1, 2] = False
+    xy = grid((4, 4)) * 100
+    xy[..., 0] += 0.0001 * xy[..., 1] ** 2
+    arrays = {"xy": xy, "valid": valid, "area": valid * 1e4}
+    with h5py.File(embedded, "r+") as f:
+        for name, value in arrays.items():
+            f["sss_geometry/" + name] = value
+    write_structured_geometry(
+        external, model_coordinates=coords, **arrays, **PLANAR, colocated=True
+    )
+    config = _base_config(original)
+    config["coherence"] = {"scalable_anchored_coherence": {"increment_displacements": [[50, 0]]}}
+    measure = dict(PLANAR, provider="structured_domain", colocated=True)
+    cfg = config["dataset"]
+    cfg.update(coordinate_dim=2, physical_measure=measure)
+    endpoints = []
+    moved = tmp_path / "moved.h5"
+    shutil.copyfile(external, moved)
+    for source, sidecar in [(embedded, None), (original, external), (original, moved)]:
+        policy = measure if sidecar is None else dict(measure, geometry_path=str(sidecar))
+        ds = open_field_dataset(dict(cfg, path=str(source), physical_measure=policy))
+        try:
+            _, digest = native_increment_geometry(ds, config)
+            endpoints.append(
+                (ds.physical_measure_receipt, digest, ds[0].values, ds.physical_weights)
+            )
+            assert torch.equal(ds.raw_spatial_coords, torch.tensor(coords.reshape(-1, 3)))
+        finally:
+            ds.close()
+    for endpoint in endpoints[1:]:
+        assert endpoint[:2] == endpoints[0][:2]
+        torch.testing.assert_close(endpoint[2:], endpoints[0][2:], atol=0, rtol=0)
+    measure["geometry_path"] = str(moved)
+    with pytest.raises(ValueError, match="metadata disagrees with units"):
+        open_field_dataset(dict(cfg, physical_measure=dict(measure, units="km")))
+    with h5py.File(moved, "r+") as f:
+        f["sss_geometry/area"][0, 0] *= 2
+    changed = open_field_dataset(cfg)
+    try:
+        assert changed.physical_measure_receipt != endpoints[0][0]
+        assert native_increment_geometry(changed, config)[1] != endpoints[0][1]
+    finally:
+        changed.close()
+    with pytest.raises(ValueError, match="already contains"):
+        open_field_dataset(dict(cfg, path=str(embedded)))
+    with h5py.File(original, "r+") as f:
+        f["coordinates"][:] = f["coordinates"][:][::-1]
+    with pytest.raises(ValueError, match="ordered SOURCE"):
+        open_field_dataset(cfg)
+    with h5py.File(original, "r+") as f:
+        f["coordinates"][:] = coords.reshape(16, 1, 1, 3)
+    with h5py.File(moved, "r+") as f:
+        f["sss_geometry/valid"][:] = valid.T
+    with pytest.raises(ValueError, match="positive physical"):
+        open_field_dataset(cfg)
+    with h5py.File(moved, "r+") as f:
+        del f["sss_geometry/valid"]
+        f["sss_geometry/valid"] = valid.reshape(2, 8)
+    with pytest.raises(ValueError, match="align"):
+        open_field_dataset(cfg)
+    moved.unlink()
+    with pytest.raises(FileNotFoundError):
+        open_field_dataset(cfg)
+
+
+def test_inherited_dataset_path_conflict(tmp_path):
+    import yaml
+
+    from phycoflow_reconstruction.cli import _load_case_config
+
+    source = _base_config(tmp_path / "original.h5")
+    (tmp_path / "resolved_config.yaml").write_text(yaml.safe_dump(source))
+    child = tmp_path / "child.yaml"
+    for direct in [True, False]:
+        config = {"stage": "post_training", "source_run": ".", "dataset": {}}
+        if direct:
+            config["dataset"]["path"] = "new.h5"
+        child.write_text(yaml.safe_dump(config))
+        with pytest.raises(ValueError, match="geometry_path"):
+            _load_case_config(
+                child,
+                tmp_path,
+                "fixture",
+                [] if direct else ["dataset.path=new.h5"],
+                validate_stage=False,
+            )

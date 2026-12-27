@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from .config import load_config, validate_config
 from .data.factory import open_field_dataset
@@ -71,6 +74,22 @@ def _load_case_config(
                     model_ema_eval = config.get("model", {}).get("model_ema_eval")
                     child_velocity_limit = config.get("model", {}).get("native_velocity_limit")
                     physical_measure = config.get("dataset", {}).get("physical_measure")
+                    child = config.get("dataset", {})
+                    # A case default may carry an example path. Direct requests
+                    # must never silently switch or be discarded by inheritance.
+                    direct = yaml.safe_load(Path(path).read_text(encoding="utf-8")).get("dataset", {})
+                    override_keys = {item.split("=", 1)[0] for item in overrides}
+                    if "dataset" in override_keys:
+                        direct = child
+                    if ("path" in direct or "dataset.path" in override_keys) and (
+                        not child.get("path")
+                        or _resolve_dataset_path(config, case_dir)
+                        != _resolve_dataset_path(source_config, case_dir)
+                    ):
+                        raise ValueError(
+                            "dataset.path conflicts with inherited SOURCE fields. Remove it and "
+                            "use dataset.physical_measure.geometry_path for separate geometry."
+                        )
                     disable_augmentation = (
                         config.get("coherence", {}).get("scalable_anchored_coherence", {}).get("scale_objective") == "increment"
                         and config.get("dataset", {}).get("augmentation", False) is None
@@ -100,6 +119,14 @@ def _load_case_config(
                         "observations": "source_run.resolved_config.yaml",
                         "post_training": "child_config",
                     }
+                    if (
+                        isinstance(physical_measure, dict)
+                        and physical_measure.get("provider") == "structured_domain"
+                        and child.get("grid_mapping_verified") != config["dataset"].get("grid_mapping_verified")
+                        and ("grid_mapping_verified" in direct or "dataset.grid_mapping_verified" in override_keys)
+                    ):
+                        config["dataset"]["grid_mapping_verified"] = child["grid_mapping_verified"]
+                        source["config_origins"]["dataset.grid_mapping_verified"] = "child_config"
                     if disable_augmentation:
                         config["dataset"]["augmentation"] = None
                         source["config_origins"]["dataset.augmentation"] = "child_config"
@@ -132,9 +159,17 @@ def _load_case_config(
         config.get("stage") == "post_training" and "physics" in config
     ):
         config["dataset"]["include_temporal_derivative"] = True
-    if validate_stage:
-        validate_config(config)
+    if not config["dataset"].get("path"):
+        raise ValueError("dataset.path is required")
     config["dataset"]["path"] = str(_resolve_dataset_path(config, case_dir))
+    measure = config["dataset"].get("physical_measure")
+    if isinstance(measure, dict) and "geometry_path" in measure:
+        geometry = measure["geometry_path"]
+        if (measure.get("provider") != "structured_domain"
+                or not isinstance(geometry, str) or not geometry.strip()):
+            raise ValueError("geometry_path requires a nonempty structured_domain HDF5 path")
+        # Keep an absolute case alias stable when an identical sidecar is moved.
+        measure["geometry_path"] = os.path.abspath(case_dir / geometry)
     statistics_path = config["dataset"].get("normalization_stats_path")
     if statistics_path:
         statistics_path = Path(statistics_path)
@@ -143,6 +178,19 @@ def _load_case_config(
             if statistics_path.is_absolute()
             else (case_dir / statistics_path).resolve()
         )
+    dataset = config["dataset"]
+    if (isinstance(measure, dict) and measure.get("provider") == "structured_domain"
+            and (dataset.get("grid_shape") is None or dataset.get("coordinate_dim") is None)):
+        # Older SOURCE runs may have used HDF5 inference. Resolve those exact
+        # defaults from the original archive, never from the new geometry.
+        original = open_field_dataset({**dataset, "physical_measure": None})
+        try:
+            dataset["grid_shape"] = list(original.grid_shape)
+            dataset["coordinate_dim"] = original.data_spec.coordinate_dim
+        finally:
+            original.close()
+    if validate_stage:
+        validate_config(config)
     for family in config.get("coherence", {}).get("families", {}).values():
         reference = family.get("reference_bank", {})
         reference_path = reference.get("path")

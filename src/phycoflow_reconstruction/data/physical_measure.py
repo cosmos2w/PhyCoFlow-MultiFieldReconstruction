@@ -4,10 +4,72 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Mapping
+from contextlib import ExitStack
 
+import numpy as np
 import torch
 
 from ..coherence.measures import measure_fingerprint, rectilinear_nodal_weights
+
+
+def _coordinate_identity(coords):
+    """Bind logical axes and ordered original triples, including the storage-only axis."""
+    ordered = np.ascontiguousarray(coords, dtype="<f8")
+    digest = hashlib.sha256(repr(ordered.shape).encode())
+    digest.update(ordered)
+    return digest.hexdigest()
+
+
+def write_structured_geometry(
+    path,
+    *,
+    model_coordinates,
+    valid,
+    placement,
+    units,
+    crs,
+    xy=None,
+    area=None,
+    metric="euclidean",
+    colocated,
+):
+    """Create an exclusive sidecar from arrays already aligned in native [H,W] order."""
+    import h5py
+
+    from ..coherence.structured_domain import StructuredDomain
+
+    coords = np.asarray(model_coordinates)
+    if (
+        np.ndim(valid) != 2
+        or min(np.shape(valid)) < 2
+        or coords.shape != (*np.shape(valid), 3)
+        or not np.isfinite(coords).all()
+        or not (coords[..., 2] == coords[0, 0, 2]).all()
+        or colocated is not True
+    ):
+        raise ValueError("provide colocated, finite native [H,W,3] planar model coordinates")
+    StructuredDomain.build(
+        coords[..., :2] if xy is None else xy,
+        valid,
+        weights=area,
+        placement=placement,
+        units=units,
+        crs=crs,
+        metric=metric,
+    )
+    with h5py.File(path, "x") as handle:
+        group = handle.create_group("sss_geometry")
+        group.attrs.update(
+            model_coordinates_sha256=_coordinate_identity(coords),
+            placement=placement,
+            units=units,
+            crs=crs,
+            metric=metric,
+            colocated=colocated,
+        )
+        for name, values in (("valid", valid), ("xy", xy), ("area", area)):
+            if values is not None:
+                group[name] = values
 
 
 def _structured_domain(dataset, policy):
@@ -27,14 +89,21 @@ def _structured_domain(dataset, policy):
             "structured_domain requires stored-order HDF5 snapshots without augmentation or derivatives"
         )
     if (
-        set(policy) != {"provider", "placement", "units", "metric", "crs", "colocated"}
+        set(policy) - {"geometry_path"}
+        != {"provider", "placement", "units", "metric", "crs", "colocated"}
         or policy["colocated"] is not True
     ):
         raise ValueError(
             "declare placement, units, metric, crs and colocated: true after field colocation"
         )
-    with h5py.File(dataset.path, "r") as handle:
-        group = handle.get("sss_geometry")
+    with ExitStack() as stack:
+        handle = stack.enter_context(h5py.File(dataset.path, "r"))
+        geometry = handle
+        if "geometry_path" in policy:
+            if "sss_geometry" in handle:
+                raise ValueError("SOURCE already contains sss_geometry. Remove geometry_path.")
+            geometry = stack.enter_context(h5py.File(policy["geometry_path"], "r"))
+        group = geometry.get("sss_geometry")
         if group is None or "valid" not in group or set(group) - {"valid", "area", "xy"}:
             raise ValueError(
                 "provide static sss_geometry/valid and optional area; changing masks need a fixed common support"
@@ -44,6 +113,14 @@ def _structured_domain(dataset, policy):
                 "static valid mask must align with dataset.grid_shape; changing masks are unsupported"
             )
         coords = handle["coordinates"][:].reshape(*dataset.grid_shape, 3)
+        if geometry is not handle:
+            if group.attrs.get("model_coordinates_sha256") != _coordinate_identity(coords):
+                raise ValueError(
+                    "geometry_path must match ordered SOURCE coordinates and logical shape"
+                )
+            for key in ("placement", "units", "metric", "crs", "colocated"):
+                if group.attrs.get(key) != policy[key]:
+                    raise ValueError(f"geometry_path metadata disagrees with {key}")
         if dataset.data_spec.coordinate_dim != 2 or not (coords[..., 2] == coords[0, 0, 2]).all():
             raise ValueError(
                 "structured_domain requires a planar x,y slice with constant third coordinate"
@@ -104,7 +181,7 @@ def configure_physical_measure(dataset, policy):
         from ..coherence.periodic_support import validate_periodic_lattice
 
         if (
-            set(policy) != {"provider", "periods"}
+            set(policy) - {"geometry_path"} != {"provider", "periods"}
             or not isinstance(policy["periods"], (list, tuple))
             or any(type(period) not in (int, float) for period in policy["periods"])
         ):
@@ -129,7 +206,7 @@ def configure_physical_measure(dataset, policy):
         dataset.periodic_lattice = lattice
     elif isinstance(policy, Mapping) and policy.get("provider") == "explicit_weights":
         if (
-            set(policy) != {"provider", "weights", "receipt"}
+            set(policy) - {"geometry_path"} != {"provider", "weights", "receipt"}
             or not isinstance(policy["receipt"], Mapping)
             or not policy["receipt"]
         ):
