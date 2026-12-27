@@ -139,3 +139,6 @@ UpdatePlans/**/__pycache__/
 
 # Generated Round 5 final review alias
 /Coherence_Adaptive_Repair_Round5_Final_Review
+
+# Author-local Theory Repair campaign assessment (see theory-repair-v6).
+/scripts/posttraining/assess_theory_repair_round1.py

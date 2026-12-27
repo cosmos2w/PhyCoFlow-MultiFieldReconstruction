@@ -1,5 +1,7 @@
 # Project instructions
 
+- Always write mathematical formulas in Markdown (`.md`) files using LaTeX, with `$...$` for inline math and `$$...$$` for display math.
+
 ## Research priorities and proportionate execution
 
 - Every experiment must answer a specific model question with the minimum informative comparison. Every engineering task must enable that experiment or repair a demonstrated failure. Every blocking gate must state the decision or scientific validity it protects. Passing tests, reproducibility or a more complete receipt graph alone do not justify additional work.
