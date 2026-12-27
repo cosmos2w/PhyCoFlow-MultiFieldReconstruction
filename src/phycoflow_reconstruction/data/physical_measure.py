@@ -10,8 +10,81 @@ import torch
 from ..coherence.measures import measure_fingerprint, rectilinear_nodal_weights
 
 
+def _structured_domain(dataset, policy):
+    import h5py
+
+    from ..coherence.structured_domain import StructuredDomain
+    from .h5_dataset import H5FieldDataset
+
+    if (
+        not isinstance(dataset, H5FieldDataset)
+        or dataset.reconstruction_unit != "snapshot"
+        or dataset.augmentation
+        or dataset.include_temporal_derivative
+        or not torch.equal(dataset.point_permutation, torch.arange(len(dataset.point_permutation)))
+    ):
+        raise ValueError(
+            "structured_domain requires stored-order HDF5 snapshots without augmentation or derivatives"
+        )
+    if (
+        set(policy) != {"provider", "placement", "units", "metric", "crs", "colocated"}
+        or policy["colocated"] is not True
+    ):
+        raise ValueError(
+            "declare placement, units, metric, crs and colocated: true after field colocation"
+        )
+    with h5py.File(dataset.path, "r") as handle:
+        group = handle.get("sss_geometry")
+        if group is None or "valid" not in group or set(group) - {"valid", "area", "xy"}:
+            raise ValueError(
+                "provide static sss_geometry/valid and optional area; changing masks need a fixed common support"
+            )
+        if tuple(group["valid"].shape) != dataset.grid_shape:
+            raise ValueError(
+                "static valid mask must align with dataset.grid_shape; changing masks are unsupported"
+            )
+        coords = handle["coordinates"][:].reshape(*dataset.grid_shape, 3)
+        if dataset.data_spec.coordinate_dim != 2 or not (coords[..., 2] == coords[0, 0, 2]).all():
+            raise ValueError(
+                "structured_domain requires a planar x,y slice with constant third coordinate"
+            )
+        if not torch.isfinite(dataset.spatial_coords).all():
+            raise ValueError(
+                "model storage coordinates must be finite even outside the physical mask"
+            )
+        if "xy" not in group:
+            units = str(handle["coordinates"].attrs.get("units", "")).lower()
+            if "deg" in units or "rad" in units:
+                raise ValueError("angular model coordinates require projected sss_geometry/xy")
+        return StructuredDomain.build(
+            group["xy"][:] if "xy" in group else coords[..., :2],
+            group["valid"][:],
+            weights=group["area"][:] if "area" in group else None,
+            **{k: policy[k] for k in ("placement", "units", "metric", "crs")},
+        )
+
+
 def configure_physical_measure(dataset, policy):
     if policy is None:
+        return dataset
+    if isinstance(policy, Mapping) and policy.get("provider") == "structured_domain":
+        domain = _structured_domain(dataset, policy)
+        dataset.domain = domain
+        dataset.valid_sites = domain.sites
+        dataset.physical_weights = domain.mass
+        metadata = domain.describe()
+        metadata.update(
+            logical_shape=list(domain.mask.shape),
+            field_units=list(dataset.field_units),
+            model_coordinates_sha256=hashlib.sha256(
+                dataset.raw_spatial_coords.numpy().tobytes()
+            ).hexdigest(),
+            coordinates_sha256=hashlib.sha256(domain.xy.numpy().tobytes()).hexdigest(),
+            mask_sha256=hashlib.sha256(domain.mask.numpy().tobytes()).hexdigest(),
+        )
+        dataset.physical_measure_receipt = measure_fingerprint(
+            domain.mass, mask=domain.mask.flatten(), metadata=metadata
+        )
         return dataset
     sample = dataset[0]
     if sample.reconstruction_unit != "snapshot":

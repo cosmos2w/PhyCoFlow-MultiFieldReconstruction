@@ -82,15 +82,21 @@ def _sample_observation_indices(
             pairs.extend((int(point_id), field_id) for point_id in point_ids)
         return pairs
 
-    fields = _resolved_field_counts(protocol, sample, generator, min(64, sample.values.shape[0]))
+    valid = None
+    if sample.metadata.get("physical_measure") == "structured_domain":
+        if protocol.name != "random_uniform":
+            raise ValueError("structured_domain requires random_uniform sensors or an explicit valid manifest")
+        valid = sample.valid_points.nonzero().flatten()
+    population = len(valid) if valid is not None else sample.values.shape[0]
+    fields = _resolved_field_counts(protocol, sample, generator, min(64, population))
     shared_order = None
     if protocol.name == "random_uniform" and protocol.shared_locations:
-        shared_order = torch.randperm(sample.values.shape[0], generator=generator)
+        shared_order = torch.randperm(population, generator=generator)
     for name, count in fields.items():
         if name not in field_lookup:
             raise KeyError(f"observation field {name!r} not in {sample.field_names}")
-        if int(count) > sample.values.shape[0]:
-            raise ValueError(f"requested {count} sensors from only {sample.values.shape[0]} points")
+        if int(count) > population:
+            raise ValueError(f"requested {count} sensors from only {population} points")
         if protocol.name == "structured_stride":
             ratio = protocol.spatial_downsample_ratio
             if ratio > 1 and len(sample.logical_shape) == 2:
@@ -109,7 +115,9 @@ def _sample_observation_indices(
         elif shared_order is not None:
             point_ids = shared_order[: int(count)]
         else:
-            point_ids = torch.randperm(sample.values.shape[0], generator=generator)[: int(count)]
+            point_ids = torch.randperm(population, generator=generator)[: int(count)]
+        if valid is not None:
+            point_ids = valid[point_ids]
         pairs.extend((int(point_id), field_lookup[name]) for point_id in point_ids)
     return pairs
 
@@ -231,6 +239,8 @@ def build_observation_batch(
                     f"sample {sample_id!r} observation field {field_id} is out of range"
                 )
         point_ids = torch.tensor([item[0] for item in pairs], dtype=torch.long)
+        if sample.metadata.get("physical_measure") == "structured_domain" and not sample.valid_points[point_ids].all():
+            raise ValueError("sensor outside valid physical domain")
         field_ids = torch.tensor([item[1] for item in pairs], dtype=torch.long)
         if pooled is not None and any(pair not in pooled for pair in pairs):
             raise ValueError("block-mean manifest contains an invalid block identifier")

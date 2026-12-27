@@ -278,6 +278,18 @@ class H5FieldDataset(Dataset[FieldSample]):
         sample.validate()
         return sample
 
+    def encode_snapshot(self, values):
+        """Remove storage-only values before any normalization arithmetic."""
+        if not hasattr(self, "domain"):
+            return self.normalizer.encode(values)
+        valid = self.domain.mask.flatten()
+        active = values[..., valid, :]
+        if not torch.isfinite(active).all():
+            raise ValueError("missing measurement on valid support; resolve it before training")
+        result = torch.zeros_like(values)
+        result[..., valid, :] = self.normalizer.encode(active)
+        return result
+
     def _snapshot_sample(self, trajectory_index: int, time_index: int) -> FieldSample:
         handle = self._handle()
         values = torch.from_numpy(
@@ -335,7 +347,8 @@ class H5FieldDataset(Dataset[FieldSample]):
                 "temporal_derivative_source": "paired_finite_difference",
             }
         return FieldSample(
-            values=self.normalizer.encode(values),
+            values=self.encode_snapshot(values),
+            valid_points=self.domain.mask.flatten() if hasattr(self, "domain") else None,
             coordinates=self.spatial_coords[:, :active],
             coordinates_raw=coords_raw,
             time=self.times[time_index].clone(),

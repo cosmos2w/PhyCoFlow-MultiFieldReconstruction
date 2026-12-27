@@ -177,6 +177,7 @@ def _assemble_random_batch(
     conditions: torch.Tensor,
     times: torch.Tensor,
     fixed_query_indices: torch.Tensor | None = None,
+    valid_sites: torch.Tensor | None = None,
     validate: bool = True,
 ) -> ObservationBatch:
     batch_size, point_count, channels = values.shape
@@ -184,10 +185,12 @@ def _assemble_random_batch(
         protocol,
         field_names,
         batch_size,
-        point_count,
+        point_count if valid_sites is None else len(valid_sites),
         device=values.device,
         generator=generator,
     )
+    if valid_sites is not None:
+        obs_indices = valid_sites[obs_indices]
     query_count = point_count if query_points is None else min(int(query_points), point_count)
     flat_values = values.reshape(batch_size * point_count, channels)
     offsets = torch.arange(batch_size, device=values.device)[:, None] * point_count
@@ -302,11 +305,18 @@ class ResidentH5BatchSource(nn.Module):
                     if not identity:
                         raw = raw[:, permutation]
                     count = raw.shape[0]
-                    fields[cursor : cursor + count].copy_(torch.from_numpy(raw), non_blocking=False)
+                    tensor = torch.from_numpy(raw)
+                    if hasattr(dataset, "domain"):
+                        tensor = dataset.encode_snapshot(tensor.float())
+                    fields[cursor : cursor + count].copy_(tensor, non_blocking=False)
                     cursor += count
         offset = dataset.normalizer.offset.to(device)
         scale = dataset.normalizer.scale.to(device)
-        fields.sub_(offset).div_(scale)
+        self.valid_sites = None
+        if hasattr(dataset, "domain"):
+            self.valid_sites = dataset.valid_sites.to(device)
+        else:
+            fields.sub_(offset).div_(scale)
         active = dataset.data_spec.coordinate_dim
         self.register_buffer("fields", fields.contiguous(), persistent=False)
         self.register_buffer(
@@ -352,6 +362,7 @@ class ResidentH5BatchSource(nn.Module):
                 # All later batches are built from the same shape-safe tensor
                 # operations. Avoid repeated CUDA-to-host synchronization in
                 # contract checks after validating the first batch.
+                valid_sites=self.valid_sites,
                 validate=offset == 0,
             )
             from .physical_measure import attach_batch_measure
@@ -392,14 +403,17 @@ class _CompactH5Dataset(Dataset):
         device = torch.device("cpu")
         generator = torch.Generator().manual_seed(self.protocol.seed + global_step)
         query_generator = torch.Generator().manual_seed(self.protocol.seed + 100_003 + global_step)
+        valid_sites = getattr(self.dataset, "valid_sites", None)
         obs_indices, obs_fields, obs_mask = _random_observation_plan(
             self.protocol,
             self.dataset.field_names,
             batch_size,
-            point_count,
+            point_count if valid_sites is None else len(valid_sites),
             device=device,
             generator=generator,
         )
+        if valid_sites is not None:
+            obs_indices = valid_sites[obs_indices]
         query_count = (
             point_count if self.query_points is None else min(self.query_points, point_count)
         )
@@ -443,7 +457,10 @@ class _CompactH5Dataset(Dataset):
             obs_values[rows, :, 0] = torch.gather(selected_obs, 2, obs_fields[rows, :, None])[
                 :, :, 0
             ]
-            query_values[rows] = self.dataset.normalizer.encode(flat[group_queries + offsets])
+            if valid_sites is not None:
+                query_values[rows] = self.dataset.encode_snapshot(raw)
+            else:
+                query_values[rows] = self.dataset.normalizer.encode(flat[group_queries + offsets])
         trajectory_indices = torch.tensor(
             [int(trajectory) for trajectory, _ in item_pairs], dtype=torch.long
         )
@@ -658,6 +675,9 @@ def build_training_batch_source(
             query_points,
             seed=int(compute.get("query_seed", protocol.seed + 100_003)),
         )
+    if hasattr(dataset, "domain") and (query_points is not None or protocol.name != "random_uniform"
+            or config.get("stage") != "post_training"):
+        raise ValueError("structured_domain batching requires native post-training and random_uniform sensors")
     threshold = float(runtime.get("vram_dataset_threshold_gb", 20.0)) * 1_000_000_000
     size = dataset_field_bytes(dataset)
     forced = runtime.get("data_strategy", "auto")
