@@ -12,7 +12,7 @@ dataset + field/geometry contract → sensors → base training → pretrained s
                                     matched evaluation → saved figures
 ```
 
-Start with [installation](#1-install-and-run-a-first-case) for a new checkout, [base training](#3-configure-and-pretrain-a-model) for a new model, or [SSS post-training](#4-field-constrained-sss-post-training) for an existing source. With a trained model, go straight to the [support check and launch commands](#45-check-source-train-and-diagnose-a-rebound). The [visualization gallery](#6-visualization-gallery) shows both current cached SSS views and retained diagnostic examples.
+Start with [installation](#1-install-and-run-a-first-case) for a new checkout, [base training](#3-configure-and-pretrain-a-model) for a new model, or [SSS post-training](#4-field-constrained-sss-post-training) for an existing source. With a trained model, go straight to the [support check and launch commands](#45-check-source-train-and-diagnose-a-rebound). The [visualization gallery](#6-visualization-gallery) walks through one Senseiver example from learning curves to cross-field measurements.
 
 | Guide | Contents |
 |---|---|
@@ -550,31 +550,54 @@ It writes PNG previews, PDF masters and `comparison.json` with input hashes, def
 
 ## 6. Visualization gallery
 
-### 6.1 Current cached SSS views
+### 6.1 Read a training run from start to finish
 
-These combustion runs used regional Scale ($\alpha=1$) on the full grid with **historical 4,096-site prefit and sampled field risk**. The new template uses native support for both. These examples illustrate the regional observable. They do not evaluate the change in prefit.
+Follow one **Senseiver** model trained on turbulent combustion with 256 temperature sensors. The same pretrained checkpoint (epoch 4,930) and post-trained checkpoint (epoch 2,000) appear throughout. The example uses an earlier spectral Scale definition. For new regional runs, replace the spectral comparison with [Self and Mutual increment scores](#55-sss-assessment-from-saved-outputs).
 
-![LatentFM temperature on TEST frame 41 with reference, two-member means and signed errors before and after post-training](docs/assets/coherence_comparison/regional_fields.png)
+**What did the model learn during training?** Start with the [recorded histories](#7-histories-resume-and-longer-training). Plot base TRAIN and validation MSE together, then give each post-training family its own axis. ConFIG combines gradient directions, so adding the three curves would obscure how the updates were made.
 
-*The first frame of the matched panel shows why field error matters. Area-weighted temperature RMSE of the displayed mean rises from 0.303 to 0.331 in standardized units. [PDF master](docs/assets/coherence_comparison/regional_fields.pdf).*
+![Senseiver base training and validation MSE over 5000 epochs alongside separate State, Scale and Shape histories over 2000 post-training epochs](docs/assets/coherence_comparison/senseiver_training.png)
 
-![DeepONet and LatentFM at epoch 1000 with regional Self and Mutual gains and mixed spatial alignment results](docs/assets/coherence_comparison/regional_scores.png)
+*The gap between TRAIN and validation MSE shows why the final pretraining epoch need not supply the best starting weights. On the right, faint lines show recorded epoch values and dark lines show trailing means. [PDF](docs/assets/coherence_comparison/senseiver_training.pdf)*
 
-*Each bar compares a panel mean with that model’s own pretrained SOURCE. Both models improve regional Self and Mutual. DeepONet still has higher filtered and signed-increment errors. The two rows below the divider are separate spatial diagnostics. [PDF master](docs/assets/coherence_comparison/regional_scores.pdf).*
+**Where does the reconstruction change?** Plot the reference and both predictions on the same grid with one color range per field. Include an observed field and an unobserved one. Compute errors on the plotted arrays with the physical area weights.
 
-The diagnostic panel uses 100 of 1,000 TEST frames (seed 42, first selected split index 41), matched observations, one DeepONet output and two independent LatentFM draws per condition. Scores use the initial DeepONet run’s frozen observer, all five fields and ten pairs for Scale, and sampled Shape queries. This panel informed method development. Use VALIDATION for new comparisons. Earlier [spectral examples and cache formats](docs/Coherence_Visualization.md) remain available.
+![Temperature sensor locations and reconstructions of temperature and unobserved CO on the same validation frame](docs/assets/coherence_comparison/senseiver_maps.png)
 
-### 6.2 Retained reconstruction and training examples
+*On validation frame 8000, temperature RMSE falls while CO RMSE rises. The thin CO layer makes errors around bends easier to see. [PDF](docs/assets/coherence_comparison/senseiver_maps.pdf)*
 
-The figures below preserve the repository's earlier teaching gallery. They come from several saved turbulent-combustion base and legacy post-training examples with different checkpoints, panels and objectives. They are diagnostic illustrations, rather than evidence that the current constrained SSS route improves every metric. Original PNG assets are retained unchanged; their linked galleries document their individual provenance.
+**Does that frame represent the validation set?** Compare structural errors and field accuracy on the same conditions. Here the panel covers validation frames 8000–8099. Each percentage is relative to the pretrained error for that row. Negative means lower error throughout the gallery.
 
-![Senseiver base-training and fixed-validation loss curves over 5000 epochs](docs/assets/reconstruction_examples/senseiver_base_5000ep_loss_history.png)
+![State, spectral Scale and Shape errors decrease while native RMSE increases in each of five fields](docs/assets/coherence_comparison/senseiver_balance.png)
 
-*Base Senseiver history over 5,000 epochs. TRAIN and fixed-validation objectives expose the learning trajectory; field accuracy requires a separate reconstruction assessment. [Original gallery](docs/assets/reconstruction_examples/README.md).*
+*The single-frame temperature gain reverses over the panel. The left side compares projected quantiles, signed spectral alignment and persistence diagrams on a $24\times96$ raster for four temperature–field pairs. The right side uses native physical fields. Compare the labels because the two panels have different axis ranges. [PDF](docs/assets/coherence_comparison/senseiver_balance.pdf)*
 
-![Full-grid multi-field reconstruction with physical coordinates, sensor locations and fieldwise relative L2 errors](cases/turbulent_combustion/diagnostics/ExampleVisual/reconstruction/fullgrid_validation_frame8000.png)
+### 6.2 Choose a physical question
 
-*One retained validation reconstruction shows all five physical fields, their sparse sensor support and absolute-error panels annotated with relative L2. Interpret the individual field errors alongside spatial structure. [Plot payload and provenance](cases/turbulent_combustion/diagnostics/ExampleVisual/README.md).*
+**Can temperature sensors tell us where CO fluctuates?** Pick a quantity that uses two unobserved fields. Split each reconstructed state into methane-poor and methane-rich regions with the same TRAIN-derived cutoff. Subtract the plane mean from CO, square the deviations and compare their area-weighted regional means. Repeat on the reference. This lets errors in either the methane partition or the CO field affect the result.
+
+![Reference, pretrained and post-trained CO contrast across validation frames, with MAE changes for five cross-field measurements](docs/assets/coherence_comparison/senseiver_readouts.png)
+
+*The trace shows when the prediction misses a peak. The bars summarize mean absolute error (MAE) over the same frames. The CO contrast error falls by 24.1% even though CO field RMSE rises. These illustrative measurements were selected on this validation panel. [PDF](docs/assets/coherence_comparison/senseiver_readouts.pdf)*
+
+<details>
+<summary>How to adapt the five measurements to your fields</summary>
+
+Use a physical area mean $\langle\cdot\rangle$ and write $f'=f-\langle f\rangle$. Here $C,M,U,p$ denote CO and methane mass fractions, axial velocity and pressure. For each row, compute one scalar per state, then average the absolute difference from its paired reference over frames.
+
+| Question | Example measurement |
+|---|---|
+| How much CO is associated with fast flow? | Mean of $C$ times absolute axial velocity |
+| Do large methane departures coincide with CO-rich sites? | Correlation of absolute methane departures with the indicator $C'>0$ |
+| Where does CO fluctuate more? | Mean of $(C')^2$ below the methane cutoff minus its mean above or at the cutoff. Here the cutoff is half the median TRAIN framewise area-weighted 95th percentile of methane. |
+| Does pressure weighting move the CO center? | Change in the streamwise centroid of positive CO when weighted by absolute pressure departures |
+| How strongly do velocity and pressure change together? | Mean absolute product of their increments across 5% of the transverse span. This discards sign. |
+
+Choose the fields, threshold, direction and separation for your own physical question before comparing checkpoints. Keep them fixed across reference and predictions.
+
+</details>
+
+For other ways to display a result, see the [cached comparison examples](docs/Coherence_Visualization.md) and [single-frame error maps](cases/turbulent_combustion/diagnostics/ExampleVisual/README.md). The examples below use separate historical runs and panels.
 
 ![Per-field relative L2 distributions over a retained validation snapshot panel](cases/turbulent_combustion/diagnostics/ExampleVisual/postprocessing/relative_l2_violin.png)
 
