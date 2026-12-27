@@ -15,8 +15,9 @@ from ..coherence.query_sampling import full_target_query_batch
 from ..coherence.state_compute import score_family
 from ..config import load_config
 from ..config.spatial_support import native_prefit
-from ..training.increment_observer import native_increment_geometry
-from ..training.run_store import file_sha256
+from ..data.manifest import dataset_fingerprint
+from ..training.increment_observer import native_increment_geometry, validate_increment_identity
+from ..training.run_store import file_sha256, load_project_checkpoint
 from ..training.scalable_fitting import _digest, validate_scalable_artifacts
 from ..training.spatial_observation import (
     NATIVE_PREFIT_VERSION,
@@ -61,7 +62,17 @@ def load_observer(run, dataset):
     if native != (core["provenance"]["definition_version"] == NATIVE_PREFIT_VERSION):
         raise ValueError("frozen prefit version does not match native support policy")
     frozen = read("increment_scale.pt")
+    # Older archives may distribute the observer without model weights. Where
+    # retained, the last checkpoint independently attests the legacy calibration.
+    last = run / "checkpoints/last.pt"
+    checkpoint = None
+    if "increment_sha256" not in manifest and "manifest_bound" not in frozen and last.is_file():
+        checkpoint = load_project_checkpoint(last, mmap=True)
+    validate_increment_identity(manifest, frozen, checkpoint)
+    del checkpoint
     binding, scales = frozen["binding"], frozen["scales"]
+    if "increment_sha256" in manifest and binding["dataset"] != dataset_fingerprint(dataset.path):
+        raise ValueError("assessment field archive differs from the frozen TRAIN calibration")
     coords = spatial_coordinates(dataset, config)
     vectors = settings["increment_displacements"]
     periodic = periodic_design(dataset, config)

@@ -291,9 +291,13 @@ def _create_fork(case_dir, config, parent_run, *, parent_checkpoint_sha256, quad
     parent_manifest = json.loads((parent/'run_manifest.json').read_text())
     store = RunStore.create(case_dir, config['output']['experiment_name'], config, parent_run=str(parent))
     shutil.copytree(parent/'artifacts', store.run_dir/'artifacts', dirs_exist_ok=True)
-    for name in ('coherence_calibration_sha256', 'coherence_family_state_sha256s', 'common_core_receipt_sha256'):
+    for name in ('coherence_calibration_sha256', 'coherence_family_state_sha256s', 'common_core_receipt_sha256',
+                 'native_prefit_sha256', 'sss_spatial_support', 'increment_sha256'):
         if name in parent_manifest:
             store.update_manifest(**{name:parent_manifest[name]})
+    # Legacy parents bound the calibration only in the pinned checkpoint.
+    if 'increment_sha256' not in parent_manifest and 'increment_sha256' in checkpoint['scalable_runtime']:
+        store.update_manifest(increment_sha256=checkpoint['scalable_runtime']['increment_sha256'])
     checkpoint['config_sha256'] = store.config_hash
     checkpoint['fork_origin'] = {'parent_run':str(parent), 'parent_checkpoint_sha256':parent_checkpoint_sha256, 'absolute_step':origin}
     if quadrature:

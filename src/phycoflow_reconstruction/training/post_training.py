@@ -2590,8 +2590,13 @@ def run_post_training(
             if resume is not None and not increment_path.is_file():
                 raise FileNotFoundError("resume requires the frozen TRAIN increment calibration")
             periodic_support = periodic_design(train_dataset, config)
+            recorded = (
+                json.loads((store.run_dir / "run_manifest.json").read_text())
+                if resume is not None else None
+            )
             increment_observer = prepare_increment_observer(
-                train_dataset, config, device, increment_path, periodic=periodic_support
+                train_dataset, config, device, increment_path, periodic=periodic_support,
+                manifest=recorded, checkpoint=checkpoint,
             )
             if "spatial_fraction" in scalable_settings:
                 spatial = SpatialObservation(
@@ -2600,7 +2605,13 @@ def run_post_training(
                 )
                 if spatial.structured:
                     families["topology"].domain_mask = train_dataset.domain.mask.to(device)
-                store.update_manifest(sss_spatial_support=spatial.binding)
+                if recorded is not None and recorded.get("sss_spatial_support") != spatial.binding:
+                    raise ValueError("resume physical support differs from run manifest")
+            if resume is None:
+                store.update_manifest(
+                    increment_sha256=increment_observer[2],
+                    **({"sss_spatial_support": spatial.binding} if spatial is not None else {}),
+                )
     # The native profile fits Shape on the physical online plan below. The old
     # spectral slot is retained in checkpoints without fitting an unused basis.
     fit_families = {"global_distribution": families["global_distribution"]} if native_prefit(config) else families

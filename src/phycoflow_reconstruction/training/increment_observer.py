@@ -16,6 +16,24 @@ from ..data.training_batches import _sample_ids
 from .scalable_fitting import _digest
 
 
+def validate_increment_identity(manifest, frozen, checkpoint=None):
+    """The artifact self-hash cannot establish which TRAIN calibration a run used."""
+    digest = frozen["sha256"]
+    # Only v1 artifacts written before manifest binding can lack this entry.
+    legacy = (
+        "increment_sha256" not in manifest
+        and "manifest_bound" not in frozen
+        and frozen["binding"]["version"] == "native_increment_train_rms_v1"
+    )
+    if not legacy and manifest.get("increment_sha256") != digest:
+        raise ValueError("frozen increment calibration differs from run manifest")
+    if (
+        checkpoint is not None
+        and checkpoint.get("scalable_runtime", {}).get("increment_sha256") != digest
+    ):
+        raise ValueError("frozen increment calibration differs from checkpoint")
+
+
 def _domain_operator(dataset, settings, frozen):
     """Cache only a validated, versioned physical operator. Never cache field data."""
     identity = _digest(
@@ -76,7 +94,9 @@ def native_increment_geometry(dataset, config, *, periodic=None, frozen=None):
     )
 
 
-def prepare_increment_observer(dataset, config, device, artifact_path, *, periodic=None):
+def prepare_increment_observer(
+    dataset, config, device, artifact_path, *, periodic=None, manifest=None, checkpoint=None
+):
     """Use every tenth TRAIN state, matching the native increment replay."""
     if dataset.split_name != "train" or dataset.selection.split != "train":
         raise ValueError("increment calibration requires TRAIN")
@@ -101,6 +121,8 @@ def prepare_increment_observer(dataset, config, device, artifact_path, *, period
         "valid_origins": [s.origin_indices.numel() for s in geometry.stencils],
     }
     if saved is not None:
+        if manifest is not None:
+            validate_increment_identity(manifest, saved, checkpoint)
         scales = saved["scales"]
         if saved["binding"] != binding or saved["sha256"] != _digest([binding, scales]):
             raise ValueError("increment calibration identity mismatch")
@@ -113,7 +135,12 @@ def prepare_increment_observer(dataset, config, device, artifact_path, *, period
         scales = fit_increment_scales(reference_batches(), geometry, tolerance=tolerance)
         if not torch.isfinite(scales).all() or (scales <= tolerance).any():
             raise ValueError("unresolved increment support, declare a resolved common bank")
-        saved = {"binding": binding, "scales": scales, "sha256": _digest([binding, scales])}
+        saved = {
+            "manifest_bound": True,
+            "binding": binding,
+            "scales": scales,
+            "sha256": _digest([binding, scales]),
+        }
         if hasattr(dataset, "domain"):
             saved["operator"] = dataset._domain_operator[1]
         temp = path.with_suffix(".tmp")
