@@ -7,6 +7,7 @@ import yaml
 
 from ..coherence.increment_position import IncrementPosition
 from ..coherence.spatial_support import SpatialDesign
+from ..config.spatial_support import native_prefit
 from .coherence_sampling import _coherence_query_seed
 from .scalable_fitting import _digest
 
@@ -39,6 +40,19 @@ def native_rollout(model, config):
     return model.capabilities.structured_grid_required or "spatial_fraction" in settings
 
 
+def spatial_coordinates(dataset, config):
+    """Use only verified physical axes. Preserve all columns in the model batch."""
+    raw = dataset[0].coordinates_raw.double().cpu()
+    measure = config["dataset"].get("physical_measure")
+    if isinstance(measure, dict) and measure.get("provider") == "uniform_periodic_grid":
+        if raw.shape[1] not in (2, 3) or (raw.shape[1] == 3 and not (raw[:, 2] == raw[0, 2]).all()):
+            raise ValueError(
+                "periodic SSS requires an x,y plane with an optional constant third column"
+            )
+        return raw[:, :2]
+    return raw
+
+
 def periodic_design(dataset, config):
     """Share the same wrapped native edges between TRAIN fitting and scoring."""
     measure = config["dataset"].get("physical_measure")
@@ -46,9 +60,8 @@ def periodic_design(dataset, config):
         return None
     from ..coherence.periodic_support import periodic_lattice_design
 
-    sample = dataset[0]
     raster = config["coherence"]["families"]["topology"]["geometry"]
-    raw = sample.coordinates_raw.double()
+    raw = spatial_coordinates(dataset, config)
     period = torch.tensor(measure["periods"], dtype=torch.float64)
     # The prefit families see min-max normalized coordinates. Native edges
     # and the physical measure use the unscaled coordinate columns.
@@ -63,11 +76,25 @@ def periodic_design(dataset, config):
     )
 
 
+NATIVE_PREFIT_VERSION = "native_state_shape_v1"
+
+
+def native_prefit_binding(plan):
+    """Bind native quadrature and Shape projection independently of online thinning."""
+    return {
+        "version": NATIVE_PREFIT_VERSION,
+        "points": len(plan.sites),
+        "support_sha256": _digest(
+            [plan.sites, plan.state_ids, plan.state_mass, plan.cell_ids, plan.cell_weights]
+        ),
+    }
+
+
 class SpatialObservation:
     """One deterministic epoch plan for the reference, members and probe."""
 
     def __init__(self, dataset, config, geometry, grid_shape, *, periodic=None):
-        self.coordinates = dataset[0].coordinates_raw.double().cpu()
+        self.coordinates = spatial_coordinates(dataset, config)
         self.design = (
             periodic
             if periodic is not None
@@ -87,6 +114,8 @@ class SpatialObservation:
             "grid_shape": list(grid_shape),
             "native_points": geometry.point_count,
         }
+        if native_prefit(config):
+            self.binding["prefit"] = native_prefit_binding(self.design.full())
         if periodic is not None:
             self.binding.update(
                 version="periodic_block_increment_v1",
@@ -170,3 +199,42 @@ class SpatialObservation:
             x.index_select(1, indices) for x in context.get("conditional_draws", ())
         )
         return tuple(x.index_select(1, indices) for x in (prediction, reference, coordinates))
+
+
+def inspect_increment_support(dataset, config):
+    """Build the first TRAIN geometry using the training code without fitting or rollout."""
+    from ..config.spatial_support import (
+        fidelity_point_count,
+        prefit_point_count,
+        validate_native_capacity,
+    )
+    from .increment_observer import native_increment_geometry
+
+    config = resolve_spatial_config(config, None)
+    settings = config["coherence"].get("scalable_anchored_coherence", {})
+    if settings.get("scale_objective") != "increment" or dataset.split_name != "train":
+        raise ValueError("support inspection requires an increment TRAIN configuration")
+    native = len(dataset[0].values)
+    validate_native_capacity(config, native)
+    periodic = periodic_design(dataset, config)
+    geometry, digest = native_increment_geometry(dataset, config, periodic=periodic)
+    grid = config["coherence"]["families"]["topology"]["geometry"]["grid_shape"]
+    observer = SpatialObservation(dataset, config, geometry, grid, periodic=periodic)
+    observer.support(1, "cpu")
+    budget = config["optimization"]["multitask"].get("fidelity_budget", {})
+    return {
+        "fields": list(dataset.field_names),
+        "native_points": native,
+        "prefit_points": min(prefit_point_count(config), native),
+        "fidelity_selected": min(fidelity_point_count(config), native),
+        "fidelity_complement": (budget.get("rotating_complement") or {}).get("points", 0),
+        "full_edges_per_lag": [len(edge.origin_indices) for edge in geometry.stencils],
+        "support_sha256": digest,
+        "policy": observer.binding,
+        "epoch_one": observer.record,
+        "occupied_regions_per_lag": (
+            [int((root > 0).sum()) for _, _, root in observer.position.regions]
+            if observer.position_settings
+            else None
+        ),
+    }

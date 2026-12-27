@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +19,7 @@ from ..coherence.increment_scale import (
 from ..coherence.query_sampling import Draw, QueryBatch, pair_count
 
 SCHEMA = "increment_panel_v1"
+REGIONAL_SCHEMA = "regional_increment_panel_v1"
 
 
 def periodic_grid_geometry(shape, shifts):
@@ -143,14 +144,32 @@ class Prediction:
 
 @dataclass(frozen=True)
 class IncrementPanel:
-    """Unweighted TRAIN-calibrated products V, with final axes [query, lag]."""
+    """TRAIN-calibrated products before lag weighting, with optional regional axis."""
 
     spec: PanelSpec
     reference: np.ndarray
     models: dict[str, Prediction]
+    # Rows contain sqrt(p_br), the global projection in each lag's regional space.
+    roots: np.ndarray | None = None
+    bins: tuple[int, ...] = ()
+    locality: float = 0.0
 
     def __post_init__(self):
         shape = (len(self.spec.sample_ids), len(self.spec.pairs), len(self.spec.lags))
+        if self.roots is not None:
+            from ..coherence.increment_position import validate_position
+
+            validate_position({"bins": self.bins, "locality": self.locality}, len(self.bins))
+            shape += (int(np.prod(self.bins)),)
+            if (
+                not self.bins
+                or self.roots.shape != shape[-2:]
+                or (self.roots < 0).any()
+                or not np.allclose(np.sum(self.roots**2, axis=1), 1)
+            ):
+                raise ValueError("regional masses must align with bins and sum to one per lag")
+        elif self.bins or self.locality:
+            raise ValueError("regional settings require regional masses")
         if self.reference.shape != shape or not self.models:
             raise ValueError("expected reference [conditions, queries, lags] and model curves")
         for name, model in self.models.items():
@@ -161,7 +180,7 @@ class IncrementPanel:
                 not name.strip()
                 or name == "reference"
                 or not model.member_manifest.strip()
-                or x.ndim != 4
+                or x.ndim != len(shape) + 1
                 or x.shape[0:1] + x.shape[2:] != shape
                 or model.mode not in ("paired", "conditional")
                 or (x.shape[1] != 1 if model.mode == "paired" else x.shape[1] < 2)
@@ -174,15 +193,42 @@ class IncrementPanel:
                 raise ValueError("expected finite floating point curves")
 
         diagonal = len(self.spec.queries.self_queries)
+        query_axis = 1 - len(shape)
         if any(
-            (x[..., :diagonal, :] < 0).any()
+            (np.take(x, range(diagonal), axis=query_axis) < 0).any()
             for x in (self.reference, *(model.values for model in self.models.values()))
         ):
             raise ValueError("Self energies must be nonnegative")
 
+    def global_projection(self):
+        """Recover the global curves for signed lag plots without rereading fields."""
+        if self.roots is None:
+            return self
+
+        def project(x):
+            return (x * self.roots).sum(axis=-1)
+
+        return IncrementPanel(
+            self.spec,
+            project(self.reference),
+            {
+                name: replace(model, values=project(model.values))
+                for name, model in self.models.items()
+            },
+        )
+
     def metadata(self):
         return {
-            "schema": SCHEMA,
+            "schema": SCHEMA if self.roots is None else REGIONAL_SCHEMA,
+            **(
+                {
+                    "bins": list(self.bins),
+                    "locality": self.locality,
+                    "region_roots": self.roots.tolist(),
+                }
+                if self.roots is not None
+                else {}
+            ),
             "spec": asdict(self.spec),
             "models": [
                 {
@@ -208,8 +254,15 @@ class IncrementPanel:
     def load(cls, path):
         with np.load(path, allow_pickle=False) as data:
             meta = json.loads(str(data["metadata"]))
-            if meta["schema"] != SCHEMA:
+            if meta["schema"] not in (SCHEMA, REGIONAL_SCHEMA):
                 raise ValueError("unsupported increment panel schema")
+            regional = {}
+            if meta["schema"] == REGIONAL_SCHEMA:
+                regional = {
+                    "roots": np.asarray(meta["region_roots"], dtype=np.float64),
+                    "bins": tuple(meta["bins"]),
+                    "locality": meta["locality"],
+                }
             spec = meta["spec"]
             for key in ("fields", "units", "sample_ids"):
                 spec[key] = tuple(spec[key])
@@ -229,15 +282,22 @@ class IncrementPanel:
                 models[item["name"]] = Prediction(
                     values, item["mode"], item["member_manifest"], spec["sample_ids"]
                 )
-            return cls(PanelSpec(**spec), data["reference"], models)
+            return cls(PanelSpec(**spec), data["reference"], models, **regional)
 
     def scores(self, name):
         """Return condition-level components. The shared owner applies each query weight once."""
         model = self.models[name]
         factor = torch.tensor([lag.weight for lag in self.spec.lags], dtype=torch.float64).sqrt()
+
+        def weighted(x):
+            tensor = torch.as_tensor(x, dtype=torch.float64)
+            if self.roots is not None:
+                return (tensor * factor[:, None]).flatten(-2)
+            return tensor * factor
+
         result = score_increment_features(
-            torch.as_tensor(model.values, dtype=torch.float64).transpose(0, 1) * factor,
-            torch.as_tensor(self.reference, dtype=torch.float64) * factor,
+            weighted(model.values).transpose(0, 1),
+            weighted(self.reference),
             self.spec.queries,
             field_count=len(self.spec.fields),
             mode=model.mode,
@@ -266,6 +326,7 @@ def measure_increment_panel(
     models: dict[str, Prediction],
     *,
     chunk_size=4,
+    position=None,
 ):
     """One common condition order. Read only chunk_size conditions of maps at a time."""
     expected = (len(spec.sample_ids), geometry.point_count, len(spec.fields))
@@ -277,13 +338,23 @@ def measure_increment_panel(
         raise ValueError("lag support differs from geometry")
     weights = torch.tensor([lag.weight for lag in spec.lags], dtype=torch.float64)
     pairs = spec.pairs
+    regional = {}
+    if position is not None and position.resolved:
+        roots = torch.stack([root.double().cpu() for _, _, root in position.regions])
+        regional = {"roots": roots.numpy(), "bins": position.bins, "locality": position.locality}
 
     def observe(values):
         parts = []
         for start in range(0, len(spec.sample_ids), chunk_size):
             fields = torch.as_tensor(values[start : start + chunk_size], dtype=torch.float64)
-            features = increment_features(fields, geometry, scales, pairs, lag_weights=weights)
-            parts.append((features.cpu() / weights.sqrt()).numpy())
+            features = increment_features(
+                fields, geometry, scales, pairs, lag_weights=weights, position=position
+            )
+            if regional:
+                features = features.unflatten(-1, roots.shape) / weights.sqrt()[:, None]
+            else:
+                features = features / weights.sqrt()
+            parts.append(features.cpu().numpy())
         return np.concatenate(parts)
 
     measured = {}
@@ -294,4 +365,4 @@ def measure_increment_panel(
         if x.ndim != 4 or x.shape[:1] + x.shape[2:] != expected:
             raise ValueError("expected model [conditions, members, points, fields]")
         measured[name] = Prediction(observe(x), model.mode, model.member_manifest, model.sample_ids)
-    return IncrementPanel(spec, observe(reference), measured)
+    return IncrementPanel(spec, observe(reference), measured, **regional)

@@ -30,4 +30,4 @@ checkpointing:
   # Use the supported reconstruction criterion unless the case selects another.
   selection_metric: reconstruction_mse
 # Select physical support in the case profile. For a large regular grid, an
-# optional rotating_complement adds sampled fidelity sites to the SSS support.
+# rotating_complement can supplement an explicitly reduced field-risk count.

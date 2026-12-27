@@ -1,0 +1,7 @@
+# Current candidate. Cases provide bins in raw x,y order and the displacements,
+# native measure and Shape raster. Both spatial budgets follow the case grid.
+defaults:
+  - full_domain_sss.yaml
+coherence:
+  scalable_anchored_coherence:
+    increment_position: {locality: 1.0}

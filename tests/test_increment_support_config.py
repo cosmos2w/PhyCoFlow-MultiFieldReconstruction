@@ -9,7 +9,6 @@ from phycoflow_reconstruction.config.spatial_support import fidelity_point_count
 from phycoflow_reconstruction.config.validate import validate_config
 from phycoflow_reconstruction.training.source_calibration import fidelity_components
 
-
 CONFIG = "cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml"
 
 
@@ -20,10 +19,17 @@ def test_combustion_resolves_three_distinct_support_roles():
     settings = coherence["scalable_anchored_coherence"]
     budget = config["optimization"]["multitask"]["fidelity_budget"]
     assert "point_count" not in coherence["compute_budget"]
-    assert settings["spatial_fraction"] == 1.0 and "increment_position" not in settings
+    assert settings["spatial_fraction"] == 1.0 and settings["increment_position"] == {"bins": [16, 4], "locality": 1.0}
     assert config["evaluation"]["query_points"] is None
-    assert prefit_point_count(config) == fidelity_point_count(config) == 4096
-    assert budget["rotating_complement"]["points"] == 512
+    assert prefit_point_count(config) == fidelity_point_count(config) == 40300
+    assert "rotating_complement" not in budget
+    assert "reference_law" not in budget
+    assert config["optimization"]["train_fraction"] == 0.1
+    config["dataset"]["grid_shape"] = [128, 128]
+    assert prefit_point_count(config) == fidelity_point_count(config) == 16384
+    validate_config(config)
+    budget.update(reference_law="training_selected_complement_v1",
+                  rotating_complement={"points": 512, "seed": 23})
 
     settings["spatial_fraction"] = 0.25
     coherence["prefit"]["point_count"] = 1234
@@ -54,7 +60,8 @@ def test_role_specific_bindings_preserve_legacy_identity_and_isolate_counts():
     legacy["coherence"]["compute_budget"]["point_count"] = 4096
     legacy["optimization"]["multitask"]["fidelity_budget"].pop("selected_point_count")
     assert prefit_point_count(legacy) == fidelity_point_count(legacy) == 4096
-    config = load_config(CONFIG)
+    config = load_config(CONFIG, ["coherence.prefit.point_count=4096",
+                                  "optimization.multitask.fidelity_budget.selected_point_count=4096"])
     binding = dict.fromkeys(
         ("source_checkpoint_sha256", "weight_view", "materialized_view_sha256",
          "dataset_fingerprint", "normalizer_sha256", "field_order", "rollout",
@@ -101,3 +108,62 @@ def test_explicit_random_fidelity_has_a_distinct_source_binding(monkeypatch):
     assert new["compute_budget"]["selected_query_stream"] == "independent_of_member_rollout_v1"
     assert "selected_query_stream" not in old["compute_budget"]
     assert new["sha256"] != old["sha256"]
+
+
+@pytest.mark.parametrize("path", ["coherence.prefit.point_count", "optimization.multitask.fidelity_budget.selected_point_count"])
+def test_explicit_counts_cannot_silently_clip_to_native_capacity(path):
+    config = load_config(CONFIG, ["source_run=fixture_source", path + "=40301"])
+    with pytest.raises(ValueError, match="native points"):
+        validate_config(config)
+
+
+def test_disabled_child_augmentation_preserves_source_columns(tmp_path):
+    import yaml
+
+    from phycoflow_reconstruction.cli import _load_case_config
+
+    source = tmp_path / "source"
+    source.mkdir()
+    config = load_config(CONFIG, ["source_run=source"])
+    parent = {name: config[name] for name in ("case", "dataset", "model", "observations")}
+    parent["dataset"].update(coordinate_dim=3, augmentation={"kind": "periodic_translate_rot90"})
+    (source / "resolved_config.yaml").write_text(yaml.safe_dump(parent))
+    child = _load_case_config(CONFIG, tmp_path, config["case"],
+                              ["source_run=source", "dataset.augmentation=null"], validate_stage=False)
+    assert child["dataset"]["coordinate_dim"] == 3
+    assert child["dataset"]["augmentation"] is None
+    assert child["source"]["config_origins"]["dataset.augmentation"] == "child_config"
+    assert load_config(source / "resolved_config.yaml")["dataset"]["augmentation"]
+
+
+def test_volume_cannot_be_silently_flattened():
+    from types import SimpleNamespace
+
+    import torch
+
+    from phycoflow_reconstruction.training.spatial_observation import spatial_coordinates
+
+    volume = [SimpleNamespace(coordinates_raw=torch.cartesian_prod(*[torch.arange(3)] * 3))]
+    with pytest.raises(ValueError, match="constant third"):
+        spatial_coordinates(volume, {"dataset": {"physical_measure": {"provider": "uniform_periodic_grid"}}})
+
+
+def test_native_prefit_binds_verified_grid_and_cannot_load_old_families():
+    from phycoflow_reconstruction.config.spatial_support import validate_native_capacity
+
+    cfg = load_config(CONFIG, ["source_run=fixture_source"])
+    with pytest.raises(ValueError, match="native site count"):
+        validate_native_capacity(cfg, 40301)
+    cfg["coherence"]["frozen_family_artifacts"] = {"topology": {}}
+    with pytest.raises(ValueError, match="native prefit"):
+        validate_config(cfg)
+
+
+def test_global_and_regional_profiles_share_native_support():
+    for name in ("full_domain_sss", "regional_increment_sss"):
+        cfg = load_config(f"configs/defaults/{name}.yaml")
+        cfg["dataset"] = {"grid_shape": [32, 64]}
+        assert prefit_point_count(cfg) == fidelity_point_count(cfg) == 2048
+        scalable = cfg["coherence"]["scalable_anchored_coherence"]
+        assert scalable["spatial_fraction"] == 1.0
+        assert ("increment_position" in scalable) == (name == "regional_increment_sss")

@@ -28,8 +28,8 @@ import torch
 
 from ..coherence import ReferenceBank, build_enabled_families, fit_reference_bank
 from ..coherence.compose import three_family_order
+from ..config.spatial_support import fidelity_point_count, native_prefit, prefit_point_count
 from ..contracts import DataSpec, FamilyResult, ObservationBatch
-from ..config.spatial_support import fidelity_point_count, prefit_point_count
 from ..data.factory import FieldDataset, open_field_dataset
 from ..data.manifest import dataset_fingerprint, manifest_from_batch
 from ..data.physical_measure import batch_measure_context
@@ -299,6 +299,8 @@ def _selected_coherence_batch(model, batch, config, *, generator):
     """Select field-risk and historical coherence queries independently of native SSS."""
     compute = config["coherence"]["compute_budget"]
     count = fidelity_point_count(config)
+    if native_prefit(config) and count == batch.query_coords.shape[1]:
+        return batch
     indices = None
     if native_rollout(model, config) and compute.get("query_policy") == "fixed_shared":
         indices = fixed_query_indices(batch.query_coords.shape[1], count, seed=_coherence_query_seed(config))
@@ -333,7 +335,7 @@ def _rollout_coherence_members(
             )
         if keep_native:
             native_members.append(value)
-        if native:
+        if native and complete is not selected:
             value = _gather_prediction(value, complete, selected)
         members.append(value)
     return tuple(members), tuple(native_members)
@@ -400,11 +402,14 @@ def _coherence_objective(
             conditional_draws = [endpoint_boundary.leaf(value) for value in conditional_draws]
         else:
             increment_members = tuple(endpoint_boundary.leaf(value) for value in native_members)
-            index = selected.metadata["query_indices"].to(prediction.device)
-            prediction, *conditional_draws = [
-                torch.gather(value, 1, index[..., None].expand(-1, -1, value.size(-1)))
-                for value in increment_members
-            ]
+            if complete is selected:
+                prediction, *conditional_draws = increment_members
+            else:
+                index = selected.metadata["query_indices"].to(prediction.device)
+                prediction, *conditional_draws = [
+                    torch.gather(value, 1, index[..., None].expand(-1, -1, value.size(-1)))
+                    for value in increment_members
+                ]
     if endpoint_context is not None:
         # Payload only: unlike the legacy component-controller context, this
         # never reconstructs a teacher or evaluates the live model again.
@@ -1132,7 +1137,12 @@ def _bound_family_artifact(family, dataset, config):
         prefit_point_count(config),
         seed=_coherence_query_seed(config),
     )
-    artifact = family.state_artifact()
+    if native_prefit(config) and family.family_name == "multiscale_spectrum":
+        # The only fitted Scale artifact is increment_scale.pt. Keep the
+        # registered slot explicit so a spectral loader cannot accept it.
+        artifact = {"family": family.family_name, "version": "increment_only_v1"}
+    else:
+        artifact = family.state_artifact()
     artifact["frozen_training_context"] = {
         "dataset_fingerprint": dataset_fingerprint(dataset.path),
         "query_indices_sha256": hashlib.sha256(query.numpy().tobytes()).hexdigest(),
@@ -2313,6 +2323,10 @@ def run_post_training(
         raise RuntimeError("CUDA was requested but is unavailable")
     source_hashes_before = source_hashes(config)
     model, train_dataset, source_metadata = load_source_model(config, device)
+    if "prefit" in config["coherence"]:
+        from ..config.spatial_support import validate_native_capacity
+
+        validate_native_capacity(config, len(train_dataset[0].values))
     configure_rollout_execution(model, config["optimization"].get("rollout_execution", {}))
     subset_manifest = None
     if "training_subset" in config["optimization"]:
@@ -2532,6 +2546,28 @@ def run_post_training(
         )
         if banks[family_name] is not None and not bank_path.exists():
             banks[family_name].save(bank_path)
+    scalable_settings = config["coherence"].get("scalable_anchored_coherence", {})
+    if scalable_settings.get("enabled", False):
+        increment_observer = spatial = None
+        if scalable_settings.get("scale_objective") == "increment":
+            from .increment_observer import prepare_increment_observer
+
+            increment_path = store.run_dir / "artifacts" / "increment_scale.pt"
+            if resume is not None and not increment_path.is_file():
+                raise FileNotFoundError("resume requires the frozen TRAIN increment calibration")
+            periodic_support = periodic_design(train_dataset, config)
+            increment_observer = prepare_increment_observer(
+                train_dataset, config, device, increment_path, periodic=periodic_support
+            )
+            if "spatial_fraction" in scalable_settings:
+                spatial = SpatialObservation(
+                    train_dataset, config, increment_observer[0], families["topology"].grid_shape,
+                    periodic=periodic_support,
+                )
+                store.update_manifest(sss_spatial_support=spatial.binding)
+    # The native profile fits Shape on the physical online plan below. The old
+    # spectral slot is retained in checkpoints without fitting an unused basis.
+    fit_families = {"global_distribution": families["global_distribution"]} if native_prefit(config) else families
     family_paths = {name: store.run_dir / "artifacts" / f"{name}_family.pt" for name in families}
     if resume is not None:
         manifest = json.loads((store.run_dir / "run_manifest.json").read_text())
@@ -2543,19 +2579,23 @@ def run_post_training(
             if expected_hashes.get(name) and file_sha256(path) != expected_hashes[name]:
                 raise ValueError(f"resume coherence family artifact hash mismatch: {name}")
             artifact = torch.load(path, map_location=device, weights_only=True)
-            family.load_state_artifact(artifact)
+            if native_prefit(config) and name == "multiscale_spectrum":
+                if artifact != _bound_family_artifact(family, train_dataset, config):
+                    raise ValueError("resume requires the increment-only Scale slot")
+            else:
+                family.load_state_artifact(artifact)
             if checkpoint is not None and name in checkpoint.get("family_states", {}):
                 family.load_state_dict(checkpoint["family_states"][name])
     else:
         _fit_training_references(
-            families,
+            fit_families,
             train_dataset,
             config,
             device=device,
             structured_grid_required=model.capabilities.structured_grid_required,
         )
         _fit_source_calibrations(
-            families,
+            fit_families,
             source_for_fit,
             train_dataset,
             config,
@@ -2566,7 +2606,6 @@ def run_post_training(
             name: store.save_artifact(f"{name}_family.pt", _bound_family_artifact(family, train_dataset, config))
             for name, family in families.items()
         }
-    scalable_settings = config["coherence"].get("scalable_anchored_coherence", {})
     if scalable_settings.get("enabled", False):
         if scalable_artifacts is not None:
             raise ValueError(
@@ -2584,8 +2623,13 @@ def run_post_training(
             config,
             source_sha256=source_hashes_before["checkpoint"],
             device=device,
+            native_support=spatial.design.full() if native_prefit(config) else None,
             artifact_path=artifact_path,
         )
+        if native_prefit(config):
+            if resume is not None and manifest.get("native_prefit_sha256") != scalable_artifacts["sha256"]:
+                raise ValueError("resume native prefit artifact mismatch")
+            store.update_manifest(native_prefit_sha256=scalable_artifacts["sha256"])
         if fit_cost is not None:
             store.save_artifact("scalable_coherence.pt", scalable_artifacts)
             store.write_json("artifacts/scalable_fit_cost.json", fit_cost)
@@ -2635,23 +2679,6 @@ def run_post_training(
             from .scalable_prefit import attach_position_artifact
 
             scalable_artifacts = attach_position_artifact(scalable_artifacts, position_declaration)
-        increment_observer = spatial = None
-        if scalable_settings.get("scale_objective") == "increment":
-            from .increment_observer import prepare_increment_observer
-
-            increment_path = store.run_dir / "artifacts" / "increment_scale.pt"
-            if resume is not None and not increment_path.is_file():
-                raise FileNotFoundError("resume requires the frozen TRAIN increment calibration")
-            periodic_support = periodic_design(train_dataset, config)
-            increment_observer = prepare_increment_observer(
-                train_dataset, config, device, increment_path, periodic=periodic_support
-            )
-            if "spatial_fraction" in scalable_settings:
-                spatial = SpatialObservation(
-                    train_dataset, config, increment_observer[0], families["topology"].grid_shape,
-                    periodic=periodic_support,
-                )
-                store.update_manifest(sss_spatial_support=spatial.binding)
         scalable_runtime = ScalableRuntime(
             scalable_artifacts,
             families,

@@ -211,3 +211,27 @@ def test_fitted_spatial_residual_against_explicit_filter():
     torch.testing.assert_close(row["score"], expected.double(), rtol=1e-5, atol=1e-7)
     with pytest.raises(ValueError, match="geometry"):
         fitted_band_terms(family, draws, states[:4], coords.flip(1), mode="conditional")
+
+
+@pytest.mark.parametrize("locality", [0.4, 1.0])
+def test_regional_panel_round_trip_and_projection(tmp_path, locality):
+    from phycoflow_reconstruction.coherence.increment_position import IncrementPosition
+
+    spec, geometry, scales, y, models = example(5, sampled=True)
+    xy = torch.cartesian_prod(torch.arange(3), torch.arange(4))
+    plan = IncrementPosition.build(xy, geometry, {"bins":[2, 2], "locality":locality}, periods=[3,4])
+    panel = measure_increment_panel(spec, geometry, scales, y, models, position=plan, chunk_size=3)
+    panel.save(tmp_path / "regional.npz")
+    restored = IncrementPanel.load(tmp_path / "regional.npz")
+    global_only = measure_increment_panel(spec, geometry, scales, y, models)
+    projected = restored.global_projection()
+    np.testing.assert_allclose(projected.reference, global_only.reference, atol=1e-12)
+    for key, model in models.items():
+        np.testing.assert_allclose(projected.models[key].values, global_only.models[key].values, atol=1e-12)
+        expected = sampled_increment_scale(
+            torch.from_numpy(model.values).transpose(0, 1), torch.from_numpy(y), spec.queries, geometry,
+            scales, mode=model.mode, lag_weights=[lag.weight for lag in spec.lags], position=plan,
+            capture_score_components=True)["score_breakdown"]
+        for name, group in [("Scale","increment"),("Self","self"),("Mutual","mutual")]:
+            for term, values in restored.scores(key)[name].items():
+                np.testing.assert_allclose(values, expected[group][term], atol=1e-12)

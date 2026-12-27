@@ -36,23 +36,32 @@ def test_spatial_default_preserves_historical_resumes(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "fraction, native, periodic, explicit",
-    [(None, False, False, False), (0.3, False, False, False),
-     (None, True, False, False), (None, False, True, False), (0.3, False, False, True)],
+    "fraction, native, periodic, explicit, full_fit",
+    [
+        (None, False, False, False, False),
+        (0.3, False, False, False, False),
+        (None, True, False, False, True),
+        (None, False, True, False, True),
+        (0.3, False, False, True, False),
+        (None, True, False, False, False),
+        (None, False, True, False, False),
+    ],
     ids=[
         "point_paired_full",
         "point_conditional_fraction",
         "grid_conditional_full",
         "periodic_local",
         "independent_support_counts",
+        "legacy_grid_selected_prefit",
+        "legacy_periodic_selected_prefit",
     ],
 )
-def test_increment_spatial_training(tmp_path, fraction, native, periodic, explicit):
+def test_increment_spatial_training(tmp_path, fraction, native, periodic, explicit, full_fit):
     pytest.importorskip("gudhi")
     path = tmp_path / "fixture.h5"
     _write_fixture(path)
     base = _base_config(path)
-    base["dataset"]["coordinate_dim"] = 2
+    base["dataset"]["coordinate_dim"] = 3 if periodic else 2
     if native:
         base["model"] = {
             "name": "diffusion_pde",
@@ -73,7 +82,7 @@ def test_increment_spatial_training(tmp_path, fraction, native, periodic, explic
     post = _post_config(path, source)
     post["model"] = base["model"]
     post["dataset"].update(
-        coordinate_dim=2, physical_measure="native_rectilinear_area", grid_mapping_verified=True
+        coordinate_dim=base["dataset"]["coordinate_dim"], physical_measure="native_rectilinear_area", grid_mapping_verified=True
     )
     post["coherence"]["families"] = {}
     post = deep_merge(post, load_config("configs/defaults/field_constrained_sss.yaml"))
@@ -105,7 +114,7 @@ def test_increment_spatial_training(tmp_path, fraction, native, periodic, explic
         validate_config(post)
     families["topology"]["geometry"].pop("periodic")
     settings.pop("spatial_fraction")
-    if not native and fraction is None:
+    if not native and not full_fit and fraction is None:
         settings["condition_query_groups"] = 8
         # Paired SOURCE preflight must also request the native state before
         # selecting the independent field-risk sites and their complement.
@@ -120,9 +129,11 @@ def test_increment_spatial_training(tmp_path, fraction, native, periodic, explic
             "provider": "uniform_periodic_grid",
             "periods": [4, 4],
         }
-        for key in ("topology", "multiscale_spectrum"):
-            families[key]["geometry"].update(periodic=True, periods=[4 / 3, 4 / 3])
-        families["multiscale_spectrum"]["geometry"].update(operator="knn_graph", k_neighbors=4)
+        families["topology"]["geometry"].update(periodic=True, periods=[4 / 3, 4 / 3])
+        if not full_fit:
+            families["multiscale_spectrum"]["geometry"].update(
+                periodic=True, periods=[4 / 3, 4 / 3], operator="knn_graph", k_neighbors=4
+            )
         families["topology"]["geometry"]["antialias_downsample"] = True
         settings["increment_position"] = {"bins": [2, 2], "locality": 1.0}
     if fraction is not None:
@@ -134,7 +145,54 @@ def test_increment_spatial_training(tmp_path, fraction, native, periodic, explic
             selected_point_count=6, reference_law="training_selected_complement_v1",
             rotating_complement={"points": 4, "seed": 25},
         )
+    if full_fit:
+        post["coherence"]["compute_budget"].pop("point_count")
+        post["dataset"]["grid_shape"] = [4, 4]
+        post["coherence"]["prefit"] = {"point_count": "native"}
+        post["optimization"]["multitask"]["fidelity_budget"]["selected_point_count"] = "native"
+        settings["increment_position"] = {"bins": [2, 2], "locality": 1.0}
+        settings["spatial_fraction"] = 1.0
     split = run_post_training(post, case_dir=case, stop_at_epoch=1)
+    if periodic or explicit or full_fit:
+        from phycoflow_reconstruction.data.factory import open_field_dataset
+        from phycoflow_reconstruction.evaluation.full_domain_sss import load_observer
+
+        dataset = open_field_dataset(post["dataset"], split="validation")
+        try:
+            from phycoflow_reconstruction.training.spatial_observation import (
+                inspect_increment_support,
+            )
+
+            train = open_field_dataset(post["dataset"], split="train")
+            try:
+                check = inspect_increment_support(train, post)
+                assert check["native_points"] == 16
+                if explicit:
+                    assert (check["prefit_points"], check["fidelity_selected"]) == (8, 6)
+            finally:
+                train.close()
+            saved = load_observer(split, dataset)
+            if full_fit:
+                assert check["prefit_points"] == check["fidelity_selected"] == 16
+                assert saved["core"]["provenance"]["definition_version"] == "native_state_shape_v1"
+                assert not any(key.startswith("scale.") for key in saved["core"]["units"])
+                spectrum = torch.load(split / "artifacts/multiscale_spectrum_family.pt", weights_only=True)
+                assert spectrum["version"] == "increment_only_v1" and "calibration" not in spectrum
+                path = split / "run_manifest.json"
+                original = path.read_bytes()
+                damaged = json.loads(original)
+                damaged["sss_spatial_support"]["prefit"]["support_sha256"] = "0" * 64
+                try:
+                    path.write_text(json.dumps(damaged))
+                    with pytest.raises(ValueError, match="frozen native prefit"):
+                        load_observer(split, dataset)
+                finally:
+                    path.write_bytes(original)
+            assert saved["position"].geometry is saved["design"].full().edges
+            assert saved["position"].locality == settings["increment_position"]["locality"]
+            assert len(saved["position"].geometry.stencils[0].origin_indices) == (16 if periodic else 12)
+        finally:
+            dataset.close()
     manifest = json.loads((split / "run_manifest.json").read_text())
     binding = manifest["sss_spatial_support"]
     assert binding["native_points"] == 16 and binding["fraction"] == (fraction or 1)

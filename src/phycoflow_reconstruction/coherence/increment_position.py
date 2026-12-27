@@ -29,6 +29,7 @@ class IncrementPosition:
     geometry: object
     locality: float
     regions: tuple
+    bins: tuple[int, ...]
 
     @classmethod
     def build(
@@ -87,7 +88,7 @@ class IncrementPosition:
             scale = torch.where(mass > 0, mass.rsqrt(), 0)
             device = edge.edge_weights.device
             regions.append((region.to(device), scale.to(device), mass.sqrt().to(device)))
-        return cls(geometry, settings["locality"], tuple(regions))
+        return cls(geometry, settings["locality"], tuple(regions), tuple(bins))
 
     @property
     def resolved(self):

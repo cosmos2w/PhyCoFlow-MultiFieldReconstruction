@@ -465,3 +465,47 @@ def test_candidate_bank_exact_family_identity_and_explicit_overrides():
     assert different_count["sha256"] != first["sha256"]
     with pytest.raises(ValueError):
         fit_scalable_artifacts(**args, candidate_count=7, candidate_matrix=custom)
+
+
+def test_native_prefit_uses_online_projection_even_when_legacy_map_differs():
+    from phycoflow_reconstruction.coherence.increment_scale import rectangular_increment_geometry
+    from phycoflow_reconstruction.coherence.spatial_support import SpatialDesign
+
+    args = fixture(3)
+    # Unequal physical cell areas and a coarser raster distinguish the two projections.
+    coords = args["coordinates"][0].double()
+    coords[:, 0].square_()
+    geom = rectangular_increment_geometry(coords, [(1.0, 0.0)])
+    masses = torch.tensor([0.5, 1.0, 0.5]).repeat(3) * torch.tensor([0.5, 2.0, 1.5]).repeat_interleave(3)
+    plan = SpatialDesign.rectangular(coords, masses, geom, (2, 2)).full()
+    args["families"]["topology"].grid_shape = (2, 2)
+    args["families"]["topology"]._raster_map = lambda _: pytest.fail("legacy interpolation")
+    args["units"] = {k: v for k, v in args["units"].items() if not k.startswith("scale.")}
+    args["provenance"]["definition_version"] = "native_state_shape_v1"
+    weights = plan.state_mass.expand(2, -1)
+    core = fit_scalable_artifacts(
+        **args, native_support=plan, source_weights=weights, reference_weights=weights
+    )
+    # The independent dense projector is tiny here. Production uses compact rows.
+    projection = torch.zeros(4, 9).scatter_add_(1, plan.cell_ids, plan.cell_weights.float())
+    raster = (projection @ args["reference"]).double()
+    shape = core["shape_artifact"]
+    torch.testing.assert_close(torch.tensor(shape["field_mean"], dtype=torch.double), raster.mean((0, 1)))
+    torch.testing.assert_close(torch.tensor(shape["field_scale"], dtype=torch.double), raster.std((0, 1), unbiased=False))
+    assert not any(k.startswith("scale.") for k in core["active"])
+    with pytest.raises(ValueError, match="provenance"):
+        validate_scalable_artifacts(core, {**args["provenance"], "definition_version": "scalable_anchored_coherence_streamed_v2"})
+
+
+@pytest.mark.parametrize("shape", [(), (2, 0, 3), (3, 5)])
+def test_native_digest_matches_legacy_tensor_bytes(shape):
+    import hashlib
+
+    from phycoflow_reconstruction.training.scalable_fitting import _digest
+
+    tensor = torch.ones(shape).mT if len(shape) == 2 else torch.ones(shape)
+    expected = hashlib.sha256(
+        b"T" + str(tensor.dtype).encode() + repr(tuple(tensor.shape)).encode()
+        + tensor.contiguous().numpy().tobytes()
+    )
+    assert _digest(tensor) == expected.hexdigest()

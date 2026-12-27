@@ -28,6 +28,7 @@ from ..coherence.families.cross_spectrum.statistics import (
     spectral_coherence,
 )
 from ..coherence.registry import build_coherence_family
+from ..config.spatial_support import prefit_point_count
 from ..data.training_batches import fixed_query_indices
 from .topology_set import TopologySetAccumulator
 
@@ -1115,9 +1116,8 @@ class GlobalDistributionAccumulator:
             "global_distribution", settings, runtime.dataset.data_spec, runtime.dataset.normalizer
         ).to(runtime.device)
         family.eval()
-        coherence = runtime.config.get("coherence", {})
-        compute = coherence.get("compute_budget", {}) if isinstance(coherence, Mapping) else {}
-        configured_points = int(compute.get("point_count", 4096))
+        compute = runtime.config.get("coherence", {}).get("compute_budget", {})
+        configured_points = prefit_point_count(runtime.config, default=4096)
         sample_count = max(1, int(evaluated_sample_count or 1))
         bounded_points = max(64, 1_024_000 // sample_count)
         return cls(
@@ -1598,7 +1598,7 @@ class CrossSpectrumAccumulator:
             raise ValueError(
                 "cross-spectrum coherence batch size is smaller than the enabled components require"
             )
-        query_point_count = int(compute.get("point_count", 4096))
+        query_point_count = prefit_point_count(runtime.config, default=4096)
         query_seed = int(compute.get("query_seed", 100045))
         return cls(
             family=family,

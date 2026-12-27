@@ -15,10 +15,10 @@ import torch
 from ..coherence import build_enabled_families
 from ..coherence.physical_risk import physical_field_mse
 from ..config import load_config
+from ..config.spatial_support import native_prefit, prefit_point_count
 from ..data.factory import open_field_dataset
 from ..data.manifest import dataset_fingerprint
 from ..data.normalization import FieldNormalizer
-from ..config.spatial_support import prefit_point_count
 from ..data.physical_measure import attach_batch_measure, batch_measure_context
 from ..training.coherence_sampling import _conditional_draw_count, _conditional_draw_seed
 from ..training.common import sensor_protocol_from_config
@@ -403,6 +403,9 @@ def diagnose_post_training(run: Path, *, case_name, checkpoints, phase="all", de
     """Read a saved native run and publish a matched two-panel and action comparison."""
     started = perf_counter()
     config = load_config(run / "resolved_config.yaml")
+    if native_prefit(config):
+        raise ValueError("native Increment SSS uses evaluation.full_domain_sss on cached members. "
+                         "See docs/Increment_Scale_Postprocessing.md")
     if (phase not in {"all", "generate", "score"} or config.get("case") != case_name
             or config.get("stage") != "post_training" or config["dataset"].get("split", "train") != "train"
             or not config.get("coherence", {}).get("scalable_anchored_coherence", {}).get("enabled")):

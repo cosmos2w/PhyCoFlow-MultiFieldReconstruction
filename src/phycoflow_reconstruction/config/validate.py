@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .schema import STAGE_SCHEMAS
-from .spatial_support import fidelity_point_count, prefit_point_count
+from .spatial_support import native_prefit, prefit_point_count, validate_native_capacity
 
 COMMON_KEYS = {
     "stage",
@@ -1143,32 +1143,41 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise ValueError("scale_objective must be composite, joint_anchor or increment")
     measure = config["dataset"].get("physical_measure")
     periodic = isinstance(measure, Mapping) and measure.get("provider") == "uniform_periodic_grid"
+    # A periodic xy plane can retain a constant third column for its SOURCE model.
+    dimensions = config["dataset"].get("coordinate_dim")
+    spatial_dimensions = 2 if periodic and dimensions == 3 else dimensions
     if "increment_position" in scalable:
         from ..coherence.increment_position import validate_position
 
         if scalable.get("scale_objective") != "increment":
             raise ValueError("increment_position requires increment Scale")
-        validate_position(scalable["increment_position"], config["dataset"].get("coordinate_dim"))
+        validate_position(scalable["increment_position"], spatial_dimensions)
     if "spatial_fraction" in scalable:
         fraction = scalable["spatial_fraction"]
         if (scalable.get("scale_objective") != "increment"
                 or type(fraction) not in (float, int) or not 0 < fraction <= 1):
             raise ValueError("spatial_fraction requires increment Scale and a fraction in (0, 1]")
         raster = coherence.get("families", {}).get("topology", {}).get("geometry", {})
-        if (config["dataset"].get("coordinate_dim") != 2 or bool(raster.get("periodic")) != periodic
+        if (spatial_dimensions != 2 or bool(raster.get("periodic")) != periodic
                 or tuple(raster.get("axes", (0, 1))) != (0, 1)
                 or scalable.get("position_artifact") is not None):
             raise ValueError("2D x,y spatial SSS needs matching periodic or nonperiodic boundaries")
         if periodic:
+            raw_periods = measure.get("periods")
+            if (not isinstance(raw_periods, (list, tuple)) or len(raw_periods) != 2
+                    or any(type(p) not in (int, float) or not math.isfinite(p) or p <= 0 for p in raw_periods)):
+                raise ValueError("periodic SSS requires two positive finite raw x,y periods")
             spectral = coherence["families"]["multiscale_spectrum"].get("geometry", {})
-            if (raster.get("periodic") is not True or spectral.get("periodic") not in (True, [True, True])
-                    or not raster.get("periods") or spectral.get("periods") != raster["periods"]
+            if (raster.get("periodic") is not True
+                    or not isinstance(raster.get("periods"), (list, tuple)) or len(raster["periods"]) != 2
+                    or (not native_prefit(config) and (spectral.get("periodic") not in (True, [True, True])
+                                                       or spectral.get("periods") != raster["periods"]))
                     or not raster.get("antialias_downsample") or raster.get("native_masked")):
                 raise ValueError("periodic SSS requires matching normalized prefit periods and periodic Shape block averages")
     if scalable.get("scale_objective") == "increment":
         displacements = scalable.get("increment_displacements")
         if not isinstance(displacements, list) or not displacements or any(
-            not isinstance(row, list) or len(row) != config["dataset"].get("coordinate_dim")
+            not isinstance(row, list) or len(row) != spatial_dimensions
             or any(type(x) not in (int, float) or not math.isfinite(x) for x in row)
             or not any(row) for row in displacements
         ) or len(set(map(tuple, displacements))) != len(displacements):
@@ -1382,8 +1391,12 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             ("coherence.prefit.point_count", prefit.get("point_count")),
             ("fidelity_budget.selected_point_count", budget.get("selected_point_count")),
         ):
-            if type(value) is not int or value < 2:
-                raise ValueError(f"{label} must be an explicit integer >= 2")
+            if value != "native" and (type(value) is not int or value < 2):
+                raise ValueError(f"{label} must be an explicit integer >= 2 or 'native'")
+            if value == "native" and not config["dataset"].get("grid_shape"):
+                raise ValueError("native support requires dataset.grid_shape")
+        if native_prefit(config) and (coherence.get("frozen_family_artifacts") or scalable.get("common_core")):
+            raise ValueError("native prefit requires fresh family artifacts or a matching source_calibration.prefit_artifact")
         if "point_count" in compute:
             raise ValueError("explicit support replaces coherence.compute_budget.point_count")
         if (scalable.get("scale_objective") != "increment"
@@ -1393,15 +1406,8 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise ValueError("Increment SSS requires explicit prefit and fidelity point counts")
     if scalable.get("scale_objective") == "increment":
         grid = config["dataset"].get("grid_shape")
-        complement = budget.get("rotating_complement")
-        if (grid and isinstance(complement, Mapping)
-                and type(complement.get("points")) is int
-                and fidelity_point_count(config) + complement["points"] > math.prod(grid)):
-            raise ValueError(
-                "field-risk selected point count plus rotating_complement.points exceeds the native grid. "
-                "Reduce the field-risk counts or omit the complement and its reference_law "
-                "when field risk covers the full domain. SSS spatial_fraction is independent."
-            )
+        if grid:
+            validate_native_capacity(config, math.prod(grid))
     query_policy = compute.get("query_policy", "random_per_sample")
     if query_policy not in {"random_per_sample", "fixed_shared"}:
         raise ValueError("coherence.compute_budget.query_policy is invalid")
@@ -1514,7 +1520,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
                 or int(reference.get("points_per_sample", 0)) < 2
             ):
                 raise ValueError("reference bank requires max_samples>=1 and points_per_sample>=2")
-            if int(reference["points_per_sample"]) != int(compute["point_count"]):
+            if int(reference["points_per_sample"]) != prefit_point_count(config):
                 raise ValueError("reference-bank and coherence compute point counts must match")
 
         components = family.get("components", {})
@@ -2048,7 +2054,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             != list(config["dataset"].get("grid_shape", []))
             or not topology["geometry"].get("antialias_downsample", False)
             or float(topology["filtration"].get("smoothing_sigma", 0)) != 0
-            or int(compute["point_count"]) != math.prod(topology["geometry"]["grid_shape"])
+            or prefit_point_count(config) != math.prod(topology["geometry"]["grid_shape"])
         ):
             raise ValueError(
                 "component constraints require complete unsmoothed native grids per update"

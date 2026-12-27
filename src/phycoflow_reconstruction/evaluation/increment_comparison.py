@@ -16,6 +16,7 @@ def lag_metrics(panel, name, *, sign_floor=0.0):
     """Summarize member measurements. Near-zero reference signs are unresolved."""
     if not np.isfinite(sign_floor) or sign_floor < 0:
         raise ValueError("sign floor must be finite and nonnegative")
+    panel = panel.global_projection()
     values = panel.models[name].values
     spec = panel.spec
     labels = spec.labels
@@ -289,7 +290,8 @@ def render_increment_comparison(
     summary, frames = compare_increment_scores(
         panel, before=before, after=after, block_size=block_size, seed=seed
     )
-    lag_rows = [list(lag_metrics(panel, name, sign_floor=sign_floor)) for name in (before, after)]
+    curves = panel.global_projection()
+    lag_rows = [list(lag_metrics(curves, name, sign_floor=sign_floor)) for name in (before, after)]
     mae = np.array([[item["member_mae"] for item in rows] for rows in lag_rows])
     errors = (mae[1] - mae[0]).reshape(len(spec.pairs), -1)
     output = Path(output_dir)
@@ -309,8 +311,10 @@ def render_increment_comparison(
         f"{spec.dataset}   /   {spec.split}   ·   {len(spec.sample_ids)} conditions"
         f"   ·   {coverage}\n{label(before)}   →   {label(after)}"
     )
+    if panel.roots is not None:
+        title += f"   ·   regional score α={panel.locality:g}, bins {panel.bins}   ·   global lag plots"
     figures = _overview(plt, output, title, summary, errors, spec)
-    figures.extend(_curves(plt, output, title, panel, before, after, focus))
+    figures.extend(_curves(plt, output, title, curves, before, after, focus))
     result = {
         "schema": "increment_comparison_v1",
         "panel": panel.metadata(),

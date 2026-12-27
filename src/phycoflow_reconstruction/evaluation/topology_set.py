@@ -23,6 +23,7 @@ from ..coherence.families.topology.betti_curves import gaussian_blur
 from ..coherence.families.topology.exact import exact_betti_curves, reference_levels
 from ..coherence.families.topology.geometry import rasterize_fields
 from ..coherence.registry import build_coherence_family
+from ..config.spatial_support import prefit_point_count
 from ..data.training_batches import fixed_query_indices
 
 TOPOLOGY_COLOR = "#C48400"
@@ -639,7 +640,7 @@ class TopologySetAccumulator:
             raise ValueError(
                 "topology set evaluation requires the training fixed_shared query policy"
             )
-        query_point_count = int(compute.get("point_count", 4096))
+        query_point_count = prefit_point_count(runtime.config, default=4096)
         if query_point_count < 2:
             raise ValueError("topology set evaluation requires at least two fixed shared points")
         objective = family.spatial_objective

@@ -165,6 +165,10 @@ def preflight_post_training_source(config):
     hashes = source_hashes(config)
     model, dataset, metadata = load_source_model(config, device)
     try:
+        if "prefit" in config["coherence"]:
+            from ..config.spatial_support import validate_native_capacity
+
+            validate_native_capacity(config, len(dataset[0].values))
         if config["model"]["name"] == "latent_fm":
             model.native_velocity_limit = metadata.get("native_velocity_limit")
         configure_rollout_execution(model, config["optimization"].get("rollout_execution", {}))

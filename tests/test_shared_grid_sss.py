@@ -1,11 +1,9 @@
 """Shared coordinate and grouped Scale paths preserve values and VJPs."""
 
 from dataclasses import replace
+
 import torch
 
-from phycoflow_reconstruction.contracts import ObservationBatch
-from phycoflow_reconstruction.models.deterministic.deeponet import SparseDeepONet
-from phycoflow_reconstruction.models.operators.mimonet import MIMONetOperator
 from phycoflow_reconstruction.coherence.increment_scale import (
     fit_increment_scales,
     rectangular_increment_geometry,
@@ -16,6 +14,9 @@ from phycoflow_reconstruction.coherence.query_sampling import (
     ConditionQueryGroups,
     SharedQuerySampler,
 )
+from phycoflow_reconstruction.contracts import ObservationBatch
+from phycoflow_reconstruction.models.deterministic.deeponet import SparseDeepONet
+from phycoflow_reconstruction.models.operators.mimonet import MIMONetOperator
 
 
 def test_expanded_coordinate_trunks():
@@ -96,7 +97,7 @@ def test_chunked_state_matches_exact_scores_and_probe_gradients():
     for count, mode in [(1, "paired"), (2, "conditional")]:
         members = torch.randn(count, 5, 17, 3, dtype=torch.double, requires_grad=True)
 
-        def evaluate(chunk):
+        def evaluate(chunk, members=members, mode=mode):
             result, blocks = score_family(
                 members,
                 reference,

@@ -555,6 +555,7 @@ def fit_pooled_shape(
     dimensions=(0, 1),
     projections=32,
     floors=(1e-6, 1e-6),
+    prepared_grids=None,
 ):
     """Fit from bounded preselected query batches on cached matched TRAIN tensors.
 
@@ -565,7 +566,8 @@ def fit_pooled_shape(
 
     if source.shape != reference.shape or len(provenance.get("sample_ids", ())) != len(source):
         raise ValueError("TRAIN source/reference and sample IDs must align")
-    family._raster_map(coordinates)
+    if prepared_grids is None:
+        family._raster_map(coordinates)
 
     def grid(value):
         value, _ = family._units_and_fields(value, reference)
@@ -579,7 +581,9 @@ def fit_pooled_shape(
         ).float()
 
     with torch.no_grad():
-        a, b = grid(source), grid(reference)
+        a, b = (grid(source), grid(reference)) if prepared_grids is None else prepared_grids
+        if a.shape != b.shape or a.shape != (len(source), source.size(-1), *family.grid_shape):
+            raise ValueError("prepared Shape grids must match the calibration panel")
         obj = LazyPooledShape(
             field_mean,
             field_scale,
