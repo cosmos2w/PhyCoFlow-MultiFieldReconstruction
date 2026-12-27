@@ -242,7 +242,25 @@ def inspect_increment_support(dataset, config):
     observer.support(1, "cpu")
     valid = len(observer.design.full().sites)
     budget = config["optimization"]["multitask"].get("fidelity_budget", {})
+    memory = {}
+    if native_prefit(config):
+        # Report both laws without loading model weights or inferring model capabilities.
+        frames = (len(dataset) + 9) // 10
+        fields = len(dataset.field_names)
+        frame = 4 * fields
+        memory = {"prefit_storage_estimate": {
+            "train_frames_before_optional_subset": frames,
+            "fields": fields,
+            "native_frame_fp32_bytes": native * frame,
+            "valid_reference_fp32_bytes": valid * frame * frames,
+            "source_fp32_bytes_per_member": valid * frame * frames,
+            "paired_members": 1,
+            "generative_members": int(settings.get("source_members", 2)),
+            "shape_raster_pair_fp32_bytes": 2 * grid[0] * grid[1] * frame * frames,
+            "frame_chunk_size": config["runtime"].get("prefit_frame_chunk_size", 8),
+        }}
     return {
+        **memory,
         "fields": list(dataset.field_names),
         "native_points": native,
         "point_model_queries": valid,

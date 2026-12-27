@@ -558,6 +558,7 @@ def fit_pooled_shape(
     projections=32,
     floors=(1e-6, 1e-6),
     prepared_grids=None,
+    frame_chunk_size=None,
 ):
     """Fit from bounded preselected query batches on cached matched TRAIN tensors.
 
@@ -594,6 +595,7 @@ def fit_pooled_shape(
             periodic=family.periodic,
             floors=floors,
         )
+        obj.prefit_frame_chunk_size = frame_chunk_size
         for batch in batches:
             obj.accumulate(
                 a, b, batch, valid_mask=family.domain_mask if family.native_masked else None

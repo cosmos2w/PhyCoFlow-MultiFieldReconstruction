@@ -177,8 +177,12 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
         "data_strategy",
         "vram_dataset_threshold_gb",
         "ordered_base_recording",
+        "prefit_frame_chunk_size",
     }
     _reject_unknown(runtime, runtime_keys, "runtime")
+    chunk = runtime.get("prefit_frame_chunk_size", 8)
+    if type(chunk) is not int or chunk < 1:
+        raise ValueError("runtime.prefit_frame_chunk_size must be a positive integer")
     if "ordered_base_recording" in runtime:
         if not isinstance(runtime["ordered_base_recording"], bool):
             raise TypeError("runtime.ordered_base_recording must be boolean")
@@ -2090,6 +2094,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             "device",
             "deterministic",
             "strict_algorithms",
+            "prefit_frame_chunk_size",
             "num_workers",
             "progress",
             "plot_every_steps",
