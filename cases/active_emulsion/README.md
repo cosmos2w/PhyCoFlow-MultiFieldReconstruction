@@ -1,5 +1,7 @@
 # Active-emulsion topology post-training
 
+For regional post-training, follow the [periodic SSS example](../../docs/SSS_Spatial_Support.md#periodic-training-and-execution-options). Verify both raw periods, axis order, endpoint convention and the fixed plane in the actual file. Keep model coordinates intact and set `dataset.augmentation: null` in the child. Choose displacements, region bins, topology dimensions and point counts for this grid. The small periodic fixture verifies the execution path. Its numerical settings are illustrative.
+
 The [case recipe](configs/posttrain/topology.yaml) uses efficient sliced
 persistence on periodic 128×128 physical fields. Self components compare phi,
 vx, and vy; the mutual component compares phi with signed vorticity. The

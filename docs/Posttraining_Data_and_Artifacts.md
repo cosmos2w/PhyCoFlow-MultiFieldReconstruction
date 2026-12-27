@@ -1,6 +1,6 @@
 # Post-training data, support and artifact contracts
 
-Use this guide with the [portable profile](../configs/defaults/full_domain_sss.yaml), [mathematical interface](../ModelExplain.md) and [experiment artifact policy](Experiment_Artifacts.md). It separates configuration controls that are often all called “downsampling” even though they change different scientific objects.
+Use this guide with the [portable profile](../configs/defaults/regional_increment_sss.yaml), [mathematical interface](../ModelExplain.md) and [experiment artifact policy](Experiment_Artifacts.md). It separates configuration controls that are often all called “downsampling” even though they change different scientific objects.
 
 ## Resolution and sampling recommendations
 
@@ -10,15 +10,16 @@ Use this guide with the [portable profile](../configs/defaults/full_domain_sss.y
 | Sensor `spatial_downsample_ratio`, `temporal_downsample_ratio` | Available observation pattern for the corresponding sensor protocol | Follow the measurement task; this is not a free training-speed knob and is not the native output resolution |
 | `optimization.train_fraction` with `random_epoch_subset` | TRAIN frames in one epoch | Redraw about 10% without replacement within each epoch |
 | `coherence.scalable_anchored_coherence.spatial_fraction` | Spatial quadrature of all three families | Use the full domain by default. A fraction below one rotates sites and supported edges each epoch |
-| `coherence.prefit.point_count` | Frozen TRAIN fitting support | Choose a site count that resolves the fitted descriptors |
-| `optimization.multitask.fidelity_budget.selected_point_count` | Selected field-risk support | Choose a valid count and leave room for any rotating complement |
+| `coherence.scalable_anchored_coherence.increment_position` | Physical regions for both query types | Keep `locality: 1.0`. Set `bins` in raw coordinate order. Regions group origins and leave all supported edges available |
+| `coherence.prefit.point_count` | Frozen TRAIN fitting support | Use `native` to fit on the online physical projection. An integer opts into legacy fitting |
+| `optimization.multitask.fidelity_budget.selected_point_count` | Selected field-risk support | Use `native` for the complete integral. Reserve space for a rotating complement only when sampling |
 | Fidelity complement | Additional sampled native sites for field-risk feedback | Retain actual inclusion/proposal weights and physical mass; a rotating complement improves coverage without changing the fixed SSS basis |
 | `topology.geometry.grid_shape` | Shape raster and the structures it can resolve | Preserve physical aspect ratio and relevant feature widths; compare a coarse/finer raster on declared TRAIN examples before freezing |
 | `filtration.smoothing_sigma` | Excursion geometry itself | Treat smoothing as an observable definition, not an invisible numerical speed fix |
 | Evaluation condition fraction | Number of dataset samples assessed | Approximately 10% matched sample IDs per required split; this does not mean 10% spatial nodes |
 | Model query/rollout/microbatch controls | Model execution or source output law | Distinguish exact execution changes from solver/member/support approximations and record actual exposure |
 
-Use the [full spatial domain](SSS_Spatial_Support.md) for point-query and grid-output models. The combustion example measures all 40,300 sites, all supported increments, and Shape on a fixed $32 \times 128$ grid. The combustion template explicitly sets 4,096 prefit sites. Field risk separately uses 4,096 fixed sites and 512 rotating complement sites. If the selected sites cover the domain, omit the complement and its reference law. Historical profiles can bind SSS itself to fixed sites.
+Use the [full spatial domain](SSS_Spatial_Support.md) for point-query and grid-output models. The combustion example measures all 40,300 sites, all supported increments, and Shape on a fixed $32 \times 128$ grid. The combustion template inherits native prefit and native field risk from the regional profile. The earlier point-model runs used 4,096 prefit and field sites plus 512 extra field sites. Their fitted units cannot be carried into a native prefit. If the selected sites cover the domain, omit the complement and its reference law. Historical profiles can bind SSS itself to fixed sites.
 
 State partitions large batches by condition, retaining all members and exact CDF intervals within each condition. Activation checkpointing trades recomputation for peak memory. If a model still exceeds available memory, lower the optimizer and coherence batch caps together and preserve the intended frame count per epoch.
 

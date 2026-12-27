@@ -795,6 +795,10 @@ Current drawbacks:
 
 ### 7.3 Scale: signed fields and complete anchors
 
+**Current constrained profile.** Scale coherence measures the regional organization of multiscale increment statistics and their cross-field coupling. Exact spatial correspondence remains a complementary reconstruction criterion. On the [regional profile](configs/defaults/regional_increment_sss.yaml), Self and Mutual read the diagonal and off-diagonal of the same weighted increment Gram matrix per displacement and region. Use the [single conditional distance](docs/Increment_Scale.md#position-sensitive-increment-scale) at $\alpha=1$ and one Scale row in ConFIG. The saved family key remains `multiscale_spectrum`. State uses [weighted quantile intervals](docs/Scalable_Anchored_Coherence.md) on full spatial support.
+
+**Historical spectral path.** The formulas below describe its own checkpoints and independent evaluation.
+
 [`multiscale_spectrum/`](src/phycoflow_reconstruction/coherence/families/multiscale_spectrum/README.md) fits a mass-orthonormal spatial basis and fixed smooth bands. Each connected piece has its mass-weighted mean removed before spectral analysis. For coefficient vector $a_{kc}$, band filter $g_b(k)$, frozen positive TRAIN scale $s_{bc}$ and total mass $M$, the signed band representation is $g_b(k)a_{kc}/(s_{bc}\sqrt M)$. Signed axis and $(e_f\pm e_g)/\sqrt2$ pair projections retain signs and represented spatial arrangement.
 
 The joint vector in `signed_spectral_mean_augmented_v4` contains **all signed band coefficients and all connected-piece means**. Its distance is

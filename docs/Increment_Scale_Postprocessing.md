@@ -11,7 +11,7 @@ Compare the size of changes within each field and the signed products of changes
 | Does the conditional prediction improve? | Paired change in the complete curve score, with attraction and separation shown separately |
 | Does it preserve the actual field? | The corresponding native field RMSE and independent physical readouts from the parent assessment |
 
-For query $q=(a,c)$, the compact panel stores $V_{qb}=D_b^{ac}/(s_{ba}s_{bc})$ before weighting. Each member contributes its own curve. Only the distance uses $\sqrt{\lambda_b}V_{qb}$. Averaging fields before measurement can erase fluctuations. Pooling different conditions as ensemble members changes the question.
+For query $q=(a,c)$, the global panel stores $V_{qb}=D_b^{ac}/(s_{ba}s_{bc})$ before weighting. Each member contributes its own curve. Only the distance uses $\sqrt{\lambda_b}V_{qb}$. Averaging fields before measurement can erase fluctuations. Pooling different conditions as ensemble members changes the question.
 
 Scores use the [shared implementation](../src/phycoflow_reconstruction/coherence/increment_scale.py). For a deterministic reconstruction use `paired` with one member. For a stochastic reconstruction use `conditional` with $J\ge 2$ independent draws per condition and the fair separation denominator $J(J-1)$ over unordered member pairs. Repeating a deterministic map or grouping dependent solver states does not supply independent draws. Each available group receives equal mass. With one field, Self receives all the mass. With sampled queries, the group estimates include the recorded sampling weights exactly once. Individual query rows show unweighted scores.
 
@@ -51,6 +51,8 @@ For many fields replace enumeration with a recorded `SharedQuerySampler(...).dra
 
 ## Score or render a saved panel
 
+For the current regional comparison, pass `position=observer["position"]` to `measure_increment_panel` with the corresponding `observer["design"].full().edges` and frozen scales, or use the [full-domain example](#full-domain-state-scale-and-shape-from-one-cache). The example above illustrates the global projection. The `regional_increment_panel_v1` archive adds the region axis $R$, ordered bins, locality and $\sqrt{p_{br}}$ for each lag. Unoccupied coordinates are stored as zero. Per-query scores take one norm across the entire weighted lag and region vector. Summary scores and paired differences keep this regional meaning. The lag curves and sign diagnostics use `panel.global_projection()`, which contracts each row with $\sqrt{p_{br}}$. A global archive cannot recover regional values. Recompute them from saved native members. Report the collaborator's filtered Spatial Scale separately on its declared support.
+
 The pickle-free `increment_panel_v1` archive embeds the ordered specification and member manifests as JSON. It stores the reference as $[B,Q,L]$ and each model as $[B,J,Q,L]$, where $Q$ counts measured queries and $L$ counts displacements. The [comparison API](../src/phycoflow_reconstruction/evaluation/increment_comparison.py) exposes `compare_increment_scores(panel, before=..., after=...)` for summary rows and a per-condition iterator, and `lag_metrics(panel, name)` for descriptive diagnostics. Neither requires plotting. The [CLI](../scripts/visualization/increment_scale.py) writes all tables, PDF masters and PNG previews to a new directory.
 
 ```bash
@@ -79,3 +81,27 @@ The optional `--before 'Spectral epoch 2000'` compares both models on **incremen
 ## Transition and compatibility
 
 The [existing comparison tool](Coherence_Visualization.md) continues to read `coherence_comparison_v1` and render physical maps and original descriptors. Historical spectral scores retain their original meaning. The four spectral diagnostics, State, Shape and independent signed physical tasks remain separate. An old aggregate spectrum cannot recover signed member increments. Reuse saved maps if the new curves are missing. Keep the two versioned outputs side by side until an explicit migration decision.
+
+## Full-domain State, Scale and Shape from one cache
+
+Use [full_domain_sss.py](../src/phycoflow_reconstruction/evaluation/full_domain_sss.py) with cached model-unit arrays in native order. Choose one observer run before comparing models. State and Shape retain that run’s prefit definition. Identify selected-site prefit explicitly when assessing historical runs on full spatial support. A regional panel from the same displacement bank does not establish identical prefit units for the other families. Its dataset must share the coordinate order, normalizer and fields of every input. A paired comparison can use the child run's frozen observer for both SOURCE and child. Cross-model comparisons require one common observer because State directions, Shape calibration and increment floors can differ. Historical fixed-site results use a different measurement.
+
+```python
+from phycoflow_reconstruction.evaluation.full_domain_sss import (
+    load_observer, measure_full_domain, render_full_domain,
+)
+from phycoflow_reconstruction.evaluation.increment_panel import Prediction
+
+observer = load_observer(observer_run, validation_dataset)
+models = {
+    "SOURCE": Prediction(source, mode, source_manifest, tuple(source_ids)),
+    "Child": Prediction(child, mode, child_manifest, tuple(child_ids)),
+}
+result = measure_full_domain(
+    reference, models, **observer, dataset=dataset_name, split="validation",
+    sample_ids=tuple(reference_ids), distance_unit=coordinate_unit,
+)
+render_full_domain(result, new_output_directory, before="SOURCE", after="Child")
+```
+
+Use arrays with axes $[B,N,C]$ for truth and $[B,J,N,C]$ for predictions. Set mode to `paired` for one deterministic member or `conditional` for independent draws. Use a common validation panel and declared member manifests. The CPU scorer uses exact weighted State, all increment queries, and exhaustive pooled Shape on the full overlap raster with unit internal coefficients. The output includes per-condition scores, separate mean panels, observer identities and reusable increment curves. Assess physical field errors separately. This API performs no model inference or checkpoint writes.

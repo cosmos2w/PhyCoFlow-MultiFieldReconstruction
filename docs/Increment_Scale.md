@@ -2,11 +2,11 @@
 
 **Physical coherence is measured on individual reconstructed states. Conditional scoring determines how these measurements are compared across deterministic and stochastic reconstruction models.**
 
-This development profile replaces the Scale training objective. The measured question is whether a model preserves the size and sign of changes in a physical field over distance. State measures co-located values. Shape measures the connectivity of excursions. The three observers see the same generated states. Each supplies one gradient to ConFIG before the existing field-risk feedback and optimizer. The update has no equivalent logged scalar objective.
+Scale coherence measures the regional organization of multiscale increment statistics and their cross-field coupling. Exact spatial correspondence remains a complementary reconstruction criterion. The [current profile](../configs/defaults/regional_increment_sss.yaml) fixes $\alpha=1$. The [global curve](../configs/defaults/full_domain_sss.yaml) is its projection. State measures co-located values. Shape measures the connectivity of excursions. The three observers see the same generated states. Each supplies one gradient to ConFIG before the existing field-risk feedback and optimizer. The update has no equivalent logged scalar objective.
 
 ## A single observation operator
 
-For spacing vector $b$, let $B_b$ take endpoint minus origin using fixed interpolants of unit row sum. Let $W_b$ give nonnegative physical mass normalized over supported origins. For one state $z$ define
+First define the global projection $\psi$ used to set units and interpret results. For spacing vector $b$, let $B_b$ take endpoint minus origin using fixed interpolants of unit row sum. Let $W_b$ give nonnegative physical mass normalized over supported origins. For one state $z$ define
 
 $$
 D_b^{ac}(z)=(B_b z_a)^\top W_b(B_b z_c),\qquad
@@ -28,11 +28,11 @@ Thus Mutual tests a Local and symmetric Pair contrast. With interpolation use th
 
 ## Conditional scoring
 
-For nonempty groups $G$ among Self and Mutual, with group collection $\mathcal G$, define
+Use the [lag and region vector](#position-sensitive-increment-scale) $\Phi_q=\Phi^{ac}_1$ for query $q=(a,c)$. Its global limit is isometric to $\psi_q$. For nonempty groups $G$ among Self and Mutual, with group collection $\mathcal G$, define
 
 $$
 d(x,z)=\sum_{G\in\mathcal G}\frac{1}{|\mathcal G|\,|G|}
-\sum_{q\in G}\|\psi_q(x)-\psi_q(z)\|_2,
+\sum_{q\in G}\|\Phi_q(x)-\Phi_q(z)\|_2,
 \qquad
 S(Q_y,z)=\mathbb E d(X,z)-\tfrac12\mathbb E d(X,X').
 $$
@@ -44,7 +44,7 @@ The existing shared sampler draws one Self and three unordered Mutual IDs with r
 ## Computation and scope
 
 * [Increment operator](../src/phycoflow_reconstruction/coherence/increment_scale.py) forms differences before interpolation and multiplication, uses at least FP32, and keeps every lag of each requested curve. Explicit differences and vector norms give a zero subgradient at coincidence. Work scales with selected fields and pairs. No dense pair matrix is required for training.
-* [TRAIN fitting](../src/phycoflow_reconstruction/training/increment_observer.py) streams every tenth TRAIN state in FP64. The stored identity includes physical weights, stencil tensors, field order, normalizer and sample IDs. The first profile uses all-valid rectilinear endpoints. The lower-level stencil accepts explicit edges and interpolation weights. A mesh with barriers requires its own verified construction.
+* [TRAIN fitting](../src/phycoflow_reconstruction/training/increment_observer.py) streams every tenth TRAIN state in FP64. The stored identity includes physical weights, stencil tensors, field order, normalizer and sample IDs. The full-domain increment RMS already used native origins in the selected-site prefit runs. New native prefit also uses all sites for State and the same physical projection as online Shape. The first profile uses all-valid rectilinear endpoints. The lower-level stencil accepts explicit edges and interpolation weights. A mesh with barriers requires its own verified construction.
 * Set `coherence.scalable_anchored_coherence.scale_objective` to `increment` with `increment_displacements` in raw coordinate units. The current trainer accepts point and grid decoders on the supported physical domain and uses external assessment. It retains the historical family slot `multiscale_spectrum` for checkpoint compatibility. Its signed projections, alignment, joint coefficients and means, and log power are excluded from the new training and gradient calibration. The original profile remains available for replay. Frozen field-risk references can be reused independently. The SOURCE coherence scale must bind the new observer.
 * [Trainer](../src/phycoflow_reconstruction/training/post_training.py) shares native endpoint leaves across the three gradients. Fresh increment runs use full physical State, Scale and Shape support by default. The optional `spatial_fraction` redraws observations each reporting epoch. Field feedback retains its own support. [Runtime](../src/phycoflow_reconstruction/training/scalable_runtime.py) retains the shared query and calibration cursors. The self and mutual histories decompose one family score with fixed group mass.
 * [CPU assessment](../scripts/posttraining/assess_latentfm_increment_scale.py) uses the archived combustion panel and artifacts. [Training entry point](../scripts/posttraining/train_latentfm_increment_scale.py) dispatches asynchronous checkpoint assessments. Both require the local case catalog. [Matched first-action probe](../scripts/posttraining/probe_increment_update.py) tests gradient routing using the archived common controller reference. It cannot predict long-term learning.
@@ -74,7 +74,7 @@ $$
 
 The two directions are orthogonal. The global projection always has unit gain. Locality $\alpha$ scales **squared** differences in the remaining directions. Each coordinate remains a weighted increment product with nonnegative weights. The [derivation and identities](../UpdatePlans/Coherence_Manuscript_Foundation/02_Computation/SSS_COMPUTATION.md#one-window-family-for-global-and-regional-increments) apply to Self and Mutual. Take one norm across all lags and regions before the shared conditional score. Keep the same field sampler, query probabilities and group weights. The trainer still exposes only Self and Mutual and sends one Scale gradient to ConFIG.
 
-For example, the following optional fragment extends a configured combustion increment case. The partition matches the exploratory comparison. The locality is illustrative.
+The combustion case resolves the following settings. Choose physical bins per dataset and keep the same locality for Self and Mutual.
 
 ```yaml
 coherence:
@@ -84,7 +84,7 @@ coherence:
       locality: 1.0
 ```
 
-* Omission, $\alpha=0$ or a single bin uses the original global calculation. With $\alpha=1$ the vector contains the regional products weighted by square roots of regional masses. Choose a partition from physical resolution and a fixed coordinate frame before comparing models. A partition can miss motion within cells, and its alignment matters. No locality value has demonstrated a training advantage here.
+* Omission, $\alpha=0$ or a single bin uses the original global calculation. With $\alpha=1$ the vector contains the regional products weighted by square roots of regional masses. Choose a partition from physical resolution and a fixed coordinate frame before comparing models. A partition can miss motion within cells, and its alignment matters. The [matched development results](../UpdatePlans/Coherence_Manuscript_Foundation/02_Computation/SSS_EVIDENCE.md#regional-training-on-the-combustion-panel) support this choice for regional structure on one trajectory. They leave cross-system efficacy and registration open.
 * Bins follow raw coordinate columns, span the native extent and include the final nonperiodic boundary. Periodic bins use the full declared period from the first lattice coordinate. An edge belongs to its origin. The [window builder](../src/phycoflow_reconstruction/coherence/increment_position.py) reuses the global edge stencils and frozen TRAIN units. The observed sums use the current draw. The normalizing masses always use all valid origins at that lag. Fractional quadrature can miss small regions and bias a rooted score. Compare endpoints with full spatial support.
 * The profile is bound to the spatial checkpoint and SOURCE calibration. Changing it requires a fresh comparison. Existing runs and the default random TRAIN exposure are unchanged. The [TRAIN gradient diagnostic](../src/phycoflow_reconstruction/training/increment_calibration.py) accepts batches of condition IDs and the per-condition scores at zero and chosen locality on identical SOURCE maps and query draws. It reports the RMS ratio, gradient cosine and a hypothetical matching gain. No mixing coefficient or gain is applied in training.
 
@@ -101,7 +101,7 @@ rows = measure_position_scores(spec, plan, scales, reference, models, chunk_size
 per_condition = rows[model_name]["increment"]["score"]
 ```
 
-Keep the global panel for the original curves. The [position assessment](../src/phycoflow_reconstruction/evaluation/position_scale.py) supplies per-condition attraction, separation and score for the resolved increment, Self and available Mutual groups. Plot paired changes beside global changes. Label the two localities, partition, lag weights and support. The extra signed diagnostic has one column per field. Products miss simultaneous sign reversal. Signed residuals can detect it, but squared distances identify only the conditional feature mean and include registration and amplitude effects.
+For the primary comparison use `measure_increment_panel(..., position=plan)`. Recover the original curves with `panel.global_projection()`. The [position assessment](../src/phycoflow_reconstruction/evaluation/position_scale.py) supplies per-condition attraction, separation and score for the resolved increment, Self and available Mutual groups. Plot paired changes beside global changes. Label the two localities, partition, lag weights and support. The extra signed diagnostic has one column per field. Products miss simultaneous sign reversal. Signed residuals can detect it, but squared distances identify only the conditional feature mean and include registration and amplitude effects.
 
 The [collaborator's Spatial Scale](https://github.com/cosmos2w/PhyCoFlow-MultiFieldReconstruction/blob/b4778722e2c59cfc6dcc0df4303d259a57aed77d/docs/Spatial_Scale.md) motivates two independent filtered residual controls. Both accept members in $[J,B,P,C]$ order and return squared terms per condition and field. For independent members the fair estimate averages inner products between distinct residuals. A negative single estimate is possible.
 

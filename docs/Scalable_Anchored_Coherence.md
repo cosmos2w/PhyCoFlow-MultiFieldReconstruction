@@ -4,7 +4,7 @@ The recommended constrained profile uses a **3% member-MSE TRAIN feedback target
 
 Use this profile to refine a pretrained source with three complementary views of a multi-field state. **State** measures physical occupation of field values, **Scale** measures changes over physical displacements, and **Shape** measures excursion-set topology. The profile shares sampled field/pair work, fits representations on TRAIN, and supports either recorded online first-ten-epoch calibration or a prefit frozen coefficient artifact. Your case supplies the physical settings; the shared package owns the computation and lifecycle.
 
-For new constrained work use [full_domain_sss.yaml](../configs/defaults/full_domain_sss.yaml). It adds [increment Scale](Increment_Scale.md) and [full spatial observations](SSS_Spatial_Support.md) to the [field-constrained PI settings](../configs/defaults/field_constrained_sss.yaml). Existing saved profiles keep their original objective on resume.
+For new constrained work use [regional_increment_sss.yaml](../configs/defaults/regional_increment_sss.yaml). It adds [increment Scale](Increment_Scale.md) and [full spatial observations](SSS_Spatial_Support.md) to the [field-constrained PI settings](../configs/defaults/field_constrained_sss.yaml). Existing saved profiles keep their original objective on resume.
 
 Assess raw post-trained outputs by default. Optional output blending is a separate policy with its own fitting, fidelity and execution-cost implications; it is not required to launch or evaluate constrained post-training.
 
@@ -31,23 +31,24 @@ From `cases/<case>/configs/posttrain/`, compose your ordinary case profile and t
 ```yaml
 defaults:
   - _common.yaml
-  - ../../../../configs/defaults/full_domain_sss.yaml
+  - ../../../../configs/defaults/regional_increment_sss.yaml
 source_run: null
 # For a full nonperiodic rectilinear snapshot grid:
 dataset: {physical_measure: native_rectilinear_area}
 optimization:
   multitask:
     fidelity_budget:
-      selected_point_count: 384
+      selected_point_count: native
 coherence:
-  prefit: {point_count: 256}
+  prefit: {point_count: native}
   scalable_anchored_coherence:
     # Example only. Choose displacements in raw case units.
+    increment_position: {bins: [2, 2], locality: 1.0}
     increment_displacements: [[1.0, 0.0], [0.0, 1.0]]
     spatial_fraction: 1.0
 ```
 
-Supply the completed SOURCE at launch using the standard [post-training commands](../README.md#4-field-constrained-sss-post-training). The SOURCE supplies the model and dataset contract. Verify native ordering, coordinate units, valid origins at each lag and the Shape grid for the case. The automatic trainer supports static unmasked nonperiodic 2D rectilinear geometry. Other domains need a validated [geometry provider](SSS_Spatial_Support.md#geometry-contracts). Set both point counts for the case. Use a case base fragment with no legacy `compute_budget.point_count`. Keep TRAIN condition redraw, prefit and field-risk quadrature independent of spatial SSS coverage.
+Supply the completed SOURCE at launch using the standard [post-training commands](../README.md#4-field-constrained-sss-post-training). The SOURCE supplies the model and dataset contract. Verify native ordering, coordinate units, valid origins at each lag and the Shape grid for the case. The automatic trainer supports static unmasked 2D rectilinear geometry with open boundaries or uniform doubly periodic axes. Other domains need a validated [geometry provider](SSS_Spatial_Support.md#geometry-contracts). Declare the verified grid shape and keep both counts at `native`. Use a case base fragment with no legacy `compute_budget.point_count`. Keep TRAIN condition redraw, prefit and field-risk quadrature independent of spatial SSS coverage.
 
 ## The recommended computation
 
@@ -68,7 +69,7 @@ Direction fitting removes sign-equivalent duplicates, selects four angularly div
 
 ### Scale
 
-Self and Mutual use one physical difference operator. The diagonal of its mass-weighted increment product gives single-field energy. The off-diagonal records signed co-variation. Score each member’s curve using frozen TRAIN units, then combine Self and Mutual into one Scale gradient. See [definition and scoring](Increment_Scale.md). The four earlier spectral components remain available for historical replay and separate diagnostics.
+Self and Mutual use one physical difference operator and a fixed regional partition at $\alpha=1$. The Euclidean norm spans all lags and regions for one query. The diagonal of its mass-weighted increment product gives single-field energy. The off-diagonal records signed co-variation. Score each member’s curve using frozen TRAIN units, then combine Self and Mutual into one Scale gradient. See [definition and scoring](Increment_Scale.md). The four earlier spectral components remain available for historical replay and separate diagnostics.
 
 ### Shape
 
@@ -84,7 +85,7 @@ Occupation distances normalize their endpoint masses into probability measures. 
 
 ## Fitting, updates and resume
 
-The generic prefit handles structured-grid sources by reconstructing the full native field in bounded microbatches and then gathering score nodes; point-query sources follow their own path. The actual source still needs native-law adapter/capacity qualification; a generic fragment does not certify its learning or affordability. See [support and downsampling](Posttraining_Data_and_Artifacts.md).
+Native prefit reconstructs complete fields in condition microbatches for both point and grid sources. State ranks directions with full physical mass. Shape projects the native fields once per condition onto the same raster as the online observer. The native incremental profile skips spectral fitting. The actual source still needs native-law adapter/capacity qualification; a generic fragment does not certify its learning or affordability. See [support and downsampling](Posttraining_Data_and_Artifacts.md).
 
 Fit geometry, field units, direction selection and pooled Shape scales only from the declared TRAIN data and completed SOURCE. Artifacts bind sample IDs, field order, normalizer, physical/query support, SOURCE checkpoint, configuration and definition versions. Loading a stale artifact fails before training. Fitting uses isolated random streams and does not advance the ordinary training batches or optimizer.
 

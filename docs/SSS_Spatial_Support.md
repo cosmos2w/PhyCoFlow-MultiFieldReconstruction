@@ -6,7 +6,7 @@ A reconstruction and its observation grid are separate decisions. A native decod
 
 **Use full spatial support for every reconstructed member.** Keep the independent sampling of TRAIN conditions and field queries. A point-query network and a grid-output network see the same physical quadrature. The [trainer](../src/phycoflow_reconstruction/training/post_training.py) evaluates all three families from one prediction per member, keeping the independent field-risk estimator and calibration settings separate.
 
-Start with [the full-domain profile](../configs/defaults/full_domain_sss.yaml), which selects `coherence.scalable_anchored_coherence.scale_objective: increment`. Declare `increment_displacements` in physical coordinate units. For example, the following fragment assumes two verified, resolved displacements of one raw unit.
+Start with [the full-domain profile](../configs/defaults/regional_increment_sss.yaml), which selects `coherence.scalable_anchored_coherence.scale_objective: increment`. Declare `increment_displacements` in physical coordinate units and `increment_position.bins` in raw coordinate order. The candidate fixes $\alpha=1$. Choose regions with enough valid origins at the longest displacement to resolve the physical question. The [earlier profile](../configs/defaults/full_domain_sss.yaml) keeps its global behavior. For example, the following fragment assumes two verified, resolved displacements of one raw unit.
 
 ```yaml
 coherence:
@@ -14,8 +14,30 @@ coherence:
     enabled: true
     scale_objective: increment
     increment_displacements: [[1.0, 0.0], [0.0, 1.0]]
+    increment_position: {bins: [2, 2], locality: 1.0}
     spatial_fraction: 1.0
 ```
+
+### Bring a new dataset
+
+1. Start with the [case template](../cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml) and a compatible frozen SOURCE. Copy the structure and set the case's own field order, coordinate units, native measure, solver, observations, member law and TRAIN exposure. Choose Shape dimensions in height and width order, independent of the origin bins. See the [periodic example](#periodic-training-and-execution-options) for wrapping.
+2. Leave both counts at `native` and declare the verified `dataset.grid_shape`. If explicitly sampling either role, use an integer that fits the native grid. The risk selection plus any rotating complement must also fit. Prefit sites may overlap risk sites. Omit the complement and its reference law when field risk covers the grid. Leave the historical `compute_budget.point_count` out of new profiles.
+3. Run the case CLI with `post-train --check-support` using the same configuration and SOURCE as [the launch command](../README.md). Read the native count, prefit and risk counts, eligible edges, occupied regions per lag and first-epoch draw. This check opens TRAIN and constructs the geometry without fitting or loading model weights. Investigate missing regions and verify physical orientation and units against the dataset. A matching support hash alone cannot verify those choices.
+4. Run `--check-source` separately to verify model execution. Fit the new observer on TRAIN. Keep identical observer artifacts across endpoints in the [cached comparison](Increment_Scale_Postprocessing.md#full-domain-state-scale-and-shape-from-one-cache). Changing the support, binning or displacement bank defines a new comparison.
+
+### Native fitting and compatibility
+
+| Stage | Spatial support for a fresh regional profile | TRAIN conditions |
+|---|---|---|
+| State direction selection | All sites with physical masses for projected SOURCE and reference occupations | One reproducible random $10\%$ panel |
+| Scale units | All admissible native origins for each displacement and field, FP64 reductions with the frozen floor | Every tenth TRAIN frame |
+| Shape transform and pooled persistence scales | Same native cell overlaps or periodic blocks, raster, boundary and smoothing used online | Same fixed panel as State |
+| Online SSS and member-MSE field feedback | Full native endpoints, one independent field-risk setting | Redraw $10\%$ per epoch |
+| Matched assessment | Full native observations and field errors with one common frozen observer | Normally a matched $10\%$ of VALIDATION |
+
+The fixed TRAIN panels can have different IDs. Full spatial support does not change their sizes. The State direction bank and finite Shape raster still limit what can be detected. TRAIN Shape grids are projected in condition chunks and reused for calibration. The spectral family slot is retained for dispatch. New native runs fit no spectral basis. Use separate fitted artifacts for spectral diagnostics.
+
+The `native_state_shape_v1` prefit binds the native quadrature, projection, calibration inputs and version. A requested incompatible prefit fails. Start fresh without imported artifacts when switching from old support. An integer `coherence.prefit.point_count` selects the historical fitting algorithm including its own raster and spectral dependency. Even a matching count alone cannot certify an identical projection. Keep old saved configurations for recovery. The earlier single `compute_budget.point_count` remains a replay option. For an optional field-only reduction, set `selected_point_count` to a smaller integer. A complement needs its matching `reference_law: training_selected_complement_v1`. Do not carry it into full-grid risk.
 
 Omitting `spatial_fraction` in a fresh run selects $1$. A value $0<f<1$ requests a new quadrature each reporting epoch. In a fixed geometry, let $N$ count positive-mass sites and $N_b$ count supported origins for displacement $b$.
 
@@ -119,6 +141,7 @@ The [periodic training fixture](../tests/test_spatial_observation.py) uses four 
 
 ```yaml
 dataset:
+  augmentation: null
   physical_measure: {provider: uniform_periodic_grid, periods: [4, 4]}
 coherence:
   families:
@@ -128,17 +151,11 @@ coherence:
         periods: [1.3333333333333333, 1.3333333333333333]
         antialias_downsample: true
         grid_shape: [4, 4]
-    multiscale_spectrum:
-      geometry:
-        operator: knn_graph
-        k_neighbors: 4
-        periodic: true
-        periods: [1.3333333333333333, 1.3333333333333333]
   scalable_anchored_coherence:
     increment_displacements: [[1, 0], [0, 1]]
     increment_position: {bins: [2, 2], locality: 1.0}
 ```
 
-For $n$ equally spaced nodes on a min-max normalized axis the normalized period is $n/(n-1)$. Supply raw periods and displacements in active coordinate order. Shape uses height then width and must divide the native lattice. Keep periodic connectivity on both axes. The compatibility prefit still builds a legacy spectral family on selected sites. Use an explicit periodic graph prefit with fewer neighbors than sites when sparse periodic triangulation is inconsistent. That graph does not define the increment score. The [physical measure](../src/phycoflow_reconstruction/data/physical_measure.py) checks the complete lattice and assigns equal cell masses. The lower-level measure and FFT also support one and three active axes. Automatic SSS training here covers two axes.
+The periodic adapter also accepts a third, constant coordinate column. Keep the original model input and specify two physical axes for bins, lags and periods. Explicit `augmentation: null` in the incremental child disables inherited SOURCE augmentation on the fixed domain. A genuinely varying third axis requires its own observer. For $n$ equally spaced nodes on a min-max normalized axis the normalized period is $n/(n-1)$. Supply raw periods and displacements in active coordinate order. Shape uses height then width and must divide the native lattice. Keep periodic connectivity on both axes. Only the integer-count compatibility prefit builds a legacy spectral family on selected sites. Use an explicit periodic graph prefit with fewer neighbors than sites when sparse periodic triangulation is inconsistent. That graph does not define the increment score. The [physical measure](../src/phycoflow_reconstruction/data/physical_measure.py) checks the complete lattice and assigns equal cell masses. The lower-level measure and FFT also support one and three active axes. Automatic SSS training here covers two axes.
 
 For GL-RBF/CQ with the RFF prior in evaluation mode, `optimization.rollout_execution.condition_chunk_size` splits conditions while keeping the same full-batch random coefficients for each member. Use a direct adapter, final clamp and `hard`, `endpoint` or `endpoint_smooth` consistency. For Latent FM, `optimization.rollout_execution.checkpointing: true` recomputes velocity activations during backward. These are optional memory controls. [Rollout tests](../tests/test_rollout_execution_parity.py) cover draws, endpoint agreement and derivatives. State shares interval weights across members. Shape shares the first matched physical-unit conversion with the reference. Neither change alters the spatial observation.

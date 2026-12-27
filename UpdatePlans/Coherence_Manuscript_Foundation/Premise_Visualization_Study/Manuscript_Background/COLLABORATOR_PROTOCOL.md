@@ -1,5 +1,9 @@
 # Repeating the study on another physical system
 
+**Current candidate.** Scale coherence measures the regional organization of multiscale increment statistics and their cross-field coupling. Exact spatial correspondence remains a complementary reconstruction criterion. Freeze $\alpha=1$ for every field and field pair. The global increment is a projection of the same vector. One conditional score supplies one Scale gradient to ConFIG. Keep filtered Spatial Scale independent and defer signed projections.
+
+Start with the [dataset setup and support check](../../../../docs/SSS_Spatial_Support.md#bring-a-new-dataset). Keep the native TRAIN prefit, full online support and native field integral. Set the physical lags, origin bins and Shape raster for the system. Compare saved members using [one frozen observer](../../../../docs/Increment_Scale_Postprocessing.md#full-domain-state-scale-and-shape-from-one-cache). The isolation designs below describe the evidence needed for a causal claim. They are outside the present candidate freeze.
+
 Choose a calculation or monitoring decision that uses the reconstructed fields. Register it before scoring any model. Evaluate it on one reference state to check the geometry, signs and units. Give each reserved physical readout a role in the final decision. Keep it out of the repair objective and checkpoint selection.
 
 | Item | What to register |
@@ -8,6 +12,10 @@ Choose a calculation or monitoring decision that uses the reconstructed fields. 
 | Observation law | The sensor operator, layout, selection or masking rule, noise law, observed variables and units. Save the realized locations, observed values and masks for each condition so all endpoints see identical inputs. |
 | Physical support | Coordinates, quadrature, valid mask, time window and any interpolation, clipping or calibration. For a ratio, declare how to identify a zero denominator and any minimum support required by the measurement. Flag undefined values, publish availability by endpoint and compare errors on the same defined cases. |
 | Sampling | Fix matched IDs from approximately 10% of each split needed for the question. Use independent trajectories or regimes when available. Fit normalizers, thresholds and observer settings using training data. Record any prior exposure of the held-out conditions and keep the final set reserved until the protocol is fixed. |
+
+## Isolating a cross-field gain
+
+The [current method](../../00_Overall/method_increment.pdf) measures State, Scale and Shape on the physical domain. Keep field accuracy and individual structure alongside the joint measurements. Under the increment objective, a signed increment at a nearby lag is a test of interpolation across separations. Reserve a different calculation for physical transfer. In an ensemble, exchange one field across independent members at fixed sensors and preserve the other fields as a block. In a single map, check joint exceedance after matching marginal occupied fractions. In either case compare training with and without explicit mixed supervision using the [matched design](../../03_Posttraining/POSTTRAINING_STRATEGY.md). The original illustrated reports describe earlier checkpoints.
 
 ## Choosing a relationship monitor
 
