@@ -257,6 +257,8 @@ def prepare_scalable_artifacts(
         ),
         seed=_coherence_query_seed(query_config),
     )
+    if hasattr(dataset, "domain"):
+        query = dataset.valid_sites
     protocol = replace(sensor_protocol_from_config(config), seed=seed)
     sensor_count = settings.get("source_sensor_count")
     manifest_indices = None
@@ -276,8 +278,13 @@ def prepare_scalable_artifacts(
         manifest_indices = {}
         for index, sample in zip(indexes, samples):
             condition_seed = 2047 + int(index)
-            points = torch.randperm(math.prod(dataset.data_spec.logical_shape),
-                                   generator=torch.Generator().manual_seed(condition_seed))[:int(sensor_count)]
+            population = getattr(dataset, "valid_sites", None)
+            size = len(population) if population is not None else math.prod(dataset.data_spec.logical_shape)
+            if sensor_count > size:
+                raise ValueError("source sensor count exceeds valid support")
+            points = torch.randperm(size, generator=torch.Generator().manual_seed(condition_seed))[:int(sensor_count)]
+            if population is not None:
+                points = population[points]
             sample_id = f"{sample.trajectory_id}:{sample.time_index}"
             manifest_indices[sample_id] = [(int(point), field) for point in points]
     batch = build_observation_batch(samples, protocol, query_indices=query,
@@ -300,9 +307,10 @@ def prepare_scalable_artifacts(
                 mass / mass.sum(-1, keepdim=True), native_support.state_mass.double().expand_as(mass)
             )
 
-        if not (torch.equal(query, torch.arange(len(dataset[0].values)))
+        expected_sites = dataset.valid_sites if hasattr(dataset, "domain") else torch.arange(len(dataset[0].values))
+        if not (torch.equal(query, expected_sites)
                 and torch.equal(native_support.sites, query)
-                and torch.equal(native_support.state_ids, query)
+                and torch.equal(native_support.state_ids, torch.arange(len(query)))
                 and all(same_mass(chunk) for chunk in weights.split(8))):
             raise ValueError("native prefit and online State quadrature differ")
         support_binding = native_prefit_binding(native_support)
@@ -385,6 +393,8 @@ def prepare_scalable_artifacts(
                                                         model_batch.obs_field_ids, model_batch.obs_valid_mask]),
                         "member_seeds": [_conditional_draw_seed(seed + start, j) for j in range(members)],
                     })
+                    if model.capabilities.structured_grid_required and hasattr(dataset, "domain"):
+                        model_batch.query_valid_mask = torch.ones_like(model_batch.query_valid_mask)
                     model_batch.target_fields = None
                     for j in range(members):
                         prediction = differentiable_reconstruction(
@@ -397,7 +407,7 @@ def prepare_scalable_artifacts(
                             ),
                             observation_config=dict(config["observation_consistency"]),
                         ).detach()
-                        if model.capabilities.structured_grid_required and native_support is None:
+                        if model.capabilities.structured_grid_required and (native_support is None or hasattr(dataset, "domain")):
                             prediction = prediction[:, query.to(device)]
                         draws[j].append(prediction.cpu())
                 draws = [torch.cat(member, dim=0) for member in draws]

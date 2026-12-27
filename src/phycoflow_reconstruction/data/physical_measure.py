@@ -52,10 +52,12 @@ def _structured_domain(dataset, policy):
             raise ValueError(
                 "model storage coordinates must be finite even outside the physical mask"
             )
-        if "xy" not in group:
-            units = str(handle["coordinates"].attrs.get("units", "")).lower()
-            if "deg" in units or "rad" in units:
-                raise ValueError("angular model coordinates require projected sss_geometry/xy")
+        physical = group["xy"] if "xy" in group else handle["coordinates"]
+        units = str(physical.attrs.get("units", "")).lower()
+        if "deg" in units or "rad" in units:
+            raise ValueError("angular model coordinates require projected sss_geometry/xy")
+        if units in {"m", "km"} and units != policy["units"]:
+            raise ValueError("physical coordinate units disagree with the geometry declaration")
         return StructuredDomain.build(
             group["xy"][:] if "xy" in group else coords[..., :2],
             group["valid"][:],

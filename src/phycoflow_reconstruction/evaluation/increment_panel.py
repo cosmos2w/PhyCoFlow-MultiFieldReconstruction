@@ -327,9 +327,16 @@ def measure_increment_panel(
     *,
     chunk_size=4,
     position=None,
+    storage_sites=None,
 ):
     """One common condition order. Read only chunk_size conditions of maps at a time."""
-    expected = (len(spec.sample_ids), geometry.point_count, len(spec.fields))
+    points = geometry.point_count
+    if storage_sites is not None:
+        points = reference.shape[1]
+        if (storage_sites.shape != (geometry.point_count,) or storage_sites.min() < 0
+                or storage_sites.max() >= points or not torch.all(storage_sites.diff() > 0)):
+            raise ValueError("invalid compact-to-storage mapping")
+    expected = (len(spec.sample_ids), points, len(spec.fields))
     if chunk_size < 1 or reference.shape != expected:
         raise ValueError("expected positive chunk size and reference [conditions, points, fields]")
     if tuple(lag.origins for lag in spec.lags) != tuple(
@@ -347,6 +354,8 @@ def measure_increment_panel(
         parts = []
         for start in range(0, len(spec.sample_ids), chunk_size):
             fields = torch.as_tensor(values[start : start + chunk_size], dtype=torch.float64)
+            if storage_sites is not None:
+                fields = fields.index_select(-2, storage_sites)
             features = increment_features(
                 fields, geometry, scales, pairs, lag_weights=weights, position=position
             )

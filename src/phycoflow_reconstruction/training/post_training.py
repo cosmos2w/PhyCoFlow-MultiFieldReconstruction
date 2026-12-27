@@ -295,6 +295,23 @@ def _validate_reference_geometry(
         raise ValueError(f"{family_name} training references do not share prediction geometry")
 
 
+def _coherence_batches(model, complete, config, generator):
+    """Keep rectangular storage only for models requiring it. Preserve native sensor IDs."""
+    measure = config.get("dataset", {}).get("physical_measure")
+    if isinstance(measure, Mapping) and measure.get("provider") == "structured_domain":
+        weights = batch_measure_context(complete)["generated_weights"]
+        sites = (weights[0] > 0).nonzero().flatten()
+        selected = subset_query_batch(complete, len(sites), generator=generator, indices=sites)
+        if model.capabilities.structured_grid_required:
+            # All storage slots belong to the model. Only the compact batch
+            # participates in field and SSS measurements.
+            complete.query_valid_mask = torch.ones_like(complete.query_valid_mask)
+        else:
+            complete = selected
+        return complete, selected
+    return complete, _selected_coherence_batch(model, complete, config, generator=generator)
+
+
 def _selected_coherence_batch(model, batch, config, *, generator):
     """Select field-risk and historical coherence queries independently of native SSS."""
     compute = config["coherence"]["compute_budget"]
@@ -364,7 +381,7 @@ def _coherence_objective(
     compute = config["coherence"]["compute_budget"]
     selected = _slice_batch(batch, int(compute["batch_size"]))
     complete = selected
-    selected = _selected_coherence_batch(model, complete, config, generator=generator)
+    complete, selected = _coherence_batches(model, complete, config, generator)
     if not bool(selected.query_valid_mask.all()):
         raise ValueError("coherence requires every selected query_valid_mask entry to be true")
     # Dense targets are reference payloads only. They never enter a coherence
@@ -391,8 +408,16 @@ def _coherence_objective(
         # A single native leaf per member supplies every family and field risk.
         # Historical unmarked runs keep selected State and Shape support.
         ids = complete.metadata["query_indices"]
+        spatial = getattr(scalable_runtime, "spatial", None)
+        expected = torch.arange(ids.shape[1], device=ids.device)
+        if spatial is not None and spatial.structured:
+            valid = spatial.design.full().sites.to(ids.device)
+            if not torch.equal(selected.metadata["query_indices"], valid.expand(ids.size(0), -1)):
+                raise ValueError("structured query IDs differ from the frozen physical support")
+            if complete is selected:
+                expected = valid
         if (not native_members or not complete.query_valid_mask.all()
-                or not torch.equal(ids, torch.arange(ids.shape[1], device=ids.device).expand_as(ids))):
+                or not torch.equal(ids, expected.expand_as(ids))):
             raise ValueError("increment Scale requires ordered, complete native-grid endpoints")
         increment_members = native_members
     if endpoint_boundary is not None:
@@ -491,7 +516,7 @@ def _coherence_objective(
                 scale_reference=selected.target_fields,
                 variance_floor=float(term.get("variance_floor", 1e-8)),
             )
-    if getattr(scalable_runtime, "spatial", None) is not None:
+    if getattr(scalable_runtime, "spatial", None) is not None and not scalable_runtime.spatial.structured:
         # All three observers and calibration probes start from the same state.
         selected = complete
         prediction, *conditional_draws = increment_members
@@ -566,7 +591,8 @@ def _coherence_objective(
                     prediction, reference, coordinates=selected.query_coords, context=call_context
                 )
             else:
-                native_scale = family_name == "multiscale_spectrum" and increment_members is not None
+                native_scale = (family_name == "multiscale_spectrum" and increment_members is not None
+                                and getattr(scalable_runtime, "spatial", None) is None)
                 if native_scale:
                     call_context["conditional_draws"] = increment_members[1:]
                 result = scalable_runtime.score_family(
@@ -1137,6 +1163,8 @@ def _bound_family_artifact(family, dataset, config):
         prefit_point_count(config),
         seed=_coherence_query_seed(config),
     )
+    if hasattr(dataset, "domain"):
+        query = dataset.valid_sites
     if native_prefit(config) and family.family_name == "multiscale_spectrum":
         # The only fitted Scale artifact is increment_scale.pt. Keep the
         # registered slot explicit so a spectral loader cannot accept it.
@@ -1162,7 +1190,7 @@ def _physical_endpoint_risk(endpoint, dataset, *, mean_risk=False):
     if masses is None or native is None or not bool(endpoint["mask"].all()):
         raise ValueError("scalable physical fidelity requires valid selected native masses")
     query_count = endpoint["prediction"].shape[-2]
-    population = native.numel()
+    population = len(dataset.valid_sites) if hasattr(dataset, "domain") else native.numel()
     if query_count > population:
         raise ValueError("selected support exceeds native support")
     full = query_count == population
@@ -1202,7 +1230,7 @@ def _fit_source_physical_risk(model, dataset, config, device, *, seed, families)
             for index, batch in enumerate(source):
                 generator = torch.Generator(device=device).manual_seed(seed + 1_000_003 + index)
                 complete = _slice_batch(batch, batch_size)
-                selected = _selected_coherence_batch(model, complete, config, generator=generator)
+                complete, selected = _coherence_batches(model, complete, config, generator)
                 model_batch = _without_target(complete if native_rollout(model, config) else selected)
                 initial_generator_state = generator.get_state().clone()
                 members = []
@@ -1213,7 +1241,8 @@ def _fit_source_physical_risk(model, dataset, config, device, *, seed, families)
                     if native_rollout(model, config):
                         if not model.training:
                             native_members.append(value)
-                        value = _gather_prediction(value, complete, selected)
+                        if complete is not selected:
+                            value = _gather_prediction(value, complete, selected)
                     members.append(value)
                 endpoint = {"prediction": members[0], "members": tuple(members), "target": selected.target_fields, "mask": selected.query_valid_mask, "measure": batch_measure_context(selected),
                             "coupling_selected_batch": selected, "query_indices": selected.metadata.get("query_indices"),
@@ -1287,6 +1316,9 @@ def _fidelity_reference_binding(config, dataset, source_hashes_before, source_me
     if "selected_point_count" in settings:
         settings.pop("selected_point_count")
         compute["point_count"] = fidelity_point_count(config)
+        if hasattr(dataset, "domain"):
+            compute.update(point_count=len(dataset.valid_sites),
+                           physical_domain_sha256=dataset.physical_measure_receipt["sha256"])
     if "prefit" in config["coherence"] and compute.get("query_policy", "random_per_sample") == "random_per_sample":
         # The old randomized selection advanced the shared rollout stream.
         # Its field and C0 measurements are not reusable under the copied stream.
@@ -2566,6 +2598,8 @@ def run_post_training(
                     train_dataset, config, increment_observer[0], families["topology"].grid_shape,
                     periodic=periodic_support,
                 )
+                if spatial.structured:
+                    families["topology"].domain_mask = train_dataset.domain.mask.to(device)
                 store.update_manifest(sss_spatial_support=spatial.binding)
     # The native profile fits Shape on the physical online plan below. The old
     # spectral slot is retained in checkpoints without fitting an unused basis.
@@ -2589,13 +2623,21 @@ def run_post_training(
             if checkpoint is not None and name in checkpoint.get("family_states", {}):
                 family.load_state_dict(checkpoint["family_states"][name])
     else:
-        _fit_training_references(
-            fit_families,
-            train_dataset,
-            config,
-            device=device,
-            structured_grid_required=model.capabilities.structured_grid_required,
-        )
+        if hasattr(train_dataset, "domain"):
+            # Native prefit fits the State bank below. Bind the exact masked receipt
+            # here without invoking the legacy all-valid calibration path.
+            families["global_distribution"].bind_measure_artifact(
+                train_dataset.physical_measure_receipt, weights=train_dataset.physical_weights,
+                mask=train_dataset.domain.mask.flatten(),
+            )
+        else:
+            _fit_training_references(
+                fit_families,
+                train_dataset,
+                config,
+                device=device,
+                structured_grid_required=model.capabilities.structured_grid_required,
+            )
         _fit_source_calibrations(
             fit_families,
             source_for_fit,

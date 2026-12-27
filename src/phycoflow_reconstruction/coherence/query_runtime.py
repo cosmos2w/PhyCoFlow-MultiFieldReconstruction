@@ -352,8 +352,10 @@ def score(
         support = (context or {}).get("_spatial_support")
         if support is None:
             f._raster_map(coordinates)
-        elif f.native_masked or shape.position is not None:
-            raise ValueError("rectilinear spatial SSS requires an unmasked physical Shape raster")
+        elif shape.position is not None:
+            raise ValueError("spatial SSS does not accept a separate Shape position observer")
+        elif f.native_masked and tuple(f.domain_mask.shape) != tuple(f.grid_shape):
+            raise ValueError("native Shape requires the frozen physical domain mask")
         shape.bind_position_geometry(f)
         deterministic = (context or {}).get("scoring_mode") == "deterministic"
         draws = (prediction,) if deterministic else _draws(context, prediction, 2)

@@ -229,7 +229,7 @@ def _visible(xy, origins, b, elements):
     for indices, tree, radius in elements:
         # Bound search width even for multi-cell lags. Consecutive midpoint
         # balls cover the complete segment, including grazing intersections.
-        pieces = max(1, int(np.ceil(length / (4 * radius))))
+        pieces = 1 if length <= 16 * radius else int(np.ceil(length / (4 * radius)))
         half_step = b / (2 * pieces)
         count = tree.n
         candidates = []

@@ -12,7 +12,6 @@ from ..coherence import build_enabled_families
 from ..coherence.increment_position import IncrementPosition
 from ..coherence.query_runtime import ScalableQueryAdapter
 from ..coherence.query_sampling import full_target_query_batch
-from ..coherence.spatial_support import SpatialDesign
 from ..coherence.state_compute import score_family
 from ..config import load_config
 from ..config.spatial_support import native_prefit
@@ -22,6 +21,7 @@ from ..training.scalable_fitting import _digest, validate_scalable_artifacts
 from ..training.spatial_observation import (
     NATIVE_PREFIT_VERSION,
     native_prefit_binding,
+    observation_design,
     periodic_design,
     spatial_coordinates,
 )
@@ -63,10 +63,9 @@ def load_observer(run, dataset):
     frozen = read("increment_scale.pt")
     binding, scales = frozen["binding"], frozen["scales"]
     coords = spatial_coordinates(dataset, config)
-    mass = dataset.physical_weights.double()
     vectors = settings["increment_displacements"]
     periodic = periodic_design(dataset, config)
-    geometry, support = native_increment_geometry(dataset, config, periodic=periodic)
+    geometry, support = native_increment_geometry(dataset, config, periodic=periodic, frozen=frozen)
     if (
         binding["support"] != support
         or binding["split"] != "train"
@@ -76,9 +75,12 @@ def load_observer(run, dataset):
         or frozen["sha256"] != _digest([binding, scales])
     ):
         raise ValueError("native support, normalization or TRAIN calibration mismatch")
-    design = periodic or SpatialDesign.rectangular(
-        coords, mass, geometry, families["topology"].grid_shape
-    )
+    design = observation_design(dataset, coords, geometry, families["topology"].grid_shape, periodic)
+    if hasattr(dataset, "domain") and (
+        recorded.get("domain") != dataset.physical_measure_receipt["sha256"]
+        or not torch.equal(families["topology"].domain_mask, dataset.domain.mask)
+    ):
+        raise ValueError("frozen physical domain or Shape mask differs")
     if recorded["native_points"] != geometry.point_count or tuple(recorded["grid_shape"]) != tuple(
         families["topology"].grid_shape
     ):
@@ -92,6 +94,8 @@ def load_observer(run, dataset):
             coords,
             design.full().edges,
             settings["increment_position"],
+            sites=design.full().sites,
+            full_geometry=design.geometry,
             periods=config["dataset"]["physical_measure"]["periods"] if periodic else None,
         )
     lags = tuple(
@@ -128,6 +132,7 @@ def measure_full_domain(
     distance_unit,
     chunk_size=1,
     position=None,
+    include_field_mse=False,
 ):
     """Return the existing increment panel plus per-condition family scores."""
     validate_scalable_artifacts(core, core["provenance"])
@@ -138,9 +143,11 @@ def measure_full_domain(
     if (
         any(tuple(f.field_names) != fields for f in (state, topology))
         or len(plan.cell_ids) != math.prod(topology.grid_shape)
-        or not torch.equal(plan.sites, torch.arange(reference.shape[1]))
+        or reference.shape[1] != design.geometry.point_count
     ):
         raise ValueError("native field order or support differs")
+    if topology.native_masked and not torch.equal(topology.domain_mask.flatten(), design.cell_valid_mask):
+        raise ValueError("physical Shape domain differs")
     queries = full_target_query_batch(len(fields))
     spec = PanelSpec(
         dataset,
@@ -155,17 +162,23 @@ def measure_full_domain(
         queries,
     )
     panel = measure_increment_panel(
-        spec, plan.edges, scales, reference, models, chunk_size=chunk_size, position=position
+        spec, plan.edges, scales, reference, models, chunk_size=chunk_size, position=position,
+        storage_sites=plan.sites if len(plan.sites) != reference.shape[1] else None
     )
     adapter = ScalableQueryAdapter(families, core["shape_artifact"])
     scores = {}
     for name, model in models.items():
-        parts = []
+        parts, risks = [], []
         for start in range(0, len(reference), chunk_size):
             sl = slice(start, start + chunk_size)
             y = torch.as_tensor(reference[sl], dtype=torch.double)
             x = torch.as_tensor(model.values[sl], dtype=torch.double).transpose(0, 1)
+            if len(plan.sites) != reference.shape[1]:
+                y, x = y[:, plan.sites], x[:, :, plan.sites]
             mass = plan.state_mass.double().expand(len(y), -1)
+            if include_field_mse:
+                from ..coherence.physical_risk import physical_field_mse
+                risks.append(physical_field_mse(x, y, mass).mean(0))
             converted = [state._in_declared_units(draw, y) for draw in x]
             occupation, _ = score_family(
                 torch.stack([pair[0] for pair in converted]),
@@ -206,6 +219,10 @@ def measure_full_domain(
                 if k in ("Scale", "Self", "Mutual")
             },
         }
+        if include_field_mse:
+            mse = torch.cat(risks).numpy()
+            scores[name].update({f"{field} member MSE (model units²)": mse[:, i]
+                                 for i, field in enumerate(fields)})
         if not all(np.isfinite(v).all() for v in scores[name].values()):
             raise ValueError("nonfinite SSS scores")
     return panel, scores, core["sha256"]

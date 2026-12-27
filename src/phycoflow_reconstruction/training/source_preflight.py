@@ -28,9 +28,9 @@ def _record_step(trace, step, state):
 def check_paired_source(model, dataset, config, device, hashes):
     """Replay a few independently sampled TRAIN batches with SOURCE in both roles."""
     from .post_training import (
+        _coherence_batches,
         _physical_endpoint_risk,
         _rollout_coherence_members,
-        _selected_coherence_batch,
         _without_target,
     )
 
@@ -62,7 +62,7 @@ def check_paired_source(model, dataset, config, device, hashes):
             for step, complete in enumerate(loader):
                 draw_seed = seed + step
                 generator = torch.Generator(device=device).manual_seed(draw_seed)
-                selected = _selected_coherence_batch(model, complete, config, generator=generator)
+                complete, selected = _coherence_batches(model, complete, config, generator)
                 model_batch = _without_target(complete if native else selected)
                 initial_state = generator.get_state()
                 traces = [[] for _ in range(member_count)]
@@ -85,7 +85,9 @@ def check_paired_source(model, dataset, config, device, hashes):
                     ]),
                 }
                 records.append(record)
-                output = torch.stack(native_members or members)
+                record["model_queries"] = model_batch.query_coords.shape[1]
+                record["valid_queries"] = selected.query_coords.shape[1]
+                output = torch.stack(members if hasattr(dataset, "domain") else native_members or members)
                 if any(traces):
                     record["rollout_steps_by_member"] = traces
                     if any(not step["finite"] for trace in traces for step in trace):
@@ -138,7 +140,9 @@ def check_paired_source(model, dataset, config, device, hashes):
             loader.close()
         for module, mode in modes.items():
             module.training = mode
+    from .spatial_observation import inspect_increment_support
     return {
+        **({"support": inspect_increment_support(dataset, config)} if hasattr(dataset, "domain") else {}),
         "schema": "post_training_source_self_check.v1", "split": "train",
         "test_accessed": False, "source_hashes": hashes, "device": str(device),
         "field_names": list(dataset.field_names), "normalizer_sha256": dataset.normalizer.digest(),

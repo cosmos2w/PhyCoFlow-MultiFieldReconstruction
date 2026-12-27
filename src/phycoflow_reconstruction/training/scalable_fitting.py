@@ -448,7 +448,10 @@ def fit_scalable_artifacts(
                 for batch in batches:
                     if prepared_grids is not None:
                         a, y = prepared_grids
-                        blocks = adapter.shape.score(a, None, y, batch, mode="paired")
+                        blocks = adapter.shape.score(
+                            a, None, y, batch, mode="paired",
+                            valid_mask=family.domain_mask if family.native_masked else None,
+                        )
                         for key, value in blocks.items():
                             if value is not None:
                                 weight = family.spatial_objective.weights.get(f"{key}.persistence", 0.0)

@@ -5,6 +5,8 @@ import json
 import subprocess
 import sys
 
+import h5py
+import numpy as np
 import pytest
 import torch
 import yaml
@@ -36,17 +38,23 @@ def test_spatial_default_preserves_historical_resumes(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "fraction, native, periodic, explicit, full_fit",
+    "fraction, native, periodic, explicit, full_fit, structured",
     [
-        (None, False, False, False, False),
-        (0.3, False, False, False, False),
-        (None, True, False, False, True),
-        (None, False, True, False, True),
-        (0.3, False, False, True, False),
-        (None, True, False, False, False),
-        (None, False, True, False, False),
+        (None, False, False, False, True, True),
+        (0.3, False, False, False, True, True),
+        (None, True, False, False, True, True),
+        (None, False, False, False, False, False),
+        (0.3, False, False, False, False, False),
+        (None, True, False, False, True, False),
+        (None, False, True, False, True, False),
+        (0.3, False, False, True, False, False),
+        (None, True, False, False, False, False),
+        (None, False, True, False, False, False),
     ],
     ids=[
+        "domain_point_paired",
+        "domain_point_conditional_sampled",
+        "domain_grid_conditional",
         "point_paired_full",
         "point_conditional_fraction",
         "grid_conditional_full",
@@ -56,10 +64,21 @@ def test_spatial_default_preserves_historical_resumes(tmp_path):
         "legacy_periodic_selected_prefit",
     ],
 )
-def test_increment_spatial_training(tmp_path, fraction, native, periodic, explicit, full_fit):
+def test_increment_spatial_training(
+    tmp_path, fraction, native, periodic, explicit, full_fit, structured
+):
     pytest.importorskip("gudhi")
     path = tmp_path / "fixture.h5"
     _write_fixture(path)
+    if structured:
+        with h5py.File(path, "r+") as handle:
+            mask = np.ones((4, 4), bool)
+            mask[1, 1] = False
+            handle["sss_geometry/valid"] = mask
+            handle["sss_geometry/area"] = mask * np.linspace(1, 2, 16).reshape(4, 4)
+            coords = handle["coordinates"][:]
+            coords[..., 0] += 0.03 * coords[..., 1] ** 2
+            handle["coordinates"][:] = coords
     base = _base_config(path)
     base["dataset"]["coordinate_dim"] = 3 if periodic else 2
     if native:
@@ -82,7 +101,9 @@ def test_increment_spatial_training(tmp_path, fraction, native, periodic, explic
     post = _post_config(path, source)
     post["model"] = base["model"]
     post["dataset"].update(
-        coordinate_dim=base["dataset"]["coordinate_dim"], physical_measure="native_rectilinear_area", grid_mapping_verified=True
+        coordinate_dim=base["dataset"]["coordinate_dim"],
+        physical_measure="native_rectilinear_area",
+        grid_mapping_verified=True,
     )
     post["coherence"]["families"] = {}
     post = deep_merge(post, load_config("configs/defaults/field_constrained_sss.yaml"))
@@ -142,7 +163,8 @@ def test_increment_spatial_training(tmp_path, fraction, native, periodic, explic
         post["coherence"]["compute_budget"].pop("point_count")
         post["coherence"]["prefit"] = {"point_count": 8}
         post["optimization"]["multitask"]["fidelity_budget"].update(
-            selected_point_count=6, reference_law="training_selected_complement_v1",
+            selected_point_count=6,
+            reference_law="training_selected_complement_v1",
             rotating_complement={"points": 4, "seed": 25},
         )
     if full_fit:
@@ -152,6 +174,29 @@ def test_increment_spatial_training(tmp_path, fraction, native, periodic, explic
         post["optimization"]["multitask"]["fidelity_budget"]["selected_point_count"] = "native"
         settings["increment_position"] = {"bins": [2, 2], "locality": 1.0}
         settings["spatial_fraction"] = 1.0
+    if structured:
+        domain_config = load_config("configs/defaults/structured_domain_sss.yaml")
+        post["dataset"]["physical_measure"] = {
+            **domain_config["dataset"]["physical_measure"],
+            "placement": "cell",
+            "units": "m",
+            "crs": "local",
+            "colocated": True,
+        }
+        topology = domain_config["coherence"]["families"]["topology"]
+        families["topology"]["geometry"]["native_masked"] = topology["geometry"]["native_masked"]
+        settings["increment_displacements"] = [[0.5, 0], [0, 0.5]]
+        settings["spatial_fraction"] = fraction or 1.0
+        # The SOURCE fixture predates structured post-training. No invalid target may reach the child.
+        with h5py.File(path, "r+") as handle:
+            handle["fields"][:, :, 5] = np.nan
+        from phycoflow_reconstruction.training.source_preflight import (
+            preflight_post_training_source,
+        )
+
+        report = preflight_post_training_source(post)
+        assert report["passed"]
+        assert report["batches"][0]["model_queries"] == (16 if native else 15)
     split = run_post_training(post, case_dir=case, stop_at_epoch=1)
     if periodic or explicit or full_fit:
         from phycoflow_reconstruction.data.factory import open_field_dataset
@@ -173,10 +218,16 @@ def test_increment_spatial_training(tmp_path, fraction, native, periodic, explic
                 train.close()
             saved = load_observer(split, dataset)
             if full_fit:
-                assert check["prefit_points"] == check["fidelity_selected"] == 16
+                assert (
+                    check["prefit_points"]
+                    == check["fidelity_selected"]
+                    == (15 if structured else 16)
+                )
                 assert saved["core"]["provenance"]["definition_version"] == "native_state_shape_v1"
                 assert not any(key.startswith("scale.") for key in saved["core"]["units"])
-                spectrum = torch.load(split / "artifacts/multiscale_spectrum_family.pt", weights_only=True)
+                spectrum = torch.load(
+                    split / "artifacts/multiscale_spectrum_family.pt", weights_only=True
+                )
                 assert spectrum["version"] == "increment_only_v1" and "calibration" not in spectrum
                 path = split / "run_manifest.json"
                 original = path.read_bytes()
@@ -190,7 +241,31 @@ def test_increment_spatial_training(tmp_path, fraction, native, periodic, explic
                     path.write_bytes(original)
             assert saved["position"].geometry is saved["design"].full().edges
             assert saved["position"].locality == settings["increment_position"]["locality"]
-            assert len(saved["position"].geometry.stencils[0].origin_indices) == (16 if periodic else 12)
+            if structured:
+                from phycoflow_reconstruction.evaluation.full_domain_sss import measure_full_domain
+                from phycoflow_reconstruction.evaluation.increment_panel import Prediction
+
+                y = dataset[0].values[None].numpy()
+                y[:, 5] = np.nan
+                x = y[:, None].copy()
+                x[:, :, 5] = 1e30
+                ids = ("validation:0",)
+                _, scores, _ = measure_full_domain(
+                    y,
+                    {"identity": Prediction(x, "paired", "fixture", ids)},
+                    **saved,
+                    dataset="fixture",
+                    split="validation",
+                    sample_ids=ids,
+                    distance_unit="m",
+                    include_field_mse=True,
+                )
+                for score in scores["identity"].values():
+                    np.testing.assert_allclose(score, 0, atol=1e-10)
+            else:
+                assert len(saved["position"].geometry.stencils[0].origin_indices) == (
+                    16 if periodic else 12
+                )
         finally:
             dataset.close()
     manifest = json.loads((split / "run_manifest.json").read_text())
@@ -257,21 +332,25 @@ run_post_training(config, case_dir=sys.argv[2], resume=child, stop_at_epoch=2)
         fit = torch.load(split / "artifacts/topology_family.pt", weights_only=True)
         fit_sites = fixed_query_indices(16, 8, seed=_coherence_query_seed(post))
         field_sites = fixed_query_indices(16, 6, seed=_coherence_query_seed(post))
-        assert fit["frozen_training_context"]["query_indices_sha256"] == hashlib.sha256(
-            fit_sites.numpy().tobytes()
-        ).hexdigest()
-        assert reference["risk_reference_panel"]["draw_manifest"][0]["query_sha256"] == _query_digest(
-            field_sites[None]
+        assert (
+            fit["frozen_training_context"]["query_indices_sha256"]
+            == hashlib.sha256(fit_sites.numpy().tobytes()).hexdigest()
         )
+        assert reference["risk_reference_panel"]["draw_manifest"][0][
+            "query_sha256"
+        ] == _query_digest(field_sites[None])
         assert first["sss_spatial_support"]["state_draws"] == 5
     observed = plans(split)
     assert observed == plans(direct)
     assert observed[0] == observed[1] and observed[2] == observed[3]
     assert (observed[0]["sha256"] == observed[2]["sha256"]) == (fraction is None)
-    assert observed[0]["state_draws"] == (16 if fraction is None else 5)
-    assert observed[0]["edges_per_lag"] == (
-        [16, 16] if periodic else [12, 12] if fraction is None else [4, 4]
-    )
+    assert observed[0]["state_draws"] == (5 if fraction else 15 if structured else 16)
+    if structured:
+        assert observed[0]["shape_valid_sites"] == observed[0]["unique_sites"] == 15
+    else:
+        assert observed[0]["edges_per_lag"] == (
+            [16, 16] if periodic else [12, 12] if fraction is None else [4, 4]
+        )
     if "increment_position" in settings:
         assert (
             observed[0]["increment_position"]

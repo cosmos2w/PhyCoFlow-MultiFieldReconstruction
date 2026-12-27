@@ -42,6 +42,8 @@ def native_rollout(model, config):
 
 def spatial_coordinates(dataset, config):
     """Use only verified physical axes. Preserve all columns in the model batch."""
+    if hasattr(dataset, "domain"):
+        return dataset.domain.xy
     raw = dataset[0].coordinates_raw.double().cpu()
     measure = config["dataset"].get("physical_measure")
     if isinstance(measure, dict) and measure.get("provider") == "uniform_periodic_grid":
@@ -90,21 +92,23 @@ def native_prefit_binding(plan):
     }
 
 
+def observation_design(dataset, coordinates, geometry, grid_shape, periodic):
+    if hasattr(dataset, "domain"):
+        if tuple(grid_shape) != tuple(dataset.domain.mask.shape):
+            raise ValueError("structured Shape grid must match the native mask")
+        return dataset.domain.design(geometry)
+    return periodic or SpatialDesign.rectangular(
+        coordinates, dataset.physical_weights, geometry.to("cpu"), grid_shape=grid_shape
+    )
+
+
 class SpatialObservation:
     """One deterministic epoch plan for the reference, members and probe."""
 
     def __init__(self, dataset, config, geometry, grid_shape, *, periodic=None):
         self.coordinates = spatial_coordinates(dataset, config)
-        self.design = (
-            periodic
-            if periodic is not None
-            else SpatialDesign.rectangular(
-                self.coordinates,
-                dataset.physical_weights,
-                geometry.to("cpu"),
-                grid_shape=grid_shape,
-            )
-        )
+        self.design = observation_design(dataset, self.coordinates, geometry, grid_shape, periodic)
+        self.structured = hasattr(dataset, "domain")
         self.fraction = config["coherence"]["scalable_anchored_coherence"]["spatial_fraction"]
         self.seed = _coherence_query_seed(config)
         self.binding = {
@@ -114,6 +118,12 @@ class SpatialObservation:
             "grid_shape": list(grid_shape),
             "native_points": geometry.point_count,
         }
+        if self.structured:
+            self.binding.update(
+                version="structured_domain_v1",
+                domain=dataset.physical_measure_receipt["sha256"],
+                valid_sites=len(dataset.valid_sites),
+            )
         if native_prefit(config):
             self.binding["prefit"] = native_prefit_binding(self.design.full())
         if periodic is not None:
@@ -150,6 +160,15 @@ class SpatialObservation:
                     ]
                 ),
             }
+            if self.structured:
+                self.record.update(
+                    shape_valid_sites=self.binding["valid_sites"],
+                    unique_state_sites=plan.state_ids.unique().numel(),
+                    endpoint_sites_per_lag=[
+                        e.endpoint_indices[e.endpoint_weights > 0].unique().numel()
+                        for e in plan.edges.stencils
+                    ],
+                )
             self._plan = plan.to(device)
             if self.position_settings is not None:
                 self.position = IncrementPosition.build(
@@ -168,7 +187,7 @@ class SpatialObservation:
         """Select native IDs only after reconstructing the same state for all observers."""
         plan = self.support(epoch, prediction.device)
         if (
-            prediction.size(1) != self.binding["native_points"]
+            prediction.size(1) != self.binding.get("valid_sites", self.binding["native_points"])
             or reference.shape != prediction.shape
         ):
             raise ValueError("spatial SSS requires complete matched native states")
@@ -182,9 +201,9 @@ class SpatialObservation:
                 reference_mask=None,
             )
             if self.fraction != 1:
-                indices = plan.sites[plan.state_ids]
+                indices = plan.state_ids if self.structured else plan.sites[plan.state_ids]
         else:
-            if self.fraction != 1:
+            if self.fraction != 1 and not self.structured:
                 indices = plan.sites
             if name == "topology":
                 context["_spatial_support"] = plan
@@ -214,19 +233,30 @@ def inspect_increment_support(dataset, config):
     settings = config["coherence"].get("scalable_anchored_coherence", {})
     if settings.get("scale_objective") != "increment" or dataset.split_name != "train":
         raise ValueError("support inspection requires an increment TRAIN configuration")
-    native = len(dataset[0].values)
+    native = len(dataset.physical_weights)
     validate_native_capacity(config, native)
     periodic = periodic_design(dataset, config)
     geometry, digest = native_increment_geometry(dataset, config, periodic=periodic)
     grid = config["coherence"]["families"]["topology"]["geometry"]["grid_shape"]
     observer = SpatialObservation(dataset, config, geometry, grid, periodic=periodic)
     observer.support(1, "cpu")
+    valid = len(observer.design.full().sites)
     budget = config["optimization"]["multitask"].get("fidelity_budget", {})
     return {
         "fields": list(dataset.field_names),
         "native_points": native,
-        "prefit_points": min(prefit_point_count(config), native),
-        "fidelity_selected": min(fidelity_point_count(config), native),
+        "point_model_queries": valid,
+        "grid_model_sites": native,
+        "valid_points": valid,
+        "geometry": getattr(dataset, "physical_measure_receipt", None),
+        "physical_mass_coverage": [
+            float(dataset.physical_weights[e.origin_indices].sum() / dataset.physical_weights.sum())
+            for e in geometry.stencils
+        ],
+        "shape_valid_sites": int(observer.design.cell_valid_mask.sum()),
+        "interpolation_arity": [edge.endpoint_indices.size(1) for edge in geometry.stencils],
+        "prefit_points": min(prefit_point_count(config), valid),
+        "fidelity_selected": min(fidelity_point_count(config), valid),
         "fidelity_complement": (budget.get("rotating_complement") or {}).get("points", 0),
         "full_edges_per_lag": [len(edge.origin_indices) for edge in geometry.stencils],
         "support_sha256": digest,
