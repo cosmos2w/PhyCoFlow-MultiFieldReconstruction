@@ -2,7 +2,7 @@
 
 PhyCoFlow reconstructs coupled physical fields from sparse measurements. It provides shared dataset and sensor interfaces, deterministic and generative reconstruction models, and **field-constrained State–Scale–Shape (SSS) post-training**. The post-training question is practical: can the reconstructed state become more physically coherent while preserving acceptable error in every field?
 
-> **Start new post-training runs with [full-domain SSS](configs/defaults/regional_increment_sss.yaml).** Supply the case geometry, physical displacements and pretrained source. The default observes the full spatial domain of every reconstructed member while redrawing about 10% of TRAIN frames each epoch. It combines State, Scale and Shape family gradients with ConFIG and supplies per-field member-MSE feedback against the frozen SOURCE on the same training batch. Paired TRAIN references provide supervision; the source model's native regression, flow or diffusion loss is absent from this route.
+> **Start new post-training runs with [full-domain regional SSS](configs/defaults/regional_increment_sss.yaml).** Supply the case geometry, physical displacements and pretrained source. The default observes the full spatial domain of every reconstructed member while redrawing about 10% of TRAIN frames each epoch. It combines State, Scale and Shape family gradients with ConFIG and supplies per-field member-MSE feedback against the frozen SOURCE on the same training batch. Paired TRAIN references provide supervision; the source model's native regression, flow or diffusion loss is absent from this route.
 
 ```text
 dataset + field/geometry contract → sensors → base training → pretrained source
@@ -12,7 +12,7 @@ dataset + field/geometry contract → sensors → base training → pretrained s
                                     matched evaluation → saved figures
 ```
 
-Start with [installation](#1-install-and-run-a-first-case) for a new checkout, [base training](#3-configure-and-pretrain-a-model) for a new model, or [SSS post-training](#4-field-constrained-sss-post-training) for an existing source. The [visualization gallery](#6-visualization-gallery) shows both current cached SSS views and retained diagnostic examples.
+Start with [installation](#1-install-and-run-a-first-case) for a new checkout, [base training](#3-configure-and-pretrain-a-model) for a new model, or [SSS post-training](#4-field-constrained-sss-post-training) for an existing source. With a trained model, go straight to the [support check and launch commands](#45-check-source-train-and-diagnose-a-rebound). The [visualization gallery](#6-visualization-gallery) shows both current cached SSS views and retained diagnostic examples.
 
 | Guide | Contents |
 |---|---|
@@ -20,6 +20,7 @@ Start with [installation](#1-install-and-run-a-first-case) for a new checkout, [
 | [Manuscript and methods index](UpdatePlans/Coherence_Manuscript_Foundation/00_Overall/README.md) | Original collaborator PDF, revised method editions and four chapters with evidence |
 | [Mathematical and implementation reference](ModelExplain.md) | Model objectives, conditional scoring, field risks and code correspondence |
 | [Configuration](docs/configuration.md) and [model guide](docs/models.md) | Composition, registered architectures and compatibility |
+| [Port SSS to another dataset](docs/SSS_Spatial_Support.md) | Native support, physical displacements, region bins, boundary conditions and preflight checks |
 | [SSS profile guide](docs/Scalable_Anchored_Coherence.md) | Frozen representations, fitting, sampling and fidelity feedback |
 | [Data and support guide](docs/Posttraining_Data_and_Artifacts.md) | Physical measure, spatial support, raster resolution and recording |
 | [Cached comparison guide](docs/Coherence_Visualization.md) | Before/after fields, complete scores and saved descriptor views |
@@ -305,7 +306,19 @@ Stage 2 loads and freezes the Stage-1 autoencoder. Keep both checkpoints and the
 | **Scale** — `multiscale_spectrum` | [Physical increments](docs/Increment_Scale.md) at declared directions and distances | Self measures increment energy in one field. Mutual measures signed co-variation between fields. |
 | **Shape** — `topology` | Fixed-transform unary and joint excursion persistence, finite and essential H0/H1 features | Connected components and holes across filtration levels on the declared raster |
 
-For a physical displacement $b$, Scale measures the mass-weighted product $D_b^{ac}=\sum_i w_{bi}\,\Delta_b z_a(i)\,\Delta_b z_c(i)$ over valid origins. Self uses $a=c$ and Mutual uses $a\ne c$. Both use the same endpoint stencils and frozen TRAIN normalization. Scale and Shape share the bounded field and pair queries for any field count. Sampling field identities leaves spatial coverage unchanged. ConFIG receives one gradient per family. The historical key `multiscale_spectrum` remains for compatibility. The four spectral components are separate diagnostics in this profile.
+For displacement $b$, group valid origins by physical region $r$. Write $m_{br}=\sum_{i\in r}w_{bi}$ for their share of the valid mass. The [regional default](docs/Increment_Scale.md#position-sensitive-increment-scale) uses one coordinate per nonempty region and lag,
+
+$$
+\Phi^{ac}_{br}(z)=
+\frac{\sqrt{\lambda_b}}{\sqrt{m_{br}}}
+\sum_{i\in r} w_{bi}
+\frac{\Delta_b z_a(i)}{s_{ba}}
+\frac{\Delta_b z_c(i)}{s_{bc}} .
+$$
+
+Self uses $a=c$ and Mutual uses $a\ne c$. They share endpoint stencils, lag weights $\lambda_b$ and frozen TRAIN scales $s$. Scale averages Euclidean distances between these vectors within each query group and gives the nonempty groups equal weight. One region recovers the global curve. Regional agreement can still miss a displaced peak within a bin.
+
+Scale and Shape share the bounded field and pair queries for any field count. Sampling field identities leaves spatial coverage unchanged. ConFIG receives one gradient per family, including a single Scale gradient for both query types. The historical key `multiscale_spectrum` remains for compatibility. The four spectral components are separate diagnostics in this profile.
 
 The three descriptions overlap and omit information. Better descriptor agreement can coexist with worse local field reconstruction. They do not by themselves recover a complete physical law or enforce an application-specific PDE residual. [ModelExplain](ModelExplain.md#7-data-driven-coherence-model) provides the mathematical definitions and implementation map.
 
@@ -348,7 +361,7 @@ Compose [regional_increment_sss.yaml](configs/defaults/regional_increment_sss.ya
 
 Set `coherence.scalable_anchored_coherence.spatial_fraction` to change only the SSS observation support. Fractional training still generates native endpoints. The [regional profile](configs/defaults/regional_increment_sss.yaml) sets both `coherence.prefit.point_count` and `optimization.multitask.fidelity_budget.selected_point_count` to `native`. They follow the verified dataset grid. New runs use full spatial support for TRAIN prefit, online SSS, field risk and assessment. The Shape raster remains a fixed physical projection. Each explicit integer selects its own point budget. A rotating complement applies only to sampled field risk. Verify realized counts in `metrics/training_coupling.jsonl` under `sss_spatial_support`. Historical resumes preserve their recorded support.
 
-The current candidate fixes $\alpha=1$. The [position-sensitive increment profile](docs/Increment_Scale.md#position-sensitive-increment-scale) resolves where variation occurs with one global-to-regional observation for both Self and Mutual. It keeps a single conditional score and Scale gradient. Use `increment_position.bins` in raw coordinate order. Combustion uses $16\times4$ origin regions. The [global profile](configs/defaults/full_domain_sss.yaml) preserves the earlier curve. Scale coherence measures the regional organization of multiscale increment statistics and their cross-field coupling. Exact spatial correspondence remains a complementary reconstruction criterion.
+The regional profile fixes $\alpha=1$. The [position-sensitive increment profile](docs/Increment_Scale.md#position-sensitive-increment-scale) resolves where variation occurs with one global-to-regional observation for both Self and Mutual. It keeps a single conditional score and Scale gradient. Use `increment_position.bins` in raw coordinate order. Combustion uses $16\times4$ origin regions. The [global profile](configs/defaults/full_domain_sss.yaml) preserves the earlier curve. Scale coherence measures the regional organization of multiscale increment statistics and their cross-field coupling. Exact spatial correspondence remains a complementary reconstruction criterion.
 
 Automatic training supports verified, static, unmasked 2D rectilinear domains with nonperiodic boundaries or [uniform doubly periodic geometry](docs/SSS_Spatial_Support.md#periodic-training-and-execution-options). Declare physical masses, field order, units and boundaries per dataset. Irregular, masked and moving domains require explicit validated geometry providers. See [spatial support and provider contracts](docs/SSS_Spatial_Support.md).
 
@@ -358,35 +371,39 @@ The shared scalable profile calibrates SOURCE on fixed TRAIN panels, with a sepa
 
 With `inherit_base_config: true`, the source's resolved dataset, model and observations are inherited. Set the intended endpoint solver, step count and observation enforcement explicitly in the case profile. The example uses eight-step Euler for FFM. To use an EMA SOURCE, declare `source.weight_view: ema_materialized` and `model.model_ema_eval: false` in the child profile. For an unclamped deterministic source, use a direct endpoint (`rollout.steps: 1`, `evaluation.generation_steps: 1`, `observation_consistency: {mode: none, final_clamp: false}`). Keep `evaluation.query_points: null` for native evaluation. Use `observation_consistency: {mode: endpoint, strength: 0.0, final_clamp: true}` for a flow whose native solver clamps observations only after integration.
 
-Tune these settings on your own dataset. Begin with a matched short comparison of the model step size and PI gain, and inspect the fields active in the controller. The PI time constants use reporting epochs, so a different number of updates or cases per epoch can warrant recalibration. Use named per-field gain or allowance overrides only when a matched TRAIN comparison identifies a field-specific problem. If spatial subsampling makes the field-risk feedback noisy, compare it against exact native weighted MSE on a small fixed TRAIN panel. For a complete regular mesh, a rotating complement of `native_points - score_points` evaluates exact native fidelity while leaving the SSS support fixed. Budget the added forward work before using this setting.
+Tune these settings on your own dataset. Begin with a matched short comparison of the model step size and PI gain, and inspect the fields active in the controller. The PI time constants use reporting epochs, so a different number of updates or cases per epoch can warrant recalibration. Use named per-field gain or allowance overrides only when a matched TRAIN comparison identifies a field-specific problem. If spatial subsampling makes the field-risk feedback noisy, compare it against exact native weighted MSE on a small fixed TRAIN panel. With native field risk, omit the rotating complement and its reference law.
 
 ### 4.5 Check SOURCE, train, and diagnose a rebound
 
-Use the case's `post-train` command for SOURCE checks and training. The `--diagnose` example below applies to historical spectral runs. For increment comparisons use the [native panel guide](docs/Increment_Scale_Postprocessing.md). Supply the exact checkpoint and configure the device at runtime. A new paired run performs the same bounded SOURCE check automatically before fitting or updating. Use the printed child path as `CHILD_RUN` for resume. Set `SPECTRAL_CHILD_RUN` separately for a historical comparison.
+For the combustion example, set `SOURCE_RUN` to a completed eight-step Euler FFM run **relative to the case directory**. Use the directory containing `resolved_config.yaml` and `checkpoints/`. The Bash example reads live weights from `last.pt`. For an EMA source, uncomment the extra arguments below. For DeepONet or another direct model, first apply the one-step and observation settings in §4.4 to a copy of the case profile and point `--config` to that copy.
 
 ```bash
-# Inspect the actual TRAIN support before loading SOURCE weights.
-python cases/turbulent_combustion/run.py post-train --check-support \
-  --config configs/posttrain/field_constrained_sss.yaml \
-  --override 'source_run=runs/<source-experiment>/<source-run-id>'
+SOURCE_RUN='runs/<source-experiment>/<source-run-id>'
+args=(--config configs/posttrain/field_constrained_sss.yaml
+      --override "source_run=$SOURCE_RUN"
+      --override source_checkpoint=last.pt
+      --override runtime.device=cuda)
+# EMA only, when the checkpoint contains the EMA state
+# args+=(--override source.weight_view=ema_materialized --override model.model_ema_eval=false)
 
-python cases/turbulent_combustion/run.py post-train --check-source \
-  --config configs/posttrain/field_constrained_sss.yaml \
-  --override 'source_run=runs/<source-experiment>/<source-run-id>' \
-  --override runtime.device=cuda
-
-python cases/turbulent_combustion/run.py post-train \
-  --config configs/posttrain/field_constrained_sss.yaml \
-  --override 'source_run=runs/<source-experiment>/<source-run-id>' \
-  --override runtime.device=cuda --stop-at-epoch 200 --capture-score-components
-
-python cases/turbulent_combustion/run.py post-train \
-  --diagnose "$SPECTRAL_CHILD_RUN" --checkpoint epoch_100 --checkpoint epoch_200 --device cuda
+python cases/turbulent_combustion/run.py post-train "${args[@]}" --check-support
+python cases/turbulent_combustion/run.py post-train "${args[@]}" --check-source
+python cases/turbulent_combustion/run.py post-train "${args[@]}" \
+  --stop-at-epoch 200 --capture-score-components
 ```
+
+Run the commands in order. **Check support first.** This opens TRAIN without loading weights. For this template expect 40,300 native sites for prefit and field risk, six displacements and 64 occupied regions per displacement. For another case, verify the displacement axes, boundaries and occupied regions against its physical geometry. The standalone SOURCE check is optional because a fresh paired run repeats it automatically. Save the printed child directory as `CHILD_RUN`. The stop at epoch 200 pauses a 500-epoch configuration.
 
 The SOURCE check uses several fixed TRAIN batches, compares SOURCE with its own replay, and records field risk, endpoint extrema, and observation, seed and quadrature identities. Supported flow and Heun adapters also emit individual state-step extrema and conditional member dispersion. Exact zero paired drift gives zero initial PI response, even when the measured SOURCE MSE varies across batches. If a generator produces an invalid endpoint, reproduce the original condition and member seed in the model's native solver and inspect its first unstable step. A tested rollout guard or solver adjustment belongs in the model configuration. Refit the source references if the chosen SOURCE operator changes.
 
 The trainer saves fitted TRAIN artifacts and the check under `artifacts/`, full recovery checkpoints, and actual AdamW products in `logs/epoch_calibrated_pi_updates.jsonl`. For an existing child, `post-train --resume "$CHILD_RUN" --stop-at-epoch 500 --capture-score-components` uses the recorded configuration, moments, controller and random streams. Pass the component flag consistently across resumes. Its sampled scores are intended for diagnosing training behavior.
+
+For current regional runs, [score cached native members](#55-sss-assessment-from-saved-outputs) at matched checkpoints. The following command applies **only to historical spectral runs**. Set `SPECTRAL_CHILD_RUN` to the corresponding historical child directory.
+
+```bash
+python cases/turbulent_combustion/run.py post-train \
+  --diagnose "$SPECTRAL_CHILD_RUN" --checkpoint epoch_100 --checkpoint epoch_200 --device cuda
+```
 
 The historical checkpoint comparison saves native field errors on a fixed TRAIN panel and field errors and SSS on a fixed VALIDATION panel under `evaluation/post_training_diagnostics/`. It uses roughly 10% of each split by default, keeps TEST locked, and caches matching SOURCE and checkpoint predictions. Give it both an early and late checkpoint to check whether the sampled rebound appears on the held-out panel. The same report summarizes the final 25 epochs at each checkpoint from measured AdamW displacements and the separate fidelity and ConFIG directions. Positive family-gradient products with the actual displacement mean first-order ascent. When the composed direction points downhill and the measured AdamW step climbs a family, replay a saved update with its checkpointed moments and inspect the optimizer action before retuning PI. Temporarily use `--diagnostic-phase generate` on the training device and then `--diagnostic-phase score` with the same checkpoint arguments to perform CPU scoring separately.
 
@@ -506,7 +523,11 @@ python cases/turbulent_combustion/run.py render-coherence-explanatory \
 
 ### 5.5 SSS assessment from saved outputs
 
-For full-domain increment runs, use the [increment panel and plotting API](docs/Increment_Scale_Postprocessing.md) on saved native members and matched references. Report Self and Mutual curves at the declared physical displacements and the conditional score separately. Preserve the native State masses and Shape overlap raster in any combined assessment. Historical spectral scores measure different observables.
+For regional runs, follow the [full-domain scoring example](docs/Increment_Scale_Postprocessing.md#full-domain-state-scale-and-shape-from-one-cache). Supply model-unit truth `[B,N,C]` and cached SOURCE and child predictions `[B,J,N,C]` in the same native order. Use `paired` for one deterministic output or `conditional` for independent draws. Keep the member axis until after scoring.
+
+1. Call `load_observer` once on the chosen run and dataset. Use that frozen observer for both endpoints.
+2. Call `measure_full_domain` with matched IDs, then `render_full_domain` in a new directory. Report regional Self and Mutual alongside State and Shape. Global lag curves alone omit regional differences.
+3. Compute physical field errors separately. The [scoring API](src/phycoflow_reconstruction/evaluation/full_domain_sss.py) consumes cached arrays and does no checkpoint inference.
 
 For earlier frozen spectral profiles the shared Python interface is `FrozenCoherenceObserver` in [evaluation/frozen_coherence.py](src/phycoflow_reconstruction/evaluation/frozen_coherence.py). Construct it with the common TRAIN-fitted families/artifact identity, reference fields, sample IDs, coordinates, physical masses and frozen query pack. Its `score(members)` accepts `[J,B,N,C]`: one genuine deterministic member or the declared independent conditional members. It performs scoring without fitting, inference or training updates.
 
@@ -531,19 +552,17 @@ It writes PNG previews, PDF masters and `comparison.json` with input hashes, def
 
 ### 6.1 Current cached SSS views
 
-These figures reuse saved outputs and observer components. They illustrate how to inspect a comparison; one displayed condition does not estimate a population effect. Their [asset provenance](docs/assets/coherence_comparison/provenance.json) records the original inputs and presentation changes.
+These combustion runs used regional Scale ($\alpha=1$) on the full grid with **historical 4,096-site prefit and sampled field risk**. The new template uses native support for both. These examples illustrate the regional observable. They do not evaluate the change in prefit.
 
-![Conditional reconstruction comparison with physical temperature maps, signed errors and fieldwise RMSE](docs/assets/coherence_comparison/conditional_fields.png)
+![LatentFM temperature on TEST frame 41 with reference, two-member means and signed errors before and after post-training](docs/assets/coherence_comparison/regional_fields.png)
 
-*A conditional flow example with four members: reference, source and refined temperature maps with signed-error panels. The displayed map is the ensemble mean; its annotated RMSE differs from pooled-member RMSE. [PDF master](docs/assets/coherence_comparison/conditional_fields.pdf).*
+*The first frame of the matched panel shows why field error matters. Area-weighted temperature RMSE of the displayed mean rises from 0.303 to 0.331 in standardized units. [PDF master](docs/assets/coherence_comparison/regional_fields.pdf).*
 
-![Complete saved State, Scale and Shape attraction, member separation and fair scores for the conditional example](docs/assets/coherence_comparison/conditional_scores.png)
+![DeepONet and LatentFM at epoch 1000 with regional Self and Mutual gains and mixed spatial alignment results](docs/assets/coherence_comparison/regional_scores.png)
 
-*The same condition's complete saved attraction A, separation R and net score S = A − R. Compare source and refined results within each declared family; the axes are family-specific. [PDF master](docs/assets/coherence_comparison/conditional_scores.pdf).*
+*Each bar compares a panel mean with that model’s own pretrained SOURCE. Both models improve regional Self and Mutual. DeepONet still has higher filtered and signed-increment errors. The two rows below the divider are separate spatial diagnostics. [PDF master](docs/assets/coherence_comparison/regional_scores.pdf).*
 
-![Saved deterministic temperature CDF, Scale coordinates and finite persistence descriptors](docs/assets/coherence_comparison/deterministic_descriptors.png)
-
-*A separate genuine-J1 Senseiver example shows a weighted temperature CDF, three saved self log-power coordinates and finite H0 features. These partial descriptor views explain parts of the observables; they do not replace complete Scale or Shape scores. [PDF master](docs/assets/coherence_comparison/deterministic_descriptors.pdf).*
+The diagnostic panel uses 100 of 1,000 TEST frames (seed 42, first selected split index 41), matched observations, one DeepONet output and two independent LatentFM draws per condition. Scores use the initial DeepONet run’s frozen observer, all five fields and ten pairs for Scale, and sampled Shape queries. This panel informed method development. Use VALIDATION for new comparisons. Earlier [spectral examples and cache formats](docs/Coherence_Visualization.md) remain available.
 
 ### 6.2 Retained reconstruction and training examples
 
