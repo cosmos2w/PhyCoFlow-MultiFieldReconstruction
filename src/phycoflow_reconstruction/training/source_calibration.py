@@ -89,6 +89,10 @@ def fidelity_components(config, binding, *, members, train_split):
             "source_native_velocity_limit", "source_rollout_velocity_limit",
         )},
     )
+    measure = common["dataset"].get("physical_measure")
+    if isinstance(measure, dict) and "geometry_path" in measure:
+        # The physical domain digest in compute binds content independently of location.
+        common["dataset"]["physical_measure"] = {k: v for k, v in measure.items() if k != "geometry_path"}
     # Native C0 observes spatial_fraction, independently of selected field risk.
     # Preserve the historical C0 encoding when the formerly shared counts agree.
     coherence_compute = compute

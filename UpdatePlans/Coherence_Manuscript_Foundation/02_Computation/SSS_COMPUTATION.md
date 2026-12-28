@@ -37,9 +37,17 @@ $R_d$ is half the mean unordered-pair distance. Conditional independence of the 
 
 ### Spatial support and field queries answer different questions
 
-A full-domain observation uses every valid site for State, every admissible origin at every declared displacement for Scale and physical overlap of the native cells with a fixed raster for Shape. The [combustion template](../../../cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml) uses $40{,}300$ native sites and a $32\times128$ Shape raster. The raster limits topological resolution even when every native cell contributes. Reference, generated members and member pairs share the same observation plan. Full spatial support says nothing about the fraction of TRAIN conditions or the number of field combinations scored.
+A full-domain observation uses every valid site for State, every admissible origin at every declared displacement for Scale and the declared projection or native masked complex for Shape. The [combustion template](../../../cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml) uses $40{,}300$ native sites and a $32\times128$ Shape raster. The raster limits topological resolution even when every native cell contributes. Reference, generated members and member pairs share the same observation plan. Full spatial support says nothing about the fraction of TRAIN conditions or the number of field combinations scored.
 
-The automatic trainer supports static, complete rectilinear planes and verified doubly periodic uniform planes with explicit periods. A masked mesh needs origin and endpoint checks against barriers, an admissible projection and the corresponding topology mask. New or changing geometry requires a validated provider. Under the optional fractional design, every reporting epoch redraws stratified State sites and lag-specific origins, includes interpolation neighbours and projects the union to the same Shape raster. Rerun comparisons on matched full spatial support. Nonlinear norms and topology need not be unbiased under spatial subsampling. [Spatial support and tested boundaries](../../../docs/SSS_Spatial_Support.md) · [Training selection](../../../src/phycoflow_reconstruction/training/spatial_observation.py)
+The automatic trainer supports complete rectilinear planes, verified doubly periodic uniform planes and static [masked or curvilinear structured planes](../../../docs/Structured_Domain_SSS.md). Let $V$ be the valid sites and $K(V)$ their four-neighbor complex, including a face only when all four corners are valid. On the structured path the physical interpolation domain is the realization of $K(V)$. Require $[x_i,x_i+b]\subseteq K(V)$ and locate $x_i+b$ by affine interpolation on its declared triangle or channel edge. With $V_b$ the eligible origins, use
+
+$$
+\mu_i=\frac{m_i}{\sum_{j\in V}m_j},\qquad
+w_{bi}=\frac{m_i}{\sum_{j\in V_b}m_j},\qquad
+p_{br}=\sum_{i\in V_b\cap r} w_{bi}.
+$$
+
+The displacement measure conditions on visibility. Regions refer to physical origins and retain frozen masses even when sampled. A missing region contributes zero. Shape uses finite lower-star filtrations on valid vertices. Classes surviving through a fixed domain hole or a disconnected component are essential. Their birth values can depend on the field. Fractional training redraws State sites and lag-specific origins each epoch and includes their endpoint stencils. Structured domains retain exact native Shape and full field feedback. Complete-grid paths retain their existing sparse projection rules. Changing masks require a separate comparability rule. Rerun comparisons on matched full spatial support. Nonlinear norms and topology need not be unbiased under spatial subsampling. [Spatial support and tested boundaries](../../../docs/SSS_Spatial_Support.md) · [Training selection](../../../src/phycoflow_reconstruction/training/spatial_observation.py)
 
 ## 2. State measures occupation
 

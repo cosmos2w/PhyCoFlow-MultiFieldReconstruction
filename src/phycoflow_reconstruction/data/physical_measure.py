@@ -4,14 +4,166 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Mapping
+from contextlib import ExitStack
 
+import numpy as np
 import torch
 
 from ..coherence.measures import measure_fingerprint, rectilinear_nodal_weights
 
 
+def _coordinate_identity(coords):
+    """Bind logical axes and ordered original triples, including the storage-only axis."""
+    ordered = np.ascontiguousarray(coords, dtype="<f8")
+    digest = hashlib.sha256(repr(ordered.shape).encode())
+    digest.update(ordered)
+    return digest.hexdigest()
+
+
+def write_structured_geometry(
+    path,
+    *,
+    model_coordinates,
+    valid,
+    placement,
+    units,
+    crs,
+    xy=None,
+    area=None,
+    metric="euclidean",
+    colocated,
+):
+    """Create an exclusive sidecar from arrays already aligned in native [H,W] order."""
+    import h5py
+
+    from ..coherence.structured_domain import StructuredDomain
+
+    coords = np.asarray(model_coordinates)
+    if (
+        np.ndim(valid) != 2
+        or min(np.shape(valid)) < 2
+        or coords.shape != (*np.shape(valid), 3)
+        or not np.isfinite(coords).all()
+        or not (coords[..., 2] == coords[0, 0, 2]).all()
+        or colocated is not True
+    ):
+        raise ValueError("provide colocated, finite native [H,W,3] planar model coordinates")
+    StructuredDomain.build(
+        coords[..., :2] if xy is None else xy,
+        valid,
+        weights=area,
+        placement=placement,
+        units=units,
+        crs=crs,
+        metric=metric,
+    )
+    with h5py.File(path, "x") as handle:
+        group = handle.create_group("sss_geometry")
+        group.attrs.update(
+            model_coordinates_sha256=_coordinate_identity(coords),
+            placement=placement,
+            units=units,
+            crs=crs,
+            metric=metric,
+            colocated=colocated,
+        )
+        for name, values in (("valid", valid), ("xy", xy), ("area", area)):
+            if values is not None:
+                group[name] = values
+
+
+def _structured_domain(dataset, policy):
+    import h5py
+
+    from ..coherence.structured_domain import StructuredDomain
+    from .h5_dataset import H5FieldDataset
+
+    if (
+        not isinstance(dataset, H5FieldDataset)
+        or dataset.reconstruction_unit != "snapshot"
+        or dataset.augmentation
+        or dataset.include_temporal_derivative
+        or not torch.equal(dataset.point_permutation, torch.arange(len(dataset.point_permutation)))
+    ):
+        raise ValueError(
+            "structured_domain requires stored-order HDF5 snapshots without augmentation or derivatives"
+        )
+    if (
+        set(policy) - {"geometry_path"}
+        != {"provider", "placement", "units", "metric", "crs", "colocated"}
+        or policy["colocated"] is not True
+    ):
+        raise ValueError(
+            "declare placement, units, metric, crs and colocated: true after field colocation"
+        )
+    with ExitStack() as stack:
+        handle = stack.enter_context(h5py.File(dataset.path, "r"))
+        geometry = handle
+        if "geometry_path" in policy:
+            if "sss_geometry" in handle:
+                raise ValueError("SOURCE already contains sss_geometry. Remove geometry_path.")
+            geometry = stack.enter_context(h5py.File(policy["geometry_path"], "r"))
+        group = geometry.get("sss_geometry")
+        if group is None or "valid" not in group or set(group) - {"valid", "area", "xy"}:
+            raise ValueError(
+                "provide static sss_geometry/valid and optional area; changing masks need a fixed common support"
+            )
+        if tuple(group["valid"].shape) != dataset.grid_shape:
+            raise ValueError(
+                "static valid mask must align with dataset.grid_shape; changing masks are unsupported"
+            )
+        coords = handle["coordinates"][:].reshape(*dataset.grid_shape, 3)
+        if geometry is not handle:
+            if group.attrs.get("model_coordinates_sha256") != _coordinate_identity(coords):
+                raise ValueError(
+                    "geometry_path must match ordered SOURCE coordinates and logical shape"
+                )
+            for key in ("placement", "units", "metric", "crs", "colocated"):
+                if group.attrs.get(key) != policy[key]:
+                    raise ValueError(f"geometry_path metadata disagrees with {key}")
+        if dataset.data_spec.coordinate_dim != 2 or not (coords[..., 2] == coords[0, 0, 2]).all():
+            raise ValueError(
+                "structured_domain requires a planar x,y slice with constant third coordinate"
+            )
+        if not torch.isfinite(dataset.spatial_coords).all():
+            raise ValueError(
+                "model storage coordinates must be finite even outside the physical mask"
+            )
+        physical = group["xy"] if "xy" in group else handle["coordinates"]
+        units = str(physical.attrs.get("units", "")).lower()
+        if "deg" in units or "rad" in units:
+            raise ValueError("angular model coordinates require projected sss_geometry/xy")
+        if units in {"m", "km"} and units != policy["units"]:
+            raise ValueError("physical coordinate units disagree with the geometry declaration")
+        return StructuredDomain.build(
+            group["xy"][:] if "xy" in group else coords[..., :2],
+            group["valid"][:],
+            weights=group["area"][:] if "area" in group else None,
+            **{k: policy[k] for k in ("placement", "units", "metric", "crs")},
+        )
+
+
 def configure_physical_measure(dataset, policy):
     if policy is None:
+        return dataset
+    if isinstance(policy, Mapping) and policy.get("provider") == "structured_domain":
+        domain = _structured_domain(dataset, policy)
+        dataset.domain = domain
+        dataset.valid_sites = domain.sites
+        dataset.physical_weights = domain.mass
+        metadata = domain.describe()
+        metadata.update(
+            logical_shape=list(domain.mask.shape),
+            field_units=list(dataset.field_units),
+            model_coordinates_sha256=hashlib.sha256(
+                dataset.raw_spatial_coords.numpy().tobytes()
+            ).hexdigest(),
+            coordinates_sha256=hashlib.sha256(domain.xy.numpy().tobytes()).hexdigest(),
+            mask_sha256=hashlib.sha256(domain.mask.numpy().tobytes()).hexdigest(),
+        )
+        dataset.physical_measure_receipt = measure_fingerprint(
+            domain.mass, mask=domain.mask.flatten(), metadata=metadata
+        )
         return dataset
     sample = dataset[0]
     if sample.reconstruction_unit != "snapshot":

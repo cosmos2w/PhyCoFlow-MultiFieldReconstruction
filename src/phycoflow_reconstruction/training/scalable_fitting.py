@@ -79,11 +79,16 @@ def _digest(value):
 
     def add(v):
         if isinstance(v, torch.Tensor):
-            a = v.detach().cpu().contiguous()
+            a = v.detach().cpu()
             h.update(b"T" + str(a.dtype).encode() + repr(tuple(a.shape)).encode())
             # Feed the same contiguous bytes without copying a native TRAIN panel.
             if a.numel():
-                h.update(memoryview(a.numpy()).cast("B"))
+                if a.ndim and a.stride(0) == 0:
+                    row = memoryview(a[0].contiguous().numpy()).cast("B")
+                    for _ in range(len(a)):
+                        h.update(row)
+                else:
+                    h.update(memoryview(a.contiguous().numpy()).cast("B"))
         elif isinstance(v, Mapping):
             h.update(b"{")
             for k in sorted(v):
@@ -225,6 +230,7 @@ def fit_scalable_artifacts(
     adaptive_settings=None,
     reuse_core=None,
     native_support=None,
+    frame_chunk_size=8,
 ):
     """Fit C8 from matched SOURCE [B,J,N,C] and TRAIN [B,N,C] tensors.
 
@@ -257,10 +263,10 @@ def fit_scalable_artifacts(
         or not torch.equal(coordinates, coordinates[:1].expand_as(coordinates))
     ):
         raise ValueError("fixed shared query support required")
-    if (
-        not torch.isfinite(source).all()
-        or not torch.isfinite(reference).all()
-        or not torch.isfinite(coordinates).all()
+    if any(
+        not torch.isfinite(chunk).all()
+        for panel in (source, reference, coordinates)
+        for chunk in panel.split(frame_chunk_size)
     ):
         raise ValueError("finite fit tensors required")
     if (
@@ -279,21 +285,26 @@ def fit_scalable_artifacts(
         raise ValueError("invalid fitting settings")
 
     def masses(value):
+        # Casting an expanded native quadrature would materialize all B copies.
+        shared = isinstance(value, torch.Tensor) and value.shape == (b, n) and value.stride(0) == 0
+        if shared:
+            value = value[:1]
         value = (
             torch.ones(b, n, dtype=reference.dtype, device=reference.device)
             if value is None
             else torch.as_tensor(value, device=reference.device, dtype=reference.dtype)
         )
         if (
-            value.shape != (b, n)
+            value.shape != (1 if shared else b, n)
             or not torch.isfinite(value).all()
             or (value < 0).any()
             or (value.sum(-1) <= 0).any()
         ):
             raise ValueError("fit measures must be finite nonnegative [B,N] with positive mass")
-        return value
+        return value.expand(b, n) if shared else value
 
-    sw, rw = masses(source_weights), masses(reference_weights)
+    sw = masses(source_weights)
+    rw = sw if reference_weights is source_weights else masses(reference_weights)
     fields = identity["field_order"]
     keys = {f"{family}.{block}" for family, blocks in BLOCKS.items() for block in blocks}
     if native_support is not None:
@@ -319,9 +330,13 @@ def fit_scalable_artifacts(
     if tuple(state_family.field_names) != tuple(fields):
         raise ValueError("State family field order mismatch")
     if reuse_core is None:
-        converted = [state_family._in_declared_units(source[:, i], reference)[0] for i in range(j)]
-        target_state = state_family._in_declared_units(source[:, 0], reference)[1]
-        state_source = torch.stack(converted, dim=1)
+        if getattr(state_family, "units", None) == "model_units":
+            state_source, target_state = source, reference
+        else:
+            converted = [state_family._in_declared_units(source[:, i], reference)[0] for i in range(j)]
+            target_state = state_family._in_declared_units(source[:, 0], reference)[1]
+            state_source = torch.stack(converted, dim=1)
+            del converted
         cross = None
         if "cross_joint_topk_swd" in state_family.components_by_key:
             # torch.nn.ModuleDict supports indexing and membership, but not .get().
@@ -377,13 +392,15 @@ def fit_scalable_artifacts(
 
                 # Reuse the exact online projection, once per condition, across
                 # TRAIN moments, persistence scales and SOURCE semantic units.
-                chunks = [
-                    _shape_grid_pair(family, a, y, native_support)
-                    for a, y in zip(source[:, 0].split(8), reference.split(8), strict=True)
-                ]
-                prepared_grids = tuple(torch.cat(parts) for parts in zip(*chunks, strict=True))
-                del chunks
-                grid = prepared_grids[1].double()
+                for start in range(0, b, frame_chunk_size):
+                    rows = slice(start, start + frame_chunk_size)
+                    pair = _shape_grid_pair(family, source[rows, 0], reference[rows], native_support)
+                    if prepared_grids is None:
+                        prepared_grids = tuple(item.new_empty(b, *item.shape[1:]) for item in pair)
+                    for panel, item in zip(prepared_grids, pair, strict=True):
+                        panel[rows].copy_(item)
+                    del pair, item
+                grid = prepared_grids[1]
             else:
                 family._raster_map(coordinates)
                 _, target = family._units_and_fields(reference, reference)
@@ -403,8 +420,10 @@ def fit_scalable_artifacts(
                 values = grid[..., mask]
             else:
                 values = grid.flatten(-2)
+            values = values.double()
             mean = values.mean((0, 2))
             scale = values.var((0, 2), unbiased=False).sqrt().clamp_min(field_floor)
+            del grid, values
         sampler = SharedQuerySampler(fields, seed=seed, epsilon=1.0)
         batches = []
         for _ in range(shape_batches):
@@ -417,6 +436,7 @@ def fit_scalable_artifacts(
             coordinates,
             batches,
             prepared_grids=prepared_grids,
+            frame_chunk_size=frame_chunk_size if native_support is not None else None,
             field_mean=mean,
             field_scale=scale,
             provenance=identity,
@@ -447,8 +467,12 @@ def fit_scalable_artifacts(
                         collected[key].append(float(value.abs()))
                 for batch in batches:
                     if prepared_grids is not None:
+                        adapter.shape.prefit_frame_chunk_size = frame_chunk_size
                         a, y = prepared_grids
-                        blocks = adapter.shape.score(a, None, y, batch, mode="paired")
+                        blocks = adapter.shape.score(
+                            a, None, y, batch, mode="paired",
+                            valid_mask=family.domain_mask if family.native_masked else None,
+                        )
                         for key, value in blocks.items():
                             if value is not None:
                                 weight = family.spatial_objective.weights.get(f"{key}.persistence", 0.0)

@@ -1,0 +1,19 @@
+# Static, colocated HDF5 snapshots in stored row-major order.
+# Supply physical_measure.{units,crs,placement,colocated}, the native Shape
+# grid_shape, physical displacement vectors and origin bins in the case.
+defaults:
+  - regional_increment_sss.yaml
+dataset:
+  physical_measure:
+    provider: structured_domain
+    metric: euclidean
+    # For an unchanged SOURCE archive without embedded sss_geometry, add
+    # geometry_path: data/physical_geometry.h5  # relative to the case
+    # See docs/Structured_Domain_SSS.md for the coordinate-bound writer.
+coherence:
+  families:
+    topology:
+      geometry:
+        native_masked: true
+      filtration:
+        smoothing_sigma: 0.0

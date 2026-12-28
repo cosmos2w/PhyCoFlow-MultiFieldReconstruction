@@ -177,8 +177,12 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
         "data_strategy",
         "vram_dataset_threshold_gb",
         "ordered_base_recording",
+        "prefit_frame_chunk_size",
     }
     _reject_unknown(runtime, runtime_keys, "runtime")
+    chunk = runtime.get("prefit_frame_chunk_size", 8)
+    if type(chunk) is not int or chunk < 1:
+        raise ValueError("runtime.prefit_frame_chunk_size must be a positive integer")
     if "ordered_base_recording" in runtime:
         if not isinstance(runtime["ordered_base_recording"], bool):
             raise TypeError("runtime.ordered_base_recording must be boolean")
@@ -1143,6 +1147,21 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         raise ValueError("scale_objective must be composite, joint_anchor or increment")
     measure = config["dataset"].get("physical_measure")
     periodic = isinstance(measure, Mapping) and measure.get("provider") == "uniform_periodic_grid"
+    structured = isinstance(measure, Mapping) and measure.get("provider") == "structured_domain"
+    if structured:
+        topology = coherence["families"]["topology"]
+        raster = topology["geometry"]
+        budget = config["optimization"].get("multitask", {}).get("fidelity_budget", {})
+        if (not native_prefit(config) or budget.get("selected_point_count") != "native"
+                or budget.get("rotating_complement") or scalable.get("scale_objective") != "increment"
+                or config["evaluation"].get("query_points") is not None
+                or config["observations"].get("protocol", "random_uniform") != "random_uniform"):
+            raise ValueError("structured_domain needs native prefit and field risk, increment Scale, null evaluation queries and random_uniform sensors")
+        if (raster.get("native_masked") is not True or raster.get("grid_shape") != config["dataset"].get("grid_shape")
+                or raster.get("periodic") or raster.get("antialias_downsample")
+                or raster.get("raster_mapping","legacy_v1") != "legacy_v1"
+                or topology.get("filtration",{}).get("smoothing_sigma") != 0):
+            raise ValueError("structured_domain needs native_masked Shape on dataset.grid_shape without smoothing, periodicity or downsampling")
     # A periodic xy plane can retain a constant third column for its SOURCE model.
     dimensions = config["dataset"].get("coordinate_dim")
     spatial_dimensions = 2 if periodic and dimensions == 3 else dimensions
@@ -1184,7 +1203,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             raise ValueError("increment_displacements requires unique nonzero raw coordinate vectors")
         if (not scalable.get("enabled") or scalable.get("adaptive", {}).get("enabled")
                 or any(k in scalable for k in ("common_prefit", "scale_joint_kappa", "allocation"))
-                or (not periodic and measure != "native_rectilinear_area")
+                or (not periodic and not structured and measure != "native_rectilinear_area")
                 or not config.get("evaluation", {}).get("external_assessment")
                 or not config.get("dataset", {}).get("grid_mapping_verified")
                 or config["dataset"].get("augmentation")
@@ -1700,6 +1719,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
                     "periods",
                     "allow_projected_collisions",
                     "antialias_downsample",
+                    *({"native_masked"} if structured else set()),
                     "raster_mapping",
                 },
                 "topology.geometry",
@@ -2074,6 +2094,7 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             "device",
             "deterministic",
             "strict_algorithms",
+            "prefit_frame_chunk_size",
             "num_workers",
             "progress",
             "plot_every_steps",

@@ -16,7 +16,7 @@ from ..config.spatial_support import native_prefit, prefit_point_count
 from ..data.manifest import dataset_fingerprint
 from ..data.physical_measure import attach_batch_measure, batch_measure_context
 from ..data.sensor_protocols import build_observation_batch
-from ..data.training_batches import fixed_query_indices
+from ..data.training_batches import _sample_ids, fixed_query_indices
 from .coherence_sampling import _coherence_query_seed, _conditional_draw_seed, _preserved_rng
 from .common import sensor_protocol_from_config
 from .rollout import differentiable_reconstruction
@@ -245,7 +245,10 @@ def prepare_scalable_artifacts(
     indexes = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[
         :n
     ].tolist()
-    samples = [dataset[i] for i in indexes]
+    # Native snapshots have immutable geometry. Keep only the compact targets,
+    # then reopen bounded SOURCE batches with the historical seed boundaries.
+    samples = [dataset[i] for i in indexes] if native_support is None else None
+    sample_ids = _sample_ids(dataset, indexes) if samples is None else None
     query_config = config
     if "source_calibration" not in config["coherence"]:
         query_config = {**config, "runtime": {**config["runtime"], "seed": reference_seed}}
@@ -257,6 +260,8 @@ def prepare_scalable_artifacts(
         ),
         seed=_coherence_query_seed(query_config),
     )
+    if hasattr(dataset, "domain"):
+        query = dataset.valid_sites
     protocol = replace(sensor_protocol_from_config(config), seed=seed)
     sensor_count = settings.get("source_sensor_count")
     manifest_indices = None
@@ -274,14 +279,22 @@ def prepare_scalable_artifacts(
             raise ValueError("fixed source sensor panel requires a declared observed source_sensor_field")
         field = dataset.data_spec.field_names.index(sensor_field)
         manifest_indices = {}
-        for index, sample in zip(indexes, samples):
+        if samples is not None:
+            sample_ids = tuple(f"{item.trajectory_id}:{item.time_index}" for item in samples)
+        for index, sample_id in zip(indexes, sample_ids, strict=True):
             condition_seed = 2047 + int(index)
-            points = torch.randperm(math.prod(dataset.data_spec.logical_shape),
-                                   generator=torch.Generator().manual_seed(condition_seed))[:int(sensor_count)]
-            sample_id = f"{sample.trajectory_id}:{sample.time_index}"
+            population = getattr(dataset, "valid_sites", None)
+            size = len(population) if population is not None else math.prod(dataset.data_spec.logical_shape)
+            if sensor_count > size:
+                raise ValueError("source sensor count exceeds valid support")
+            points = torch.randperm(size, generator=torch.Generator().manual_seed(condition_seed))[:int(sensor_count)]
+            if population is not None:
+                points = population[points]
             manifest_indices[sample_id] = [(int(point), field) for point in points]
-    batch = build_observation_batch(samples, protocol, query_indices=query,
-                                    manifest_indices=manifest_indices)
+    batch = build_observation_batch(
+        samples if samples is not None else [dataset[indexes[0]]],
+        protocol, query_indices=query, manifest_indices=manifest_indices,
+    )
     batch = attach_batch_measure(dataset, batch)
     if not bool(batch.query_valid_mask.all()):
         raise ValueError("scalable fit requires compact valid query support")
@@ -290,6 +303,10 @@ def prepare_scalable_artifacts(
         raise ValueError("scalable fit requires an explicit physical measure")
     coords = batch.query_coords
     weights = context["generated_weights"]
+    reference = batch.target_fields
+    valid_mask = batch.query_valid_mask
+    query_ids = batch.metadata["query_indices"]
+    frame_chunk_size = config["runtime"].get("prefit_frame_chunk_size", 8)
     support_binding = {}
     if native_support is not None:
         from .spatial_observation import native_prefit_binding
@@ -300,12 +317,28 @@ def prepare_scalable_artifacts(
                 mass / mass.sum(-1, keepdim=True), native_support.state_mass.double().expand_as(mass)
             )
 
-        if not (torch.equal(query, torch.arange(len(dataset[0].values)))
+        expected_sites = dataset.valid_sites if hasattr(dataset, "domain") else torch.arange(len(dataset[0].values))
+        if not (torch.equal(query, expected_sites)
                 and torch.equal(native_support.sites, query)
-                and torch.equal(native_support.state_ids, query)
+                and torch.equal(native_support.state_ids, torch.arange(len(query)))
                 and all(same_mass(chunk) for chunk in weights.split(8))):
             raise ValueError("native prefit and online State quadrature differ")
         support_binding = native_prefit_binding(native_support)
+        coords = coords.expand(n, -1, -1)
+        weights = weights.expand(n, -1)
+        valid_mask = valid_mask.expand(n, -1)
+        query_ids = query_ids.expand(n, -1)
+        reference = reference.new_empty(n, *reference.shape[1:])
+        reference[0].copy_(batch.target_fields[0])
+        for row, index in enumerate(indexes[1:], 1):
+            sample = dataset[index]
+            if (not torch.equal(sample.coordinates[query], coords[0])
+                    or (sample.valid_points is not None and not sample.valid_points[query].all())):
+                raise ValueError("native prefit requires a fixed valid spatial support")
+            torch.index_select(sample.values, 0, query, out=reference[row])
+            del sample
+    else:
+        sample_ids = batch.sample_ids
     source_rollout = dict(config["rollout"])
     if getattr(model, "native_velocity_limit", None) is not None:
         source_rollout["native_velocity_limit"] = model.native_velocity_limit
@@ -314,7 +347,7 @@ def prepare_scalable_artifacts(
     provenance = {
         "split": "train",
         "field_order": list(dataset.data_spec.field_names),
-        "sample_ids": list(batch.sample_ids),
+        "sample_ids": list(sample_ids),
         "source_checkpoint_sha256": source_sha256,
         "normalizer_sha256": dataset.normalizer.digest(),
         "support_sha256": _digest(
@@ -322,10 +355,10 @@ def prepare_scalable_artifacts(
                 **support_binding,
                 "coordinates": coords,
                 "weights": weights,
-                "valid_mask": batch.query_valid_mask,
-                "query_indices": batch.metadata["query_indices"],
+                "valid_mask": valid_mask,
+                "query_indices": query_ids,
                 "measure": context["measure_metadata"],
-                "train_targets": batch.target_fields,
+                "train_targets": reference,
                 "dataset_fingerprint": dataset_fingerprint(dataset.path),
             }
         ),
@@ -354,7 +387,6 @@ def prepare_scalable_artifacts(
             return artifacts, provenance, {
                 "sample_count": n, "source_forward_count": 0, "loaded_from": dict(reuse),
             }
-    reference = batch.target_fields
     began = perf_counter()
     was_training = model.training
     try:
@@ -366,7 +398,7 @@ def prepare_scalable_artifacts(
             reuse_core = None
             family_hashes = {}
             if common is None:
-                draws = [[] for _ in range(members)]
+                source = None
                 # Full-grid models must not materialize the whole reference panel
                 # as a native-grid batch. Each chunk has a recorded deterministic
                 # sensor and member stream, independent of the training stream.
@@ -374,18 +406,22 @@ def prepare_scalable_artifacts(
                 for start in range(0, n, microbatch):
                     chunk_protocol = replace(protocol, seed=seed + start)
                     model_batch = build_observation_batch(
-                        samples[start : start + microbatch],
+                        (samples[start : start + microbatch] if samples is not None else
+                         [dataset[i] for i in indexes[start : start + microbatch]]),
                         chunk_protocol,
                         query_indices=None if model.capabilities.structured_grid_required else query,
                         manifest_indices=manifest_indices,
-                    ).to(device)
+                    )
+                    model_batch.target_fields = None
+                    model_batch = model_batch.to(device)
                     coupling.append({
                         "sample_ids": list(model_batch.sample_ids),
                         "observation_sha256": _digest([model_batch.obs_indices, model_batch.obs_values,
                                                         model_batch.obs_field_ids, model_batch.obs_valid_mask]),
                         "member_seeds": [_conditional_draw_seed(seed + start, j) for j in range(members)],
                     })
-                    model_batch.target_fields = None
+                    if model.capabilities.structured_grid_required and hasattr(dataset, "domain"):
+                        model_batch.query_valid_mask = torch.ones_like(model_batch.query_valid_mask)
                     for j in range(members):
                         prediction = differentiable_reconstruction(
                             model,
@@ -397,10 +433,13 @@ def prepare_scalable_artifacts(
                             ),
                             observation_config=dict(config["observation_consistency"]),
                         ).detach()
-                        if model.capabilities.structured_grid_required and native_support is None:
+                        if model.capabilities.structured_grid_required and (native_support is None or hasattr(dataset, "domain")):
                             prediction = prediction[:, query.to(device)]
-                        draws[j].append(prediction.cpu())
-                draws = [torch.cat(member, dim=0) for member in draws]
+                        if source is None:
+                            source = prediction.new_empty((n, members, *prediction.shape[1:]), device="cpu")
+                        source[start : start + len(prediction), j].copy_(prediction)
+                        del prediction
+                    del model_batch
             else:
                 reuse_core, panel, family_hashes = _load_common_core(
                     common, provenance=provenance, model=model, config=config, batch=batch,
@@ -408,7 +447,7 @@ def prepare_scalable_artifacts(
                     manifest_indices=manifest_indices, seed=seed, members=members,
                     sensor_count=sensor_count, microbatch=microbatch,
                 )
-                draws = [panel["members"][:, j] for j in range(members)]
+                source = panel["members"]
                 coupling = panel["coupling"]
         fit_families = deepcopy(families)
         for family in fit_families.values():
@@ -417,10 +456,10 @@ def prepare_scalable_artifacts(
         if settings.get("save_source_panel", False) or reuse_core is not None:
             torch.save({
                 "schema": "car_source_panel_v1", "provenance": provenance,
-                "members": torch.stack(draws, dim=1), "reference": reference,
+                "members": source, "reference": reference,
                 "coordinates": coords, "masses": weights,
-                "sample_indices": indexes, "sample_ids": list(batch.sample_ids),
-                "query_indices": batch.metadata["query_indices"],
+                "sample_indices": indexes, "sample_ids": list(sample_ids),
+                "query_indices": query_ids,
                 "observation_manifest": manifest_indices, "coupling": coupling,
                 "source_weight_view": config.get("source", {}).get("weight_view", "live"),
                 "source_weight_view_sha256": getattr(model, "source_weight_view_sha256", None),
@@ -432,7 +471,8 @@ def prepare_scalable_artifacts(
         artifacts = fit_scalable_artifacts(
             families=fit_families,
             native_support=native_support,
-            source=torch.stack(draws, dim=1),
+            frame_chunk_size=frame_chunk_size,
+            source=source,
             reference=reference,
             coordinates=coords,
             provenance=provenance,

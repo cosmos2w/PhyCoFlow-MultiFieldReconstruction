@@ -22,7 +22,7 @@ import yaml
 from ..run_logs import history_paths, log_path
 
 
-def load_project_checkpoint(path: str | Path) -> dict[str, Any]:
+def load_project_checkpoint(path: str | Path, *, mmap: bool = False) -> dict[str, Any]:
     """Restricted-load project checkpoints with audited dependency symbols."""
     safe_symbols: list[Any] = [torch._C._nn.gelu]
     try:
@@ -33,7 +33,7 @@ def load_project_checkpoint(path: str | Path) -> dict[str, Any]:
         safe_symbols.append(SpectralConv)
     try:
         with torch.serialization.safe_globals(safe_symbols):
-            return torch.load(path, map_location="cpu", weights_only=True)
+            return torch.load(path, map_location="cpu", weights_only=True, mmap=mmap)
     except TypeError:  # pragma: no cover - PyTorch before weights_only support
         return torch.load(path, map_location="cpu")
 
@@ -87,6 +87,7 @@ class RunStore:
         self.run_dir = Path(run_dir).resolve()
         self.config = dict(config)
         self.config_hash = config_digest(config)
+        self._legacy_increment = False
 
     @classmethod
     def create(
@@ -189,6 +190,7 @@ class RunStore:
         if "device" in config.get("runtime", {}):
             store.config.setdefault("runtime", {})["device"] = config["runtime"]["device"]
         store.config_hash = manifest["config_sha256"]
+        store._legacy_increment = "increment_sha256" not in manifest
         return store
 
     @classmethod
@@ -379,6 +381,13 @@ class RunStore:
         return target
 
     def save_checkpoint(self, name: str, payload: Mapping[str, Any]) -> Path:
+        runtime = payload.get("scalable_runtime")
+        if runtime is not None and runtime.get("scale_objective") == "increment":
+            manifest = json.loads((self.run_dir / "run_manifest.json").read_text())
+            digest = runtime.get("increment_sha256")
+            expected = manifest.get("increment_sha256", digest if self._legacy_increment else None)
+            if not digest or expected != digest:
+                raise ValueError("checkpoint increment calibration differs from run manifest")
         target = self.run_dir / "checkpoints" / f"{name}.pt"
         temporary = target.with_suffix(".pt.tmp")
         torch.save(dict(payload), temporary)

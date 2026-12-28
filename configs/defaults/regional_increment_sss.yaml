@@ -1,5 +1,5 @@
 # Current candidate. Cases provide bins in raw x,y order and the displacements,
-# native measure and Shape raster. Both spatial budgets follow the case grid.
+# physical measure and Shape geometry. See structured_domain_sss.yaml for masks.
 defaults:
   - full_domain_sss.yaml
 coherence:

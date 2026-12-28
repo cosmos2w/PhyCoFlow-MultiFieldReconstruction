@@ -301,6 +301,16 @@ class LazyPooledShape:
 
     def _diagram_bank(self, x, queries, mask, *, return_filtrations=False):
         """Construct selected diagrams, optionally sharing their filtration."""
+        # Only TRAIN prefit sets this limit. Preserve query-major ordering and
+        # a single global distance/reduction (including the same padding groups).
+        limit = getattr(self, "prefit_frame_chunk_size", None)
+        if limit and len(x) > limit and not return_filtrations:
+            rows = [[] for _ in queries]
+            for chunk in x.split(limit):
+                diagrams = self._diagram_bank(chunk, queries, mask)
+                for index, row in enumerate(rows):
+                    row.extend(diagrams[index * len(chunk) : (index + 1) * len(chunk)])
+            return [diagram for row in rows for diagram in row]
         filtrations = self._filtration_bank(x, queries)
         flat = filtrations.permute(1, 0, 2, 3).reshape(-1, *x.shape[-2:])
         diagrams = cubical_diagrams(

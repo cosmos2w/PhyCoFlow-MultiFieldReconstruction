@@ -171,6 +171,7 @@ class SpatialDesign:
         valid_mask=None,
         cell_valid_mask=None,
         project_sparse: SparseProjection | None = None,
+        exact_shape: bool = False,
     ):
         mass = torch.as_tensor(mass, device="cpu").detach()
         if mass.is_complex() or mass.shape != (geometry.point_count,):
@@ -212,6 +213,7 @@ class SpatialDesign:
         if project_sparse is not None and not callable(project_sparse):
             raise TypeError("sparse Shape projector must be callable")
         self._project_sparse = project_sparse
+        self._exact_shape = exact_shape
         self.cell_mass = None
         if cell_mass is not None:
             self.cell_mass = torch.as_tensor(cell_mass, device="cpu", dtype=torch.float64).detach()
@@ -317,7 +319,7 @@ class SpatialDesign:
             raise ValueError("spatial plan requires a positive epoch")
         if fraction == 1:
             return self.full()
-        if self._project_sparse is None:
+        if self._project_sparse is None and not self._exact_shape:
             raise ValueError(
                 "a reduced spatial plan requires a domain-aware sparse Shape projector"
             )
@@ -335,6 +337,11 @@ class SpatialDesign:
             )
             selected.append(replace(drawn, endpoint_indices=endpoints))
 
+        if self._exact_shape:
+            full = self.full()
+            lookup = self._lookup(full.sites)
+            return replace(full, state_ids=lookup[points], state_mass=state_mass,
+                           edges=_local_edges(selected, lookup, len(full.sites)))
         sites, state_ids, edges = self._pack(points, selected)
         if len(sites) == len(self._native_sites):
             cell_ids, cell_weights = self._full.cell_ids, self._full.cell_weights

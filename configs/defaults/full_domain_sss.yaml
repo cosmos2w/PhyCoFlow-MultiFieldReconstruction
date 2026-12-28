@@ -1,4 +1,4 @@
-# New global and regional increment runs share native spatial budgets.
+# Native means every physically valid site. TRAIN frame selection is separate.
 # Cases supply verified geometry and raw physical displacements.
 defaults:
   - field_constrained_sss.yaml
