@@ -1,5 +1,6 @@
 # Supply the frozen Coverage CQ SOURCE run. This profile uses its EMA weights.
 defaults:
+  - field_constrained_sss.yaml
   - _common/paired_native.yaml
 
 source: {weight_view: ema_materialized}

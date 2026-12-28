@@ -169,6 +169,12 @@ def test_global_and_regional_profiles_share_native_support():
         assert ("increment_position" in scalable) == (name == "regional_increment_sss")
 
 
+def test_paired_native_is_a_model_reset_overlay_without_a_training_stage():
+    overlay = load_config("cases/turbulent_combustion/configs/posttrain/_common/paired_native.yaml")
+    assert "stage" not in overlay
+    assert overlay["model"] is None
+
+
 @pytest.mark.parametrize(
     ("profile", "model", "steps", "members"),
     [("coverage_ffm", "gl_rbf_cq", 4, 4), ("voronoi_cnn", "voronoi_cnn", 1, 1)],
@@ -179,7 +185,11 @@ def test_paired_acceleration_profiles(profile, model, steps, members):
         ["source_run=fixture_source"],
     )
     validate_config(config)
+    assert config["stage"] == "post_training"
     assert config["model"]["name"] == model
+    if model == "voronoi_cnn":
+        assert config["model"] == {"name": "voronoi_cnn"}
+    assert prefit_point_count(config) == fidelity_point_count(config) == 40300
     assert config["rollout"]["steps"] == config["evaluation"]["generation_steps"] == steps
     assert config["coherence"]["scalable_anchored_coherence"]["source_members"] == members
     assert config["coherence"]["compute_budget"]["batch_size"] == config["optimization"]["batch_size"]

@@ -1,7 +1,5 @@
 # Combustion training and calibration settings shared by the two paired profiles.
-defaults:
-  - ../field_constrained_sss.yaml
-# The child profile declares the model family. The CLI inherits its exact SOURCE.
+# Reset the base model before each child declares its own family and inherits SOURCE.
 model: null
 optimization:
   weight_decay: 1.0e-6
