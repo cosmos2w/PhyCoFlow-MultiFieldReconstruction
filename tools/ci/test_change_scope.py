@@ -1,8 +1,10 @@
 """Check the fast path and the full CPU triggers without project dependencies."""
 
 import unittest
+from pathlib import Path
 
 from tools.ci.change_scope import classify, tracked_paths
+from tools.ci.cpu_shards import SHARDS, matrix, shard_for
 
 
 class ChangeScopeTests(unittest.TestCase):
@@ -44,7 +46,7 @@ class ChangeScopeTests(unittest.TestCase):
         self.assertEqual(classify(["UpdatePlans/export.pdf", ".gitignore"]), {"publications"})
         self.assertEqual(classify(["tools/docs/check_markdown_links.py"]), {"publications"})
         self.assertEqual(classify([".github/workflows/ci.yml", "tools/ci/test_change_scope.py"]),
-                         {"ci_rules"})
+                         {"ci_rules", "full"})
         self.assertEqual(classify(["scripts/analysis/plot_case.py"]), {"helper_syntax"})
 
     def test_no_changes_and_unavailable_comparisons_are_distinct(self):
@@ -52,3 +54,17 @@ class ChangeScopeTests(unittest.TestCase):
         self.assertIn("full", classify(None))
         self.assertEqual(tracked_paths(b"README.md\0configs/preset with spaces.yml\0"),
                          ["README.md", "configs/preset with spaces.yml"])
+
+    def test_matrix_includes_the_config_contract_once(self):
+        self.assertEqual(matrix(False, False), [])
+        self.assertEqual(matrix(False, True), ["config"])
+        for parameters in (False, True):
+            jobs = matrix(True, parameters)
+            self.assertEqual(set(jobs), {"config", *SHARDS})
+            self.assertEqual(len(jobs), len(set(jobs)))
+
+    def test_history_and_new_test_modules_are_covered(self):
+        for filename in ("test_round9_report_pdf.py", "test_empirical_teacher.py",
+                         "test_car_round7_assessment.py", "test_scalable_queries.py"):
+            self.assertEqual(shard_for(Path(filename)), "history")
+        self.assertIn(shard_for(Path("tests/test_future_model.py")), SHARDS)
