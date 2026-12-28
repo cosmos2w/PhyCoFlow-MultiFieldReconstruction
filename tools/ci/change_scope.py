@@ -60,7 +60,7 @@ def classify(paths: list[str] | None) -> set[str]:
         if path in PUBLICATION_CHECKS or path.startswith(("UpdatePlans/", "tools/docs/")):
             checks.add("publications")
         elif path.startswith((".github/workflows/", "tools/ci/")):
-            checks.add("ci_rules")
+            checks.update(("ci_rules", "full"))
         elif is_parameter_file(path):
             checks.add("parameters")
         elif suffix in DOCUMENT_SUFFIXES:

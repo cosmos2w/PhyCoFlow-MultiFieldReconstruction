@@ -7,9 +7,16 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: contracts-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  # The main branch rules require this job name on both fast and full paths.
-  cpu-contracts:
+  scope:
+    outputs:
+      shards: ${{ steps.matrix.outputs.shards }}
+      full: ${{ steps.changes.outputs.full }}
+      parameters: ${{ steps.changes.outputs.parameters }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -40,8 +47,11 @@ jobs:
             fi
           fi
           python3 tools/ci/change_scope.py classify "${args[@]}" | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+      - name: Plan CPU checks
+        id: matrix
+        run: python3 tools/ci/cpu_shards.py "${{ steps.changes.outputs.full }}" "${{ steps.changes.outputs.parameters }}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
-        if: steps.changes.outputs.full == 'true' || steps.changes.outputs.parameters == 'true' || steps.changes.outputs.publications == 'true'
+        if: steps.changes.outputs.parameters == 'true' || steps.changes.outputs.publications == 'true'
         with:
           python-version: "3.11"
       - name: Validate parameter files and their defaults
@@ -83,18 +93,33 @@ jobs:
       - name: Test publication checkers
         if: steps.changes.outputs.publications == 'true'
         run: python -m pytest tests/test_workspace_layout.py tests/test_markdown_link_checker.py
-      - name: Fetch full history for runtime contracts
-        if: steps.changes.outputs.full == 'true'
-        uses: actions/checkout@v4
+
+  contracts:
+    needs: scope
+    if: needs.scope.outputs.full == 'true' || needs.scope.outputs.parameters == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        shard: ${{ fromJSON(needs.scope.outputs.shards) }}
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ matrix.shard == 'history' && '0' || '1' }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - name: Check repository architecture
-        if: steps.changes.outputs.full == 'true'
+        if: matrix.shard == 'config' && needs.scope.outputs.full == 'true'
         run: |
           test ! -d src/phycoflow_pointcloud
           ! git ls-files -z -- '*.py' | xargs -0 grep -nH 'phycoflow_pointcloud'
       - name: Install report rendering dependencies
-        if: steps.changes.outputs.full == 'true'
+        if: matrix.shard == 'history'
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
@@ -104,25 +129,23 @@ jobs:
             command -v "$executable"
           done
       - name: Cache CPU dependency downloads
-        if: steps.changes.outputs.full == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-python-3.11-cpu-pip-${{ hashFiles('pyproject.toml', '.github/workflows/ci.yml') }}
           restore-keys: ${{ runner.os }}-python-3.11-cpu-pip-
       - name: Install and run Ruff
-        if: steps.changes.outputs.full == 'true'
+        if: matrix.shard == 'config' && needs.scope.outputs.full == 'true'
         run: |
           python -m pip install 'ruff==0.16.3'
           ruff check src tests scripts cases benchmarks tools
       - name: Install project and development dependencies
-        if: steps.changes.outputs.full == 'true'
         run: |
           python -m pip install --upgrade pip
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[dev,operator,keops,topology,multitask,posttrain_constraints,posttrain,plot]"
       - name: Verify TorchJD and Cooper are installed
-        if: steps.changes.outputs.full == 'true'
+        if: matrix.shard == 'config' && needs.scope.outputs.full == 'true'
         run: |
           python - <<'PY'
           from importlib.metadata import version
@@ -134,10 +157,31 @@ jobs:
           assert version("cooper-optim") == "1.0.1"
           print(f"TorchJD {version('torchjd')} and Cooper {version('cooper-optim')} are available")
           PY
-      - name: Run CPU contract and unit tests
-        if: steps.changes.outputs.full == 'true'
+      - name: Validate canonical configs and stage semantics
+        if: matrix.shard == 'config'
+        run: python -m pytest tests/test_repository_architecture.py --durations=5
+      - name: Run CPU contracts
+        if: matrix.shard != 'config'
+        run: >-
+          python -m pytest -p tools.ci.cpu_shards --cpu-shard "${{ matrix.shard }}"
+          --ignore=tests/test_repository_architecture.py --durations=25
+
+  # Stable required check. A missing, failed or cancelled required matrix must fail closed.
+  cpu-contracts:
+    needs: [scope, contracts]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all selected checks
         env:
-          CUDA_VISIBLE_DEVICES: ""
-          OMP_NUM_THREADS: "2"
-          MKL_NUM_THREADS: "2"
-        run: pytest --durations=25
+          SCOPE: ${{ needs.scope.result }}
+          FULL: ${{ needs.scope.outputs.full }}
+          PARAMETERS: ${{ needs.scope.outputs.parameters }}
+          CONTRACTS: ${{ needs.contracts.result }}
+        run: |
+          test "$SCOPE" = success
+          case "$FULL/$PARAMETERS" in
+            false/false) test "$CONTRACTS" = skipped ;;
+            true/true|true/false|false/true) test "$CONTRACTS" = success ;;
+            *) exit 1 ;;
+          esac

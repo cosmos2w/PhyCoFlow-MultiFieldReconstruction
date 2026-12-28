@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 from phycoflow_reconstruction.config import load_config, validate_config
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -53,32 +55,47 @@ def test_all_canonical_model_and_case_launch_configs_resolve() -> None:
 
 
 def test_every_canonical_yaml_resolves_and_stage_configs_validate() -> None:
-    roots = (PROJECT_ROOT / "configs", PROJECT_ROOT / "cases", PROJECT_ROOT / "benchmarks")
+    _validate_stages(PROJECT_ROOT)
+
+
+def _validate_stages(root_dir: Path) -> None:
+    roots = (root_dir / "configs", root_dir / "cases", root_dir / "benchmarks")
     paths = sorted(
         path
         for root in roots
-        for path in root.rglob("*.yaml")
+        for suffix in ("*.yaml", "*.yml")
+        for path in root.rglob(suffix)
         if not {"_experiments", "readiness", "runs", "manifests", "generated"}.intersection(
-            path.relative_to(PROJECT_ROOT).parts
+            path.relative_to(root_dir).parts
         )
     )
     assert paths
     for path in paths:
         config = load_config(path)
-        if "stage" not in config or path.is_relative_to(PROJECT_ROOT / "configs" / "defaults"):
+        if "stage" not in config or path.is_relative_to(root_dir / "configs" / "defaults"):
             continue
         if config.get("stage") == "post_training" and not config.get("source_run"):
             config["source_run"] = "schema-only-source"
         try:
             validate_config(config)
         except ValueError as error:
+            model = config.get("model") or {}
             message = str(error)
             incomplete_stage2 = (
-                config.get("model", {}).get("name") == "latent_fm"
-                and config.get("model", {}).get("stage") == 2
-                and not config.get("model", {}).get("stage1_checkpoint")
+                model.get("name") == "latent_fm"
+                and model.get("stage") == 2
+                and not model.get("stage1_checkpoint")
                 and "stage1_checkpoint" in message
             )
             assert incomplete_stage2, (
-                f"unexpected validation failure in {path.relative_to(PROJECT_ROOT)}: {error}"
+                f"unexpected validation failure in {path.relative_to(root_dir)}: {error}"
             )
+
+
+def test_stage_with_null_model_reports_the_invalid_file(tmp_path):
+    base = PROJECT_ROOT / "cases/turbulent_combustion/configs/posttrain/field_constrained_sss.yaml"
+    folder = tmp_path / "cases"
+    folder.mkdir()
+    (folder / "invalid.yml").write_text(f"defaults: [{base.as_posix()!r}]\nmodel: null\n")
+    with pytest.raises(AssertionError, match=r"invalid.yml: model.name is required"):
+        _validate_stages(tmp_path)

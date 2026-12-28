@@ -38,12 +38,14 @@ GitHub chooses checks from the changed paths. Keep documentation and parameter-o
 | Changed area | GitHub checks |
 | --- | --- |
 | Ordinary README and documentation text or assets | Change classification |
-| Shared, case and benchmark parameter files | YAML/JSON syntax and shared YAML defaults composition |
+| Shared, case and benchmark parameter files | YAML/JSON syntax, defaults composition and canonical stage validation |
 | Manuscript bundles, layout metadata and publication checkers | Publication scope, links, previews and checker tests |
-| CI rules and standalone analysis helpers | CI routing tests or script syntax, as applicable |
+| CI rules and standalone analysis helpers | Routing tests and full CPU suite for CI changes, syntax for standalone helpers |
 | Shared runtime source, case entry points, training/data/qualification launchers, runtime tests or dependencies | Full CPU suite |
 
 Mixed changes receive all applicable checks. Manual workflow dispatch and unavailable comparisons run the full suite. The required GitHub status is `cpu-contracts` on every route.
+
+The workflow cancels superseded runs on the same PR. The config job checks all canonical stage templates, including inherited settings, in parallel with runtime tests. Full runs use a history and rendering job plus four training jobs. The pytest plugin in `tools/ci/cpu_shards.py` assigns each remaining module to one job, including new modules. Register new tests that require historical commits or external rendering tools in the history group. The final `cpu-contracts` check requires every selected job to pass.
 
 The complete CPU suite includes report generation and rendered-PDF checks. In addition to the Python extras in CI, Ubuntu/Debian environments need these system tools and fonts:
 
