@@ -180,3 +180,24 @@ def test_eval_gradient_replay_remains_default():
     endpoint, _, risks, _ = _endpoints(make_model(attention_levels=[]).eval(), _fixture(), reuse=None)
     assert "native_members" not in endpoint
     assert torch.isfinite(risks).all()
+
+
+def test_forced_acceleration_applies_to_training_only():
+    _, batch, config, families = _fixture(torch.float64)
+    model = _NativeAffine().eval()
+    config["optimization"]["rollout_execution"] = {"acceleration": "accelerated"}
+
+    def objective(endpoint):
+        return _coherence_objective(
+            model, batch, families, None, config, step=0,
+            generator=torch.Generator().manual_seed(111),
+            endpoint_context=endpoint, scalable_probe=False,
+        )
+
+    # SOURCE calibration needs the endpoint but has no paired model or reverse pass.
+    endpoint = {}
+    with torch.no_grad():
+        objective(endpoint)
+    assert "prediction" in endpoint and "paired_rollout" not in endpoint
+    with pytest.raises(ValueError, match="accelerated rollout requires"):
+        objective({})

@@ -410,7 +410,8 @@ def _coherence_objective(
             member_seed=_conditional_draw_seed, boundary=endpoint_boundary,
         )
     if paired is None:
-        if acceleration == "accelerated" and endpoint_context is not None:
+        # SOURCE calibration also requests endpoints but never runs a paired update.
+        if acceleration == "accelerated" and endpoint_context is not None and torch.is_grad_enabled():
             raise ValueError("accelerated rollout requires a supported paired full-domain profile")
         members, native_members = _rollout_coherence_members(
             model, model_batch, complete, selected, config, generator, draw_count,
