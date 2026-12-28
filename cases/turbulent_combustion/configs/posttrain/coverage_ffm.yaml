@@ -1,0 +1,16 @@
+# Supply the frozen Coverage CQ SOURCE run. This profile uses its EMA weights.
+defaults:
+  - _common/paired_native.yaml
+
+source: {weight_view: ema_materialized}
+model: {name: gl_rbf_cq, model_ema_eval: false, backbone: GL_rbf_ENH_CQ, gather_mode: topk_rbf_glres}
+rollout: {solver: euler, steps: 4}
+coherence:
+  scalable_anchored_coherence: {source_members: 4}
+optimization:
+  rollout_execution:
+    condition_chunk_size: 4
+    context_cache: static_features
+    checkpointing: true
+evaluation: {generation_steps: 4}
+output: {experiment_name: Coverage_FFM_Regional_Increment_SSS}

@@ -1,3 +1,5 @@
+# Paired post-training defaults to automatic block replay for eligible Coverage models.
+# See cases/turbulent_combustion/configs/posttrain/coverage_ffm.yaml.
 # Canonical GL-RBF/CQ settings for new runs. Historical resolved configurations
 # retain their explicit rbf_value_support mode and checkpoint state contract.
 

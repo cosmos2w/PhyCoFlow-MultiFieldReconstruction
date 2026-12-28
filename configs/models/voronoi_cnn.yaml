@@ -1,3 +1,5 @@
+# Paired post-training automatically shares the fixed raster within each update.
+# See cases/turbulent_combustion/configs/posttrain/voronoi_cnn.yaml.
 # Fukami et al. cylinder-wake architecture with case-defined input/output fields.
 # The default input is Voronoi. Case profiles can opt into an MLP embedding.
 model:
