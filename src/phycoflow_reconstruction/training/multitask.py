@@ -357,6 +357,16 @@ class EndpointBoundary:
     def __init__(self) -> None:
         self.selected: list[tuple[Tensor, Tensor]] = []
         self.complement: list[tuple[Tensor, Tensor]] = []
+        self.parameter_rows = None
+        self.probe = None
+
+    def defer_probe(self, losses, pending, endpoints):
+        """Append calibration cotangents to the same replay as the objective."""
+        self.probe = (pending, [
+            torch.autograd.grad(loss, endpoints, allow_unused=True, retain_graph=True)
+            if loss.requires_grad else (None,) * len(endpoints)
+            for loss in losses.values()
+        ])
 
     def leaf(self, value: Tensor, *, complement: bool = False) -> Tensor:
         if not value.requires_grad:
@@ -406,6 +416,22 @@ class EndpointBoundary:
             field_cotangent, = self.cotangents([field_loss], include_complement=True)
             if not any(value is not None for value in field_cotangent):
                 raise ValueError("objective does not depend on any registered endpoint")
+
+        if self.parameter_rows is not None:
+            if self.complement:
+                raise ValueError("block replay requires complete physical support")
+            rows = list(family_cotangents)
+            if field_cotangent is not None:
+                rows.append(field_cotangent)
+            count = len(rows)
+            if self.probe is not None:
+                pending, probes = self.probe
+                rows.extend(probes)
+            matrix = self.parameter_rows(rows, parameters)
+            if self.probe is not None:
+                norms = torch.linalg.vector_norm(matrix[count:].double(), dim=1).tolist()
+                pending.update(zip(pending, norms, strict=True))
+            return matrix[:3], matrix[3] if field_cotangent is not None else None
 
         first_rows = self._model_rows(
             family_cotangents[:2], parameters, pairs=self.selected,

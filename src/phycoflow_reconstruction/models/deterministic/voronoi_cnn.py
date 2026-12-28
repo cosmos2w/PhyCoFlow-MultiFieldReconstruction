@@ -130,6 +130,20 @@ class VoronoiCNNRegressor(BaseReconstructionModel):
             )
 
     def forward_batch(self, batch: ObservationBatch) -> torch.Tensor:
+        return self._predict(self._features(batch))
+
+    def prepare_paired_rollout(self, batch, config, *, draws, **kwargs):
+        """Only the parameter-free Voronoi raster is shared within this action."""
+        if self.mlp_embedding is not None or draws != 1 or config["observation_consistency"]["mode"] != "none":
+            return None
+        features = self._features(batch)
+
+        def predict(model):
+            return (model._predict(features),)
+
+        return predict
+
+    def _features(self, batch: ObservationBatch) -> torch.Tensor:
         point_count = math.prod(self.logical_shape)
         if (
             batch.query_coords.shape[1] != point_count
@@ -150,6 +164,9 @@ class VoronoiCNNRegressor(BaseReconstructionModel):
             features = torch.cat((nearest_values, sensor_mask), dim=1)
         else:
             features = self.mlp_embedding(batch)
+        return features
+
+    def _predict(self, features):
         prediction = self.network(features)
         return prediction.flatten(start_dim=2).transpose(1, 2)
 

@@ -217,3 +217,53 @@ def test_voronoi_base_training_resumes_and_appends_in_a_fresh_process(tmp_path, 
     assert [json.loads(row)["epoch"] for row in rows] == [1, 2]
     assert (resumed / "logs/loss_history.pdf").read_bytes().startswith(b"%PDF-")
     assert (resumed / "logs/loss_history.png").is_file()
+
+
+def test_paired_voronoi_reuses_only_observations(monkeypatch):
+    from types import SimpleNamespace
+
+    from helpers.physical import sample
+
+    from phycoflow_reconstruction.data.sensor_protocols import (
+        SensorProtocol,
+        build_observation_batch,
+    )
+    from phycoflow_reconstruction.training.fidelity_quadrature import paired_source_field_risks
+    from phycoflow_reconstruction.training.post_training import _physical_endpoint_risk
+
+    reference = sample()
+    batch = build_observation_batch(
+        [reference], SensorProtocol(field_counts={"phi": 5, "vx": 4, "vy": 3})
+    )
+    spec = DataSpec(reference.field_names, ("1",) * 3, 3, (8, 8))
+    cfg = {"name": "voronoi_cnn", "layers": 1, "hidden_channels": 4}
+    child, source = (build_model(cfg, spec).eval() for _ in range(2))
+    expected = [model.forward_batch(batch) for model in (child, source)]
+    params = tuple(child.parameters())
+    ref_grad = torch.autograd.grad(expected[0].square().sum(), params)
+    settings = {"observation_consistency": {"mode": "none"}}
+    prepared = child.prepare_paired_rollout(batch, settings, draws=1)
+    for model, target in zip((child, source), expected, strict=True):
+        monkeypatch.setattr(model, "_voronoi_values", lambda _: pytest.fail("repeated input construction"))
+        torch.testing.assert_close(prepared(model)[0], target, atol=0, rtol=0)
+    grad = torch.autograd.grad(prepared(child)[0].square().sum(), params)
+    torch.testing.assert_close(grad, ref_grad, atol=0, rtol=0)
+    # The unchanged SOURCE must run its own network on the same spatial input.
+    weights = torch.linspace(0.5, 1.5, 64)
+    dataset = SimpleNamespace(physical_weights=weights)
+    endpoint = {
+        "members": (expected[0],), "prediction": expected[0], "target": batch.target_fields,
+        "mask": batch.query_valid_mask, "measure": {"generated_weights": weights[None]},
+        "paired_rollout": prepared,
+    }
+    risk = paired_source_field_risks(
+        source, endpoint, dataset, settings, absolute_step=1, rollout_seed=47, device="cpu"
+    )
+    expected_risk = _physical_endpoint_risk(
+        {**endpoint, "members": (expected[1],), "prediction": expected[1]}, dataset
+    ).mean(0)
+    torch.testing.assert_close(risk, expected_risk, atol=0, rtol=0)
+    assert not risk.requires_grad
+    learned = build_model({**cfg, "embedding": "mlp", "embedding_sensor_capacity": 16,
+                           "embedding_hidden_dim": 8}, spec)
+    assert learned.prepare_paired_rollout(batch, settings, draws=1) is None

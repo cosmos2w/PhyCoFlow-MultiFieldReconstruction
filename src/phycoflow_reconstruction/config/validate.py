@@ -1928,7 +1928,9 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
     execution = optimization.get("rollout_execution", {})
     if not isinstance(execution, Mapping):
         raise TypeError("optimization.rollout_execution must be a mapping")
-    _reject_unknown(execution, {"context_cache", "checkpointing", "native_endpoint_reuse", "condition_chunk_size"}, "optimization.rollout_execution")
+    if execution.get("acceleration", "auto") not in ("auto", "reference", "accelerated"):
+        raise ValueError("invalid rollout_execution.acceleration")
+    _reject_unknown(execution, {"acceleration", "context_cache", "checkpointing", "native_endpoint_reuse", "condition_chunk_size"}, "optimization.rollout_execution")
     if execution:
         model = config["model"]
         # The CLI resolves name-only source templates before validating again.

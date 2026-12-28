@@ -616,7 +616,9 @@ class ExternalPolicy:
                 # reduce_primary already validated every family before backward.
                 if not loss.requires_grad:
                     raise FloatingPointError(f"ConFIG family {name!r} has no model gradient")
-            if aggregator.family_vjp == "joint_selected_family_field":
+            joint_reverse = (aggregator.family_vjp == "joint_selected_family_field"
+                             or getattr(endpoint_boundary, "parameter_rows", None) is not None)
+            if joint_reverse:
                 if endpoint_boundary is None or self.method != "lagrangian":
                     raise ValueError("joint selected VJP requires endpoint boundary and lagrangian policy")
                 if getattr(self, "periodic_config", None) is not None:
@@ -706,7 +708,7 @@ class ExternalPolicy:
             config_direction = config_direction / self.reference.objective_scale
 
             if self.method == "lagrangian":
-                if aggregator.family_vjp != "joint_selected_family_field":
+                if not joint_reverse:
                     policy_diagnostics.update(self._penalty_diagnostics())
                     policy_diagnostics["multipliers_before"] = self._multipliers()
                     if policy_diagnostics["fidelity_penalty_active"] and any(

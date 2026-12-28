@@ -160,12 +160,15 @@ def paired_source_field_risks(
     """Measure the frozen SOURCE with the live action's inputs, members and physical quadrature."""
     from .post_training import _physical_endpoint_risk, _rollout_coherence_members
 
-    generator = torch.Generator(device=device).set_state(endpoint["rollout_generator_state"])
-    members, native_members = _rollout_coherence_members(
-        source, endpoint["rollout_model_batch"], endpoint["rollout_complete_batch"],
-        endpoint["coupling_selected_batch"], config, generator, len(endpoint["members"]),
-        rollout_seed=rollout_seed,
-    )
+    if "paired_rollout" in endpoint:
+        members = native_members = endpoint["paired_rollout"](source)
+    else:
+        generator = torch.Generator(device=device).set_state(endpoint["rollout_generator_state"])
+        members, native_members = _rollout_coherence_members(
+            source, endpoint["rollout_model_batch"], endpoint["rollout_complete_batch"],
+            endpoint["coupling_selected_batch"], config, generator, len(endpoint["members"]),
+            rollout_seed=rollout_seed,
+        )
     paired = {**endpoint, "prediction": members[0], "members": members, "native_members": native_members}
     if complement is None:
         return _physical_endpoint_risk(paired, dataset).mean(dim=0)
