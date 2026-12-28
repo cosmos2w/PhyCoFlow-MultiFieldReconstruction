@@ -397,10 +397,29 @@ def _coherence_objective(
         (1 if not model.capabilities.generative else _conditional_draw_count(families))
         if scalable_runtime is not None else _conditional_draw_count(active_families)
     )
-    members, native_members = _rollout_coherence_members(
-        model, model_batch, complete, selected, config, generator, draw_count,
-        rollout_seed=generator.initial_seed(),
-    )
+    # Prepared inputs live on this action only, alongside the paired SOURCE payload.
+    acceleration = config.get("optimization", {}).get("rollout_execution", {}).get("acceleration", "auto")
+    prepare = getattr(model, "prepare_paired_rollout", None)
+    paired = None
+    if (acceleration != "reference" and prepare is not None and source_anchor_model is not None
+            and endpoint_context is not None and complete is selected and not model.training
+            and endpoint_boundary is not None
+            and getattr(scalable_runtime, "increment_observer", None) is not None):
+        paired = prepare(
+            model_batch, config, draws=draw_count, generator=generator,
+            member_seed=_conditional_draw_seed, boundary=endpoint_boundary,
+        )
+    if paired is None:
+        # SOURCE calibration also requests endpoints but never runs a paired update.
+        if acceleration == "accelerated" and endpoint_context is not None and torch.is_grad_enabled():
+            raise ValueError("accelerated rollout requires a supported paired full-domain profile")
+        members, native_members = _rollout_coherence_members(
+            model, model_batch, complete, selected, config, generator, draw_count,
+            rollout_seed=generator.initial_seed(),
+        )
+    else:
+        members = native_members = paired(model)
+        endpoint_context["paired_rollout"] = paired
     prediction, *conditional_draws = members
     live_probe_endpoints = None
     increment_members = None
@@ -632,6 +651,7 @@ def _coherence_objective(
         scalable_runtime.prepare_probe(
             model, prediction, selected.target_fields, selected.query_coords, probe_context,
             live_endpoints=live_probe_endpoints,
+            replay_boundary=endpoint_boundary if getattr(endpoint_boundary, "parameter_rows", None) is not None else None,
         )
     per_sample = (
         torch.stack(per_sample_parts).sum(dim=0) if len(per_sample_parts) == len(families) else None
@@ -3551,6 +3571,10 @@ def run_post_training(
                 scalable_runtime=scalable_runtime,
                 endpoint_boundary=endpoint_boundary,
             )
+            if global_step == start_step and hasattr(model, "prepare_paired_rollout"):
+                store.update_manifest(paired_rollout_execution=(
+                    "accelerated" if endpoint_context and "paired_rollout" in endpoint_context else "reference"
+                ))
             if scalable_runtime is not None:
                 from .scalable_fitting import _digest
 
