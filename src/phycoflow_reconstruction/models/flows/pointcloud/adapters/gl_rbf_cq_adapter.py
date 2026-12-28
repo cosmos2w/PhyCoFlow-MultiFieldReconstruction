@@ -237,6 +237,11 @@ class GLRbfCQ(PortablePointCloudFFM):
                 decay=float(config.get("model_ema_decay", 0.999)),
             )
 
+    def prepare_paired_rollout(self, batch, config, **kwargs):
+        from ..runtime.coverage_replay import prepare_coverage
+
+        return prepare_coverage(self, batch, config, **kwargs)
+
     def _validate_batch(self, batch: ObservationBatch, *, require_target: bool) -> None:
         batch.validate()
         if require_target and batch.target_fields is None:

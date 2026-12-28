@@ -1,0 +1,16 @@
+# Supply the frozen Voronoi-CNN SOURCE run. Share only the fixed Voronoi raster.
+defaults:
+  - field_constrained_sss.yaml
+  - _common/paired_native.yaml
+
+source: {weight_view: live}
+model: {name: voronoi_cnn}
+rollout: {solver: euler, steps: 1}
+coherence:
+  scalable_anchored_coherence: {source_members: 1}
+observation_consistency: {mode: none, final_clamp: false}
+optimization:
+  rollout_execution:
+    native_endpoint_reuse: true
+evaluation: {generation_steps: 1, members: 1}
+output: {experiment_name: Voronoi_CNN_Regional_Increment_SSS}

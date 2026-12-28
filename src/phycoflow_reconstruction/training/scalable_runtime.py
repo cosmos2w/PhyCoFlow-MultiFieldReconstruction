@@ -469,7 +469,7 @@ class ScalableRuntime:
         self.observe_gradient_cost(self_measurements=None, pair_measurements=measured["pair"])
         self._profile_leaves = {}
 
-    def prepare_probe(self, model, prediction, reference, coordinates, context, *, live_endpoints=None):
+    def prepare_probe(self, model, prediction, reference, coordinates, context, *, live_endpoints=None, replay_boundary=None):
         self._measure_policy(prediction, context)
         epoch = self.step // self.steps_per_epoch + 1
         if (
@@ -500,11 +500,15 @@ class ScalableRuntime:
                 query_indices.detach().cpu().contiguous().numpy().tobytes()
             ).hexdigest(),
         }
-        self.pending_probe = {
-            key: gradient_norm(blocks[key] / self.calibration.units[key], parameters)
-            for key, active in self.calibration.active.items()
-            if active
+        losses = {
+            key: blocks[key] / self.calibration.units[key]
+            for key, active in self.calibration.active.items() if active
         }
+        if replay_boundary is None:
+            self.pending_probe = {key: gradient_norm(loss, parameters) for key, loss in losses.items()}
+        else:
+            self.pending_probe = dict.fromkeys(losses, 0.0)
+            replay_boundary.defer_probe(losses, self.pending_probe, live_endpoints)
         self.probe_sampler.finish()
 
     def finish_step(self, accepted, *, consume_rejected=False):
