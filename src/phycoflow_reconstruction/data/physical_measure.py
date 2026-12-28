@@ -181,7 +181,7 @@ def configure_physical_measure(dataset, policy):
         from ..coherence.periodic_support import validate_periodic_lattice
 
         if (
-            set(policy) - {"geometry_path"} != {"provider", "periods"}
+            set(policy) != {"provider", "periods"}
             or not isinstance(policy["periods"], (list, tuple))
             or any(type(period) not in (int, float) for period in policy["periods"])
         ):
@@ -206,7 +206,7 @@ def configure_physical_measure(dataset, policy):
         dataset.periodic_lattice = lattice
     elif isinstance(policy, Mapping) and policy.get("provider") == "explicit_weights":
         if (
-            set(policy) - {"geometry_path"} != {"provider", "weights", "receipt"}
+            set(policy) != {"provider", "weights", "receipt"}
             or not isinstance(policy["receipt"], Mapping)
             or not policy["receipt"]
         ):

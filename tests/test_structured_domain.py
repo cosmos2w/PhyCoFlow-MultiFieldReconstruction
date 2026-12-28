@@ -378,3 +378,39 @@ def test_inherited_dataset_path_conflict(tmp_path):
                 [] if direct else ["dataset.path=new.h5"],
                 validate_stage=False,
             )
+
+
+@pytest.mark.parametrize(
+    "policy",
+    [
+        {"provider": "uniform_periodic_grid", "periods": [4, 4]},
+        {"provider": "explicit_weights", "weights": [1.0] * 16, "receipt": {"units": "m²"}},
+    ],
+    ids=["periodic", "explicit"],
+)
+def test_geometry_path_is_reserved_for_structured_domain(tmp_path, policy):
+    import yaml
+
+    from phycoflow_reconstruction.cli import _load_case_config
+
+    path = tmp_path / "fields.h5"
+    _write_fixture(path)
+    config = _base_config(path)
+    config["dataset"].update(coordinate_dim=2, physical_measure=policy)
+    profile = tmp_path / "case.yaml"
+    profile.write_text(yaml.safe_dump(config))
+    resolved = _load_case_config(profile, tmp_path, "fixture", [])
+    dataset = open_field_dataset(resolved["dataset"])
+    try:
+        torch.testing.assert_close(dataset.physical_weights, torch.ones(16, dtype=torch.float64))
+        assert dataset.physical_measure_receipt["metadata"]["provider"] == policy["provider"]
+    finally:
+        dataset.close()
+
+    with pytest.raises(ValueError, match="geometry_path"):
+        _load_case_config(
+            profile, tmp_path, "fixture", ["dataset.physical_measure.geometry_path=geometry.h5"]
+        )
+    policy["geometry_path"] = "geometry.h5"
+    with pytest.raises(ValueError, match=policy["provider"]):
+        open_field_dataset(config["dataset"])
