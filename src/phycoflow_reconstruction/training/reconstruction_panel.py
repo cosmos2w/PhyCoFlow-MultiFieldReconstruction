@@ -124,6 +124,9 @@ class TrainingReconstructionPanel:
         settings = evaluation.get("reconstruction_panel") if isinstance(evaluation, Mapping) else None
         self.enabled = settings is not None
         self.model = model
+        self.native_grid = bool(
+            getattr(getattr(model, "capabilities", None), "structured_grid_required", False)
+        )
         self.store = store
         self.dataset_config = config.get("dataset", {})
         self.device = torch.device(device)
@@ -285,7 +288,8 @@ class TrainingReconstructionPanel:
                     manifest_path = self.manifest_paths[sample_index]
                     manifest = SensorManifest.load(manifest_path)
                     batch = build_batch_from_manifest(
-                        [sample], manifest, dataset.path, query_points=None
+                        [sample], manifest, dataset.path,
+                        native_grid=self.native_grid and sample.valid_points is not None,
                     ).to(self.device)
                     target = batch.target_fields
                     if target is None:

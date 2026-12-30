@@ -234,6 +234,7 @@ The new run saves the fully resolved configuration. Keep model architecture, fie
 | `pointcloud_ffm` | Point-cloud rectified flow; velocity MSE | GL-RBF or supported FNO backbone |
 | `latent_fm` | Autoencoder followed by conditional latent flow | Two-stage training; Stage 2 is the reconstruction model |
 | `diffusion_pde` | Conditional grid diffusion; EDM weighted denoising | Complete two-dimensional grids and native Heun reconstruction |
+| `diffusion_reconstruct` | Voronoi and sensor-mask cross-attention; EDM weighted denoising | Native 2D snapshots, static masked domains and EDM DPM-Solver reconstruction |
 | `pinn` | Case-provided data and equation residuals | `train-direct` with a supported physics provider |
 
 These are available interfaces, not an accuracy ranking. [Model capabilities and equations](docs/models.md) describe inputs, stages and limitations; [upstream provenance](docs/provenance.md) records reference implementations. Shared post-training dispatch checks model capabilities. An adapter supporting differentiable reconstruction establishes compatibility, while improvement still requires measured field and coherence results on the intended data.
@@ -287,6 +288,8 @@ python cases/turbulent_combustion/run.py train-base \
 ```
 
 For a new EDM case, retain complete two-dimensional queries (`evaluation.query_points: null` and preview queries `null`) and configure both evaluation and preview generation steps. `model.train_microbatch_size` controls native base-loss accumulation. See [the EDM guide](docs/diffusion_pde_edm.md). Older DDPM/DDIM checkpoints retain their original formulation; the EDM config does not convert those weights.
+
+DiffusionReconstruct has its own [combustion launch profile](cases/turbulent_combustion/configs/base/diffusion_reconstruct.yaml). The [setup guide](docs/diffusion_reconstruct.md) covers the optional dependencies, shared templates, and static coastal grid preparation.
 
 Latent flow has an explicit two-stage lifecycle:
 

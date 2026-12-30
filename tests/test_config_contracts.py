@@ -62,6 +62,7 @@ def test_shared_model_configs_are_the_single_architecture_source():
         "voronoi_cnn",
         "geofno",
         "diffusion_pde",
+        "diffusion_reconstruct",
         "latent_fm",
         "pointcloud_ffm",
         "gl_rbf_cq",

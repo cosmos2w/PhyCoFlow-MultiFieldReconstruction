@@ -57,10 +57,11 @@ def _physical_metrics(
     prediction: torch.Tensor,
     target: torch.Tensor,
     dataset: FieldDataset,
+    valid_queries: torch.Tensor,
 ) -> dict[str, Any]:
     physical_prediction = dataset.normalizer.decode(prediction)
     physical_target = dataset.normalizer.decode(target)
-    squared = (physical_prediction - physical_target).square()
+    squared = (physical_prediction - physical_target).square()[valid_queries]
     return {
         "mse_physical": float(squared.mean().cpu()),
         "per_field_mse_physical": {
@@ -106,10 +107,13 @@ def load_evaluation_runtime(
         raise RuntimeError("CUDA was requested but is unavailable")
 
     dataset_config = dict(config["dataset"])
-    if include_temporal_derivative and Path(dataset_config["path"]).suffix.lower() in {
-        ".h5",
-        ".hdf5",
-    }:
+    measure = dataset_config.get("physical_measure")
+    static_grid = isinstance(measure, dict) and measure.get("provider") == "structured_domain"
+    if (
+        include_temporal_derivative
+        and not static_grid
+        and Path(dataset_config["path"]).suffix.lower() in {".h5", ".hdf5"}
+    ):
         dataset_config["include_temporal_derivative"] = True
     dataset = open_field_dataset(dataset_config, split=split)
 
@@ -195,7 +199,8 @@ def evaluate_run(
     else:
         manifest = SensorManifest.load(sensor_manifest)
         batch = build_batch_from_manifest(
-            samples, manifest, dataset.path, query_points=query_points
+            samples, manifest, dataset.path, query_points=query_points,
+            native_grid=hasattr(dataset, "domain") and model.capabilities.structured_grid_required,
         )
     batch = batch.to(device)
 
@@ -220,7 +225,7 @@ def evaluate_run(
         raise ValueError("checkpoint evaluation requires dense targets")
     report: dict[str, Any] = {
         **reconstruction_metrics(reconstruction.prediction, target, batch, dataset.field_names),
-        **_physical_metrics(reconstruction.prediction, target, dataset),
+        **_physical_metrics(reconstruction.prediction, target, dataset, batch.query_valid_mask),
         "uncertainty": _uncertainty_metrics(reconstruction.samples, target),
         "compute": {
             "seconds": seconds,
@@ -249,13 +254,14 @@ def evaluate_run(
     if not isinstance(query_indices, torch.Tensor):
         dataset.close()
         raise TypeError("evaluation plotting requires serialized query indices")
-    first_query_indices = query_indices.cpu()[0, batch.query_valid_mask[0].cpu()]
+    first_query_indices = query_indices.cpu()[0].clamp_min(0)
     np.savez_compressed(
         portable_plot_path,
         prediction_physical=dataset.normalizer.decode(reconstruction.prediction[:1]).cpu().numpy(),
         target_physical=dataset.normalizer.decode(target[:1]).cpu().numpy(),
         query_coords=batch.query_coords[:1].cpu().numpy(),
         query_coords_physical=samples[0].coordinates_raw[first_query_indices].unsqueeze(0).numpy(),
+        query_valid_mask=batch.query_valid_mask[:1].cpu().numpy(),
         obs_coords=batch.obs_coords[:1].cpu().numpy(),
         obs_values_physical=(
             batch.obs_values[:1, :, 0].cpu()

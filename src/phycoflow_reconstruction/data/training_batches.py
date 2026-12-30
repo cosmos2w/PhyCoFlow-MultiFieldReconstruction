@@ -270,6 +270,7 @@ class ResidentH5BatchSource(nn.Module):
         device: torch.device,
         start_step: int,
         fixed_query_indices: torch.Tensor | None = None,
+        native_query_mask: torch.Tensor | None = None,
     ) -> None:
         super().__init__()
         if device.type != "cuda":
@@ -281,6 +282,7 @@ class ResidentH5BatchSource(nn.Module):
         self.device = device
         self.start_step = int(start_step)
         self.fixed_query_indices = fixed_query_indices
+        self.native_query_mask = None if native_query_mask is None else native_query_mask.to(device)
         self.sample_ids = _sample_ids(dataset, range(len(dataset)))
         self.logical_shape = dataset.data_spec.logical_shape
 
@@ -367,6 +369,8 @@ class ResidentH5BatchSource(nn.Module):
             )
             from .physical_measure import attach_batch_measure
 
+            if self.native_query_mask is not None:
+                batch.query_valid_mask = batch.query_valid_mask & self.native_query_mask
             yield attach_batch_measure(self.dataset, batch)
 
     def close(self) -> None:
@@ -540,8 +544,10 @@ class AsyncCompactH5BatchSource:
         num_workers: int,
         fixed_query_indices: torch.Tensor | None = None,
         isolate_model_rng: bool = False,
+        native_query_mask: torch.Tensor | None = None,
     ) -> None:
         self.device = device
+        self.native_query_mask = native_query_mask
         workers = max(0, int(num_workers))
         self.loader = DataLoader(
             _CompactH5Dataset(dataset, protocol, query_points, fixed_query_indices),
@@ -566,6 +572,8 @@ class AsyncCompactH5BatchSource:
 
     def __iter__(self) -> Iterator[ObservationBatch]:
         for batch in self.loader:
+            if self.native_query_mask is not None:
+                batch.query_valid_mask &= self.native_query_mask
             yield batch.to(self.device, non_blocking=self.device.type == "cuda")
 
     def close(self) -> None:
@@ -675,9 +683,21 @@ def build_training_batch_source(
             query_points,
             seed=int(compute.get("query_seed", protocol.seed + 100_003)),
         )
-    if hasattr(dataset, "domain") and (query_points is not None or protocol.name != "random_uniform"
-            or config.get("stage") != "post_training"):
-        raise ValueError("structured_domain batching requires native post-training and random_uniform sensors")
+    native_query_mask = None
+    if hasattr(dataset, "domain"):
+        supported_stage = config.get("stage") == "post_training" or (
+            config.get("stage") == "base_training"
+            and config["model"].get("name") == "diffusion_reconstruct"
+        )
+        if query_points is not None or protocol.name != "random_uniform" or not supported_stage:
+            raise ValueError(
+                "structured_domain batching requires native queries, random_uniform sensors, "
+                "and post-training or DiffusionReconstruct base training"
+            )
+        # Base denoising uses the physical mask on the complete storage raster.
+        # Post-training applies its domain restriction in the structured endpoint path.
+        if config["stage"] == "base_training":
+            native_query_mask = dataset.domain.mask.flatten()
     threshold = float(runtime.get("vram_dataset_threshold_gb", 20.0)) * 1_000_000_000
     size = dataset_field_bytes(dataset)
     forced = runtime.get("data_strategy", "auto")
@@ -704,6 +724,7 @@ def build_training_batch_source(
             device=device,
             start_step=start_step,
             fixed_query_indices=shared_queries,
+            native_query_mask=native_query_mask,
         )
         print(
             f"data pipeline: resident training tensor ready "
@@ -732,6 +753,7 @@ def build_training_batch_source(
             num_workers=workers,
             fixed_query_indices=shared_queries,
             isolate_model_rng=isolate_model_rng,
+            native_query_mask=native_query_mask,
         )
     print("data pipeline: using compatibility loader for this protocol or dataset format")
     return LegacyBatchSource(

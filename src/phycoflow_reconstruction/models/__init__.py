@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import fields
 from typing import Any
 
 from ..contracts import DataSpec
@@ -16,7 +17,8 @@ from .deterministic import (
     VoronoiCNNRegressor,
 )
 from .flows import GLRbfCQ, PointCloudFFM
-from .generative import DiffusionPDEModel, LatentFlowModel
+from .generative import DiffusionPDEModel, DiffusionReconstruct, LatentFlowModel
+from .generative.diffusion_reconstruct import DiffusionReconstructSettings
 from .operators import GeoFNORegressor, MIMONetOperator
 
 
@@ -115,6 +117,18 @@ def _register_defaults() -> None:
         },
     )
     MODEL_REGISTRY.register(
+        "diffusion_reconstruct",
+        DiffusionReconstruct,
+        metadata={
+            "family": "grid_generative",
+            "license": "Apache-2.0",
+            "upstream_reference": "https://doi.org/10.1016/j.cma.2024.117623",
+            "upstream_code": "https://github.com/tonyzyl/DiffusionReconstruct/tree/36ae40fe2f72507ac2a9d0625d3ac5752e6cde01",
+            "optional_dependency": "phycoflow-reconstruction[diffusion-reconstruct]",
+            "stages": ("base_training",),
+        },
+    )
+    MODEL_REGISTRY.register(
         "latent_fm",
         LatentFlowModel,
         metadata={
@@ -169,6 +183,7 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
         "voronoi_cnn",
         "geofno",
         "diffusion_pde",
+        "diffusion_reconstruct",
         "latent_fm",
         "pointcloud_ffm",
         "gl_rbf_cq",
@@ -211,6 +226,7 @@ def build_model(config: Mapping[str, Any], data_spec: DataSpec, physics_provider
             "high_noise_fraction", "train_microbatch_size", "precision",
             "model_ema_enabled", "model_ema_decay", "model_ema_eval",
         },
+        "diffusion_reconstruct": {item.name for item in fields(DiffusionReconstructSettings)},
         "latent_fm": {
             "latent_channels", "stage", "stage1_checkpoint", "stage1_checkpoint_sha256",
             "conditioning_mode", "condition_attention_width", "condition_attention_heads",

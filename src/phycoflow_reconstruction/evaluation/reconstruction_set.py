@@ -501,6 +501,9 @@ def _evaluate_reconstruction_set_once(
     if evaluation_seed_override is not None:
         runtime.seed = int(evaluation_seed_override)
     dataset = runtime.dataset
+    native_masked_grid = (
+        hasattr(dataset, "domain") and runtime.model.capabilities.structured_grid_required
+    )
     evaluated_dataset_fingerprint = dataset_fingerprint(dataset.path)
     available_sample_count = len(dataset)
     if available_sample_count < 1:
@@ -569,7 +572,7 @@ def _evaluate_reconstruction_set_once(
                     )
                 else:
                     batch = build_batch_from_manifest(
-                        [sample], input_manifest, dataset.path, query_points=None
+                        [sample], input_manifest, dataset.path, native_grid=native_masked_grid
                     )
                 if batch.obs_indices is None:
                     raise ValueError("set evaluation requires observation indices")
@@ -621,10 +624,11 @@ def _evaluate_reconstruction_set_once(
                 target = batch.target_fields
                 if target is None:
                     raise ValueError("set evaluation requires dense targets")
+                valid_query = batch.query_valid_mask[0]
                 sample_errors = (
                     _physical_relative_l2(
-                        reconstruction.prediction,
-                        target,
+                        reconstruction.prediction[:, valid_query],
+                        target[:, valid_query],
                         dataset.normalizer,
                     )[0]
                     .cpu()
@@ -632,7 +636,6 @@ def _evaluate_reconstruction_set_once(
                 )
                 errors[output_index] = sample_errors
                 sample_ids.append(batch.sample_ids[0])
-                valid_query = batch.query_valid_mask[0]
                 for accumulator in coherence.values():
                     accumulator.update(
                         reconstruction.prediction[:, valid_query],

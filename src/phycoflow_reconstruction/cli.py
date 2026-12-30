@@ -525,14 +525,28 @@ def run_case_cli(case_name: str, case_dir: str | Path) -> int:
         if "stage" in config:
             validate_config(config)
         report = validate_dataset(config["dataset"]["path"], config["dataset"].get("field_names"))
-        if config["dataset"].get("normalization_stats_path"):
-            dataset = open_field_dataset(config["dataset"], split="train")
-            report["normalization"] = {
-                "method": dataset.normalizer.method,
-                "digest": dataset.normalizer.digest(),
-                "statistics_path": config["dataset"]["normalization_stats_path"],
-            }
-            dataset.close()
+        data = config["dataset"]
+        measure = data.get("physical_measure")
+        static_base_grid = (
+            config.get("stage") == "base_training"
+            and isinstance(measure, dict)
+            and measure.get("provider") == "structured_domain"
+        )
+        if report["valid"] and (data.get("normalization_stats_path") or static_base_grid):
+            dataset = open_field_dataset(data, split="train")
+            try:
+                report["normalization"] = {
+                    "method": dataset.normalizer.method,
+                    "digest": dataset.normalizer.digest(),
+                    "statistics_path": data.get("normalization_stats_path"),
+                }
+                if static_base_grid:
+                    report["native_grid"] = {
+                        "shape": list(dataset.data_spec.logical_shape),
+                        "valid_sites": len(dataset.valid_sites),
+                    }
+            finally:
+                dataset.close()
         report["benchmark_eligible"] = bool(config["dataset"].get("benchmark_eligible", True))
         report["formal_benchmark_valid"] = bool(report["valid"] and report["benchmark_eligible"])
         if not report["benchmark_eligible"]:

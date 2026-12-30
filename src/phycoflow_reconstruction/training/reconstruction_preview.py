@@ -90,6 +90,7 @@ def _plot_preview(
     coordinate_space: str = "normalized",
     sample_id: str | None = None,
     error_metric: str = "relative_l2",
+    query_valid: np.ndarray | None = None,
 ) -> tuple[Path, ...]:
     import matplotlib
 
@@ -108,6 +109,10 @@ def _plot_preview(
         raise ValueError("preview fields and logical grid metadata do not align")
     if query_coords.shape[0] != prediction.shape[0] or obs_coords.shape[1] != query_coords.shape[1]:
         raise ValueError("preview query and observation coordinates do not align")
+    if query_valid is None:
+        query_valid = np.ones(prediction.shape[0], dtype=bool)
+    if query_valid.shape != prediction.shape[:1] or not query_valid.any():
+        raise ValueError("preview query mask must align with the plotted grid and contain valid sites")
     if obs_values.shape != obs_fields.shape or obs_fields.shape != obs_valid.shape:
         raise ValueError("preview observations do not align")
     units = field_units or ("unknown",) * fields
@@ -157,15 +162,19 @@ def _plot_preview(
     for field_index, field_name in enumerate(field_names):
         truth = target[:, field_index]
         estimate = prediction[:, field_index]
-        error = np.abs(estimate - truth)
+        truth_valid = truth[query_valid]
+        estimate_valid = estimate[query_valid]
+        error = np.ma.array(np.abs(estimate - truth), mask=~query_valid)
+        truth = np.ma.array(truth, mask=~query_valid)
+        estimate = np.ma.array(estimate, mask=~query_valid)
         unit = units[field_index]
         unit_label = f" [{unit}]" if unit and unit.lower() != "unknown" else ""
         if error_metric == "rmse":
-            rmse = float(np.sqrt(np.mean((estimate.astype(np.float64) - truth) ** 2)))
+            rmse = float(np.sqrt(np.mean((estimate_valid.astype(np.float64) - truth_valid) ** 2)))
             annotation = f"RMSE {rmse:.3e}{unit_label}" if np.isfinite(rmse) else "RMSE unavailable"
             error_title = f"Absolute error\n{annotation}"
         else:
-            relative_l2 = _relative_l2_error(estimate, truth)
+            relative_l2 = _relative_l2_error(estimate_valid, truth_valid)
             error_title = _absolute_error_title(relative_l2)
             metric = "N/A" if relative_l2 is None else f"{relative_l2:.3g}"
             annotation = f"relative $L_2$ {metric}"
@@ -384,6 +393,9 @@ def render_preview_payload(
             coordinate_space=coordinate_space,
             sample_id=sample_id,
             error_metric=error_metric,
+            query_valid=payload["query_valid_mask"].astype(bool)
+            if "query_valid_mask" in payload.files
+            else None,
         )
 
 
@@ -549,6 +561,7 @@ class TrainingReconstructionPreview:
             reconstruction.prediction[0]
         ).detach().cpu()
         target_physical = self.dataset.normalizer.decode(target[0]).detach().cpu()
+        query_valid = self.batch.query_valid_mask[0].detach().cpu()
         epoch = global_step / self.steps_per_epoch
         npz_path = self.output_dir / "latest_reconstruction.npz"
         np.savez_compressed(
@@ -557,6 +570,7 @@ class TrainingReconstructionPreview:
             target_physical=target_physical.numpy(),
             query_coords=self.batch.query_coords[0].detach().cpu().numpy(),
             query_coords_physical=self.query_coords_physical,
+            query_valid_mask=query_valid.numpy(),
             obs_coords=self.batch.obs_coords[0].detach().cpu().numpy(),
             obs_coords_physical=self.obs_coords_physical,
             obs_values_physical=_physical_observations(
@@ -581,7 +595,9 @@ class TrainingReconstructionPreview:
             self.batch,
             self.dataset.field_names,
         )
-        physical_squared_error = (prediction_physical - target_physical).square()
+        valid_prediction = prediction_physical[query_valid]
+        valid_target = target_physical[query_valid]
+        physical_squared_error = (valid_prediction - valid_target).square()
         metrics["mse_physical"] = float(physical_squared_error.mean())
         metrics["per_field_mse_physical"] = {
             name: float(physical_squared_error[:, field_index].mean())
@@ -589,8 +605,8 @@ class TrainingReconstructionPreview:
         }
         metrics["per_field_relative_l2_physical"] = {
             name: _relative_l2_error(
-                prediction_physical[:, field_index].numpy(),
-                target_physical[:, field_index].numpy(),
+                valid_prediction[:, field_index].numpy(),
+                valid_target[:, field_index].numpy(),
             )
             for field_index, name in enumerate(self.dataset.field_names)
         }

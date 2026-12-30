@@ -9,7 +9,8 @@ from pathlib import Path
 _GROUPS = {
     "training-1": ("topology_posttraining", "spatial_observation"),
     "training-2": ("scalable_post_training_integration", "voronoi_cnn"),
-    "training-3": ("exhaustive_scale_fork", "latent_fm_process_resume", "adaptive_campaign"),
+    "training-3": ("exhaustive_scale_fork", "latent_fm_process_resume", "adaptive_campaign",
+                   "diffusion_reconstruct"),
     "training-4": ("topology_subset", "direct_resume_process", "posttraining_runtime_horizon",
                    "coherence_contracts"),
 }

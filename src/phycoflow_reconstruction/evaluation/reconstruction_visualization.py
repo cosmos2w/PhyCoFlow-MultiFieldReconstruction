@@ -110,6 +110,11 @@ def render_reconstruction_payload(
     with np.load(payload_path, allow_pickle=False) as payload:
         prediction = np.asarray(payload["prediction_physical"])[0]
         target = np.asarray(payload["target_physical"])[0]
+        query_valid = (
+            payload["query_valid_mask"][0].astype(bool)
+            if "query_valid_mask" in payload.files
+            else np.ones(len(target), dtype=bool)
+        )
         coordinate_space = (
             "physical" if "query_coords_physical" in payload.files else "normalized"
         )
@@ -140,8 +145,10 @@ def render_reconstruction_payload(
         raise ValueError("two coordinate labels are required for a 2D reconstruction")
     coordinate_suffix = " (normalized)" if coordinate_space == "normalized" else " (dataset units)"
     coordinate_labels = tuple(f"{label}{coordinate_suffix}" for label in coordinate_labels)
-    if not np.isfinite(prediction).all() or not np.isfinite(target).all():
-        raise ValueError("physical predictions and targets must be finite")
+    if query_valid.shape != prediction.shape[:1] or not query_valid.any():
+        raise ValueError("visualization query mask must align with the native grid and contain valid sites")
+    if not np.isfinite(prediction[query_valid]).all() or not np.isfinite(target[query_valid]).all():
+        raise ValueError("valid physical predictions and targets must be finite")
     if prediction.shape[0] != math.prod(logical_shape):
         raise ValueError(
             "reconstruction visualization requires full-grid query points; "
@@ -194,10 +201,10 @@ def render_reconstruction_payload(
         error_colorbar_axes.append(figure.add_subplot(grid[field_index, 4]))
 
     for field_index, field_name in enumerate(field_names):
-        truth = target[:, field_index]
-        estimate = prediction[:, field_index]
+        truth = np.ma.array(target[:, field_index], mask=~query_valid)
+        estimate = np.ma.array(prediction[:, field_index], mask=~query_valid)
         error = np.abs(estimate - truth)
-        relative_l2 = _relative_l2_error(estimate, truth)
+        relative_l2 = _relative_l2_error(estimate.compressed(), truth.compressed())
         low = float(min(truth.min(), estimate.min()))
         high = float(max(truth.max(), estimate.max()))
         low, high = _nondegenerate_range(low, high)

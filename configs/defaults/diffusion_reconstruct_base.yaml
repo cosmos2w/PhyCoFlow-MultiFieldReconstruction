@@ -1,0 +1,41 @@
+# Compose this fragment with a dataset and a point-observation protocol.
+defaults:
+  - base_training.yaml
+  - ../models/diffusion_reconstruct.yaml
+
+optimization:
+  epochs: 500
+  batch_size: 16
+  lr: 1.0e-4
+  weight_decay: 1.0e-2
+  grad_clip: 1.0
+
+runtime:
+  device: cuda
+  data_strategy: async_cpu
+  ordered_base_recording: true
+
+evaluation:
+  split: validation
+  max_samples: 100
+  query_points: null
+  generation_steps: 20
+  preview:
+    generation_steps: 20
+  reconstruction_panel:
+    sample_indices: [0]
+    seeds: [2027, 2028]
+    generation_steps: 20
+
+checkpointing:
+  save_epoch_one: true
+  panel_milestones_only: true
+  selection_metric: reconstruction_mse
+  epochs: [100, 500]
+
+benchmark_telemetry:
+  enabled: true
+  sample_steps: 5
+
+output:
+  experiment_name: DiffusionReconstruct_Sparse_Points

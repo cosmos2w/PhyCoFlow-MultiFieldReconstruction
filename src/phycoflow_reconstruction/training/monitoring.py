@@ -44,6 +44,8 @@ _PLOT_LABELS = {
     "data_mse": "Training field MSE",
     "latent_flow_mse": "Latent flow velocity MSE",
     "autoencoder_mse": "Dense codec reconstruction MSE",
+    "edm_weighted_mse": "EDM-weighted denoising MSE",
+    "edm_clean_mse": "Clean-field estimate MSE",
 }
 _LOSS_COLORS = {
     "total": "#2563A6",
@@ -55,6 +57,8 @@ _LOSS_COLORS = {
     "data_mse": "#D97706",
     "latent_flow_mse": "#2563A6",
     "autoencoder_mse": "#16827C",
+    "edm_weighted_mse": "#2563A6",
+    "edm_clean_mse": "#16827C",
 }
 _COHERENCE_FAMILY_PREFIX = "coherence_family/"
 _COHERENCE_FAMILY_SUFFIX = "/weighted_contribution"
@@ -105,6 +109,8 @@ BASE_RECORDING_COLUMNS = {
     "data_mse": ("number", "model_field_units_squared", "Mean training-batch masked field reconstruction MSE."),
     "autoencoder_mse": ("number", "normalized_field_units_squared", "Mean training-batch dense codec reconstruction MSE. This diagnostic is the optimized objective only in Stage0."),
     "latent_flow_mse": ("number", "latent_velocity_units_squared", "Mean training-batch rectified-flow velocity MSE in Stage1."),
+    "edm_weighted_mse": ("number", "dimensionless", "Mean EDM-weighted clean-field MSE on valid native sites, including observed entries."),
+    "edm_clean_mse": ("number", "model_field_units_squared", "Mean unweighted clean-field MSE on valid native sites in the dataset's normalized field units."),
     "gradient_norm": ("number", "parameter_gradient_norm", "Mean pre-clipping Euclidean gradient norm after unscaling."),
     "backward_loss_scale": ("number", "dimensionless", "Mean numerical scale applied before backward."),
     "backward_retries": ("number", "retries_per_update", "Mean number of backward retries per update."),
@@ -227,6 +233,8 @@ class TrainingMonitor:
                         ["autoencoder_mse"] if int(config["model"].get("stage", 1)) == 1
                         else ["latent_flow_mse", "autoencoder_mse"]
                     )
+                elif config["model"]["name"] == "diffusion_reconstruct":
+                    self._loss_component_order = ["edm_weighted_mse", "edm_clean_mse"]
                 else:
                     self._loss_component_order = ["data_mse"]
                 self._train_split_size = int(json.loads((self.run_dir / "run_manifest.json").read_text())["training_split_sample_count"])
