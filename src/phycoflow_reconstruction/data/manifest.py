@@ -109,22 +109,36 @@ def build_batch_from_manifest(
     dataset_path: str | Path,
     *,
     query_points: int | None = None,
+    native_grid: bool = False,
 ) -> ObservationBatch:
-    """Rebuild observations exactly and reject a manifest from other data."""
+    """Replay observations and optionally restore the native layout of a full-support query."""
     if dataset_fingerprint(dataset_path) != manifest.dataset_fingerprint:
         raise ValueError("sensor manifest dataset fingerprint does not match the requested payload")
     protocol = SensorProtocol(**manifest.protocol)
-    expected_ids = {
-        f"{sample.trajectory_id}:{sample.time_index if sample.time_index is not None else 'all'}"
+    by_id = {
+        f"{sample.trajectory_id}:{sample.time_index if sample.time_index is not None else 'all'}": sample
         for sample in samples
     }
-    missing = sorted(expected_ids - manifest.indices.keys())
+    missing = sorted(by_id.keys() - manifest.indices.keys())
     if missing:
         raise KeyError(f"sensor manifest has no entries for samples {missing}")
+    selected_queries = manifest.query_indices
+    if native_grid:
+        if query_points is not None:
+            raise ValueError("native grid replay requires query_points: null")
+        # The manifest stores only valid queries, including on a masked full raster.
+        for sample_id, sample in by_id.items():
+            if not selected_queries or sample_id not in selected_queries:
+                continue
+            native = torch.arange(sample.values.shape[0])
+            valid = native if sample.valid_points is None else native[sample.valid_points]
+            if selected_queries[sample_id] != valid.tolist():
+                raise ValueError("manifest does not cover the valid native grid in order")
+        selected_queries = None
     return build_observation_batch(
         samples,
         protocol,
-        query_points=None if manifest.query_indices else query_points,
+        query_points=None if selected_queries else query_points,
         manifest_indices=manifest.indices,
-        query_indices=manifest.query_indices,
+        query_indices=selected_queries,
     )

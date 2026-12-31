@@ -187,11 +187,11 @@ def _validate_common_sections(config: Mapping[str, Any]) -> None:
         if not isinstance(runtime["ordered_base_recording"], bool):
             raise TypeError("runtime.ordered_base_recording must be boolean")
         if config["stage"] != "base_training" or config["model"].get("name") not in {
-            "latent_fm", "mlp_rbf", "voronoi_cnn",
+            "latent_fm", "mlp_rbf", "voronoi_cnn", "diffusion_reconstruct",
         }:
             raise ValueError(
-                "runtime.ordered_base_recording requires LatentFM, MLP-RBF, or Voronoi-CNN "
-                "base training"
+                "runtime.ordered_base_recording requires LatentFM, MLP-RBF, Voronoi-CNN, "
+                "or DiffusionReconstruct base training"
             )
     if "strict_algorithms" in runtime:
         if not isinstance(runtime["strict_algorithms"], bool):
@@ -2422,6 +2422,43 @@ def validate_config(config: Mapping[str, Any]) -> None:
             raise ValueError("new PointCloudFFM supports only gl_rbf_enh or fno")
         if backbone == "gl_rbf_enh" and model.get("gather_mode", "topk_rbf") != "topk_rbf":
             raise ValueError("new GL_rbf_ENH supports only gather_mode=topk_rbf")
+    elif model_name == "diffusion_reconstruct":
+        from dataclasses import fields
+
+        from ..models.generative.diffusion_reconstruct import DiffusionReconstructSettings
+
+        _reject_unknown(model, {"name"} | {item.name for item in fields(DiffusionReconstructSettings)}, "model")
+        settings = DiffusionReconstructSettings(**{key: value for key, value in model.items() if key != "name"})
+        dataset = config["dataset"]
+        shape = dataset.get("grid_shape")
+        if (
+            dataset.get("reconstruction_unit", "snapshot") != "snapshot"
+            or (
+                shape is not None
+                and (
+                    not isinstance(shape, (tuple, list))
+                    or len(shape) != 2
+                    or any(type(size) is not int or size < 2 for size in shape)
+                )
+            )
+        ):
+            raise ValueError("DiffusionReconstruct requires two-dimensional snapshot grids")
+        protocol = config["observations"].get("protocol", "random_uniform")
+        if protocol == "structured_block_mean":
+            raise ValueError("DiffusionReconstruct requires point measurements, not block means")
+        measure = dataset.get("physical_measure")
+        if isinstance(measure, Mapping) and measure.get("provider") == "structured_domain" and protocol != "random_uniform":
+            raise ValueError("masked DiffusionReconstruct training requires random_uniform sensors")
+        optimization = config["optimization"]
+        if optimization.get("adaptive_backward_scaling") or optimization.get("backward_loss_scale", 1) != 1:
+            raise ValueError("DiffusionReconstruct microbatch backward requires fixed scale 1")
+        evaluation = config["evaluation"]
+        for section in (evaluation, evaluation.get("preview", {}), evaluation.get("reconstruction_panel") or {}):
+            if section.get("query_points") is not None:
+                raise ValueError("DiffusionReconstruct requires query_points: null for native grid queries")
+            steps = section.get("generation_steps", evaluation.get("generation_steps", 20))
+            if type(steps) is not int or not 1 <= steps <= settings.training_timesteps:
+                raise ValueError("DiffusionReconstruct generation_steps must be within model.training_timesteps")
     elif model_name == "diffusion_pde":
         formulation = model.get("formulation", "ddpm")
         if formulation not in {"ddpm", "edm"}:

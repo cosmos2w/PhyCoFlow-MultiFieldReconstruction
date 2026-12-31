@@ -1,0 +1,20 @@
+# Cross-attention variant of Zhuang et al., with narrower native-grid blocks.
+model:
+  name: diffusion_reconstruct
+  block_out_channels: [32, 64, 128, 128]
+  layers_per_block: 1
+  cross_attention_levels: [2, 3]
+  attention_heads: 4
+  norm_groups: 8
+  condition_width: 128
+  condition_layers: 2
+  patch_size: 8
+  training_timesteps: 1000
+  sigma_data: 0.5
+  p_mean: -1.2
+  p_std: 1.2
+  train_microbatch_size: 4
+  precision: bf16
+  model_ema_enabled: true
+  model_ema_decay: 0.9999
+  model_ema_eval: true

@@ -18,6 +18,11 @@ dependencies = [
 
 [project.optional-dependencies]
 operator = ["neuraloperator==2.0.0", "wrapt>=1.16,<2"]
+diffusion-reconstruct = [
+  "diffusers==0.29.2",
+  "transformers==4.42.4",
+  "huggingface-hub>=0.23.2,<0.26",
+]
 keops = ["pykeops==2.3"]
 legacy = ["pykeops==2.3"]
 posttrain = ["conflictfree==0.1.8"]
@@ -49,6 +54,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "phycoflow_reconstruction.models.operators" = ["MIMONET_UPSTREAM_LICENSE.txt", "MIMONET_UPSTREAM.md"]
+"phycoflow_reconstruction.models.generative" = ["DIFFUSION_RECONSTRUCT_UPSTREAM_LICENSE.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

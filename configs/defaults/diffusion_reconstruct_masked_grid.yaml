@@ -1,0 +1,12 @@
+# Lower-resolution attention for larger static planar domains.
+defaults:
+  - diffusion_reconstruct_base.yaml
+
+model:
+  patch_size: 16
+  cross_attention_levels: [3]
+  train_microbatch_size: 2
+
+dataset:
+  coordinate_reorder: stored
+  normalization: mean_std

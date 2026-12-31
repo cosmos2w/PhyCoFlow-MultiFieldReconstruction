@@ -1,0 +1,13 @@
+# Five combustion fields from 192–384 random temperature observations per snapshot.
+defaults:
+  - ../../../../configs/defaults/diffusion_reconstruct_base.yaml
+  - ../dataset.yaml
+  - ../sensors/T_only_random_192_384.yaml
+
+case: turbulent_combustion
+dataset:
+  normalization: mean_std
+  normalization_stats_path: configs/normalization/train_mean_std.json
+
+output:
+  experiment_name: DiffusionReconstruct_Temperature_Sparse

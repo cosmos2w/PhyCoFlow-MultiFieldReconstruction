@@ -31,6 +31,8 @@ def build_case_diagnostics(
     data_spec: DataSpec,
     normalizer: FieldNormalizer,
 ):
+    if case_name.strip().lower() not in CASE_REGISTRY.names():
+        return None
     spec = _case_spec(case_name)
     if spec.diagnostics_factory is None:
         return None
