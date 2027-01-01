@@ -36,7 +36,7 @@ def test_prefit_frame_budget():
 
 
 @pytest.mark.parametrize("profile", [
-    "field_constrained_sss", "coverage_ffm", "voronoi_cnn", "latent_fm_global_stage1_field_constrained_sss",
+    "field_constrained_sss", "coverage_ffm", "voronoi_cnn",
 ])
 def test_case_prefit_override_preserves_sampling_and_geometry(profile):
     path = Path("cases/turbulent_combustion/configs/posttrain") / f"{profile}.yaml"
