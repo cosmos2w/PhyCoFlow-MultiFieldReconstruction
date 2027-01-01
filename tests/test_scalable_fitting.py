@@ -187,7 +187,9 @@ def test_prefit_reference_selection_is_independent_of_training_stream(tmp_path, 
     changed = copy.deepcopy(second)
     changed["coherence"]["scalable_anchored_coherence"]["reference_seed"] = 48
     state = torch.get_rng_state().clone()
-    for value in (config, second, changed):
+    capped = copy.deepcopy(second)
+    capped["coherence"]["scalable_anchored_coherence"]["max_samples"] = 3
+    for value in (config, second, changed, capped):
         with pytest.raises(Captured):
             scalable_prefit.prepare_scalable_artifacts(None, Dataset(), {}, value,
                 source_sha256="fixture", device="cpu", artifact_path=tmp_path / "unused.pt")
@@ -195,6 +197,8 @@ def test_prefit_reference_selection_is_independent_of_training_stream(tmp_path, 
     assert captures[0][1] == 47 + 810001
     assert torch.equal(captures[0][2], fixed_query_indices(100, 16, seed=47 + 100003))
     assert captures[0][0:2] == captures[1][0:2]
+    assert captures[3][0] == captures[0][0][:3]
+    assert torch.equal(captures[3][2], captures[0][2])
     assert torch.equal(captures[0][2], captures[1][2])
     assert captures[0][0] != captures[2][0] and captures[0][1] != captures[2][1]
     assert not torch.equal(captures[0][2], captures[2][2])

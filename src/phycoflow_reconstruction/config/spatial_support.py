@@ -7,7 +7,7 @@ from typing import Any
 
 def prefit_frame_count(config, train_size):
     """Cap the reproducible TRAIN panel without changing its sampling law."""
-    cap = config["coherence"]["scalable_anchored_coherence"].get("max_samples")
+    cap = config["coherence"].get("scalable_anchored_coherence", {}).get("max_samples")
     default = max(1, (train_size + 9) // 10)
     if cap is None:
         return default
