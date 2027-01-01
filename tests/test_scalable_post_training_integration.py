@@ -12,9 +12,87 @@ from helpers.coherence import _base_config, _post_config, _write_fixture
 from phycoflow_reconstruction.cli import _load_case_config
 from phycoflow_reconstruction.config import load_config
 from phycoflow_reconstruction.config.load import deep_merge
+from phycoflow_reconstruction.config.spatial_support import prefit_frame_count
 from phycoflow_reconstruction.training.base_training import run_base_training
 from phycoflow_reconstruction.training.post_training import run_post_training
 from phycoflow_reconstruction.training.run_store import file_sha256, load_project_checkpoint
+
+
+def test_prefit_frame_budget():
+    for profile in ("scalable_anchored_coherence", "regional_increment_sss", "structured_domain_sss"):
+        config = load_config(f"configs/defaults/{profile}.yaml")
+        assert config["coherence"]["source_calibration"]["auto_reuse_prefit"]
+        settings = config["coherence"]["scalable_anchored_coherence"]
+        assert prefit_frame_count(config, 13830) == 1383
+        del settings["max_samples"]
+        assert prefit_frame_count(config, 13830) == 1383
+        settings["max_samples"] = 256
+        assert prefit_frame_count(config, 13830) == 256
+        assert prefit_frame_count(config, 101) == 11
+        for value in (False, 0, -1, 1.5, "256"):
+            settings["max_samples"] = value
+            with pytest.raises(ValueError, match="max_samples"):
+                prefit_frame_count(config, 100)
+
+
+@pytest.mark.parametrize("profile", [
+    "field_constrained_sss", "coverage_ffm", "voronoi_cnn",
+])
+def test_case_prefit_override_preserves_sampling_and_geometry(profile):
+    path = Path("cases/turbulent_combustion/configs/posttrain") / f"{profile}.yaml"
+    default = load_config(path)
+    capped = load_config(path, ["coherence.scalable_anchored_coherence.max_samples=256"])
+    assert prefit_frame_count(default, 13830) == 1383
+    assert prefit_frame_count(capped, 13830) == 256
+    capped["coherence"]["scalable_anchored_coherence"]["max_samples"] = None
+    assert default == capped
+
+
+def test_capped_prefit_discovery(tmp_path):
+    pytest.importorskip("gudhi")
+    path = tmp_path / "fixture.h5"
+    _write_fixture(path, frames=12)
+    case = tmp_path / "case"
+    base = _base_config(path)
+    base["dataset"]["coordinate_dim"] = 2
+    source = run_base_training(base, case_dir=case)
+    post = _post_config(path, source)
+    post["dataset"].update(coordinate_dim=2, physical_measure="native_rectilinear_area")
+    post["coherence"]["families"] = {}
+    post = deep_merge(post, load_config("configs/defaults/scalable_anchored_coherence.yaml"))
+    settings = post["coherence"]["scalable_anchored_coherence"]
+    post["coherence"]["families"]["multiscale_spectrum"]["bands"]["count"] = 1
+    post["coherence"]["families"]["topology"]["geometry"]["grid_shape"] = [4, 4]
+    post["optimization"].update(batch_size=1, sampling="full_pass", steps_per_epoch=12)
+    post["evaluation"].update(external_assessment=True, preview={"enabled": False})
+    post["observation_consistency"] = {"mode": "hard", "final_clamp": True}
+    post["checkpointing"] = {"selection_metric": "reconstruction_mse"}
+    post["runtime"]["progress"] = False
+
+    def prepare(name):
+        post["output"]["experiment_name"] = name
+        directory = run_post_training(post, case_dir=case, prepare_only=True) / "artifacts"
+        receipt = json.loads((directory / "scalable_fit_cost.json").read_text())
+        report = json.loads((directory / "fidelity_budget_reference.json").read_text())
+        assert report["risk_reference_panel"]["sample_count"] == 2
+        return directory / "scalable_coherence.pt", receipt
+
+    _, default = prepare("default_panel")
+    assert default["sample_count"] == 2
+    settings["max_samples"] = 1
+    original, capped = prepare("small_panel")
+    assert capped["sample_count"] == 1 and capped["source_forward_count"] > 0
+    post["optimization"].update(batch_size=2, steps_per_epoch=6)
+    post["coherence"]["compute_budget"]["batch_size"] = 2
+    _, hit = prepare("changed_optimizer_batch")
+    assert hit["source_forward_count"] == 0
+    assert hit["loaded_from"] == {"path": str(original), "sha256": file_sha256(original)}
+    settings["reference_seed"] = 123
+    _, changed = prepare("changed_reference_seed")
+    assert changed["source_forward_count"] > 0
+    post["coherence"]["source_calibration"]["auto_reuse_prefit"] = False
+    _, disabled = prepare("force_fresh")
+    assert disabled["source_forward_count"] > 0
 
 
 def test_native_edm_scalable_preparation_uses_selected_descriptor_support(tmp_path):

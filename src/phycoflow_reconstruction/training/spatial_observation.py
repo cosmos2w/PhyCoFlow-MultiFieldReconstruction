@@ -224,6 +224,7 @@ def inspect_increment_support(dataset, config):
     """Build the first TRAIN geometry using the training code without fitting or rollout."""
     from ..config.spatial_support import (
         fidelity_point_count,
+        prefit_frame_count,
         prefit_point_count,
         validate_native_capacity,
     )
@@ -245,7 +246,7 @@ def inspect_increment_support(dataset, config):
     memory = {}
     if native_prefit(config):
         # Report both laws without loading model weights or inferring model capabilities.
-        frames = (len(dataset) + 9) // 10
+        frames = prefit_frame_count(config, len(dataset))
         fields = len(dataset.field_names)
         frame = 4 * fields
         memory = {"prefit_storage_estimate": {
@@ -273,6 +274,7 @@ def inspect_increment_support(dataset, config):
         ],
         "shape_valid_sites": int(observer.design.cell_valid_mask.sum()),
         "interpolation_arity": [edge.endpoint_indices.size(1) for edge in geometry.stencils],
+        "prefit_frames": prefit_frame_count(config, len(dataset)),
         "prefit_points": min(prefit_point_count(config), valid),
         "fidelity_selected": min(fidelity_point_count(config), valid),
         "fidelity_complement": (budget.get("rotating_complement") or {}).get("points", 0),

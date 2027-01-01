@@ -5,9 +5,14 @@ defaults:
   - ../coherence/scalable_scale.yaml
   - ../coherence/scalable_shape.yaml
 coherence:
-  scalable_anchored_coherence: {enabled: true}
+  scalable_anchored_coherence:
+    enabled: true
+    # Optional TRAIN frame cap for SSS prefit only. Override in the case YAML.
+    max_samples: null
   # SOURCE fidelity and C0 use fixed TRAIN panels and a separate batch size.
-  source_calibration: {batch_size: 1}
+  source_calibration:
+    batch_size: 1
+    auto_reuse_prefit: true
   compute_budget: {query_policy: fixed_shared}
   schedule: {start_epoch: 1, every_n_steps: 1, weight_warmup_epochs: 0}
 runtime:

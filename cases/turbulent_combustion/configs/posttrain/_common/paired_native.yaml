@@ -12,7 +12,7 @@ coherence:
     field_floor: 0.01
     candidate_count: 32
     shape_batches: 8
-    max_samples: 800
+    max_samples: null  # 10% of TRAIN (800 here). Set a smaller cap for a new fit.
     reference_seed: 47
     source_sensor_field: T
     source_sensor_count: 256
