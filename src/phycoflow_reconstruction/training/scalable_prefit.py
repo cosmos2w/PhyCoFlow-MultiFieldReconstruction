@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import math
 import os
+import pickle
+import warnings
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
@@ -12,7 +14,7 @@ from time import perf_counter
 
 import torch
 
-from ..config.spatial_support import native_prefit, prefit_point_count
+from ..config.spatial_support import native_prefit, prefit_frame_count, prefit_point_count
 from ..data.manifest import dataset_fingerprint
 from ..data.physical_measure import attach_batch_measure, batch_measure_context
 from ..data.sensor_protocols import build_observation_batch
@@ -230,16 +232,46 @@ def attach_position_artifact(artifacts, declaration):
     return effective
 
 
+def _find_prefit(runs, config, provenance, **protocol):
+    """Search completed fits in this case only. Receipts are filters, never proof."""
+    expected_digest = _digest(provenance)
+    receipts = runs.glob("*/*/artifacts/scalable_fit_cost.json")
+    for receipt in sorted(receipts, key=lambda p: p.parents[1].name, reverse=True):
+        path = receipt.with_name("scalable_coherence.pt")
+        try:
+            cost = json.loads(receipt.read_text())
+            if cost["sample_count"] != len(provenance["sample_ids"]):
+                continue
+            if cost.get("provenance_sha256") not in (None, expected_digest):
+                continue
+            declaration = {"path": str(path), "sha256": cost.get("file_sha256") or file_sha256(path)}
+            result = _reuse_prefit(declaration, config, provenance, **protocol)
+            if result is not None:
+                return result, declaration
+        except (OSError, ValueError, TypeError, KeyError, EOFError, RuntimeError, pickle.UnpicklingError) as exc:
+            warnings.warn(f"Skipping unreadable prefit {path}: {exc}", stacklevel=2)
+    return None, None
+
+
 def prepare_scalable_artifacts(
-    model, dataset, families, config, *, source_sha256, device, artifact_path, native_support=None
+    model, dataset, families, config, *, source_sha256, device, artifact_path, native_support=None, runs=None
 ):
-    """Fit once from reproducibly selected ~10% TRAIN conditions; resume verifies identity."""
+    """Fit or reuse a reproducible capped TRAIN panel. Resume verifies its identity."""
     if dataset.split_name != "train" or dataset.selection.split != "train":
         raise ValueError("scalable fit requires TRAIN dataset")
     settings = config["coherence"].get("scalable_anchored_coherence", {})
     if native_prefit(config) != (native_support is not None):
         raise ValueError("native prefit requires the same full support as the online observer")
-    n = max(1, math.ceil(len(dataset) * 0.1))
+    n = prefit_frame_count(config, len(dataset))
+    saved = None
+    if artifact_path.exists():
+        saved = torch.load(artifact_path, map_location="cpu", weights_only=True)
+        # Historical runs accepted max_samples but always fitted the full 10%.
+        receipt = artifact_path.with_name("scalable_fit_cost.json")
+        saved_count = len(saved["provenance"]["sample_ids"])
+        if (n < saved_count == math.ceil(len(dataset) * 0.1)
+                and receipt.is_file() and "file_sha256" not in json.loads(receipt.read_text())):
+            n = saved_count
     reference_seed = _reference_seed(config)
     seed = reference_seed + 810001
     indexes = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(seed))[
@@ -367,8 +399,8 @@ def prepare_scalable_artifacts(
         ),
         "definition_version": support_binding.get("version", "scalable_anchored_coherence_streamed_v2"),
     }
-    if artifact_path.exists():
-        artifacts = torch.load(artifact_path, map_location="cpu", weights_only=True)
+    if saved is not None:
+        artifacts = saved
         validate_scalable_artifacts(artifacts, provenance)
         if settings.get("common_core") is not None:
             receipt_path = artifact_path.with_name("common_core_receipt.json")
@@ -376,17 +408,24 @@ def prepare_scalable_artifacts(
             if receipt.get("new_provenance") != provenance or receipt.get("core_body_sha256") != _core_body_digest(artifacts) or receipt.get("parent_artifact_sha256") != settings["common_core"]["sha256"] or receipt.get("parent_source_panel_sha256") != settings["common_core"]["source_panel_sha256"]:
                 raise ValueError("common-core resume receipt mismatch")
         return artifacts, provenance, None
-    reuse = config["coherence"].get("source_calibration", {}).get("prefit_artifact")
+    calibration = config["coherence"].get("source_calibration", {})
+    reuse = calibration.get("prefit_artifact")
+    artifacts = None
     if reuse is not None:
         artifacts = _reuse_prefit(
             reuse, config, provenance, seed=seed, indexes=indexes, source_rollout=source_rollout,
         )
         if artifacts is None and native_support is not None:
             raise ValueError("requested prefit artifact does not match native TRAIN support and source")
-        if artifacts is not None:
-            return artifacts, provenance, {
-                "sample_count": n, "source_forward_count": 0, "loaded_from": dict(reuse),
-            }
+    elif (runs is not None and calibration.get("auto_reuse_prefit", False)
+          and not settings.get("save_source_panel") and settings.get("common_core") is None):
+        artifacts, reuse = _find_prefit(
+            runs, config, provenance, seed=seed, indexes=indexes, source_rollout=source_rollout,
+        )
+    if artifacts is not None:
+        return artifacts, provenance, {
+            "sample_count": n, "source_forward_count": 0, "loaded_from": dict(reuse),
+        }
     began = perf_counter()
     was_training = model.training
     try:

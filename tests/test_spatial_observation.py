@@ -264,6 +264,7 @@ def test_increment_spatial_training(
             train = open_field_dataset(post["dataset"], split="train")
             try:
                 check = inspect_increment_support(train, post)
+                assert check["prefit_frames"] == 1
                 assert check["native_points"] == 16
                 if explicit:
                     assert (check["prefit_points"], check["fidelity_selected"]) == (8, 6)
@@ -357,6 +358,10 @@ run_post_training(config, case_dir=sys.argv[2], resume=child, stop_at_epoch=2)
             check=True,
         )
     direct = run_post_training(post, case_dir=case, stop_at_epoch=2)
+    if full_fit:
+        receipt = json.loads((direct / "artifacts/scalable_fit_cost.json").read_text())
+        assert receipt["source_forward_count"] == 0
+        assert Path(receipt["loaded_from"]["path"]) == split / "artifacts/scalable_coherence.pt"
     left, right = (load_project_checkpoint(run / "checkpoints/last.pt") for run in (split, direct))
 
     def history(run):

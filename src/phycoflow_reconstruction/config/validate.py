@@ -1107,12 +1107,14 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
         if not isinstance(source_calibration, Mapping) or not scalable.get("enabled", False):
             raise ValueError("coherence.source_calibration requires enabled scalable coherence")
         _reject_unknown(
-            source_calibration, {"batch_size", "prefit_artifact", "fidelity_artifact"},
+            source_calibration, {"batch_size", "prefit_artifact", "fidelity_artifact", "auto_reuse_prefit"},
             "coherence.source_calibration",
         )
         batch_size = source_calibration.get("batch_size", 1)
         if type(batch_size) is not int or batch_size < 1:
             raise ValueError("coherence.source_calibration.batch_size must be a positive integer")
+        if type(source_calibration.get("auto_reuse_prefit", False)) is not bool:
+            raise ValueError("source_calibration.auto_reuse_prefit must be boolean")
         for key in ("prefit_artifact", "fidelity_artifact"):
             artifact = source_calibration.get(key)
             if artifact is None:
@@ -1309,6 +1311,8 @@ def _validate_post_training(config: Mapping[str, Any]) -> None:
             raise ValueError("adaptive bank artifact requires an absolute path and lowercase SHA-256")
     for key, default in (("max_samples", 32), ("candidate_count", 32), ("shape_batches", 8)):
         value = scalable.get(key, default)
+        if key == "max_samples" and value is None:
+            continue
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
             raise ValueError(
                 f"coherence.scalable_anchored_coherence.{key} must be a positive integer"

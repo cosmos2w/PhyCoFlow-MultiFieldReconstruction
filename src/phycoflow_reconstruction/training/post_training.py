@@ -2686,6 +2686,7 @@ def run_post_training(
             raise ValueError(
                 "provide scalable artifacts through the profile or the Python API, not both"
             )
+        from .scalable_fitting import _digest as prefit_digest
         from .scalable_prefit import prepare_scalable_artifacts
 
         artifact_path = store.run_dir / "artifacts" / "scalable_coherence.pt"
@@ -2700,6 +2701,7 @@ def run_post_training(
             device=device,
             native_support=spatial.design.full() if native_prefit(config) else None,
             artifact_path=artifact_path,
+            runs=(Path(case_dir) / "runs").resolve(),
         )
         if native_prefit(config):
             if resume is not None and manifest.get("native_prefit_sha256") != scalable_artifacts["sha256"]:
@@ -2707,6 +2709,9 @@ def run_post_training(
             store.update_manifest(native_prefit_sha256=scalable_artifacts["sha256"])
         if fit_cost is not None:
             store.save_artifact("scalable_coherence.pt", scalable_artifacts)
+            fit_cost["file_sha256"] = file_sha256(artifact_path)
+            if "source_calibration" in config["coherence"]:
+                fit_cost["provenance_sha256"] = prefit_digest(scalable_expected_provenance)
             store.write_json("artifacts/scalable_fit_cost.json", fit_cost)
         if scalable_settings.get("common_core") is not None:
             common_receipt = store.run_dir / "artifacts" / "common_core_receipt.json"

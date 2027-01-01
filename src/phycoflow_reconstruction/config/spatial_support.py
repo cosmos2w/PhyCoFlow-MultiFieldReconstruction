@@ -5,6 +5,17 @@ from collections.abc import Mapping
 from typing import Any
 
 
+def prefit_frame_count(config, train_size):
+    """Cap the reproducible TRAIN panel without changing its sampling law."""
+    cap = config["coherence"]["scalable_anchored_coherence"].get("max_samples")
+    default = max(1, (train_size + 9) // 10)
+    if cap is None:
+        return default
+    if type(cap) is not int or cap < 1:
+        raise ValueError("coherence.scalable_anchored_coherence.max_samples must be a positive integer or null")
+    return min(default, cap)
+
+
 def native_prefit(config):
     prefit = config.get("coherence", {}).get("prefit")
     return isinstance(prefit, Mapping) and prefit.get("point_count") == "native"

@@ -374,7 +374,21 @@ Automatic training supports static [masked and curvilinear planes](docs/Structur
 
 For new post-training runs across datasets and models, start with **12 updates per epoch** and randomly redraw **about 10% of TRAIN frames** every epoch. Use `optimization.sampling: random_epoch_subset` with `train_fraction: 0.10` and `steps_per_epoch: 12`. Each epoch selects distinct frames and splits them into balanced batches. For 8,000 combustion TRAIN frames, the training and coherence batch caps both default to **67**, giving exactly **800 frames** per epoch. For another TRAIN size, set both caps to the ceiling of the target frame count divided by 12. If that batch exceeds memory, lower both caps and adjust the update count to preserve the intended frame coverage. For an existing run, resume with its saved sampling and epoch clock. [Combustion run exposure audit](cases/turbulent_combustion/Posttraining_Train_Exposure_Audit.md)
 
-The shared scalable profile calibrates SOURCE on fixed TRAIN panels, with a separate `coherence.source_calibration.batch_size` of 1. Fit a fresh native observer when migrating from selected-site prefit. Reuse `prefit_artifact` and `fidelity_artifact` only with matching support, estimators and calibration definitions. Changes to the training batch cap, epoch length or frame redraw leave compatible calibration measurements eligible for reuse. The trainer checks the prefit, field risks and objective scale independently. [SOURCE calibration and reuse](docs/Fidelity_Budget_Posttraining.md#reuse-source-calibration)
+**Reduce startup time for SSS post-training.** First try reusing a compatible fit with the existing settings. The [shared profile](configs/defaults/scalable_anchored_coherence.yaml) enables automatic lookup under the current case's `runs/<experiment>/<run>/artifacts/`, including other experiment names. A new training batch size or epoch length can reuse the same observer. A different SOURCE checkpoint, TRAIN panel, spatial support, rollout or observer protocol requires a matching fit. If none qualifies, the trainer fits once and saves a local copy. Resume uses the run's own copy.
+
+For an expensive first fit, merge these keys into the case YAML or pass `--override coherence.scalable_anchored_coherence.max_samples=256` to the post-training command. Use the same override with `--check-support` to inspect `prefit_frames` before launch.
+
+```yaml
+coherence:
+  scalable_anchored_coherence:
+    max_samples: 256
+  source_calibration:
+    auto_reuse_prefit: true
+```
+
+Omit `max_samples` or set it to `null` for the default $\lceil 0.10 N_{\mathrm{TRAIN}} \rceil$ frames. With an explicit cap $M$, prefit uses $\min(M, \lceil 0.10 N_{\mathrm{TRAIN}} \rceil)$ frames. Use a positive integer. The capped panel is a prefix of the same seeded random selection. For 13,830 TRAIN frames, 256 reduces the observer panel from 1,383 to 256. Only the SSS prefit frame count changes. The native grid, Shape raster, `optimization.train_fraction`, training batch size, updates per epoch and separate fidelity panel are unchanged. Treat 256 as a starting point and check calibration stability before adopting a smaller panel for comparisons.
+
+**Verify reuse** in the new run's `artifacts/scalable_fit_cost.json`. Check `sample_count`, the previous file path and hash under `loaded_from`, and zero `source_forward_count`. To force a fresh fit, disable automatic lookup and omit any explicit `prefit_artifact`. Explicit files take precedence and allow reuse outside this case. Field risks and objective scale have separate [SOURCE calibration and reuse settings](docs/Fidelity_Budget_Posttraining.md#reuse-source-calibration).
 
 With `inherit_base_config: true`, the source's resolved dataset, model and observations are inherited. Set the intended endpoint solver, step count and observation enforcement explicitly in the case profile. The example uses eight-step Euler for FFM. To use an EMA SOURCE, declare `source.weight_view: ema_materialized` and `model.model_ema_eval: false` in the child profile. For an unclamped deterministic source, use a direct endpoint (`rollout.steps: 1`, `evaluation.generation_steps: 1`, `observation_consistency: {mode: none, final_clamp: false}`). Keep `evaluation.query_points: null` for native evaluation. Use `observation_consistency: {mode: endpoint, strength: 0.0, final_clamp: true}` for a flow whose native solver clamps observations only after integration.
 

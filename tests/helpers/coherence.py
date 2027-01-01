@@ -6,16 +6,16 @@ import h5py
 import numpy as np
 
 
-def _write_fixture(path: Path) -> None:
+def _write_fixture(path: Path, *, frames=2) -> None:
     generator = np.random.default_rng(7)
     with h5py.File(path, "w") as handle:
         handle.create_dataset(
-            "fields", data=generator.normal(size=(3, 2, 16, 1, 1, 2)).astype("float32")
+            "fields", data=generator.normal(size=(3, frames, 16, 1, 1, 2)).astype("float32")
         )
         y, x = np.meshgrid(np.arange(4), np.arange(4), indexing="ij")
         coordinates = np.stack((x, y, np.zeros_like(x)), axis=-1).reshape(16, 1, 1, 3)
         handle.create_dataset("coordinates", data=coordinates.astype("float32"))
-        handle.create_dataset("time", data=np.asarray([0.0, 1.0]))
+        handle.create_dataset("time", data=np.arange(frames, dtype=float))
         handle.create_dataset("conditions", data=np.empty((3, 0), dtype="float32"))
         handle.create_dataset(
             "trajectory_id",
